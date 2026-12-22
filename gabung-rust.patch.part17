@@ -1,3 +1,5 @@
+     <string name="notification_new_chapters">Atrasti nauji skyriai</string>
+     <string name="skipped_reason_not_caught_up">Praleista, nes yra neperskaitytų skyrių</string>
 -    <string name="file_select_cover">Pasirinkti viršelio vaizdą</string>
      <string name="information_empty_category_dialog">Jūs dar neturite jokių kategorijų.</string>
      <string name="transition_no_previous">Ankstesnio skyriaus nėra</string>
@@ -681,5 +683,3 @@ index d1177e8df..ac6bd2207 100644
      <string name="skipped_reason_not_in_release_period">Dilangkau kerana tiada keluaran yang dijangkakan hari ini</string>
 -    <string name="intervals_header">Jarak masa</string>
      <string name="pref_update_only_in_release_period">Jangka masa keluaran seterusnya</string>
--    <string name="manga_display_interval_title">Anggaran setiap</string>
-     <string name="track_delete_title">Buang penjejakan %s?</string>

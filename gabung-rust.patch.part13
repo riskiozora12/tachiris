@@ -1,3 +1,7 @@
+@@ -68,7 +65,6 @@
+     <string name="pref_category_advanced">विकसित</string>
+     <string name="pref_category_about">संबंध में</string>
+     <string name="pref_library_columns">प्रति पंक्ति आइटम्स</string>
 -    <string name="portrait">चित्र</string>
      <string name="landscape">लैंडस्केप</string>
      <string name="pref_library_update_interval">स्वचालित अद्यतन</string>
@@ -578,5 +582,3 @@ index 796fdc11b..9fe39c785 100644
      <string name="local_invalid_format">Helytelen fejezet formátum</string>
      <string name="label_network">Hálózat</string>
 -    <string name="download_queue_error">Nem lehetett a fejezeteket letölteni. Próbálja újra a letöltések menüpontban</string>
-     <string name="migration_selection_prompt">Válaszon ki egy forrást, ahonnan importálni szeretne</string>
-     <string name="download_insufficient_space">Nem lehetett letölteni kevés tárhely miatt</string>

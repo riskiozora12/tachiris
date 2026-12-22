@@ -1,3 +1,7 @@
++    <string name="shader_param_default">預設 %1$s</string>
++    <string name="pref_redact_sensitive_headers">遮蔽敏感標頭</string>
++    <string name="pref_redact_sensitive_headers_summary">在紀錄中遮蔽特定的敏感內容。與他人分享紀錄時，請保持開啟以維護自身安全。</string>
++    <string name="no_app_found">找不到可開啟此內容的應用程式</string>
  </resources>
 diff --git a/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt b/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt
 index 1f1175167..50cc400a9 100644
@@ -1412,18 +1416,3 @@ index 000000000..3e8455e28
 +            .ok_or(SHORT)?;
 +        let out = &self.bytes[self.at..end];
 +        self.at = end;
-+        Ok(out)
-+    }
-+
-+    pub fn tag(&mut self) -> Result<u8, String> {
-+        Ok(self.take(1)?[0])
-+    }
-+
-+    pub fn count(&mut self) -> Result<usize, String> {
-+        let b = self.take(4)?;
-+        Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize)
-+    }
-+
-+    pub fn i64(&mut self) -> Result<i64, String> {
-+        let b = self.take(8)?;
-+        Ok(i64::from_le_bytes(b.try_into().map_err(|_| SHORT)?))

@@ -2063,29 +2063,38 @@ index 3435cc866..cafc77434 100644
      )
  }
 diff --git a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
-index fc3f66889..5285bb9ab 100644
+index fc3f66889..4eed74b23 100644
 --- a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
 +++ b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
-@@ -4,12 +4,19 @@ import com.gradleup.tapmoc.configureJavaCompatibility
+@@ -3,21 +3,14 @@ package mihon.gradle.configurations
+ import com.gradleup.tapmoc.configureJavaCompatibility
  import mihon.gradle.extensions.mihonx
  import org.gradle.api.Project
- import org.gradle.kotlin.dsl.configure
+-import org.gradle.kotlin.dsl.configure
+-import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
+-import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
+-import org.jetbrains.kotlin.gradle.dsl.KotlinCommonCompilerOptions
 +import org.gradle.kotlin.dsl.withType
- import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
- import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
- import org.jetbrains.kotlin.gradle.dsl.KotlinCommonCompilerOptions
 +import org.jetbrains.kotlin.gradle.tasks.BaseKotlinCompile
  
  fun Project.configureKotlin() {
      configureJavaCompatibility(mihonx.versions.java.get().toInt())
+-}
+-
+-@Suppress("Unused")
+-private fun Project.kotlin(block: KotlinBaseExtension.() -> Unit) {
+-    extensions.configure(block)
+-}
+-
+-@Suppress("Unused")
+-private fun KotlinBaseExtension.compilerOptions(block: KotlinCommonCompilerOptions.() -> Unit) {
+-    if (this is HasConfigurableKotlinCompilerOptions<*>) compilerOptions(block)
 +    // Mihon sets returnValueCheckerMode=Full here; SY's Kotlin 2.4.21 gradle
 +    // plugin has no such API yet, so pass the compiler flag directly.
 +    tasks.withType<BaseKotlinCompile>().configureEach {
 +        compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=full")
 +    }
  }
- 
- @Suppress("Unused")
 diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
 index 22c0b5d59..e817c799b 100644
 --- a/gradle/libs.versions.toml
@@ -2199,10 +2208,3 @@ index f6eb519b3..c71b862c5 100644
 -    <string name="invalid_backup_file_missing_manga">ምትኬ ማንኛውንም ማንጋ አልያዘም ፡፡</string>
  </resources>
 diff --git a/i18n/src/commonMain/moko-resources/ar/strings.xml b/i18n/src/commonMain/moko-resources/ar/strings.xml
-index 97a734e1a..88c16eec9 100644
---- a/i18n/src/commonMain/moko-resources/ar/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/ar/strings.xml
-@@ -16,7 +16,6 @@
-     <string name="action_filter">فرز بحسب</string>
-     <string name="action_filter_bookmarked">المحفوظة</string>
-     <string name="action_filter_unread">غير مقروءة</string>

@@ -1,3 +1,18 @@
++        Ok(out)
++    }
++
++    pub fn tag(&mut self) -> Result<u8, String> {
++        Ok(self.take(1)?[0])
++    }
++
++    pub fn count(&mut self) -> Result<usize, String> {
++        let b = self.take(4)?;
++        Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize)
++    }
++
++    pub fn i64(&mut self) -> Result<i64, String> {
++        let b = self.take(8)?;
++        Ok(i64::from_le_bytes(b.try_into().map_err(|_| SHORT)?))
 +    }
 +
 +    pub fn f64(&mut self) -> Result<f64, String> {
@@ -1320,11 +1335,3 @@ index 000000000..c852fdb7e
 +            WildcardType w = (WildcardType) type;
 +            if (w.getLowerBounds().length > 0) {
 +                throw new Mismatch("unsupported wildcard " + type);
-+            }
-+            Type[] upper = w.getUpperBounds();
-+            return convert(v, upper.length > 0 ? upper[0] : Object.class);
-+        }
-+        if (type instanceof ParameterizedType) {
-+            ParameterizedType p = (ParameterizedType) type;
-+            Class<?> raw = (Class<?>) p.getRawType();
-+            Type[] args = p.getActualTypeArguments();

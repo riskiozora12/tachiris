@@ -1,3 +1,7 @@
+     <string name="services">Arrastadores</string>
+     <string name="pref_create_backup">Crea una còpia de seguresa</string>
+-    <string name="pref_create_backup_summ">Podet èssere impreada pro ripristinare sa biblioteca atuale</string>
+     <string name="pref_restore_backup">Riprìstina una còpia de seguresa</string>
 -    <string name="pref_restore_backup_summ">Riprìstina sa biblioteca dae una còpia de seguresa</string>
      <string name="pref_backup_interval">Frecuèntzia de sarvatàgiu de sas còpias de seguresa</string>
      <string name="backup_created">Còpia de seguresa creada</string>
@@ -653,9 +657,3 @@ index 39c489c0b..ad6f20a56 100644
 -    <string name="help_translate">Ndihmoni në përkthimin</string>
      <string name="licenses">Licencat me burim të hapur</string>
      <string name="about_dont_kill_my_app">Disa prodhues kanë kufizime shtesë të aplikacioneve që shkatërrojnë shërbimet e sfondit. Kjo faqe interneti ka më shumë informacion se si ta rregulloni atë.</string>
-     <string name="pref_verbose_logging">Prerje me fjalë</string>
-@@ -665,7 +634,6 @@
-     <string name="action_update_category">Përditëso kategorinë</string>
-     <string name="track_error">%1$s gabim: %2$s</string>
-     <string name="information_required_plain">*kërkohet</string>
--    <string name="copied_to_clipboard_plain">U kopjua në clipboard</string>

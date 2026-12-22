@@ -1,3 +1,8 @@
+     <string name="migrate">Migrar</string>
+@@ -362,7 +345,6 @@
+     <string name="sort_by_upload_date">Pela data de envio</string>
+     <string name="label_data">Dados</string>
+     <string name="backup_restore_missing_sources">Fontes faltando:</string>
 -    <string name="invalid_backup_file_missing_manga">O backup não possui nenhum item da biblioteca.</string>
      <string name="invalid_backup_file">Arquivo de backup inválido:</string>
      <string name="pref_library_update_refresh_metadata_summary">Verifica por novas capas e detalhes durante a atualização da biblioteca</string>
@@ -662,8 +667,3 @@ index 69046a51f..75939c11f 100644
      <string name="manga_interval_custom_amount">Frecvența personalizată de actualizare:</string>
 @@ -754,7 +714,6 @@
      <string name="ext_revoke_trust">Revocați încrederea extensiilor necunoscute</string>
-     <string name="label_upcoming">Viitoare</string>
-     <string name="theme_nord">Nord</string>
--    <string name="pref_display_profile">Profil de afișare personalizat</string>
-     <string name="action_add_anyway">Adăugați oricum</string>
-     <string name="pref_webtoon_disable_zoom_out">Dezactivați funcția de zoom-out</string>

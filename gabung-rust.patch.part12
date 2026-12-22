@@ -1,3 +1,7 @@
+     <string name="skipped_reason_not_caught_up">Sauté car il y a des chapitres non lus</string>
+-    <string name="learn_more">Appuyez pour en savoir plus</string>
+     <string name="rotation_reverse_portrait">Portrait inversé</string>
+     <string name="action_move_to_top_all_for_series">Déplacer la série vers le haut</string>
      <string name="disabled_nav">Désactivé</string>
 @@ -565,9 +541,6 @@
      <string name="action_sort_last_manga_update">Dernière vérification des mises à jour</string>
@@ -641,7 +645,3 @@ index 2e014dc9d..6a03ba4f6 100644
      <string name="action_restore">पुनःस्थापन करे</string>
      <string name="loading">लोड हो रहा है…</string>
      <string name="app_not_available">ऐप उपलब्ध नहीं</string>
-@@ -68,7 +65,6 @@
-     <string name="pref_category_advanced">विकसित</string>
-     <string name="pref_category_about">संबंध में</string>
-     <string name="pref_library_columns">प्रति पंक्ति आइटम्स</string>

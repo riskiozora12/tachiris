@@ -1,3 +1,5 @@
+     <string name="migration_selection_prompt">Válaszon ki egy forrást, ahonnan importálni szeretne</string>
+     <string name="download_insufficient_space">Nem lehetett letölteni kevés tárhely miatt</string>
      <string name="creating_backup">Biztonsági mentés létrehozása</string>
 @@ -450,8 +438,6 @@
      <string name="pref_incognito_mode_summary">Olvasási előzmények rögzítésének szüneteltetése</string>
@@ -678,7 +680,3 @@ diff --git a/i18n/src/commonMain/moko-resources/ja/strings.xml b/i18n/src/common
 index a68c83fbb..e907577ad 100644
 --- a/i18n/src/commonMain/moko-resources/ja/strings.xml
 +++ b/i18n/src/commonMain/moko-resources/ja/strings.xml
-@@ -15,7 +15,6 @@
-     <string name="action_filter">フィルター</string>
-     <string name="action_filter_bookmarked">ブックマーク済み</string>
-     <string name="action_filter_unread">未読</string>

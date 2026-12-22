@@ -1,3 +1,10 @@
+index 97a734e1a..88c16eec9 100644
+--- a/i18n/src/commonMain/moko-resources/ar/strings.xml
++++ b/i18n/src/commonMain/moko-resources/ar/strings.xml
+@@ -16,7 +16,6 @@
+     <string name="action_filter">فرز بحسب</string>
+     <string name="action_filter_bookmarked">المحفوظة</string>
+     <string name="action_filter_unread">غير مقروءة</string>
 -    <string name="action_filter_empty">إزالة الفرز</string>
      <string name="action_sort_alpha">أبجديًا</string>
      <string name="action_sort_total">عدد الفصول</string>
@@ -540,8 +547,3 @@ index e1812301a..f1545dadb 100755
      <string name="create_backup_file_error">Couldn\'t create a backup file</string>
      <string name="restore_miui_warning">Backup/restore may not function properly if MIUI Optimization is disabled.</string>
 @@ -645,7 +653,6 @@
-     <string name="available_disk_space_info">Available: %1$s / Total: %2$s</string>
-     <string name="pref_clear_chapter_cache">Clear chapter cache</string>
-     <string name="used_cache">Used: %1$s</string>
--    <string name="cache_deleted">Cache cleared, %1$d files deleted</string>
-     <string name="cache_delete_error">Error occurred while clearing</string>

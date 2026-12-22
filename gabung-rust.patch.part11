@@ -1,3 +1,8 @@
+-    <string name="intervals_header">فواصل</string>
+     <string name="day_short">%dروز</string>
+     <string name="download_bookmarked">نشان‌گذاری شد</string>
+     <string name="action_view_upcoming">مشاهده به‌روزرسانی‌های پیش‌رو</string>
+@@ -727,7 +693,6 @@
      <string name="appwidget_updates_description">موارد به‌تازگی به‌روزرسانی‌شده در کتابخانه خود را مشاهده کنید</string>
      <string name="complete_list">فهرست کامل‌شده</string>
      <string name="pref_continuous_minwidth">حداقل عرض</string>
@@ -689,7 +694,3 @@ index fabc4ef08..6c96a9feb 100644
 @@ -551,7 +528,6 @@
      <string name="skipped_reason_completed">Sauté car la série est terminée</string>
      <string name="skipped_reason_not_started">Sauté car aucun chapitre n\'est lu</string>
-     <string name="skipped_reason_not_caught_up">Sauté car il y a des chapitres non lus</string>
--    <string name="learn_more">Appuyez pour en savoir plus</string>
-     <string name="rotation_reverse_portrait">Portrait inversé</string>
-     <string name="action_move_to_top_all_for_series">Déplacer la série vers le haut</string>

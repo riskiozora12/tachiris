@@ -1,3 +1,6 @@
++    <string name="shader_param_default">Defaŭlte %1$s</string>
++    <string name="pref_redact_sensitive_headers">Cenzuri konfidencajn kapojn</string>
++    <string name="pref_redact_sensitive_headers_summary">Tio cenzuras certajn konfidencajn valorojn en la protokolo. Tenu ĝin ŝaltita por via sekureco, kiam vi kunigas protokolojn kun aliuloj.</string>
 +    <string name="no_app_found">Neniu apo trovita por malfermi ĉi tion</string>
  </resources>
 diff --git a/i18n/src/commonMain/moko-resources/es/strings.xml b/i18n/src/commonMain/moko-resources/es/strings.xml
@@ -613,8 +616,3 @@ index 6d826fe19..4aae62eec 100644
      <string name="pref_hide_missing_chapter_indicators">پنهان‌سازی نشانگرهای چپترهای مفقود</string>
 -    <string name="learn_more">برای کسب اطلاعات بیشتر ضربه بزنید</string>
      <string name="onboarding_permission_crashlytics_description">گزارش‌های خرابیِ ناشناس‌سازی‌شده را برای توسعه‌دهندگان ارسال کنید.</string>
--    <string name="intervals_header">فواصل</string>
-     <string name="day_short">%dروز</string>
-     <string name="download_bookmarked">نشان‌گذاری شد</string>
-     <string name="action_view_upcoming">مشاهده به‌روزرسانی‌های پیش‌رو</string>
-@@ -727,7 +693,6 @@

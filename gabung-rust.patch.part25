@@ -1,3 +1,11 @@
+     <string name="pref_category_about">Hakkında</string>
+     <string name="pref_library_columns">Bir satırdaki öge sayısı</string>
+-    <string name="portrait">Portre</string>
+     <string name="landscape">Manzara</string>
+     <string name="pref_library_update_interval">Otomatik güncellemeler</string>
+     <string name="update_never">Kapalı</string>
+@@ -152,13 +148,10 @@
+     <string name="pref_download_new">Yeni bölümleri indir</string>
      <string name="services">İzleyiciler</string>
      <string name="pref_create_backup">Yedek oluştur</string>
 -    <string name="pref_create_backup_summ">Şu anki kitaplığı geri yüklemek için kullanılabilir</string>
@@ -623,9 +631,3 @@ index 6f7f214da..8fa2c8f03 100644
 -    <string name="pref_create_backup_summ">Có thể được sử dụng để khôi phục thư viện hiện tại</string>
      <string name="pref_restore_backup">Khôi phục sao lưu</string>
 -    <string name="pref_restore_backup_summ">Khôi phục thư viện từ tập tin sao lưu</string>
-     <string name="pref_backup_interval">Tần suất sao lưu tự động</string>
-     <string name="backup_created">Sao lưu đã được tạo</string>
-     <string name="restore_completed">Khôi phục hoàn tất</string>
--    <string name="backup_choice">Bạn có muốn sao lưu không?</string>
-     <string name="restoring_backup">Đang khôi phục sao lưu</string>
-     <string name="creating_backup">Đang tạo bản sao lưu</string>

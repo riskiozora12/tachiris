@@ -1,3 +1,8 @@
+     <string name="label_upcoming">Viitoare</string>
+     <string name="theme_nord">Nord</string>
+-    <string name="pref_display_profile">Profil de afișare personalizat</string>
+     <string name="action_add_anyway">Adăugați oricum</string>
+     <string name="pref_webtoon_disable_zoom_out">Dezactivați funcția de zoom-out</string>
      <string name="action_view_upcoming">Vizualizați actualizările viitoare</string>
 @@ -788,9 +747,6 @@
      <string name="onboarding_permission_analytics">Permiteți analizele</string>
@@ -540,7 +545,3 @@ index a5cf74c4b..b5ad36eb5 100644
      <string name="update_never">Istudadu</string>
 @@ -153,13 +149,10 @@
      <string name="pref_download_new">Iscàrriga sos capìtulos noos</string>
-     <string name="services">Arrastadores</string>
-     <string name="pref_create_backup">Crea una còpia de seguresa</string>
--    <string name="pref_create_backup_summ">Podet èssere impreada pro ripristinare sa biblioteca atuale</string>
-     <string name="pref_restore_backup">Riprìstina una còpia de seguresa</string>

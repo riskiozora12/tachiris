@@ -1,3 +1,5 @@
+-    <string name="manga_display_interval_title">Anggaran setiap</string>
+     <string name="track_delete_title">Buang penjejakan %s?</string>
      <string name="track_delete_text">Ini akan membuang penjejakan secara lokal.</string>
      <string name="action_ok">OK</string>
 @@ -712,9 +674,7 @@
@@ -545,5 +547,3 @@ index 001587015..4962f08a2 100644
 @@ -757,7 +717,6 @@
      <string name="private_settings">संवेदनशील सेटिंग्स समावेश गर्नुहोस् (जस्तै, ट्र्याकर लगइन टोकनहरू)</string>
      <string name="pref_webtoon_disable_zoom_out">जूम आउट असक्षम गर्नुहोस्</string>
-     <string name="action_add_anyway">जे भए पनि थप्नुहोस्</string>
--    <string name="pref_display_profile">कस्टम प्रदर्शन प्रोफाइल</string>

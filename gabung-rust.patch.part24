@@ -1,3 +1,6 @@
+     <string name="pref_create_backup">காப்புப்பிரதியை உருவாக்கவும்</string>
+-    <string name="pref_create_backup_summ">தற்போதைய நூலகத்தை மீட்டெடுக்க பயன்படுத்தலாம்</string>
+     <string name="pref_restore_backup">காப்புப்பிரதியை மீட்டமைக்கவும்</string>
 -    <string name="pref_restore_backup_summ">காப்புப்பிரதி கோப்பிலிருந்து நூலகத்தை மீட்டெடுக்கவும்</string>
      <string name="pref_backup_interval">தானியங்கி காப்பு அதிர்வெண்</string>
      <string name="action_create">உருவாக்கு</string>
@@ -458,11 +461,3 @@ index 54cabf5de..86731de61 100644
      <string name="app_not_available">Uygulama kullanılamıyor</string>
 @@ -71,7 +68,6 @@
      <string name="pref_category_advanced">Gelişmiş</string>
-     <string name="pref_category_about">Hakkında</string>
-     <string name="pref_library_columns">Bir satırdaki öge sayısı</string>
--    <string name="portrait">Portre</string>
-     <string name="landscape">Manzara</string>
-     <string name="pref_library_update_interval">Otomatik güncellemeler</string>
-     <string name="update_never">Kapalı</string>
-@@ -152,13 +148,10 @@
-     <string name="pref_download_new">Yeni bölümleri indir</string>

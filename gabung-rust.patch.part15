@@ -1,3 +1,7 @@
+@@ -15,7 +15,6 @@
+     <string name="action_filter">フィルター</string>
+     <string name="action_filter_bookmarked">ブックマーク済み</string>
+     <string name="action_filter_unread">未読</string>
 -    <string name="action_filter_empty">フィルタを削除</string>
      <string name="action_sort_alpha">アルファベット順</string>
      <string name="action_sort_total">総章数</string>
@@ -594,4 +598,3 @@ index 32ebae63b..e7f305973 100644
      <string name="update_check_open">GitHub-та ашу</string>
      <string name="update_check_eol">Бұл Android нұсқасы қолжетімсіз</string>
      <string name="download_notifier_unknown_error">Белгісіз қателіктің кесірінен тарау жүктеп алынбады</string>
--    <string name="download_notifier_split_page_path_not_found">Бет файлының жолы %d табылмады</string>
