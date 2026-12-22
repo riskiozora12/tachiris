@@ -1,767 +1,629 @@
-+
-+    // Backed by number, so an extension that edits only chapter_number on a chapter the app passed in still updates it.
-+    @Deprecated("Provide SChapter.number instead")
-+    override var chapter_number: Float
-+        get() {
-+            val numberString = number?.ifEmpty { null } ?: return -1f
-+            val letter = numberString.last().takeIf { it.isLetter() }
-+            val value = numberString.removeSuffix(letter?.toString().orEmpty()).toFloatOrNull() ?: return -1f
-+            val tenths = letter?.let { it - 'a' + 1 }
-+            return if (tenths != null && tenths < 10 && '.' !in numberString) value + tenths / 10f else value
-+        }
-+        set(value) {
-+            val isKnown = value.isFinite() && (value > -1f || value == -2f)
-+            number = if (isKnown) {
-+                value.toBigDecimal().setScale(3, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
-+            } else {
-+                "nan"
-+            }
-+        }
-+
-+    override var number: String? = "nan"
-+
-+    // Backed by scanlators, so an extension that edits only scanlator on a chapter the app passed in still updates them
-+    @Deprecated("Provide SChapter.scanlators instead")
-+    override var scanlator: String?
-+        get() = scanlators.joinToString().ifEmpty { null }
-+        set(value) {
-+            scanlators = listOfNotNull(value?.trim()?.ifEmpty { null })
-+        }
-+
-+    override var scanlators: List<String> = emptyList()
- 
-     override var date_upload: Long = 0
- 
-+    override var language: String? = null
-+
-+    override var contentAccess: SChapter.ContentAccess = SChapter.ContentAccess.Open
-+
-+    override var note: String? = null
-+
-+    override var stats: SChapter.Stats = SChapter.Stats()
-+
-+    override var hasMusic: Boolean = false
-+
-     override var memo: JsonObject = JsonObject.EMPTY
-+
-+    override var thumbnail: SChapter.Thumbnail? = null
- }
-diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SManga.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SManga.kt
-index aa8e74c52..caba3cdae 100755
---- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SManga.kt
-+++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SManga.kt
-@@ -2,6 +2,7 @@
- 
- package eu.kanade.tachiyomi.source.model
- 
-+import eu.kanade.tachiyomi.source.Source
- import kotlinx.serialization.json.JsonObject
- import mihon.core.common.extensions.EMPTY
- import java.io.Serializable
-@@ -12,18 +13,137 @@ interface SManga : Serializable {
- 
-     var title: String
- 
-+    /**
-+     * Alternative titles for the manga.
-+     *
-+     * This list can include official translations, romanizations,
-+     * or other titles the series is known by in different regions or languages.
-+     *
-+     * @since tachiyomix 1.7
-+     */
-+    var altTitles: List<String>
-+
-     var thumbnail_url: String?
- 
-+    /**
-+     * URL of the manga's banner image.
-+     *
-+     * Typically, a wide image shown in headers or detailed views.
-+     * May be `null` if the source does not provide one.
-+     *
-+     * @since tachiyomix 1.7
-+     */
-+    var banner: String?
-+
-     var artist: String?
- 
-     var author: String?
- 
-     var status: Int
- 
-+    /**
-+     * Primary language of the manga.
-+     *
-+     * Expected to be a valid IETF BCP 47 language tag, for example:
-+     * * `"en"` → English
-+     * * `"en-US"` → English (United States)
-+     * * `"zh-Hant"` → Traditional Chinese
-+     * * `"es-419"` → Spanish (Latin America)
-+     * * `"mul"` → Multiple languages
-+     * * `"und"` → Undetermined
-+     *
-+     * If [Source.language] is not `"mul"`, any non-null value must match it.
-+     * A `null` value should be treated as [Source.language].
-+     *
-+     * @see Source.language
-+     * @see SChapter.language
-+     * @since tachiyomix 1.7
-+     */
-+    var language: String?
-+
-+    /**
-+     * Language the manga was originally published in.
-+     *
-+     * Expected to be a valid IETF BCP 47 language tag, following the same format as [language].
-+     * `null` if unknown.
-+     *
-+     * @see language
-+     * @since tachiyomix 1.7
-+     */
-+    var originalLanguage: String?
-+
-+    /**
-+     * Age-based content rating of the manga.
-+     *
-+     * `null` if unknown.
-+     *
-+     * @since tachiyomix 1.7
-+     */
-+    var contentRating: ContentRating?
-+
-+    /**
-+     * Source-provided rating of the manga.
-+     *
-+     * `null` if the source has no rating for it.
-+     *
-+     * @see Rating
-+     * @since tachiyomix 1.7
-+     */
-+    var rating: Rating?
-+
-     var description: String?
- 
-+    @Deprecated("Provide SManga.genres instead")
-     var genre: String?
- 
-+    var genres: List<String>
-+
-+    /**
-+     * Links to other sites about the manga, such as its official site or where to buy it.
-+     *
-+     * @see ExternalLink
-+     * @since tachiyomix 1.7
-+     */
-+    var externalLinks: List<ExternalLink>
-+
-+    /**
-+     * Labelled information about the manga that has no property of its own. Defaults to an empty list.
-+     *
-+     * @see ExtraInfo
-+     * @since tachiyomix 1.7
-+     */
-+    var extraInfo: List<ExtraInfo>
-+
-+    /**
-+     * Ids of the manga on trackers, keyed by tracker.
-+     *
-+     * Lets the app link the manga to its tracker entries directly, instead of asking the user to
-+     * search for them. Each value must be a unique identifier of the manga on the tracker, as used
-+     * primarily by its API, or otherwise on its site.
-+     *
-+     * Only include trackers the source knows the id for. Defaults to an empty map.
-+     *
-+     * @see Tracker
-+     * @since tachiyomix 1.7
-+     */
-+    var trackers: Map<Tracker, String>
-+
-+    /**
-+     * Counts for the whole manga. Defaults to [Stats] with all counts unknown.
-+     *
-+     * @since tachiyomix 1.7
-+     */
-+    var stats: Stats
-+
-+    /**
-+     * Preferred reading mode provided by the source, or the majority from the source.
-+     *
-+     * Leave it `null` if the source provides entries of various modes and doesn't provide explicit data.
-+     *
-+     * @since tachiyomix 1.7
-+     */
-+    var readingMode: ReadingMode?
-+
-     var update_strategy: UpdateStrategy
- 
-     var initialized: Boolean
-@@ -41,12 +161,13 @@ interface SManga : Serializable {
-      */
-     var memo: JsonObject
- 
--    fun getGenres(): List<String>? {
-+    // SY -->
-+    fun getGenresOrNull(): List<String>? {
-+        if (genres.isNotEmpty()) return genres
-         if (genre.isNullOrBlank()) return null
-         return genre?.split(", ")?.map { it.trim() }?.filterNot { it.isBlank() }?.distinct()
-     }
- 
--    // SY -->
-     val originalTitle: String
-     val originalAuthor: String?
-     val originalArtist: String?
-@@ -67,20 +188,147 @@ interface SManga : Serializable {
-         it.genre = originalGenre
-         it.status = originalStatus
-         // SY <--
-+        it.altTitles = altTitles
-+        it.banner = banner
-+        it.language = language
-+        it.originalLanguage = originalLanguage
-+        it.contentRating = contentRating
-+        it.rating = rating
-+        it.externalLinks = externalLinks
-+        it.extraInfo = extraInfo
-+        it.trackers = trackers
-+        it.stats = stats
-+        it.readingMode = readingMode
-         it.update_strategy = update_strategy
-         it.initialized = initialized
-         it.memo = memo
-     }
- 
-+    /**
-+     * Rating of a manga on the source.
-+     *
-+     * @property score Percentile score, between 0 and 100.
-+     * @property votes Number of ratings behind [score], `null` if unknown.
-+     * @since tachiyomix 1.7
-+     */
-+    class Rating(
-+        val score: Int,
-+        val votes: Int? = null,
-+    )
-+
-+    /**
-+     * Link to another site about a manga.
-+     *
-+     * @property label What the link is, shown to the user as given.
-+     * @property url Absolute URL of the link.
-+     * @property language Language of the linked site, as an IETF BCP 47 tag like [SManga.language].
-+     * `null` if unknown or not tied to a language.
-+     * @since tachiyomix 1.7
-+     */
-+    class ExternalLink(
-+        val label: String,
-+        val url: String,
-+        val language: String? = null,
-+    )
-+
-+    /**
-+     * Entry of [SManga.extraInfo].
-+     *
-+     * @property label What the value is, shown to the user as given.
-+     * @property value Value of the entry, shown to the user as given.
-+     * @since tachiyomix 1.7
-+     */
-+    class ExtraInfo(
-+        val label: String,
-+        val value: String,
-+    )
-+
-+    /**
-+     * Trackers a source can give the manga's id for in [SManga.trackers].
-+     *
-+     * Only trackers with a public, stable id per manga are listed, since the same id must work for
-+     * every user of the tracker.
-+     *
-+     * @since tachiyomix 1.7
-+     */
-+    enum class Tracker {
-+        AniList,
-+        Bangumi,
-+        Comick,
-+        Hikka,
-+        Kitsu,
-+        MangaBaka,
-+        MangaUpdates,
-+        MyAnimeList,
-+        Shikimori,
-+        AnimePlanet,
-+        NovelUpdates,
-+    }
-+
-+    /**
-+     * Counts for a manga on the source. A count is `null` if the source does not provide it.
-+     *
-+     * @property views Number of times the manga was viewed or read.
-+     * @property likes Number of likes the manga received.
-+     * @property followers Number of users following the manga, such as subscribers or bookmarks.
-+     * @since tachiyomix 1.7
-+     */
-+    data class Stats(
-+        val views: Long? = null,
-+        val likes: Long? = null,
-+        val followers: Long? = null,
-+    )
-+
-+    enum class ContentRating {
-+        /** Suitable for all ages. */
-+        Everyone,
-+
-+        /** Suitable for teens. May contain violence, suggestive themes or strong language. */
-+        Teen,
-+
-+        /** Suitable for mature readers. May contain intense violence, gore, sexual content or strong language. */
-+        Mature,
-+
-+        /** Suitable for adults only. */
-+        Adults,
-+    }
-+
-+    enum class ReadingMode {
-+        /** Pages read from right to left, as in most manga. */
-+        RightToLeft,
-+
-+        /** Pages read from left to right, as in most comics. */
-+        LeftToRight,
-+
-+        /** One continuous vertical strip, as in most webtoons. */
-+        LongStrip,
-+    }
-+
-     companion object {
-         const val UNKNOWN = 0
-         const val ONGOING = 1
-         const val COMPLETED = 2
-         const val LICENSED = 3
-         const val PUBLISHING_FINISHED = 4
-+
-+        /** The manga's publication stopped before its planned end. */
-         const val CANCELLED = 5
-         const val ON_HIATUS = 6
- 
-+        /**
-+         * The source stopped releasing the manga, while its publication goes on.
-+         *
-+         * @since tachiyomix 1.7
-+         */
-+        const val DROPPED = 7
-+
-+        /**
-+         * The manga is announced but hasn't started publishing.
-+         *
-+         * @since tachiyomix 1.7
-+         */
-+        const val UPCOMING = 8
-+
-         fun create(): SManga {
-             return SMangaImpl()
-         }
-@@ -130,17 +378,45 @@ fun SManga.copy(
-     updateStrategy: UpdateStrategy = this.update_strategy,
-     initialized: Boolean = this.initialized,
-     memo: JsonObject = this.memo,
-+    altTitles: List<String> = this.altTitles,
-+    banner: String? = this.banner,
-+    language: String? = this.language,
-+    originalLanguage: String? = this.originalLanguage,
-+    contentRating: SManga.ContentRating? = this.contentRating,
-+    rating: SManga.Rating? = this.rating,
-+    genres: List<String>? = null,
-+    externalLinks: List<SManga.ExternalLink> = this.externalLinks,
-+    extraInfo: List<SManga.ExtraInfo> = this.extraInfo,
-+    trackers: Map<SManga.Tracker, String> = this.trackers,
-+    stats: SManga.Stats = this.stats,
-+    readingMode: SManga.ReadingMode? = this.readingMode,
- ) = SManga.create().also {
-     it.url = url
-     it.title = title
-     it.artist = artist
-     it.author = author
-     it.description = description
--    it.genre = genre
-+    // An explicit genre list wins over the legacy genre string it was derived from
-+    if (genres != null) {
-+        it.genres = genres
-+    } else {
-+        it.genre = genre
-+    }
-     it.status = status
-     it.thumbnail_url = thumbnail_url
-     it.initialized = initialized
-     it.update_strategy = updateStrategy
-     it.memo = memo
-+    it.altTitles = altTitles
-+    it.banner = banner
-+    it.language = language
-+    it.originalLanguage = originalLanguage
-+    it.contentRating = contentRating
-+    it.rating = rating
-+    it.externalLinks = externalLinks
-+    it.extraInfo = extraInfo
-+    it.trackers = trackers
-+    it.stats = stats
-+    it.readingMode = readingMode
- }
- // SY <--
-diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SMangaImpl.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SMangaImpl.kt
-index 92c2a0696..081ec0dd9 100755
---- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SMangaImpl.kt
-+++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SMangaImpl.kt
-@@ -13,17 +13,46 @@ class SMangaImpl : SManga {
-     override var title: String = ""
-     // SY <--
- 
-+    override var altTitles: List<String> = emptyList()
-+
-     override var thumbnail_url: String? = null
- 
-+    override var banner: String? = null
-+
-     override var artist: String? = null
- 
-     override var author: String? = null
- 
-     override var status: Int = 0
- 
-+    override var language: String? = null
-+
-+    override var originalLanguage: String? = null
-+
-+    override var contentRating: SManga.ContentRating? = null
-+
-+    override var rating: SManga.Rating? = null
-+
-+    override var externalLinks: List<SManga.ExternalLink> = emptyList()
-+
-+    override var extraInfo: List<SManga.ExtraInfo> = emptyList()
-+
-+    override var trackers: Map<SManga.Tracker, String> = emptyMap()
-+
-+    override var stats: SManga.Stats = SManga.Stats()
-+
-     override var description: String? = null
- 
--    override var genre: String? = null
-+    @Deprecated("Provide SManga.genres instead")
-+    override var genre: String?
-+        get() = genres.joinToString().ifEmpty { null }
-+        set(value) {
-+            genres = value.orEmpty().split(", ").map { it.trim() }.filterNot { it.isBlank() }.distinct()
-+        }
-+
-+    override var genres: List<String> = emptyList()
-+
-+    override var readingMode: SManga.ReadingMode? = null
- 
-     override var update_strategy: UpdateStrategy = UpdateStrategy.ALWAYS_UPDATE
- 
-diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SMangaUpdate.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SMangaUpdate.kt
-index 2b35cf6a3..59cf1ebcc 100644
---- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SMangaUpdate.kt
-+++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SMangaUpdate.kt
-@@ -1,4 +1,41 @@
- package eu.kanade.tachiyomi.source.model
- 
- @Suppress("UNUSED")
--class SMangaUpdate(val manga: SManga, val chapters: List<SChapter>)
-+class SMangaUpdate(
-+    val manga: suspend () -> SManga,
-+    val chapters: suspend () -> List<SChapter>,
-+    val related: (suspend () -> List<SManga>)? = null,
-+) {
-+    private var legacyManga: SManga? = null
-+    private var legacyChapters: List<SChapter>? = null
-+
-+    constructor(
-+        manga: SManga,
-+        chapters: List<SChapter>,
-+        related: List<SManga>? = null,
-+    ) : this({ manga }, { chapters }, related?.let { list -> suspend { list } }) {
-+        legacyManga = manga
-+        legacyChapters = chapters
-+    }
-+
-+    constructor(
-+        manga: SManga,
-+        chapters: suspend () -> List<SChapter>,
-+        related: (suspend () -> List<SManga>)? = null,
-+    ) : this({ manga }, chapters, related)
-+
-+    @Deprecated("Use the constructor with related instead", level = DeprecationLevel.HIDDEN)
-+    constructor(manga: SManga, chapters: List<SChapter>) : this(manga, chapters, null)
-+
-+    @Deprecated("Use the suspend API instead", level = DeprecationLevel.HIDDEN)
-+    @JvmName("getManga")
-+    fun getMangaLegacy(): SManga = legacyManga ?: error(LEGACY_ONLY)
-+
-+    @Deprecated("Use the suspend API instead", level = DeprecationLevel.HIDDEN)
-+    @JvmName("getChapters")
-+    fun getChaptersLegacy(): List<SChapter> = legacyChapters ?: error(LEGACY_ONLY)
-+
-+    private companion object {
-+        const val LEGACY_ONLY = "Only available for an SMangaUpdate made with values, as before tachiyomix 1.7"
-+    }
-+}
-diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/HttpSource.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/HttpSource.kt
-index 21ba59b4d..f5f232d3c 100755
---- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/HttpSource.kt
-+++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/HttpSource.kt
-@@ -32,6 +32,7 @@ import java.security.MessageDigest
- /**
-  * A simple implementation for sources from a website.
-  */
-+@Suppress("DEPRECATION")
- abstract class HttpSource : CatalogueSource {
- 
-     /**
-@@ -457,6 +458,18 @@ abstract class HttpSource : CatalogueSource {
-         return GET(page.imageUrl!!, headers)
-     }
- 
-+    /**
-+     * Returns the request for getting the music of [Page.musicKey], called right before it's played or
-+     * downloaded. Defaults to a GET of [Page.musicKey] as a url, with [headers]. Override when the key isn't
-+     * a url, or when the music needs another request first, like a short-lived signed url.
-+     *
-+     * @since tachiyomix 1.7
-+     * @param page the page whose music has to be fetched.
-+     */
-+    protected open suspend fun musicRequest(page: Page): Request {
-+        return GET(page.musicKey!!, headers)
-+    }
-+
-     /**
-      * Assigns the url of the chapter without the scheme and domain. It saves some redundancy from
-      * database and the urls could still work after a domain change.
-diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/ResolvableSource.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/ResolvableSource.kt
-deleted file mode 100644
-index dd06ff301..000000000
---- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/ResolvableSource.kt
-+++ /dev/null
-@@ -1,43 +0,0 @@
--package eu.kanade.tachiyomi.source.online
--
--import eu.kanade.tachiyomi.source.Source
--import eu.kanade.tachiyomi.source.model.SChapter
--import eu.kanade.tachiyomi.source.model.SManga
--
--/**
-- * A source that may handle opening an SManga or SChapter for a given URI.
-- *
-- * @since extensions-lib 1.5
-- */
--interface ResolvableSource : Source {
--
--    /**
--     * Returns what the given URI may open.
--     * Returns [UriType.Unknown] if the source is not able to resolve the URI.
--     *
--     * @since extensions-lib 1.5
--     */
--    fun getUriType(uri: String): UriType
--
--    /**
--     * Called if [getUriType] is [UriType.Manga].
--     * Returns the corresponding SManga, if possible.
--     *
--     * @since extensions-lib 1.5
--     */
--    suspend fun getManga(uri: String): SManga?
--
--    /**
--     * Called if [getUriType] is [UriType.Chapter].
--     * Returns the corresponding SChapter, if possible.
--     *
--     * @since extensions-lib 1.5
--     */
--    suspend fun getChapter(uri: String): SChapter?
--}
--
--sealed interface UriType {
--    data object Manga : UriType
--    data object Chapter : UriType
--    data object Unknown : UriType
--}
-diff --git a/source-api/src/main/kotlin/exh/metadata/MetadataUtil.kt b/source-api/src/main/kotlin/exh/metadata/MetadataUtil.kt
-index 2153dc6ad..c3d704417 100644
---- a/source-api/src/main/kotlin/exh/metadata/MetadataUtil.kt
-+++ b/source-api/src/main/kotlin/exh/metadata/MetadataUtil.kt
-@@ -3,6 +3,7 @@ package exh.metadata
- import java.time.format.DateTimeFormatter
- import kotlin.math.ln
- import kotlin.math.pow
-+import rustanything.MetadatautilRsNative
- 
- /**
-  * SY-specific file
-@@ -10,7 +11,30 @@ import kotlin.math.pow
-  * Metadata utils
-  */
- object MetadataUtil {
-+    // SY -->
-+    // Ported to Rust with rust-anything (crate in rust/metadatautil, verified
-+    // 259/259 recorded cases). The Kotlin bodies below stay as the fallback
-+    // when the native library cannot load, so the app never crashes on it.
-+    @JvmStatic
-     fun humanReadableByteCount(bytes: Long, si: Boolean): String {
-+        return try {
-+            MetadatautilRsNative.call_humanReadableByteCount(bytes, si)
-+        } catch (e: Throwable) {
-+            humanReadableByteCountKotlin(bytes, si)
-+        }
-+    }
-+
-+    @JvmStatic
-+    fun parseHumanReadableByteCount(bytes: String): Double? {
-+        return try {
-+            MetadatautilRsNative.call_parseHumanReadableByteCount(bytes)
-+        } catch (e: Throwable) {
-+            parseHumanReadableByteCountKotlin(bytes)
-+        }
-+    }
-+    // SY <--
-+
-+    private fun humanReadableByteCountKotlin(bytes: Long, si: Boolean): String {
-         val unit = if (si) 1000 else 1024
-         if (bytes < unit) return "$bytes B"
-         val exp = (ln(bytes.toDouble()) / ln(unit.toDouble())).toInt()
-@@ -25,7 +49,7 @@ object MetadataUtil {
-     private const val GB_FACTOR = 1000 * MB_FACTOR
-     private const val GIB_FACTOR = 1024 * MIB_FACTOR
- 
--    fun parseHumanReadableByteCount(bytes: String): Double? {
-+    private fun parseHumanReadableByteCountKotlin(bytes: String): Double? {
-         val ret = bytes.substringBefore(' ').toDouble()
-         return when (bytes.substringAfter(' ')) {
-             "GB" -> ret * GB_FACTOR
-diff --git a/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt b/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
-index 434c8851a..00d5a1e2b 100644
---- a/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
-+++ b/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
-@@ -281,10 +281,13 @@ abstract class DelegatedHttpSource(val delegate: HttpSource) : HttpSource() {
-         } else {
-             null
-         }
-+        // SY --> tachiyomix 1.7: SMangaUpdate.manga/chapters are suspend lambdas;
-+        // only invoke the delegate's side that was actually requested.
-         SMangaUpdate(
--            asyncManga?.await() ?: update?.manga ?: manga,
--            asyncChapters?.await() ?: update?.chapters ?: chapters,
-+            asyncManga?.await() ?: if (delegateDetails) update!!.manga() else manga,
-+            asyncChapters?.await() ?: if (delegateChapters) update!!.chapters() else chapters,
-         )
-+        // SY <--
-     }
- 
-     /**
-diff --git a/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt b/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt
-index 07a015033..887824e29 100755
---- a/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt
-+++ b/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt
-@@ -19,7 +19,6 @@ import kotlinx.coroutines.CancellationException
- import kotlinx.coroutines.Dispatchers
- import kotlinx.coroutines.async
- import kotlinx.coroutines.awaitAll
--import kotlinx.coroutines.supervisorScope
- import kotlinx.coroutines.withContext
- import kotlinx.datetime.LocalDate
- import kotlinx.datetime.TimeZone
-@@ -42,8 +41,8 @@ import tachiyomi.core.metadata.comicinfo.ComicInfo
- import tachiyomi.core.metadata.comicinfo.ComicInfoPublishingStatus
- import tachiyomi.core.metadata.comicinfo.copyFromComicInfo
- import tachiyomi.core.metadata.comicinfo.getComicInfo
-+import tachiyomi.core.metadata.comicinfo.toScanlators
- import tachiyomi.core.metadata.tachiyomi.MangaDetails
--import tachiyomi.domain.chapter.service.ChapterRecognition
- import tachiyomi.domain.manga.model.Manga
- import tachiyomi.i18n.MR
- import tachiyomi.source.local.filter.OrderBy
-@@ -87,7 +86,7 @@ class LocalSource(
- 
-     override val id: Long = ID
- 
--    override val lang: String = "other"
-+    override val language: String = "und"
- 
-     override fun toString() = name
- 
-@@ -216,11 +215,10 @@ class LocalSource(
-         chapters: List<SChapter>,
-         fetchDetails: Boolean,
-         fetchChapters: Boolean,
--    ): SMangaUpdate = supervisorScope {
--        val asyncManga = if (fetchDetails) async { getMangaDetails(manga) } else null
--        val asyncChapters = if (fetchChapters) async { getChapterList(manga) } else null
--        SMangaUpdate(asyncManga?.await() ?: manga, asyncChapters?.await() ?: chapters)
--    }
-+    ): SMangaUpdate = SMangaUpdate(
-+        manga = { if (fetchDetails) getMangaDetails(manga) else manga },
-+        chapters = { if (fetchChapters) getChapterList(manga) else chapters },
-+    )
- 
-     // Manga details related
-     private suspend fun getMangaDetails(manga: SManga): SManga = withContext(Dispatchers.IO) {
-@@ -268,7 +266,7 @@ class LocalSource(
-                         author?.let { manga.author = it }
-                         artist?.let { manga.artist = it }
-                         description?.let { manga.description = it }
--                        genre?.let { manga.genre = it.joinToString() }
-+                        genre?.let { manga.genres = it }
-                         status?.let { manga.status = it }
-                     }
-                     // Replace with ComicInfo.xml file
-@@ -375,8 +373,10 @@ class LocalSource(
-         val comicInfo = parseComicInfo(stream)
- 
-         comicInfo.title?.let { chapter.name = it.value }
--        comicInfo.number?.value?.toFloatOrNull()?.let { chapter.chapter_number = it }
--        comicInfo.translator?.let { chapter.scanlator = it.value }
-+        comicInfo.number?.value?.let { chapter.number = it.trim() }
-+        comicInfo.volume?.value?.let { chapter.volume = it.trim() }
-+        comicInfo.languageISO?.value?.trim()?.takeIf { it.isNotEmpty() }?.let { chapter.language = it }
-+        comicInfo.translator?.let { chapter.scanlators = it.toScanlators() }
- 
-         // only bother with partial dates if the year is not null, abandon date parsing otherwise
-         val year = comicInfo.year?.value?.takeIf { it > 0 }?.toString()?.padStart(4, '0') ?: return
-@@ -407,9 +407,6 @@ class LocalSource(
-                         chapterFile.nameWithoutExtension
-                     }.orEmpty()
-                     date_upload = chapterFile.lastModified()
--                    chapter_number = ChapterRecognition
--                        .parseChapterNumber(manga.title, this.name, this.chapter_number.toDouble())
--                        .toFloat()
- 
-                     try {
-                         val format = Format.valueOf(chapterFile)
-diff --git a/source-local/src/main/kotlin/tachiyomi/source/local/metadata/EpubReaderExtensions.kt b/source-local/src/main/kotlin/tachiyomi/source/local/metadata/EpubReaderExtensions.kt
-index 388156bc7..764b5d40e 100644
---- a/source-local/src/main/kotlin/tachiyomi/source/local/metadata/EpubReaderExtensions.kt
-+++ b/source-local/src/main/kotlin/tachiyomi/source/local/metadata/EpubReaderExtensions.kt
-@@ -15,7 +15,6 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
-     val doc = getPackageDocument(ref)
- 
-     val title = doc.getElementsByTag("dc:title").first()
--    val publisher = doc.getElementsByTag("dc:publisher").first()
-     val creator = doc.getElementsByTag("dc:creator").first()
-     val description = doc.getElementsByTag("dc:description").first()
-     var date = doc.getElementsByTag("dc:date").first()
-@@ -28,11 +27,10 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
- 
-     title?.text()?.let { chapter.name = it }
- 
--    if (publisher != null) {
--        chapter.scanlator = publisher.text()
--    } else if (creator != null) {
--        chapter.scanlator = creator.text()
--    }
-+    doc.getElementsByTag("dc:publisher").eachText()
-+        .ifEmpty { listOfNotNull(creator?.text()) }
-+        .takeIf { it.isNotEmpty() }
-+        ?.let { chapter.scanlators = it }
- 
-     if (date != null) {
-         val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.getDefault())
+     <string name="information_webview_required">टाचीयोमेः कृते वेब्-व्यू-तन्त्रांशः अपेक्षितः</string>
+     <string name="information_cloudflare_bypass_failure">क्लौड्-फ़्लेर्व्यवस्थायाः अतिक्रमणम् अनुत्तीर्णम्</string>
+     <string name="download_insufficient_space">साधनसङ्ग्रहे आवश्यकरिक्तस्थानं न अस्ति इति कारणात् अध्यायानाम् अवारोपणं न शक्नुयात्</string>
+@@ -530,7 +509,6 @@
+     <string name="download_queue_size_warning">पूर्वसूचना -- महद्भाराणि अवारोपणानि कुर्यात् मूलानि मन्दानि। अपि च %s निवारयेत्॥</string>
+     <string name="pref_dump_crash_logs_summary">व्युत्पादकेभ्यः प्रसारयितुं दोषदत्तम् एकस्यां सञ्चिकायां रक्षति</string>
+     <string name="confirm_set_chapter_settings">इमानि समायोजनानि प्राथमिकानि इव रक्षितुं त्वं निश्चितं किम्</string>
+-    <string name="pref_acra_summary">स्खलितानां परिहरणे साहाय्यं करिष्यति। संवेदनशीलदत्तांशाः न प्रेषिष्यते॥</string>
+     <string name="pref_disable_battery_optimization_summary">पृष्ठभूमौ ग्रन्थालयस्य नवीकरणेषु प्रतिलेखनेषु च साहाय्यं करोति</string>
+     <string name="dialog_with_checkbox_remove_description">अस्य अध्यायस्य पठिततिथिम् एतत् निष्करोति। त्वं निश्चितं किम्</string>
+     <string name="cache_delete_error">काष्वस्तु मार्जयति सति एकः दोषः भूतः</string>
+@@ -544,16 +522,13 @@
+     <string name="dialog_with_checkbox_reset">अस्यै माङ्गायै सर्वान् अध्यायान् पुनःस्थापयति</string>
+     <string name="skipped_reason_not_caught_up">अपठिताध्यायाः सन्ति अतः लङ्घितम्</string>
+     <string name="skipped_reason_not_started">काः अपि अध्यायाः न पठिताः अतः लङ्घितम्</string>
+-    <string name="download_queue_error">अध्यायानाम् अवारोपणं न अशक्नोत्। त्वया अवारोपितानि नाम्नः विभागे पुनः यतितुं शक्यते</string>
+     <string name="migration_selection_prompt">यस्मात् स्थानान्तरगमनं करणीयं तत् चिनोतु</string>
+     <string name="notification_size_warning">पूर्वसूचना -- मूलेभ्यः महद्नवीकरणानि हानिकारकाणि भवन्ति तस्मात् नवीकरणानि मन्दानि भवेयुः अपि च विद्युत्कोषोपयोगः अधिकं भवेत्</string>
+-    <string name="learn_more">अधिकं जानातु</string>
+     <string name="action_move_to_top_all_for_series">धारावाहिकम् अग्रस्थानं चालयतु</string>
+     <string name="rotation_reverse_portrait">विपरीतं लम्बदर्शनम्</string>
+     <string name="label_local">स्थानीयम्</string>
+     <string name="label_stats">साङ्ख्यिकी</string>
+     <string name="label_started">आरब्धम्</string>
+-    <string name="action_set_interval">अवधिं स्थापयतु</string>
+     <string name="delete_downloaded">अवारोपितं नाशयतु</string>
+     <string name="label_downloaded">अवारोपितम्</string>
+ </resources>
+diff --git a/i18n/src/commonMain/moko-resources/sah/strings.xml b/i18n/src/commonMain/moko-resources/sah/strings.xml
+index 6ac2c811e..77fb80c01 100644
+--- a/i18n/src/commonMain/moko-resources/sah/strings.xml
++++ b/i18n/src/commonMain/moko-resources/sah/strings.xml
+@@ -21,7 +21,6 @@
+     <string name="action_sort_last_read">Бүтэһигинэн ааҕыллыбыт</string>
+     <string name="action_sort_total">Түһүмэх ахсаанынан</string>
+     <string name="action_sort_alpha">Алпаабыт бэрээдэгинэн</string>
+-    <string name="action_filter_empty">Биилтирэни ылыы</string>
+     <string name="action_filter_unread">Ааҕыллыбатах</string>
+     <string name="action_filter_bookmarked">Кыбытыы</string>
+     <string name="action_filter">Биилтирэ</string>
+@@ -66,7 +65,6 @@
+     <string name="pref_library_update_interval">Саҥардыы түргэнэ</string>
+     <string name="pref_category_library_update">Улахан саҥардыы</string>
+     <string name="landscape">Сытыары</string>
+-    <string name="portrait">Туруору</string>
+     <string name="pref_library_columns">Маллары кэккэ туруор</string>
+     <string name="pref_category_display">Көрдөр</string>
+     <string name="hide_notification_content">Биллэрии иһин кистээ</string>
+@@ -96,8 +94,6 @@
+     <string name="action_webview_forward">Инники</string>
+     <string name="action_webview_back">Төптөрү</string>
+     <string name="action_restore">Чөлүгэр түһэр</string>
+-    <string name="action_open_log">Программа сурунаалын арый</string>
+-    <string name="action_undo">Уларыт</string>
+     <string name="action_reset">Ыраастаа</string>
+     <string name="action_save">Хааллар</string>
+     <string name="action_share">Тарҕат</string>
+@@ -219,19 +215,15 @@
+     <string name="restore_in_progress">Төнүҥнэрии туола турар</string>
+     <string name="creating_backup_error">Хаппаас куопуйа оҥоһуллубата</string>
+     <string name="creating_backup">Хаппаас куопуйа оҥоһуута</string>
+-    <string name="backup_choice">Тугу куопуйалаары гынннын?</string>
+     <string name="backup_in_progress">Хаппаас куопуйа оҥоруута туола турар</string>
+     <string name="restore_duration">%1$02d мүнүүтэ %2$02d сөкүүндэ</string>
+     <string name="restore_completed">Төнүҥнэри бүттэ</string>
+     <string name="backup_restore_missing_trackers">Трэкэрдар киирбэтилэр:</string>
+     <string name="backup_restore_missing_sources">Суох төрүттэр:</string>
+-    <string name="invalid_backup_file_missing_manga">Хаппаас куопуйа маангата суох.</string>
+     <string name="invalid_backup_file">Хаппаас куопуйа алдьаммыт билэтэ</string>
+     <string name="backup_created">Хаппаас куопуйа оҥоһуллунна</string>
+     <string name="pref_backup_interval">Хаппаас куопуйа оҥоһуутун түргэнэ</string>
+-    <string name="pref_restore_backup_summ">Бэбэлэтиэкэни хаппаас куопуйа билэтиттэн төнүҥнэрии</string>
+     <string name="pref_restore_backup">Хаппаас куопуйаны куолутунан туруоруу</string>
+-    <string name="pref_create_backup_summ">Билиҥни бибилиотеканы төнүннэрэргэ туттуохха сөп</string>
+     <string name="pref_create_backup">Хаппаас куопуйаны оҥоруу</string>
+     <string name="tracking_info">Биир өттүттэн мэнэйдэһии, кэтээһин өҥөлөргө баар түһүмэхтэр туруктарын саҥардыыга. Маанга туспа суругун уонна талкыйын кэтээһинин түстэлгэ уларыт.</string>
+     <string name="services">Өҥөлөр</string>
+@@ -260,7 +252,6 @@
+     <string name="pref_disable_battery_optimization_summary">Бэбэлэтиэкэ уонна хаппаас куопуйатыгар кэннинээҕи саҥардыытыгар көмөлөһөр</string>
+     <string name="battery_optimization_setting_activity_not_found">Устройства түстэлэ сатаан арыллыбата</string>
+     <string name="battery_optimization_disabled">Батарея тупсуруута араарыллынна</string>
+-    <string name="file_select_backup">Хаппаас куопуйа билэтин талыы</string>
+     <string name="whats_new">Туох саҥа баарый</string>
+     <string name="version">Биэрсия</string>
+     <string name="website">Үөп сир</string>
+@@ -272,7 +263,6 @@
+     <string name="other_source">Атыттар</string>
+     <string name="local_source">Локальнай төрүт</string>
+     <string name="no_results_found">Түмүк суох</string>
+-    <string name="no_more_results">Эбии түмүк суох</string>
+     <string name="tabs_header">Кыбытыктар</string>
+     <string name="updating_category">Бөлөх саҥардыыта</string>
+     <string name="unknown_error">Биллибэт сыыһыы</string>
+@@ -287,22 +277,15 @@
+     <string name="login_title">%1$s\'га киири</string>
+     <string name="downloaded_only_summary">Бэбэлэтиэкэҕэ баар маанганы барытын биилтирдээһин</string>
+     <string name="label_downloaded_only">Хачайдаммыт эрэ</string>
+-    <string name="pref_acra_summary">Ханнык баҕар сыаһалары көннөрөргө көмөлөһөр. Бэйэ дааннайдар ылыллыбаттар</string>
+-    <string name="pref_enable_acra">Охтуу туһунан отчуоту ыытыы</string>
+     <string name="delete_downloads_for_manga">Хачайдаммыт түһүмэхтэри сотторобут?</string>
+     <string name="manga_info_collapse">Кырата</string>
+     <string name="manga_info_expand">Эбии</string>
+-    <string name="manga_removed_library">Бэбэлэтиэкэттэн ылылынна</string>
+-    <string name="manga_added_library">Бэбэлэтиэкэҕэ киирдэ</string>
+-    <string name="remove_from_library">Бэбэлэтиэкэттэн ыл</string>
+     <string name="in_library">Бэбэлэтиэкэҕэ</string>
+     <string name="add_to_library">Бэбэлэтиэкэҕэ киллэрии</string>
+     <string name="licensed">Лицензиялаах</string>
+-    <string name="unknown_status">Биллибэт турук</string>
+     <string name="unknown">Биллибэт</string>
+     <string name="ongoing">Салҕанар</string>
+     <string name="unknown_author">Биллибэт суруйааччы</string>
+-    <string name="no_pinned_sources">Эһиэхэ иҥиннэллибит төрүттэр суохтар</string>
+     <string name="local_source_help_guide">Төрүт локальнай салалтата</string>
+     <string name="browse">Көрдөөһүн</string>
+     <string name="latest">Тиһэх</string>
+@@ -329,7 +312,6 @@
+     <string name="picture_saved">Хартыыҥка оннунан хаалла</string>
+     <string name="dialog_with_checkbox_reset">Бу маанга бары түһүмэхтэрин түһэрии</string>
+     <string name="dialog_with_checkbox_remove_description">Бу дьайыы түһүмэх ааҕыллыбыт кэмин сотторуо. Эрэллээххин дуо?</string>
+-    <string name="snack_categories_deleted">Бөлөхтөр соттороллубуттар</string>
+     <string name="error_category_exists">Оннук ааттах бөлөх уруккуттан баар!</string>
+     <string name="track_type">Көрүҥ</string>
+     <string name="track_status">Турук</string>
+@@ -383,7 +365,6 @@
+     <string name="spen_previous_page">Иннинээҕи сирэй</string>
+     <string name="file_picker_error">Билэни талар эбилик булуллубата</string>
+     <string name="migration_help_guide">Төрүттэр көһөрүүтүн туһунан салалта</string>
+-    <string name="myanimelist_relogin">Бука диэн MALга эмиэ киир</string>
+     <string name="pref_viewer_nav">Нэбигээссийэ бэлиэтэ</string>
+     <string name="edge_nav">Кытыы</string>
+     <string name="kindlish_nav">Kindle курдук</string>
+diff --git a/i18n/src/commonMain/moko-resources/sc/strings.xml b/i18n/src/commonMain/moko-resources/sc/strings.xml
+index a5cf74c4b..b5ad36eb5 100644
+--- a/i18n/src/commonMain/moko-resources/sc/strings.xml
++++ b/i18n/src/commonMain/moko-resources/sc/strings.xml
+@@ -19,7 +19,6 @@
+     <string name="action_filter">Filtru</string>
+     <string name="action_filter_bookmarked">Sinnados</string>
+     <string name="action_filter_unread">Non lèghidos</string>
+-    <string name="action_filter_empty">Boga su filtru</string>
+     <string name="action_sort_alpha">Alfabeticamente</string>
+     <string name="action_sort_total">Capìtulos totales</string>
+     <string name="action_sort_last_read">Ùrtimos lèghidos</string>
+@@ -59,8 +58,6 @@
+     <string name="action_share">Cumpartzi</string>
+     <string name="action_save">Sarva</string>
+     <string name="action_reset">Torra a impostare</string>
+-    <string name="action_undo">Iscontza</string>
+-    <string name="action_open_log">Aberi su registru</string>
+     <string name="action_restore">Riprìstina</string>
+     <string name="loading">Carrighende…</string>
+     <string name="app_not_available">Aplicatzione non disponìbile</string>
+@@ -71,7 +68,6 @@
+     <string name="pref_category_advanced">Avantzadas</string>
+     <string name="pref_category_about">Informatziones</string>
+     <string name="pref_library_columns">Elementos pro riga</string>
+-    <string name="portrait">Verticale</string>
+     <string name="landscape">Orizontale</string>
+     <string name="pref_library_update_interval">Agiornamentos automàticos</string>
+     <string name="update_never">Istudadu</string>
+@@ -153,13 +149,10 @@
+     <string name="pref_download_new">Iscàrriga sos capìtulos noos</string>
+     <string name="services">Arrastadores</string>
+     <string name="pref_create_backup">Crea una còpia de seguresa</string>
+-    <string name="pref_create_backup_summ">Podet èssere impreada pro ripristinare sa biblioteca atuale</string>
+     <string name="pref_restore_backup">Riprìstina una còpia de seguresa</string>
+-    <string name="pref_restore_backup_summ">Riprìstina sa biblioteca dae una còpia de seguresa</string>
+     <string name="pref_backup_interval">Frecuèntzia de sarvatàgiu de sas còpias de seguresa</string>
+     <string name="backup_created">Còpia de seguresa creada</string>
+     <string name="restore_completed">Riprìstinu acabadu</string>
+-    <string name="backup_choice">De ite cheres fàghere una còpia de seguresa?</string>
+     <string name="restoring_backup">Ripristinende sa còpia de seguresa</string>
+     <string name="creating_backup">Creende sa còpia de seguresa</string>
+     <string name="pref_clear_chapter_cache">Isbòida sa memòria temporànea de sos capìtulos</string>
+@@ -172,8 +165,6 @@
+     <string name="pref_clear_database_summary">Iscantzella sa cronologia pro sos elementos chi non sunt sarvados in sa biblioteca tua</string>
+     <string name="clear_database_completed">Boghes iscantzelladas</string>
+     <string name="version">Versione</string>
+-    <string name="pref_enable_acra">Imbia raportos a pitzu de sos arrestos anòmalos</string>
+-    <string name="pref_acra_summary">Agiudat a acontzare cale si siat faddina. Perunu datu sensìbile at a èssere imbiadu</string>
+     <string name="login_title">Intra in %1$s</string>
+     <string name="username">Nùmene impreadore</string>
+     <string name="password">Crae de intrada</string>
+@@ -181,7 +172,6 @@
+     <string name="login_success">Ses intradu</string>
+     <string name="unknown_error">Errore disconnotu</string>
+     <string name="updating_category">Agiornende sa categoria</string>
+-    <string name="no_more_results">Non bi sunt àteros risultados</string>
+     <string name="local_source">Fonte locale</string>
+     <string name="other_source">Àteru</string>
+     <string name="action_global_search_hint">Chirca globale…</string>
+@@ -190,9 +180,6 @@
+     <string name="ongoing">In cursu</string>
+     <string name="unknown">Disconnotu</string>
+     <string name="licensed">Cuntzessu in litzèntzia</string>
+-    <string name="remove_from_library">Boga dae sa biblioteca</string>
+-    <string name="manga_added_library">Annantu a sa biblioteca</string>
+-    <string name="manga_removed_library">Bogadu dae sa biblioteca</string>
+     <string name="delete_downloads_for_manga">Iscantzellare sos capìtulos iscarrigados?</string>
+     <string name="copied_to_clipboard">Copiadu in punta de billete: \n%1$s</string>
+     <string name="source_not_installed">Fonte no installada: %1$s</string>
+@@ -220,7 +207,6 @@
+     <string name="track_status">Istadu</string>
+     <string name="track_type">Casta</string>
+     <string name="error_category_exists">Esistit giai una categoria cun custu nùmene!</string>
+-    <string name="snack_categories_deleted">Categorias iscantzelladas</string>
+     <string name="dialog_with_checkbox_remove_description">Custu at a bogare sa data de leghidura de custu capìtulu. Seguru ses?</string>
+     <string name="dialog_with_checkbox_reset">Reseta totu sos capìtulos pro custu elementu</string>
+     <string name="snack_add_to_library">Annànghere a sa biblioteca?</string>
+@@ -243,12 +229,9 @@
+     <string name="migration_dialog_what_to_include">Ischerta sos datos de incluire</string>
+     <string name="migrate">Tràmuda</string>
+     <string name="copy">Còpia</string>
+-    <string name="download_queue_error">Iscarrigamentu de sos capìtulos fallidu. Podes torrare a proare in sa setzione de sos iscarrigamentos</string>
+     <string name="notification_new_chapters">Capìtulos noos agatados</string>
+     <string name="notification_cover_update_failed">Agiornamentu de sa cobertedda fallidu</string>
+     <string name="notification_first_add_to_library">Pro praghere annanghe s\'elementu a sa biblioteca tua in antis de fàghere custu</string>
+-    <string name="file_select_cover">Ischerta s\'immàgine de cobertedda</string>
+-    <string name="file_select_backup">Ischerta sa còpia de seguresa</string>
+     <string name="update_check_confirm">Iscàrriga</string>
+     <string name="update_check_no_new_updates">Non bi sunt agiornamentos disponìbiles noos</string>
+     <string name="update_check_notification_update_available">Versione noa a disponimentu!</string>
+@@ -362,7 +345,6 @@
+     <string name="sort_by_upload_date">Pro data de carrigamentu</string>
+     <string name="label_data">Datos</string>
+     <string name="backup_restore_missing_sources">Fontes chi mancant:</string>
+-    <string name="invalid_backup_file_missing_manga">Sa còpia de seguresa non tenet perunu elementu.</string>
+     <string name="invalid_backup_file">Documentu de sa còpia de seguresa non vàlidu:</string>
+     <string name="pref_library_update_refresh_metadata_summary">Verìfica si b\'est una cobertedda noa o bi sunt detàllios noos cando agiornas sa biblioteca</string>
+     <string name="pref_library_update_refresh_metadata">Annoa automaticamente sos metadatos</string>
+@@ -385,7 +367,6 @@
+     <string name="tapping_inverted_horizontal">Orizontale</string>
+     <string name="tapping_inverted_none">Perunu</string>
+     <string name="pref_read_with_tapping_inverted">Fùrria sas zonas de tocu</string>
+-    <string name="unknown_status">Istadu disconnotu</string>
+     <string name="unknown_author">Autore disconnotu</string>
+     <string name="whats_new">Ite b\'at de nou</string>
+     <string name="download_insufficient_space">Iscarrigamentu de sos capìtulos fallidu pro neghe de su pagu ispàtziu lìberu in su discu</string>
+@@ -393,7 +374,6 @@
+     <string name="pref_category_reading_mode">Modalidade de leghidura</string>
+     <string name="pref_category_theme">Tema</string>
+     <string name="action_sort_date_added">Data de annanghidura</string>
+-    <string name="no_pinned_sources">Non tenes fontes apicadas</string>
+     <string name="channel_complete">Acabada</string>
+     <string name="channel_progress">Progressu</string>
+     <string name="channel_errors">Errores</string>
+@@ -419,7 +399,6 @@
+     <string name="spen_previous_page">Pàgina anteposta</string>
+     <string name="migration_help_guide">Ghia a sa tràmuda de sas fontes</string>
+     <string name="file_picker_error">Peruna aplicatzione pro ischertare documentos agatada</string>
+-    <string name="myanimelist_relogin">Pro praghere torra a intrare in MAL</string>
+     <string name="edge_nav">Oru</string>
+     <string name="pref_viewer_nav">Zonas de tocu</string>
+     <string name="kindlish_nav">A tipu Kindle</string>
+@@ -467,7 +446,6 @@
+     <string name="automatic_background">Automàticu</string>
+     <string name="cancel_all_for_series">Annulla totu pro custa sèrie</string>
+     <string name="error_no_match">Peruna currispondèntzia agatada</string>
+-    <string name="source_unsupported">Fonte non suportada</string>
+     <string name="unread">Non lèghidos</string>
+     <string name="date">Data</string>
+     <string name="local_filter_order_by">Òrdina pro</string>
+@@ -513,7 +491,6 @@
+     <string name="action_track">Arrasta</string>
+     <string name="getting_started_guide">Ghia pro incumintzare</string>
+     <string name="pref_tablet_ui_mode">Modalidade pro tauleddas</string>
+-    <string name="help_translate">Agiuda a bortare</string>
+     <string name="pref_remove_exclude_categories">Categorias esclùdidas</string>
+     <string name="ext_app_info">Informatziones de s\'aplicatzione</string>
+     <string name="ext_installer_shizuku_unavailable_dialog">Installa e avia Shizuku pro l\'impreare comente installadore de estensiones.</string>
+@@ -551,7 +528,6 @@
+     <string name="skipped_reason_completed">Brincadu ca sa sèrie est acabada</string>
+     <string name="skipped_reason_not_caught_up">Brincadu ca bi sunt capìtulos non lèghidos</string>
+     <string name="skipped_reason_not_started">Brincadu ca non bi sunt capìtulos lèghidos</string>
+-    <string name="learn_more">Toca pro àteras informatziones</string>
+     <string name="rotation_reverse_portrait">Verticale a s\'imbesse</string>
+     <string name="action_move_to_top_all_for_series">Move sa sèrie cara a pitzos</string>
+     <string name="disabled_nav">Disabilitadu</string>
+@@ -565,8 +541,6 @@
+     <string name="action_sort_unread_count">Contu de non lèghidos</string>
+     <string name="source_empty_screen">Peruna fonte agatada</string>
+     <string name="source_filter_empty_screen">Peruna fonte installada agatada</string>
+-    <string name="split_tall_images_summary">Megiorat su rendimentu de su leghidore</string>
+-    <string name="download_notifier_split_page_not_found">Pàgina %d no agatada partzende</string>
+     <string name="empty_screen">Oja, custu est impitzosu</string>
+     <string name="network_not_metered">Petzi in retzes chene datos</string>
+     <string name="pref_reset_viewer_flags">Reseta sas impostatziones de su leghidore pro cada sèrie</string>
+@@ -575,13 +549,11 @@
+     <string name="pref_reset_viewer_flags_error">No at fatu a resetare sas impostatziones de su leghidore</string>
+     <string name="ext_info_language">Limba</string>
+     <string name="ext_info_version">Versione</string>
+-    <string name="download_notifier_split_page_path_not_found">No at fatu a agatare s\'àndala de su documentu de sa pàgina %d</string>
+     <string name="reading_list">Lista de leghidura</string>
+     <string name="wish_list">Lista de disìgios</string>
+     <string name="complete_list">Lista de acabados</string>
+     <string name="on_hold_list">Lista de postos in pàusa</string>
+     <string name="unfinished_list">Lista de no acabados</string>
+-    <string name="cant_open_last_read_chapter">No at fatu a abèrrere s\'ùrtimu capìtulu lèghidu</string>
+     <string name="custom_cover">Cobertedda personalizada</string>
+     <string name="not_installed">No installada</string>
+     <string name="pref_app_language">Limba de s\'aplicatzione</string>
+@@ -597,7 +569,6 @@
+     <string name="appwidget_updates_description">Pòmpia sos elementos de biblioteca tuos agiornados dae pagu</string>
+     <string name="update_already_running">B\'est giai un\'agiornamentu in cursu</string>
+     <string name="theme_tidalwave">Maremotu</string>
+-    <string name="error_user_agent_string_blank">S\'istringa de s\'agente de s\'utente non podet èssere bòida</string>
+     <string name="download_ahead">Iscàrriga sos imbenientes</string>
+     <string name="auto_download_while_reading">Iscàrriga in automàticu durante sa letura</string>
+     <string name="download_ahead_info">Funtzionat petzi si su capìtulu atuale e s\'imbeniente sunt giai iscarrigados.</string>
+@@ -606,7 +577,6 @@
+     <string name="multi_lang">Mùltiplas</string>
+     <string name="updates_last_update_info">Ùrtimu agiornamentu de sa biblioteca: %s</string>
+     <string name="popular">Populare</string>
+-    <string name="missing_storage_permission">Permissu de archiviatzione non cuntzessu</string>
+     <string name="skipped_reason_not_always_update">Brincadu ca sa sèrie non tenet bisòngiu de agiornamentos</string>
+     <string name="action_search_hint">Chirca…</string>
+     <string name="crash_screen_description">%s at tentu un\'errore non prevìdidu. Ti cussigiamus de cumpartzire sos registros de sas serraduras anòmalas in su canale de suportu nostru de Discord.</string>
+@@ -628,7 +598,6 @@
+     <string name="download_notifier_cache_renewal">Verifichende sos iscarrigamentos</string>
+     <string name="action_open_random_manga">Aberi un\'elementu a casu</string>
+     <string name="information_no_entries_found">Perunu elementu atzapadu in custa categoria</string>
+-    <string name="fdroid_warning">Sas versiones de F-Droid non sunt prus suportadas in manera ufitziale. \nToca pro nde ischire de prus.</string>
+     <string name="action_display_show_continue_reading_button">Butone pro sighire a lèghere</string>
+     <string name="track_remove_date_conf_title">Bogare sa data?</string>
+     <string name="pref_invalidate_download_cache">Torra a inditzizare sos iscarrigamentos</string>
+@@ -658,7 +627,6 @@
+     <string name="action_not_now">Como nono</string>
+     <string name="information_no_manga_category">Sa categoria est bòida</string>
+     <string name="pref_library_update_show_tab_badge">Ammustra su nùmeru de non lèghidos in s\'icona de agiornamentu</string>
+-    <string name="copied_to_clipboard_plain">Copiadu in punta de billete</string>
+     <string name="pref_skip_dupe_chapters">Brinca sos capìtulos duplicados</string>
+     <string name="enhanced_services_not_installed">A disponimentu ma sa fonte no est installada: %s</string>
+     <string name="track_error">Errore %1$s: %2$s</string>
+@@ -666,7 +634,6 @@
+     <string name="pref_hide_in_library_items">Cua sos elementos giai in sa biblioteca</string>
+     <string name="action_copy_to_clipboard">Còpia in punta de billete</string>
+     <string name="action_update_category">Agiorna sa categoria</string>
+-    <string name="split_tall_images">Partzi sas immàgines artas</string>
+     <string name="overlay_header">Istratu superiore</string>
+     <string name="pref_page_rotate">Gira sas pàginas largas pro las adatare</string>
+     <string name="pref_page_rotate_invert">Fùrria s\'orientamentu de sas pàginas largas giradas</string>
+@@ -674,14 +641,9 @@
+     <string name="pref_chapter_swipe_end">Capìtulu iscurrende a destra</string>
+     <string name="pref_chapter_swipe_start">Capìtulu iscurrende a manca</string>
+     <string name="pref_debug_info">Informatziones de depuratzione de còdighe</string>
+-    <string name="manga_display_interval_title">Càrcula cada</string>
+     <string name="action_filter_interval_custom">Intervallu de recùperu personalizadu</string>
+-    <string name="action_sort_next_updated">Agiornamentu imbente prevìdidu</string>
+     <string name="pref_update_only_in_release_period">Foras de su perìodu de publicatzione prevìdidu</string>
+-    <string name="intervals_header">Intervallos</string>
+-    <string name="manga_display_modified_interval_title">Imposta s\'agiornamentu pro cada</string>
+     <string name="skipped_reason_not_in_release_period">Brincadu ca non bi fiat peruna publicatzione prevìdida oe</string>
+-    <string name="action_set_interval">Imposta s\'intervallu</string>
+     <string name="action_ok">AB</string>
+     <string name="track_delete_title">Bogare s\'arrastadore de %s?</string>
+     <string name="track_delete_text">Custu at a bogare s\'arrastamentu locale.</string>
+@@ -741,7 +703,6 @@
+     <string name="onboarding_heading">Bene bènnidu!</string>
+     <string name="onboarding_action_next">Imbeniente</string>
+     <string name="onboarding_action_finish">Incumintzemus</string>
+-    <string name="onboarding_action_skip">Brinca</string>
+     <string name="onboarding_storage_info">Seletziona una cartella in ue %1$s at a archiviare sos capìtulos iscarrigados, sas còpias de seguresa e àteru. \n \nSi cussìgiat una cartella dedicada. \n \nCartella seletzionada: %2$s</string>
+     <string name="onboarding_storage_help_info">Ses agiornende dae una versione betza e non ses seguru de ite seletzionare? Abbista·ti sa ghia a s\'archiviatzione pro àteras informatziones.</string>
+     <string name="onboarding_storage_help_action">Ghia a s\'archiviatzione</string>
+@@ -756,7 +717,6 @@
+     <string name="pref_webtoon_disable_zoom_out">Istuda sa ridutzione de ismanniada</string>
+     <string name="onboarding_description">In antis de totus tocat a cunfigurare una paja de cosas. L\'as a pòdere semper modificare a pustis dae sas impostatziones.</string>
+     <string name="onboarding_storage_action_select">Seletziona una cartella</string>
+-    <string name="onboarding_storage_selection_required">Depes seletzionare una cartella</string>
+     <string name="onboarding_permission_install_apps">Permissos pro installare s\'aplicatzione</string>
+     <string name="onboarding_permission_install_apps_description">Pro installare estensiones de fontes.</string>
+     <string name="onboarding_permission_notifications">Permissu pro sas notìficas</string>
+@@ -769,7 +729,6 @@
+     <string name="onboarding_guides_returning_user">Ses torrende a installare %s?</string>
+     <string name="ext_revoke_trust">Rèvoca sas estensiones disconnotas afidàbiles</string>
+     <string name="available_disk_space_info">A disponimentu: %1$s / Totale: %2$s</string>
+-    <string name="pref_display_profile">Profilu de visualizatzione predefinidu</string>
+     <string name="action_view_upcoming">Abbista·ti sos agiornamentos imbenientes</string>
+     <string name="label_upcoming">Imbeniente</string>
+     <string name="non_library_settings">Totu sos elementos lèghidos</string>
+@@ -780,12 +739,9 @@
+     <string name="pref_firebase">Istatìsticas de impreu e registros de sos arrestos anòmalos</string>
+     <string name="invalid_backup_file_json">Còpia de seguresa JSON non suportada</string>
+     <string name="onboarding_permission_analytics_description">Imbia datos de impreu anonimizados pro megiorare sas funtzionalidades de s\'aplicatzione.</string>
+-    <string name="remove_private_extension_message">Boles a beru bogare s\'estensione \"%s\"?</string>
+     <string name="pref_security">Seguresa</string>
+     <string name="firebase_summary">S\'imbiu de sos registros de sos arrestos anòmalos e de sas istatìsticas de impreu non ant a permìtere de identificare e acontzare problemas, megiorare su rendimentu, e fàghere in manera chi sas atualizatziones imbenientes siant prus rilevantes pro sos bisòngios tuos</string>
+-    <string name="ext_confirm_remove">Bogare s\'estensione?</string>
+     <string name="onboarding_permission_crashlytics_description">Imbia registros de arrestos anòmalos anonimizados a sos isvilupadores.</string>
+-    <string name="ext_remove">Boga</string>
+     <string name="invalid_backup_file_unknown">Su documentu de sa còpia de seguresa est corrùmpidu</string>
+     <string name="pref_download_new_unread_chapters_only">Brinca s\'iscarrigamentu de capìtulos lèghidos duplicados</string>
+     <string name="confirm_tracker_update">Atualizare sos arrastadores a su capìtulu %d?</string>
+diff --git a/i18n/src/commonMain/moko-resources/sdh/strings.xml b/i18n/src/commonMain/moko-resources/sdh/strings.xml
+index ce0f33cf8..5f2621a7a 100644
+--- a/i18n/src/commonMain/moko-resources/sdh/strings.xml
++++ b/i18n/src/commonMain/moko-resources/sdh/strings.xml
+@@ -41,7 +41,6 @@
+     <string name="information_no_downloads">هیچ داونلۆدێک نییە</string>
+     <string name="action_filter">فلتەر</string>
+     <string name="action_filter_unread">نەخوێندراو</string>
+-    <string name="action_filter_empty">سڕینەوەی فلتەر</string>
+     <string name="action_sort_latest_chapter">نوێترین چاپتەر</string>
+     <string name="action_sort_chapter_fetch_date">بەرواری دەرچوون</string>
+     <string name="action_global_search">گەڕانی گشتگیر</string>
+@@ -79,8 +78,6 @@
+     <string name="action_share">هاوبەشیکردن</string>
+     <string name="action_save">خەزێنە کردن</string>
+     <string name="action_reset">دووبارە سازکردنەوە</string>
+-    <string name="action_undo">پەشیمان بوونەوە</string>
+-    <string name="action_open_log">کردنەوەی تۆمار</string>
+     <string name="action_restore">گەڕاندنەوە</string>
+     <string name="action_webview_back">گەڕانەوە</string>
+     <string name="action_webview_forward">بەرەو پێشەوە</string>
+@@ -135,7 +132,6 @@
+     <string name="color_filter_b_value">B</string>
+     <string name="pref_category_reading_mode">دۆخی خوێندنەوە</string>
+     <string name="pref_category_reading">سازکاری خوێندنەوە</string>
+-    <string name="manga_added_library">کراوەتە ناو کۆکراوەکان</string>
+     <string name="gray_background">خۆڵەمێشی</string>
+     <string name="rotation_type">جۆری خولانەوە</string>
+     <string name="action_display_grid">تۆڕی پەستێنراو</string>
+diff --git a/i18n/src/commonMain/moko-resources/sk/strings.xml b/i18n/src/commonMain/moko-resources/sk/strings.xml
+index 0cfa9af9c..789c33172 100644
+--- a/i18n/src/commonMain/moko-resources/sk/strings.xml
++++ b/i18n/src/commonMain/moko-resources/sk/strings.xml
+@@ -20,7 +20,6 @@
+     <string name="action_filter">Filter</string>
+     <string name="action_filter_bookmarked">Uložené</string>
+     <string name="action_filter_unread">Neprečítané</string>
+-    <string name="action_filter_empty">Zrušiť filter</string>
+     <string name="action_sort_alpha">Abecedne</string>
+     <string name="action_sort_total">Všetky kapitoly</string>
+     <string name="action_sort_last_read">Naposledy čítané</string>
+@@ -61,8 +60,6 @@
+     <string name="action_share">Zdieľať</string>
+     <string name="action_save">Uložiť</string>
+     <string name="action_reset">Reset</string>
+-    <string name="action_undo">Krok späť</string>
+-    <string name="action_open_log">Otvoriť log</string>
+     <string name="action_restore">Obnoviť</string>
+     <string name="loading">Načítava sa…</string>
+     <string name="app_not_available">Aplikácia nedostupná</string>
+@@ -73,7 +70,6 @@
+     <string name="pref_category_advanced">Rozšírené</string>
+     <string name="pref_category_about">O Aplikácii</string>
+     <string name="pref_library_columns">Položky na riadok</string>
+-    <string name="portrait">Na výšku</string>
+     <string name="landscape">Na šírku</string>
+     <string name="pref_library_update_interval">Automatické aktualizácie</string>
+     <string name="update_never">Vyp.</string>
+@@ -162,13 +158,10 @@
+     <string name="pref_download_new">Stiahnuť nové kapitoly</string>
+     <string name="services">Sledovače</string>
+     <string name="pref_create_backup">Vytvoriť zálohu</string>
+-    <string name="pref_create_backup_summ">Možno použiť na obnovenie aktuálnej knižnice</string>
+     <string name="pref_restore_backup">Obnoviť zálohu</string>
+-    <string name="pref_restore_backup_summ">Obnoviť knižnicu zo záložného súboru</string>
+     <string name="pref_backup_interval">Frekvencia zálohovania</string>
+     <string name="backup_created">Záloha bola vytvorená</string>
+     <string name="restore_completed">Obnovenie dokončené</string>
+-    <string name="backup_choice">Čo chcete zálohovať?</string>
+     <string name="restoring_backup">Obnovuje sa záloha</string>
+     <string name="creating_backup">Vytvára sa záloha</string>
+     <string name="pref_clear_chapter_cache">Vymazať vyrovnávaciu pamäť kapitol</string>
+@@ -187,8 +180,6 @@
+     <string name="obsolete_extension_message">Toto rozšírenie už nie je k dispozícii.</string>
+     <string name="clear_database_completed">Záznamy boli odstránené</string>
+     <string name="version">Verzia</string>
+-    <string name="pref_enable_acra">Odosielať správy o zlyhaní</string>
+-    <string name="pref_acra_summary">Pomáha opraviť akékoľvek chyby. Nebudú odoslané žiadne citlivé údaje</string>
+     <string name="login_title">Prihláste sa do %1$s</string>
+     <string name="username">Užívateľské meno</string>
+     <string name="password">Heslo</string>
+@@ -196,7 +187,6 @@
+     <string name="login_success">Prihlásený</string>
+     <string name="unknown_error">Neznáma chyba</string>
+     <string name="updating_category">Aktualizuje sa kategória</string>
+-    <string name="no_more_results">Žiadne ďalšie výsledky</string>
+     <string name="local_source">Lokálny zdroj</string>
+     <string name="other_source">Ostatné</string>
+     <string name="action_global_search_hint">Globálne vyhľadávanie…</string>
+@@ -205,9 +195,6 @@
+     <string name="ongoing">Pokračujúci</string>
+     <string name="unknown">Neznámy</string>
+     <string name="licensed">Licencovaný</string>
+-    <string name="remove_from_library">Odstrániť z knižnice</string>
+-    <string name="manga_added_library">Pridané do knižnice</string>
+-    <string name="manga_removed_library">Odstránené z knižnice</string>
+     <string name="delete_downloads_for_manga">Odstrániť stiahnuté kapitoly?</string>
+     <string name="copied_to_clipboard">Skopírované do schránky: \n%1$s</string>
+     <string name="source_not_installed">Zdroj nie je nainštalovaný: %1$s</string>
+@@ -235,7 +222,6 @@
+     <string name="track_status">Stav</string>
+     <string name="track_type">Typ</string>
+     <string name="error_category_exists">Kategória s týmto názvom už existuje!</string>
+-    <string name="snack_categories_deleted">Kategórie boli odstránené</string>
+     <string name="dialog_with_checkbox_remove_description">Týmto sa odstráni dátum prečítania tejto kapitoly. Si si istý?</string>
+     <string name="dialog_with_checkbox_reset">Resetovať všetky kapitoly mangy</string>
+     <string name="snack_add_to_library">Pridať mangu do knižnice?</string>
+@@ -258,12 +244,9 @@
+     <string name="migration_dialog_what_to_include">Vyberte data, ktoré chcete zahrnúť</string>
+     <string name="migrate">Migrovať</string>
+     <string name="copy">Kopírovať</string>
+-    <string name="download_queue_error">Nepodarilo sa stiahnuť kapitoly. Môžete to skúsiť znova v sekcii na stiahnutie</string>
+     <string name="notification_new_chapters">Boli nájdené nové kapitoly</string>
+     <string name="notification_cover_update_failed">Chyba pri aktualizácii obalu</string>
+     <string name="notification_first_add_to_library">Predtým, ako to urobíte, pridajte do svojej knižnice mangu</string>
+-    <string name="file_select_cover">Vyberte obrázok obalu</string>
+-    <string name="file_select_backup">Vyberte záložný súbor</string>
+     <string name="update_check_confirm">Stiahnuť</string>
+     <string name="update_check_no_new_updates">Žiadné nové aktualizácie</string>
+     <string name="update_check_notification_update_available">Dostupná nová aktualizácia!</string>
+@@ -374,7 +357,6 @@
+     <string name="restoring_backup_error">Obnovenie zálohy zlyhalo</string>
+     <string name="restoring_backup_canceled">Obnovenie bolo zrušené</string>
+     <string name="tabs_header">Karty</string>
+-    <string name="error_user_agent_string_blank">Reťazec User-Agent nemôže byť prázdny</string>
+     <string name="pref_reset_viewer_flags">Obnovenie nastavení čítačky pre jednotlivé série</string>
+     <string name="clear_history_completed">História bola odstránená</string>
+     <string name="clear_history_confirmation">Ste si istý? Celá história sa stratí.</string>
+@@ -392,13 +374,11 @@
+     <string name="theme_tidalwave">Prílivová vlna</string>
+     <string name="pref_category_delete_chapters">Odstrániť kapitoly</string>
+     <string name="save_chapter_as_cbz">Uložiť ako archív CBZ</string>
+-    <string name="split_tall_images_summary">Zlepšuje výkon čítačky</string>
+     <string name="tracking_guide">Príručka k sledovačom</string>
+     <string name="enhanced_services">Vylepšené sledovače</string>
+     <string name="label_network">Sieť</string>
+     <string name="pref_auto_clear_chapter_cache">Vymazanie vyrovnávacej pamäte kapitoly pri zatvorení aplikácie</string>
+     <string name="whats_new">Čo je nové</string>
+-    <string name="help_translate">Pomôžte s prekladom</string>
+     <string name="licenses">Licencia Open Source</string>
+     <string name="error_sharing_cover">Chyba pri zdieľaní obalu</string>
+     <string name="loader_not_implemented_error">Zdroj sa nenašiel</string>
+@@ -422,7 +402,6 @@
+     <string name="download_ahead">Stiahnuť dopredu</string>
+     <string name="auto_download_while_reading">Automatické sťahovanie počas čítania</string>
+     <string name="download_ahead_info">Funguje iba na položkách v knižnici a ak je aktuálna kapitola a nasledujúca kapitola už stiahnutá.</string>
+-    <string name="unknown_status">Neznámy stav</string>
+     <string name="on_hiatus">Prestávka</string>
+     <string name="add_tracking">Pridať sledovanie</string>
+     <string name="unfinished_list">Nedokončený zoznam</string>
+@@ -437,7 +416,6 @@
+     <string name="local_source_help_guide">Príručka pre lokálne zdroje</string>
+     <string name="unknown_author">Neznámy autor</string>
+     <string name="clipboard_copy_error">Nepodarilo sa skopírovať do schránky</string>
+-    <string name="download_notifier_split_page_path_not_found">Nepodarilo sa nájsť cestu k súboru stránky %d</string>
+     <string name="channel_errors">Chyby</string>
+     <string name="off">Vyp.</string>
+     <string name="download_insufficient_space">Nepodarilo sa stiahnuť kapitoly z dôvodu nedostatku úložného priestoru</string>
+@@ -485,9 +463,7 @@
+     <string name="pref_verbose_logging">Podrobné logovanie</string>
+     <string name="check_for_updates">Skontrolovať aktualizácie</string>
+     <string name="recent_manga_time">Kap. %1$s - %2$s</string>
+-    <string name="download_notifier_split_page_not_found">Strana %d sa pri rozdeľovaní nenašla</string>
+     <string name="publishing_finished">Publikovanie ukončené</string>
+-    <string name="no_pinned_sources">Nemáte žiadne pripnuté zdroje</string>
+     <string name="update_check_eol">Táto verzia systému Android už nie je podporovaná</string>
+     <string name="action_sort_unread_count">Počet neprečítaných</string>
+     <string name="kindlish_nav">Podobné Kindl-u</string>
+@@ -525,7 +501,6 @@
+     <string name="wish_list">Zoznam prianí</string>
+     <string name="remove_manga">Chystáte sa odstrániť \"%s\" zo svojej knižnice</string>
+     <string name="downloaded_only_summary">Filtruje všetku mangu vo vašej knižnici</string>
+-    <string name="source_unsupported">Zdroj nie je podporovaný</string>
+     <string name="not_installed">Nenainštalované</string>
+     <string name="share_page_info">%1$s: %2$s, strana %3$d</string>
+     <string name="rotation_type">Typ rotácie</string>
+@@ -544,7 +519,6 @@
+     <string name="internal_error">InternalError: Skontrolujte záznmy pre ďalšie informácie</string>
+     <string name="pref_dual_page_invert_summary">Ak umiestnenie rozdelenia na dve strany nezodpovedá smeru čítania</string>
+     <string name="pref_show_reading_mode">Zobraziť režim čítania</string>
+-    <string name="invalid_backup_file_missing_manga">Záloha neobsahuje žiadnu mangu.</string>
+     <string name="l_nav">V tvare písmena L</string>
+     <string name="backup_info">Dôrazne sa odporúča automatické zálohovanie. Kópie by ste si mali uchovávať aj na iných miestach.</string>
+     <string name="pref_dump_crash_logs">Výpis logu o zlyhaní</string>
+@@ -555,8 +529,6 @@
+     <string name="also_set_chapter_settings_for_library">Taktiež nastaviť pre všetky mangy v mojej knižnici</string>
+     <string name="source_filter_empty_screen">Nenašiel sa žiadny nainštalovaný zdroj</string>
+     <string name="pref_navigate_pan">Prejsť na posúvanie</string>
+-    <string name="cant_open_last_read_chapter">Nie je možné otvoriť poslednú prečítanú kapitolu</string>
+-    <string name="learn_more">Klepnutím sa dozviete viac</string>
+     <string name="downloaded_chapters">Stiahnuté kapitoly</string>
+     <string name="migration_help_guide">Príručka k migrácií zdrojov</string>
+     <string name="pref_reset_viewer_flags_success">Všetky nastavenia čítačky sa obnovia</string>
+@@ -595,7 +567,6 @@
+     <string name="are_you_sure">Ste si istí?</string>
+     <string name="rotation_portrait">Na výšku</string>
+     <string name="pref_user_agent_string">Predvolený reťazec pre User-Agent</string>
+-    <string name="myanimelist_relogin">Prihláste sa znova do MAL</string>
+     <string name="error_no_match">Nenašla sa žiadna zhoda</string>
+     <string name="pref_incognito_mode">Režim inkognito</string>
+     <string name="pref_incognito_mode_summary">Pozastaví históriu čítania</string>
+@@ -621,15 +592,11 @@
+     <string name="action_ok">OK</string>
+     <string name="action_move_to_bottom_all_for_series">Presunúť sériu na spodok</string>
+     <string name="onboarding_action_next">Ďalej</string>
+-    <string name="onboarding_action_skip">Preskočiť</string>
+     <string name="onboarding_permission_install_apps">Povolenie na inštalovanie ľubovoľných aplikácii</string>
+     <string name="pref_security">Bezpečnosť</string>
+     <string name="onboarding_action_finish">Začíname</string>
+-    <string name="ext_confirm_remove">Odstrániť rozšírenie?</string>
+-    <string name="remove_private_extension_message">Naozaj chcete odstrániť \"%s\" rozšírenie?</string>
+     <string name="pref_flash_duration_summary">%1$s ms</string>
+     <string name="no_location_set">Nie je nastavené miesto uloženia</string>
+-    <string name="onboarding_storage_selection_required">Priečinok musí byť vybraný</string>
+     <string name="onboarding_storage_action_select">Vyberte priečinok</string>
+     <string name="selected">Vybrané</string>
+     <string name="not_selected">Nevybrané</string>
+@@ -638,8 +605,6 @@
+     <string name="scanlator">Prekladateľ</string>
+     <string name="label_data_storage">Dáta a úložisko</string>
+     <string name="unlock_app_title">Odomknúť %s</string>
+-    <string name="action_set_interval">Nastaviť interval</string>
+-    <string name="action_sort_next_updated">Ďalšia očakávaná aktualizácia</string>
+     <string name="onboarding_heading">Vitajte!</string>
+     <string name="label_upcoming">Nadchádzajúce</string>
+     <string name="action_bar_up_description">Navigovať hore</string>
+@@ -703,7 +668,6 @@
+     <string name="pref_hide_missing_chapter_indicators">Schovať chýbajúce indikátory kapitol</string>
+     <string name="pref_disallow_non_ascii_filenames">Zakázať názvy súborov, ktoré nie sú v kódovaní ASCII</string>
+     <string name="pref_disallow_non_ascii_filenames_details">Zaručí kompatibilitu s niektorými úložiskami, ktoré nepodporujú kódovanie Unicode. Keď je táto možnosť zvolená, budete musieť manuálne premenovať priečinky zdrojov a mangy tak, že nahradíte znaky, ktoré nie sú podporované v kódovaní ASCII, ich malými hexadecimálnymi reprezentáciami. Súbory kapitol netreba premenovávať.</string>
+-    <string name="ext_remove">Odstrániť</string>
+     <string name="ext_permission_install_apps_warning">Na inštaláciu rozšírení sú potrebné povolenia. Ťuknite sem, aby ste ich udelili.</string>
+     <string name="ext_revoke_trust">Odstrániť status \"dôveryhodné\" z neznámych rozšírení</string>
+     <string name="pref_page_rotate">Otočiť široké strany, aby sa zmestili</string>
+diff --git a/i18n/src/commonMain/moko-resources/sq/strings.xml b/i18n/src/commonMain/moko-resources/sq/strings.xml
