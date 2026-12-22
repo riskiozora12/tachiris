@@ -1,0 +1,23 @@
+name: Publish TachiRis signed assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [gabung-rust]
+    paths: ['signed-parts/**', '.github/workflows/publish-signed.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Assemble and publish signed APKs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cat signed-parts/tachiris.apk.part* > tachiris.apk
+          cat signed-parts/tachiris-arm32.apk.part* > tachiris-arm32.apk
+          ls -l tachiris.apk tachiris-arm32.apk
+          sha256sum tachiris.apk tachiris-arm32.apk
+          gh release upload gabung-rust-debug tachiris.apk tachiris-arm32.apk --repo "$GITHUB_REPOSITORY" --clobber
