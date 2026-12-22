@@ -1,3 +1,148 @@
+-    <string name="action_undo">Врати назад</string>
+-    <string name="action_open_log">Отвори записник</string>
+     <string name="action_restore">Врати</string>
+     <string name="loading">Учитавање…</string>
+     <string name="app_not_available">Апликација није доступна</string>
+@@ -72,7 +69,6 @@
+     <string name="pref_category_advanced">Напредно</string>
+     <string name="pref_category_about">O апликацији</string>
+     <string name="pref_library_columns">Величина мреже</string>
+-    <string name="portrait">Усправно</string>
+     <string name="landscape">Хоризонтално</string>
+     <string name="pref_library_update_interval">Аутоматска ажурирања</string>
+     <string name="update_never">Искључено</string>
+@@ -153,13 +149,10 @@
+     <string name="pref_download_new">Преузми нова поглавља</string>
+     <string name="services">Сервиси праћења</string>
+     <string name="pref_create_backup">Направи резервну копију</string>
+-    <string name="pref_create_backup_summ">Може се користити за враћање на тренутно стање колекције</string>
+     <string name="pref_restore_backup">Врати се на резервну копију</string>
+-    <string name="pref_restore_backup_summ">Врати се на колекцију из резервне копије</string>
+     <string name="pref_backup_interval">Учесталост прављења резервних копија</string>
+     <string name="backup_created">Направљена је резервна копија</string>
+     <string name="restore_completed">Враћање је завршено</string>
+-    <string name="backup_choice">Шта све желите да буде у резервној копији?</string>
+     <string name="restoring_backup">Враћа се на резервну копију</string>
+     <string name="creating_backup">Прави се резервна копија</string>
+     <string name="pref_clear_chapter_cache">Испразни кеш меморију поглавља</string>
+@@ -172,8 +165,6 @@
+     <string name="pref_clear_database_summary">Обриши историју за наслове који нису сачувани у твојој колекцији</string>
+     <string name="clear_database_completed">Уноси избрисани</string>
+     <string name="version">Верзија</string>
+-    <string name="pref_enable_acra">Пошаљи извештаје грешака</string>
+-    <string name="pref_acra_summary">Помози у поправљању кварова. Ниједан осетљив податак неће бити послат</string>
+     <string name="login_title">Пријави се у %1$s</string>
+     <string name="username">Корисничко име</string>
+     <string name="password">Лозинка</string>
+@@ -181,7 +172,6 @@
+     <string name="login_success">Пријављени сте</string>
+     <string name="unknown_error">Непозната грешка</string>
+     <string name="updating_category">Ажурирање категорије</string>
+-    <string name="no_more_results">Нема више резултата</string>
+     <string name="local_source">Локални извор</string>
+     <string name="other_source">Остало</string>
+     <string name="action_global_search_hint">Глобално претраживање…</string>
+@@ -190,9 +180,6 @@
+     <string name="ongoing">У току</string>
+     <string name="unknown">Непознато</string>
+     <string name="licensed">Лиценсирано</string>
+-    <string name="remove_from_library">Обриши из колекције</string>
+-    <string name="manga_added_library">Додано у колекцији</string>
+-    <string name="manga_removed_library">Уклоњено из колекције</string>
+     <string name="delete_downloads_for_manga">Обриши преузета поглавља?</string>
+     <string name="copied_to_clipboard">Копирано: \n%1$s</string>
+     <string name="source_not_installed">Извор није инсталиран: %1$s</string>
+@@ -265,7 +252,6 @@
+     <string name="notification_chapters_single_and_more">Поглавље %1$s и још %2$d</string>
+     <string name="notification_chapters_single">Поглавље %1$s</string>
+     <string name="notification_new_chapters">Пронађена су нова поглавља</string>
+-    <string name="download_queue_error">Неуспешно преузимање поглавља. Покушајте поново у секцији за преузимања</string>
+     <string name="copy">Копирај</string>
+     <string name="migrate">Мигрирај</string>
+     <string name="migration_selection_prompt">Одаберите извор са којег ћете мигрирати</string>
+@@ -288,7 +274,6 @@
+     <string name="picture_saved">Слика је сачувана</string>
+     <string name="dialog_with_checkbox_reset">Ресетуј сва поглавља овог наслова</string>
+     <string name="dialog_with_checkbox_remove_description">Ово ће уклонити датум читања овог поглавља. Да ли сте сигурни да то желите?</string>
+-    <string name="snack_categories_deleted">Категорије обрисане</string>
+     <string name="error_category_exists">Категорија са овим именом већ постоји!</string>
+     <string name="track_type">Врста</string>
+     <string name="track_status">Статус</string>
+@@ -337,8 +322,6 @@
+     <string name="update_check_notification_update_available">Доступно је ново ажурирање!</string>
+     <string name="update_check_no_new_updates">Нема нових ажурирања</string>
+     <string name="update_check_confirm">Преузми</string>
+-    <string name="file_select_backup">Изаберите датотеку резервне копије</string>
+-    <string name="file_select_cover">Изаберите слику за омот</string>
+     <string name="notification_first_add_to_library">Морате прво додати наслов у колекцију</string>
+     <string name="notification_cover_update_failed">Ажурирање омота није успјело</string>
+     <string name="pref_category_theme">Тема</string>
+@@ -404,17 +387,14 @@
+     <string name="pref_verbose_logging">Детаљно извештавање</string>
+     <string name="pref_incognito_mode_summary">Зауставља праћење историје читања</string>
+     <string name="tabs_header">Картице</string>
+-    <string name="unknown_status">Непознат статус</string>
+     <string name="local_filter_order_by">Поређај по</string>
+     <string name="enhanced_services">Побољшани сервиси за праћење</string>
+     <string name="invalid_backup_file">Неисправна датотека резервне копије</string>
+     <string name="backup_restore_missing_sources">Недостају извори:</string>
+-    <string name="invalid_backup_file_missing_manga">Резервна копија не садржи ниједан наслов.</string>
+     <string name="backup_restore_missing_trackers">Пратиоци у које нисте пријављени:</string>
+     <string name="label_network">Мрежа</string>
+     <string name="backup_restore_content_full">Подаци из датотеке резервне копије ће бити враћени. \n \nМораћете да инсталирате све додатке које недостају и да се после тога пријавите на пратиоце да бисте их користили.</string>
+     <string name="enhanced_tracking_info">Сервиси који пружају побољшане услуге за одређене изворе. Наслов се аутоматски прати када га додате у колекцију.</string>
+-    <string name="help_translate">Помозите у превођењу</string>
+     <string name="pref_dump_crash_logs">Дели извештаје о паду</string>
+     <string name="pref_verbose_logging_summary">Исписуј детаљне извештаје у системски дневник (смањује перформансе апликације)</string>
+     <string name="battery_optimization_setting_activity_not_found">Није могуће отворити подешавања уређаја</string>
+@@ -424,7 +404,6 @@
+     <string name="manga_from_library">Из колекције</string>
+     <string name="downloaded_chapters">Преузета поглавља</string>
+     <string name="action_global_search_query">Претражи „%1$s” глобално</string>
+-    <string name="no_pinned_sources">Немате закачених извора</string>
+     <string name="chapter_not_found">Поглавље није пронађено</string>
+     <string name="local_invalid_format">Неважећи формат поглавља</string>
+     <string name="clipboard_copy_error">Неуспешно копирање</string>
+@@ -438,8 +417,6 @@
+     <string name="also_set_chapter_settings_for_library">Такође примени на све наслове у мојој колекцији</string>
+     <string name="no_chapters_error">Није пронађено ни једно поглавље</string>
+     <string name="track_started_reading_date">Датум почетка</string>
+-    <string name="myanimelist_relogin">Морате поново да се пријавите на MAL</string>
+-    <string name="source_unsupported">Извор није подржан</string>
+     <string name="unread">Непрочитано</string>
+     <string name="channel_progress">Напредак</string>
+     <string name="channel_complete">Завршено</string>
+@@ -544,7 +521,6 @@
+     <string name="pref_update_only_started">Прескочи уносе који нису започети</string>
+     <string name="action_show_manga">Прикажи наслов</string>
+     <string name="action_move_to_top_all_for_series">Помакни наслов на врх</string>
+-    <string name="learn_more">Додирните да сазнате више</string>
+     <string name="library_errors_help">За помоћ о томе како да поправите грешке у ажурирању колекције, погледајте %1$s</string>
+     <string name="skipped_reason_not_started">Прескочено јер ниједно поглавље није прочитано</string>
+     <string name="action_display_cover_only_grid">Мрежа насловница</string>
+@@ -569,7 +545,6 @@
+     <string name="pref_browse_summary">Извори, додаци, глобална претрага</string>
+     <string name="pref_backup_summary">Ручне и аутоматске резервне копије</string>
+     <string name="auto_download_while_reading">Преузми аутоматски током читања</string>
+-    <string name="copied_to_clipboard_plain">Копирано</string>
+     <string name="pref_reset_viewer_flags_success">Сва подешавања читача су ресетована</string>
+     <string name="pref_invalidate_download_cache_summary">Присили апликацију да поново провери преузета поглавља</string>
+     <string name="not_installed">Није инсталирано</string>
+@@ -578,7 +553,6 @@
+     <string name="pref_library_update_show_tab_badge">Прокажи број непрочитаних на икони ажурирања</string>
+     <string name="wish_list">Листа жеља</string>
+     <string name="enhanced_services_not_installed">Доступно, али извор није преузет: %s</string>
+-    <string name="fdroid_warning">F-Droid верзије нису званично подржане. \nДодирните да сазнате више.</string>
+     <string name="track_remove_date_conf_title">Уклони датум?</string>
+     <string name="track_remove_start_date_conf_text">Овим уклањате претходно изабран почетни датум од %s</string>
+     <string name="track_remove_finish_date_conf_text">Овим уклањате претходно изабран завршени датум од %s</string>
+@@ -621,9 +595,7 @@
+     <string name="pref_reset_viewer_flags_summary">Ресетуј режим читања и оријентацију свих серија</string>
+     <string name="popular">Популарно</string>
+     <string name="label_completed_titles">Завршени наслови</string>
+-    <string name="split_tall_images_summary">Побољшава перформансе читача</string>
+     <string name="network_not_metered">Само на мрежи без ограничења</string>
+-    <string name="missing_storage_permission">Дозвола за меморијски простор није одобрена</string>
      <string name="error_user_agent_string_invalid">Неважећи низ корисничког агента</string>
      <string name="pref_reset_viewer_flags_error">Није могуће ресетовати подешавања читача</string>
      <string name="remove_manga">Управо ћете уклонити \"%s\" из своје колекције</string>
@@ -430,112 +575,3 @@ index df6313b33..d3774cff9 100644
      <string name="invalid_backup_file_error">முழு பிழை:</string>
 -    <string name="invalid_backup_file_missing_manga">காப்புப்பிரதியில் எந்த நூலக உள்ளீடுகளும் இல்லை.</string>
      <string name="invalid_backup_file_json">சாதொபொகு காப்புப்பிரதி ஆதரிக்கப்படவில்லை</string>
-     <string name="invalid_backup_file_unknown">காப்பு கோப்பு சிதைந்துள்ளது</string>
-     <string name="backup_restore_missing_sources">ஆதாரங்களைக் காணவில்லை:</string>
-@@ -495,17 +476,14 @@
-     <string name="restore_completed">மீட்டமை முடிந்தது</string>
-     <string name="restore_duration">%1$02d மணித்துளி, %2$02d நொடி</string>
-     <string name="backup_in_progress">காப்புப்பிரதி ஏற்கனவே நடந்து வருகிறது</string>
--    <string name="backup_choice">நீங்கள் என்ன காப்புப் பிரதி எடுக்க விரும்புகிறீர்கள்?</string>
-     <string name="app_settings">பயன்பாட்டு அமைப்புகள்</string>
-     <string name="source_settings">மூல அமைப்புகள்</string>
--    <string name="missing_storage_permission">சேமிப்பக அனுமதிகள் வழங்கப்படவில்லை</string>
-     <string name="empty_backup_error">காப்புப் பிரதி எடுக்க நூலக உள்ளீடுகள் இல்லை</string>
-     <string name="create_backup_file_error">காப்புப்பிரதி கோப்பை உருவாக்க முடியவில்லை</string>
-     <string name="restore_miui_warning">MIUI உகப்பாக்கம் முடக்கப்பட்டிருந்தால் காப்புப்பிரதி/மீட்டமை சரியாக செயல்படாது.</string>
-     <string name="pref_clear_cookies">குக்கீகளை அழிக்கவும்</string>
-     <string name="pref_dns_over_https">Https (doh) க்கு மேல் dns</string>
-     <string name="pref_user_agent_string">இயல்புநிலை பயனர் முகவர் சரம்</string>
--    <string name="error_user_agent_string_blank">பயனர் முகவர் சரம் காலியாக இருக்க முடியாது</string>
-     <string name="error_user_agent_string_invalid">தவறான பயனர் முகவர் சரம்</string>
-     <string name="pref_reset_user_agent_string">இயல்புநிலை பயனர் முகவர் சரத்தை மீட்டமைக்கவும்</string>
-     <string name="requires_app_restart">நடைமுறைக்கு வர பயன்பாட்டு மறுதொடக்கம் தேவை</string>
-@@ -550,9 +528,6 @@
-     <string name="pref_verbose_logging_summary">கணினி பதிவுக்கு வாய்மொழி பதிவுகளை அச்சிடுக (பயன்பாட்டு செயல்திறனைக் குறைக்கிறது)</string>
-     <string name="privacy_policy">தனியுரிமைக் கொள்கை</string>
-     <string name="check_for_updates">புதுப்பிப்புகளை சரிபார்க்கவும்</string>
--    <string name="pref_enable_acra">செயலிழப்பு அறிக்கைகளை அனுப்பவும்</string>
--    <string name="pref_acra_summary">எந்த பிழைகளையும் சரிசெய்ய உதவுகிறது. முக்கியமான தரவு எதுவும் அனுப்பப்படாது</string>
--    <string name="fdroid_warning">எஃப்-டிராய்டு கட்டடங்கள் அதிகாரப்பூர்வமாக ஆதரிக்கப்படவில்லை.\n மேலும் அறிய தட்டவும்.</string>
-     <string name="label_downloaded_only">பதிவிறக்கம் மட்டுமே</string>
-     <string name="pref_incognito_mode">மறைநிலை பயன்முறை</string>
-     <string name="pref_incognito_mode_summary">வரலாற்றைப் படிப்பதை இடைநிறுத்துகிறது</string>
-@@ -572,10 +547,8 @@
-     <string name="updating_category">வகை புதுப்பித்தல்</string>
-     <string name="manga_from_library">நூலகத்திலிருந்து</string>
-     <string name="downloaded_chapters">பதிவிறக்கம் செய்யப்பட்ட அத்தியாயங்கள்</string>
--    <string name="intervals_header">இடைவெளிகள்</string>
-     <string name="overlay_header">மேலடுக்கு</string>
-     <string name="tabs_header">தாவல்கள்</string>
--    <string name="no_more_results">இனி முடிவுகள் இல்லை</string>
-     <string name="no_results_found">முடிவுகள் எதுவும் கிடைக்கவில்லை</string>
-     <string name="local_source">உள்ளக மூல</string>
-     <string name="other_source">மற்றொன்று</string>
-@@ -583,7 +556,6 @@
-     <string name="pinned_sources">பின்</string>
-     <string name="has_results">முடிவுகள் உள்ளன</string>
-     <string name="local_source_help_guide">உள்ளக மூல வழிகாட்டி</string>
--    <string name="no_pinned_sources">உங்களிடம் பின் ஆதாரங்கள் இல்லை</string>
-     <string name="chapter_not_found">அத்தியாயம் காணப்படவில்லை</string>
-     <string name="local_invalid_format">தவறான அத்தியாயம் வடிவம்</string>
-     <string name="local_filter_order_by">வழங்கியவர்</string>
-@@ -591,25 +563,19 @@
-     <string name="ongoing">நடந்து கொண்டிருக்கிறது</string>
-     <string name="unknown">தெரியவில்லை</string>
-     <string name="unknown_author">தெரியாத ஆசிரியர்</string>
--    <string name="unknown_status">தெரியாத நிலை</string>
-     <string name="licensed">உரிமம்</string>
-     <string name="publishing_finished">வெளியீடு முடிந்தது</string>
-     <string name="unknown_title">தெரியாத தலைப்பு</string>
--    <string name="manga_added_library">நூலகத்தில் சேர்க்கப்பட்டது</string>
-     <string name="cancelled">ரத்து செய்யப்பட்டது</string>
-     <string name="on_hiatus">இடைவெளியில்</string>
-     <string name="add_to_library">நூலகத்தில் சேர்க்கவும்</string>
-     <string name="in_library">நூலகத்தில்</string>
--    <string name="remove_from_library">நூலகத்திலிருந்து அகற்று</string>
--    <string name="copied_to_clipboard_plain">இடைநிலைப்பலகைக்கு நகலெடுக்கப்பட்டது</string>
-     <string name="copied_to_clipboard">இடைநிலைப்பலகைக்கு நகலெடுக்கப்பட்டது:\n %1$s</string>
-     <string name="clipboard_copy_error">இடைநிலைப்பலகைக்கு நகலெடுப்பதில் தோல்வி</string>
-     <string name="source_not_installed">சான்று நிறுவப்படவில்லை: %1$s</string>
-     <string name="snack_add_to_library">நூலகத்தில் சேர்க்கவா?</string>
-     <string name="description_placeholder">விளக்கம் இல்லை</string>
-     <string name="display_mode_chapter">அத்தியாயம் %1$s</string>
--    <string name="manga_display_interval_title">ஒவ்வொன்றையும் மதிப்பிடுங்கள்</string>
--    <string name="manga_display_modified_interval_title">ஒவ்வொன்றையும் புதுப்பிக்க அமைக்கவும்</string>
-     <string name="manga_interval_expected_update">புதிய அத்தியாயங்கள் சுமார் %1$s இல் வெளியிடப்படும் என்று கணிக்கப்பட்டுள்ளது, ஒவ்வொரு %2$s ஐச் சுற்றி உள்ளது.</string>
-     <string name="manga_interval_expected_update_null">இந்த மங்கா முடிந்தது, அல்லது கணிக்கப்பட்ட வெளியீட்டு தேதி இல்லை.</string>
-     <string name="manga_interval_expected_update_soon">விரைவில்</string>
-@@ -661,8 +627,6 @@
-     <string name="track_started_reading_date">தொடக்க தேதி</string>
-     <string name="track_finished_reading_date">தேதியை முடிக்க</string>
-     <string name="track_type">வகை</string>
--    <string name="myanimelist_relogin">தயவுசெய்து மீண்டும் மால் இல் உள்நுழைக</string>
--    <string name="source_unsupported">சான்று ஆதரிக்கப்படவில்லை</string>
-     <string name="unfinished_list">முடிக்கப்படாத பட்டியல்</string>
-     <string name="error_no_match">போட்டி எதுவும் கிடைக்கவில்லை</string>
-     <string name="track_error">%1$s பிழை: %2$s</string>
-@@ -672,7 +636,6 @@
-     <string name="track_delete_title">%s கண்காணிப்பை அகற்றவா?</string>
-     <string name="track_delete_remote_text">%s இலிருந்து அகற்றவும்</string>
-     <string name="error_category_exists">இந்த பெயருடன் ஒரு வகை ஏற்கனவே உள்ளது!</string>
--    <string name="snack_categories_deleted">வகைகள் நீக்கப்பட்டன</string>
-     <string name="dialog_with_checkbox_remove_description">இது இந்த அத்தியாயத்தின் வாசிப்பு தேதியை அகற்றும். நீங்கள் உறுதியாக இருக்கிறீர்களா?</string>
-     <string name="dialog_with_checkbox_reset">இந்த நுழைவுக்கான அனைத்து அத்தியாயங்களையும் மீட்டமைக்கவும்</string>
-     <string name="track_delete_text">இது உள்நாட்டில் கண்காணிப்பை அகற்றும்.</string>
-@@ -698,7 +661,6 @@
-     <string name="transition_pages_error">பக்கங்களை ஏற்றுவதில் தோல்வி: %1$s</string>
-     <string name="page_list_empty_error">பக்கங்கள் எதுவும் கிடைக்கவில்லை</string>
-     <string name="loader_not_implemented_error">சான்று கிடைக்கவில்லை</string>
--    <string name="cant_open_last_read_chapter">கடைசி வாசிப்பு அத்தியாயத்தைத் திறக்க முடியவில்லை</string>
-     <string name="clear_history_completed">வரலாறு நீக்கப்பட்டது</string>
-     <string name="updating_library">நூலகம் புதுப்பித்தல்</string>
-     <string name="update_already_running">ஒரு புதுப்பிப்பு ஏற்கனவே இயங்குகிறது</string>
-@@ -734,13 +696,11 @@
-     <string name="hour_short">%d.எச்</string>
-     <string name="minute_short">%d.எம்</string>
-     <string name="seconds_short">%d.எச்</string>
--    <string name="download_queue_error">அத்தியாயங்களை பதிவிறக்கம் செய்ய முடியவில்லை. பதிவிறக்கங்கள் பிரிவில் நீங்கள் மீண்டும் முயற்சி செய்யலாம்</string>
-     <string name="notification_size_warning">பெரிய புதுப்பிப்புகள் ஆதாரங்களுக்கு தீங்கு விளைவிக்கும் மற்றும் மெதுவான புதுப்பிப்புகளுக்கு வழிவகுக்கும் மற்றும் பேட்டரி பயன்பாட்டையும் அதிகரிக்கும். மேலும் அறிய தட்டவும்.</string>
-     <string name="notification_new_chapters">புதிய அத்தியாயங்கள் காணப்பட்டன</string>
-     <string name="notification_chapters_single">அத்தியாயம் %1$s</string>
-     <string name="notification_chapters_single_and_more">அத்தியாயம் %1$s மற்றும் %2$d மேலும்</string>

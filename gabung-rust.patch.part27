@@ -1,3 +1,333 @@
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.fillMaxSize
+-import androidx.compose.foundation.layout.navigationBarsPadding
+-import androidx.compose.foundation.layout.offset
+ import androidx.compose.foundation.layout.padding
+-import androidx.compose.foundation.layout.requiredWidthIn
+-import androidx.compose.foundation.layout.statusBarsPadding
+-import androidx.compose.foundation.layout.systemBarsPadding
++import androidx.compose.foundation.layout.safeDrawingPadding
+ import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.ModalBottomSheet
++import androidx.compose.material3.ModalBottomSheetProperties
++import androidx.compose.material3.SheetValue
+ import androidx.compose.material3.Surface
++import androidx.compose.material3.rememberBottomSheetState
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.derivedStateOf
+-import androidx.compose.runtime.getValue
+-import androidx.compose.runtime.mutableFloatStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+-import androidx.compose.runtime.saveable.rememberSaveable
+-import androidx.compose.runtime.setValue
+-import androidx.compose.runtime.snapshotFlow
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.alpha
+-import androidx.compose.ui.geometry.Offset
+-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+-import androidx.compose.ui.input.nestedscroll.nestedScroll
+-import androidx.compose.ui.layout.onSizeChanged
+-import androidx.compose.ui.platform.LocalDensity
+-import androidx.compose.ui.unit.IntOffset
+-import androidx.compose.ui.unit.Velocity
+ import androidx.compose.ui.unit.dp
+-import kotlinx.coroutines.flow.collectLatest
+-import kotlinx.coroutines.flow.drop
+-import kotlinx.coroutines.flow.filter
++import androidx.compose.ui.window.Dialog
++import androidx.compose.ui.window.DialogProperties
+ import kotlinx.coroutines.launch
+-import kotlin.math.roundToInt
+ 
+ @Composable
+ fun AdaptiveSheet(
+@@ -57,204 +36,87 @@ fun AdaptiveSheet(
+     modifier: Modifier = Modifier,
+     content: @Composable () -> Unit,
+ ) {
+-    val density = LocalDensity.current
+     val scope = rememberCoroutineScope()
+     if (isTabletUi) {
+-        var targetAlpha by remember { mutableFloatStateOf(0f) }
+-        val alpha by animateFloatAsState(
+-            targetValue = targetAlpha,
+-            animationSpec = sheetAnimationSpec,
+-            label = "alpha",
+-        )
+-        val internalOnDismissRequest: () -> Unit = {
+-            scope.launch {
+-                targetAlpha = 0f
+-                onDismissRequest()
+-            }
+-        }
+-        Box(
+-            modifier = Modifier
+-                .clickable(
+-                    interactionSource = null,
+-                    indication = null,
+-                    enabled = enableImplicitDismiss,
+-                    onClick = internalOnDismissRequest,
+-                )
+-                .fillMaxSize()
+-                .alpha(alpha),
+-            contentAlignment = Alignment.Center,
++        Dialog(
++            onDismissRequest = onDismissRequest,
++            properties = dialogProperties,
+         ) {
+-            Surface(
++            val alpha = remember { Animatable(0f) }
++            val internalOnDismissRequest: () -> Unit = {
++                if (alpha.targetValue > 0f) {
++                    scope.launch {
++                        alpha.animateTo(0f, sheetAnimationSpec)
++                        onDismissRequest()
++                    }
++                }
++            }
++            Box(
+                 modifier = Modifier
+-                    .requiredWidthIn(max = 460.dp)
+                     .clickable(
+                         interactionSource = null,
+                         indication = null,
+-                        onClick = {},
+-                    )
+-                    .systemBarsPadding()
+-                    .padding(vertical = 16.dp)
+-                    .then(modifier),
+-                shape = MaterialTheme.shapes.extraLarge,
+-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+-                content = {
+-                    BackHandler(
+-                        enabled = enableImplicitDismiss && remember { derivedStateOf { alpha > 0f } }.value,
+-                        onBack = internalOnDismissRequest,
++                        enabled = enableImplicitDismiss,
++                        onClick = internalOnDismissRequest,
+                     )
+-                    content()
+-                },
+-            )
++                    .fillMaxSize()
++                    .alpha(alpha.value),
++                contentAlignment = Alignment.Center,
++            ) {
++                Surface(
++                    modifier = Modifier
++                        .widthIn(max = 460.dp)
++                        .clickable(
++                            interactionSource = null,
++                            indication = null,
++                            onClick = {},
++                        )
++                        .safeDrawingPadding()
++                        .padding(vertical = 16.dp)
++                        .then(modifier),
++                    shape = MaterialTheme.shapes.extraLarge,
++                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
++                    content = {
++                        BackHandler(
++                            enabled =
++                            enableImplicitDismiss && remember { derivedStateOf { alpha.targetValue > 0f } }.value,
++                            onBack = internalOnDismissRequest,
++                        )
++                        content()
++                    },
++                )
+ 
+-            LaunchedEffect(Unit) {
+-                targetAlpha = 1f
++                LaunchedEffect(Unit) {
++                    alpha.animateTo(1f, sheetAnimationSpec)
++                }
+             }
+         }
+     } else {
+-        val anchoredDraggableState = rememberSaveable(saver = AnchoredDraggableState.Saver()) {
+-            AnchoredDraggableState(initialValue = 1)
+-        }
+-        val flingBehavior = AnchoredDraggableDefaults.flingBehavior(
+-            state = anchoredDraggableState,
+-            positionalThreshold = { _: Float -> with(density) { 56.dp.toPx() } },
+-            animationSpec = sheetAnimationSpec,
+-        )
+-        val internalOnDismissRequest = {
+-            if (anchoredDraggableState.settledValue == 0) {
+-                scope.launch { anchoredDraggableState.animateTo(1) }
+-            }
+-        }
+-        Box(
+-            modifier = Modifier
+-                .clickable(
+-                    interactionSource = null,
+-                    indication = null,
+-                    onClick = internalOnDismissRequest,
+-                )
+-                .fillMaxSize()
+-                .onSizeChanged {
+-                    val anchors = DraggableAnchors {
+-                        0 at 0f
+-                        1 at it.height.toFloat()
+-                    }
+-                    anchoredDraggableState.updateAnchors(anchors)
+-                },
+-            contentAlignment = Alignment.BottomCenter,
++        ModalBottomSheet(
++            onDismissRequest = onDismissRequest,
++            sheetState = rememberBottomSheetState(
++                initialValue = SheetValue.Hidden,
++                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
++            ),
++            sheetMaxWidth = 460.dp,
++            sheetGesturesEnabled = enableImplicitDismiss,
++            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
++            dragHandle = null,
++            properties = ModalBottomSheetProperties(
++                shouldDismissOnBackPress = enableImplicitDismiss,
++                shouldDismissOnClickOutside = enableImplicitDismiss,
++            ),
+         ) {
+-            Surface(
+-                modifier = Modifier
+-                    .widthIn(max = 460.dp)
+-                    .clickable(
+-                        interactionSource = null,
+-                        indication = null,
+-                        onClick = {},
+-                    )
+-                    .then(
+-                        if (enableImplicitDismiss) {
+-                            Modifier.nestedScroll(
+-                                remember(anchoredDraggableState) {
+-                                    anchoredDraggableState.preUpPostDownNestedScrollConnection {
+-                                        scope.launch { anchoredDraggableState.settle(sheetAnimationSpec) }
+-                                    }
+-                                },
+-                            )
+-                        } else {
+-                            Modifier
+-                        },
+-                    )
+-                    .then(modifier)
+-                    .offset {
+-                        IntOffset(
+-                            0,
+-                            anchoredDraggableState.offset
+-                                .takeIf { it.isFinite() }
+-                                ?.roundToInt()
+-                                ?: 0,
+-                        )
+-                    }
+-                    .anchoredDraggable(
+-                        state = anchoredDraggableState,
+-                        orientation = Orientation.Vertical,
+-                        enabled = enableImplicitDismiss,
+-                        flingBehavior = flingBehavior,
+-                    )
+-                    .navigationBarsPadding()
+-                    .statusBarsPadding(),
+-                shape = MaterialTheme.shapes.extraLarge,
+-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+-                content = {
+-                    BackHandler(
+-                        enabled = enableImplicitDismiss && anchoredDraggableState.targetValue == 0,
+-                        onBack = internalOnDismissRequest,
+-                    )
+-                    content()
+-                },
+-            )
+-
+-            LaunchedEffect(anchoredDraggableState) {
+-                scope.launch { anchoredDraggableState.animateTo(0) }
+-                snapshotFlow { anchoredDraggableState.settledValue }
+-                    .drop(1)
+-                    .filter { it == 1 }
+-                    .collectLatest {
+-                        onDismissRequest()
+-                    }
++            Box(modifier = modifier) {
++                content()
+             }
+         }
+     }
+ }
+ 
+-private fun <T> AnchoredDraggableState<T>.preUpPostDownNestedScrollConnection(
+-    onFling: (velocity: Float) -> Unit,
+-) = object : NestedScrollConnection {
+-    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+-        val delta = available.toFloat()
+-        return if (delta < 0 && source == NestedScrollSource.UserInput) {
+-            dispatchRawDelta(delta).toOffset()
+-        } else {
+-            Offset.Zero
+-        }
+-    }
+-
+-    override fun onPostScroll(
+-        consumed: Offset,
+-        available: Offset,
+-        source: NestedScrollSource,
+-    ): Offset {
+-        return if (source == NestedScrollSource.UserInput) {
+-            dispatchRawDelta(available.toFloat()).toOffset()
+-        } else {
+-            Offset.Zero
+-        }
+-    }
+-
+-    override suspend fun onPreFling(available: Velocity): Velocity {
+-        val toFling = available.toFloat()
+-        return if (toFling < 0 && offset > anchors.minPosition()) {
+-            onFling(toFling)
+-            // since we go to the anchor with tween settling, consume all for the best UX
+-            available
+-        } else {
+-            Velocity.Zero
+-        }
+-    }
+-
+-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+-        onFling(available.toFloat())
+-        return if (targetValue != settledValue) {
+-            available
+-        } else {
+-            Velocity.Zero
+-        }
+-    }
+-
+-    private fun Float.toOffset(): Offset = Offset(0f, this)
+-
+-    @JvmName("velocityToFloat")
+-    private fun Velocity.toFloat() = this.y
+-
+-    @JvmName("offsetToFloat")
+-    private fun Offset.toFloat(): Float = this.y
+-}
++private val dialogProperties = DialogProperties(
++    usePlatformDefaultWidth = false,
++    decorFitsSystemWindows = false,
++)
+ 
+ private val sheetAnimationSpec = tween<Float>(durationMillis = 350)
+diff --git a/presentation-core/src/main/java/tachiyomi/presentation/core/components/SettingsItems.kt b/presentation-core/src/main/java/tachiyomi/presentation/core/components/SettingsItems.kt
+index 6496ee78c..808f72ee5 100644
+--- a/presentation-core/src/main/java/tachiyomi/presentation/core/components/SettingsItems.kt
++++ b/presentation-core/src/main/java/tachiyomi/presentation/core/components/SettingsItems.kt
+@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.lazy.grid.GridCells
+ import androidx.compose.foundation.lazy.grid.LazyGridScope
+ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
++import androidx.compose.foundation.text.input.TextFieldLineLimits
++import androidx.compose.foundation.text.input.rememberTextFieldState
+ import androidx.compose.material3.Checkbox
+ import androidx.compose.material3.DropdownMenuItem
+ import androidx.compose.material3.ExposedDropdownMenu
 @@ -30,11 +32,14 @@ import androidx.compose.material3.Text
  import androidx.compose.material3.darkColorScheme
  import androidx.compose.material3.lightColorScheme
@@ -1117,410 +1447,3 @@ index 000000000..3e8455e28
 +    pub fn required<T>(
 +        &mut self,
 +        item: impl FnOnce(&mut Self) -> Result<T, String>,
-+    ) -> Result<T, String> {
-+        self.opt(item)?
-+            .ok_or_else(|| "NullPointerException: null value".to_string())
-+    }
-+
-+    /// A JS string as UTF-16 code units.
-+    pub fn units(&mut self) -> Result<Vec<u16>, String> {
-+        if self.tag()? == 0 {
-+            return Err("TypeError: expected a string".into());
-+        }
-+        let n = self.count()?;
-+        let bytes = self.take(n.checked_mul(2).ok_or(SHORT)?)?;
-+        Ok(bytes
-+            .as_chunks::<2>()
-+            .0
-+            .iter()
-+            .map(|b| u16::from_le_bytes(*b))
-+            .collect())
-+    }
-+
-+    /// A JS string; lone surrogates become U+FFFD, as napi's own conversion does.
-+    pub fn string16(&mut self) -> Result<String, String> {
-+        Ok(String::from_utf16_lossy(&self.units()?))
-+    }
-+
-+    /// A JS optional value: 0 `undefined`, 1 a value, 2 `null`.
-+    pub fn opt_js<T>(
-+        &mut self,
-+        item: impl FnOnce(&mut Self) -> Result<T, String>,
-+    ) -> Result<Option<T>, String> {
-+        if self.tag()? == 1 {
-+            item(self).map(Some)
-+        } else {
-+            Ok(None)
-+        }
-+    }
-+
-+    pub fn required_js<T>(
-+        &mut self,
-+        item: impl FnOnce(&mut Self) -> Result<T, String>,
-+    ) -> Result<T, String> {
-+        self.opt_js(item)?
-+            .ok_or_else(|| "TypeError: expected a value, got undefined or null".to_string())
-+    }
-+
-+    /// A string-keyed record (keys as JS strings).
-+    pub fn map16<T>(
-+        &mut self,
-+        mut item: impl FnMut(&mut Self) -> Result<T, String>,
-+    ) -> Result<Vec<(String, T)>, String> {
-+        if self.tag()? == 0 {
-+            return Ok(Vec::new());
-+        }
-+        let n = self.count()?;
-+        let mut out = Vec::with_capacity(n.min(1 << 16));
-+        for _ in 0..n {
-+            let key = self.string16()?;
-+            out.push((key, item(self)?));
-+        }
-+        Ok(out)
-+    }
-+
-+    /// A list; nil reads as empty.
-+    pub fn list<T>(
-+        &mut self,
-+        mut item: impl FnMut(&mut Self) -> Result<T, String>,
-+    ) -> Result<Vec<T>, String> {
-+        if self.tag()? == 0 {
-+            return Ok(Vec::new());
-+        }
-+        let n = self.count()?;
-+        let mut out = Vec::with_capacity(n.min(1 << 16));
-+        for _ in 0..n {
-+            out.push(item(self)?);
-+        }
-+        Ok(out)
-+    }
-+
-+    /// A map's entries; nil reads as empty.
-+    pub fn map<T>(
-+        &mut self,
-+        mut item: impl FnMut(&mut Self) -> Result<T, String>,
-+    ) -> Result<Vec<(String, T)>, String> {
-+        if self.tag()? == 0 {
-+            return Ok(Vec::new());
-+        }
-+        let n = self.count()?;
-+        let mut out = Vec::with_capacity(n.min(1 << 16));
-+        for _ in 0..n {
-+            let key = self.string()?;
-+            out.push((key, item(self)?));
-+        }
-+        Ok(out)
-+    }
-+}
-+
-+#[derive(Default)]
-+pub struct Writer(pub Vec<u8>);
-+
-+impl Writer {
-+    pub fn tag(&mut self, t: u8) {
-+        self.0.push(t);
-+    }
-+
-+    pub fn count(&mut self, n: usize) {
-+        self.0
-+            .extend_from_slice(&u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes());
-+    }
-+
-+    pub fn i64(&mut self, v: i64) {
-+        self.0.extend_from_slice(&v.to_le_bytes());
-+    }
-+
-+    pub fn f64(&mut self, v: f64) {
-+        self.0.extend_from_slice(&v.to_le_bytes());
-+    }
-+
-+    pub fn bool(&mut self, v: bool) {
-+        self.0.push(u8::from(v));
-+    }
-+
-+    pub fn string(&mut self, s: &str) {
-+        self.tag(1);
-+        self.count(s.len());
-+        self.0.extend_from_slice(s.as_bytes());
-+    }
-+
-+    /// A JS string from a Rust one (well-formed: tag 1).
-+    pub fn string16(&mut self, s: &str) {
-+        self.tag(1);
-+        let at = self.0.len();
-+        self.count(0);
-+        let mut n = 0usize;
-+        for u in s.encode_utf16() {
-+            self.0.extend_from_slice(&u.to_le_bytes());
-+            n += 1;
-+        }
-+        self.0[at..at + 4].copy_from_slice(&u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes());
-+    }
-+
-+    /// A JS string from code units, lone surrogates included (tag 4).
-+    pub fn units(&mut self, units: &[u16]) {
-+        self.tag(4);
-+        self.count(units.len());
-+        for u in units {
-+            self.0.extend_from_slice(&u.to_le_bytes());
-+        }
-+    }
-+}
-+
-+fn float_value(x: f64) -> Value {
-+    if x.is_nan() {
-+        json!({"$num": "NaN"})
-+    } else if x.is_infinite() {
-+        json!({"$num": if x > 0.0 { "Infinity" } else { "-Infinity" }})
-+    } else if x == 0.0 && x.is_sign_negative() {
-+        json!({"$num": "-0"})
-+    } else {
-+        json!(x)
-+    }
-+}
-+
-+fn value_float(v: &Value) -> Option<f64> {
-+    match v {
-+        Value::Number(n) => n.as_f64(),
-+        Value::Object(o) => match o.get("$num")?.as_str()? {
-+            "NaN" => Some(f64::NAN),
-+            "Infinity" => Some(f64::INFINITY),
-+            "-Infinity" => Some(f64::NEG_INFINITY),
-+            "-0" => Some(-0.0),
-+            _ => None,
-+        },
-+        _ => None,
-+    }
-+}
-+
-+/// Reads a value of `schema` as JSON: null for nil, `{"$num": ...}` for NaN and infinities.
-+pub fn read_value(r: &mut Reader, schema: &Schema) -> Result<Value, String> {
-+    Ok(match schema {
-+        Schema::I64 => json!(r.i64()?),
-+        Schema::F64 => float_value(r.f64()?),
-+        Schema::Bool => Value::Bool(r.bool()?),
-+        Schema::Str => r.opt_string()?.map_or(Value::Null, Value::String),
-+        Schema::Opt(inner) => r.opt(|r| read_value(r, inner))?.unwrap_or(Value::Null),
-+        Schema::List(item) => {
-+            if r.tag()? == 0 {
-+                Value::Null
-+            } else {
-+                let n = r.count()?;
-+                let mut out = Vec::with_capacity(n.min(1 << 16));
-+                for _ in 0..n {
-+                    out.push(read_value(r, item)?);
-+                }
-+                Value::Array(out)
-+            }
-+        }
-+        Schema::Map(item) => {
-+            if r.tag()? == 0 {
-+                Value::Null
-+            } else {
-+                let n = r.count()?;
-+                let mut out = Map::new();
-+                for _ in 0..n {
-+                    let key = r.string()?;
-+                    out.insert(key, read_value(r, item)?);
-+                }
-+                Value::Object(out)
-+            }
-+        }
-+        Schema::Struct(fields) => {
-+            if r.tag()? == 0 {
-+                Value::Null
-+            } else {
-+                let mut out = Map::new();
-+                for (key, field) in *fields {
-+                    out.insert((*key).to_string(), read_value(r, field)?);
-+                }
-+                Value::Object(out)
-+            }
-+        }
-+        Schema::Tuple(items) => Value::Array(
-+            items
-+                .iter()
-+                .map(|s| read_value(r, s))
-+                .collect::<Result<_, _>>()?,
-+        ),
-+        Schema::Num => js_number(r.f64()?),
-+        Schema::Str16 => js_string(r.units()?),
-+        Schema::OptJs(inner) => match r.tag()? {
-+            1 => read_value(r, inner)?,
-+            2 => Value::Null,
-+            _ => json!({"$undefined": true}),
-+        },
-+        Schema::Obj(fields) => {
-+            let n = r.tag()?;
-+            let mut out = Map::new();
-+            for _ in 0..n {
-+                let index = usize::from(r.tag()?);
-+                if index < 255
-+                    && let Some((key, field)) = fields.get(index)
-+                {
-+                    out.insert((*key).to_string(), read_value(r, field)?);
-+                } else {
-+                    let key = r.string16()?;
-+                    out.insert(key, read_dyn(r)?);
-+                }
-+            }
-+            Value::Object(out)
-+        }
-+        Schema::Map16(item) => {
-+            if r.tag()? == 0 {
-+                Value::Null
-+            } else {
-+                let n = r.count()?;
-+                let mut out = Map::new();
-+                for _ in 0..n {
-+                    let key = r.string16()?;
-+                    out.insert(key, read_value(r, item)?);
-+                }
-+                Value::Object(out)
-+            }
-+        }
-+        Schema::Dyn => read_dyn(r)?,
-+    })
-+}
-+
-+/// A JS number as JSON, as the JSON bridge reads it: integers as integers, markers for the rest.
-+///
-+/// `JSON.stringify` writes an integral number below `1e21` as its shortest round-trip digits, and
-+/// `serde_json` reads those digits back as an `i64`, a `u64` above that, or a float past
-+/// `u64::MAX`. Rust's `Display` for `f64` writes the same shortest digits without an exponent, so
-+/// parsing them gives the port the `Value` the JSON bridge gives it, digit for digit: the nearest
-+/// `f64` to `1000000000000000100` reads as `1000000000000000100`, not the `…128` a cast gives.
-+fn js_number(x: f64) -> Value {
-+    if x.is_finite() && !(x == 0.0 && x.is_sign_negative()) && x.fract() == 0.0 {
-+        let digits = x.to_string();
-+        if let Ok(n) = digits.parse::<i64>() {
-+            return json!(n);
-+        }
-+        if let Ok(n) = digits.parse::<u64>() {
-+            return json!(n);
-+        }
-+    }
-+    float_value(x)
-+}
-+
-+/// A JS string as JSON: lone surrogates as `{"$utf16": [...]}`.
-+fn js_string(units: Vec<u16>) -> Value {
-+    match String::from_utf16(&units) {
-+        Ok(s) => Value::String(s),
-+        Err(_) => json!({"$utf16": units}),
-+    }
-+}
-+
-+/// A JS number for a scalar float port: tag 4's bits as they are, so NaN, the infinities and
-+/// -0 reach the port. Any other value goes through a `Value`, for serde's own message.
-+pub fn read_dyn_f64(r: &mut Reader) -> Result<f64, String> {
-+    if matches!(r.bytes.get(r.at), Some(4)) {
-+        r.at += 1;
-+        return r.f64();
-+    }
-+    serde_json::from_value(read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))
-+}
-+
-+/// The same for an `f32` port: tag 4's bits are cast, so its message still names `f32`.
-+pub fn read_dyn_f32(r: &mut Reader) -> Result<f32, String> {
-+    if matches!(r.bytes.get(r.at), Some(4)) {
-+        r.at += 1;
-+        return Ok(r.f64()? as f32);
-+    }
-+    serde_json::from_value(read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))
-+}
-+
-+/// An optional JS value: `undefined` and `null` are `None`, as JSON gives for an `Option`.
-+pub fn read_dyn_opt(r: &mut Reader) -> Result<Option<Value>, String> {
-+    if matches!(r.bytes.get(r.at), Some(0 | 1)) {
-+        r.at += 1;
-+        return Ok(None);
-+    }
-+    read_dyn(r).map(Some)
-+}
-+
-+/// Any JS value, tagged: 0 undefined, 1 null, 2 false, 3 true, 4 number, 5 string, 6 array,
-+/// 7 object, and from JS only 8 JSON text with markers and 9 a `Date`'s time value.
-+pub fn read_dyn(r: &mut Reader) -> Result<Value, String> {
-+    let units = |r: &mut Reader| -> Result<Vec<u16>, String> {
-+        let n = r.count()?;
-+        let bytes = r.take(n.checked_mul(2).ok_or(SHORT)?)?;
-+        Ok(bytes
-+            .as_chunks::<2>()
-+            .0
-+            .iter()
-+            .map(|b| u16::from_le_bytes(*b))
-+            .collect())
-+    };
-+    Ok(match r.tag()? {
-+        0 => json!({"$undefined": true}),
-+        1 => Value::Null,
-+        2 => Value::Bool(false),
-+        3 => Value::Bool(true),
-+        4 => js_number(r.f64()?),
-+        5 => js_string(units(r)?),
-+        6 => {
-+            let n = r.count()?;
-+            let mut out = Vec::with_capacity(n.min(1 << 16));
-+            for _ in 0..n {
-+                out.push(read_dyn(r)?);
-+            }
-+            Value::Array(out)
-+        }
-+        7 => {
-+            let n = r.count()?;
-+            let mut out = Map::new();
-+            for _ in 0..n {
-+                let key = String::from_utf16_lossy(&units(r)?);
-+                out.insert(key, read_dyn(r)?);
-+            }
-+            Value::Object(out)
-+        }
-+        // A bigint, Date, Map, Set or bytes: the JSON text, markers included, that the JSON path
-+        // would have sent for it (JS only; see `JSON_TEXT`).
-+        8 => json_text(&units(r)?)?,
-+        // A `Date` as its time value (JS only): the marker the JSON path gives the port for it.
-+        9 => date_value(r)?,
-+        t => return Err(format!("TypeError: unknown value tag {t}")),
-+    })
-+}
-+
-+/// The markers `write_dyn` sends as JSON text (tag 8) for the JS codec's `revive`, where the
-+/// language's side of the wire reads that tag (`JSON_TEXT`).
-+const REVIVED: [&str; 8] = [
-+    "$bigint", "$date", "$regexp", "$bytes", "$buffer", "$map", "$set", "$object",
-+];
-+
-+fn marker<'v>(v: &'v Value, key: &str) -> Option<&'v Value> {
-+    v.as_object()
-+        .filter(|o| o.len() == 1)
-+        .and_then(|o| o.get(key))
-+}
-+
-+fn write_units16(w: &mut Writer, v: &Value) -> Option<()> {
-+    if let Value::String(s) = v {
-+        w.string16(s);
-+        return Some(());
-+    }
-+    let units: Vec<u16> = marker(v, "$utf16")?
-+        .as_array()?
-+        .iter()
-+        .map(|u| u.as_u64().and_then(|u| u16::try_from(u).ok()))
-+        .collect::<Option<_>>()?;
-+    w.units(&units);
-+    Some(())
-+}
-+
-+/// Writes any JSON value as a tagged JS value; markers become what they stand for.
-+pub fn write_dyn(w: &mut Writer, v: &Value) {
-+    match v {
-+        Value::Null => w.tag(1),
-+        Value::Bool(b) => w.tag(if *b { 3 } else { 2 }),
-+        Value::Number(n) => {
-+            w.tag(4);
-+            w.f64(n.as_f64().unwrap_or(f64::NAN));
-+        }
-+        Value::String(s) => {
-+            w.tag(5);
-+            let units: Vec<u16> = s.encode_utf16().collect();
-+            w.count(units.len());

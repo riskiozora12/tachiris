@@ -1,3 +1,395 @@
++                        Object item = convert(x, args[0]);
++                        try {
++                            out.add(item);
++                            if (prev != null && ((Comparable<Object>) prev).compareTo(item) >= 0) {
++                                throw new Mismatch(
++                                    "sorted set elements repeat or are not in natural order (custom comparators are not supported)");
++                            }
++                        } catch (NullPointerException | ClassCastException e) {
++                            throw new Mismatch("invalid element for " + raw.getSimpleName() + ": " + e.getMessage());
++                        }
++                        prev = item;
++                    }
++                    return out;
++                }
++                if (raw == LinkedHashSet.class) {
++                    Set<Object> out = new LinkedHashSet<>();
++                    for (Object x : (List<?>) v) {
++                        out.add(convert(x, args[0]));
++                    }
++                    if (out.size() != ((List<?>) v).size()) {
++                        throw new Mismatch("duplicate elements in a set");
++                    }
++                    return out;
++                }
++                throw new Mismatch("unsupported set type " + type);
++            }
++            if (Iterable.class.isAssignableFrom(raw)) {
++                if (!(v instanceof List)) {
++                    throw new Mismatch("not an array");
++                }
++                List<Object> out = new ArrayList<>();
++                for (Object x : (List<?>) v) {
++                    out.add(convert(x, args[0]));
++                }
++                return out;
++            }
++            throw new Mismatch("unsupported type " + type);
++        }
++        if (type instanceof GenericArrayType) {
++            return array(v, ((GenericArrayType) type).getGenericComponentType());
++        }
++        Class<?> c = (Class<?>) type;
++        if (c.isArray()) {
++            return array(v, c.getComponentType());
++        }
++        if (v == null) {
++            if (c.isPrimitive()) {
++                throw new Mismatch("null for " + c);
++            }
++            return null;
++        }
++        if (c == String.class || c == CharSequence.class) {
++            String units = utf16(v);
++            if (units != null) {
++                return units;
++            }
++            if (!(v instanceof String)) {
++                throw new Mismatch("not a string");
++            }
++            return v;
++        }
++        if (c == int.class || c == Integer.class) {
++            return (int) integer(v, Integer.MIN_VALUE, Integer.MAX_VALUE);
++        }
++        if (c == long.class || c == Long.class) {
++            return integer(v, Long.MIN_VALUE, Long.MAX_VALUE);
++        }
++        if (c == short.class || c == Short.class) {
++            return (short) integer(v, Short.MIN_VALUE, Short.MAX_VALUE);
++        }
++        if (c == byte.class || c == Byte.class) {
++            return (byte) integer(v, Byte.MIN_VALUE, Byte.MAX_VALUE);
++        }
++        if (c == double.class || c == Double.class) {
++            return number(v);
++        }
++        if (c == float.class || c == Float.class) {
++            return (float) number(v);
++        }
++        if (c == boolean.class || c == Boolean.class) {
++            if (!(v instanceof Boolean)) {
++                throw new Mismatch("not a boolean");
++            }
++            return v;
++        }
++        if (c == Object.class) {
++            return v;
++        }
++        throw new Mismatch("unsupported type " + c);
++    }
++
++    /**
++     * Writes {@code source} into the caller's own array, list, set or map, so the call's change is
++     * seen by whoever passed it. What the original could not change (an immutable collection)
++     * stays as it is.
++     */
++    @SuppressWarnings({"unchecked", "rawtypes"})
++    public static void writeBack(Object target, Object source) {
++        if (target == null || source == null) {
++            return;
++        }
++        try {
++            if (target.getClass().isArray() && source.getClass().isArray()) {
++                int n = Math.min(Array.getLength(target), Array.getLength(source));
++                for (int i = 0; i < n; i++) {
++                    Array.set(target, i, Array.get(source, i));
++                }
++            } else if (target instanceof Map && source instanceof Map) {
++                Map copy = new java.util.LinkedHashMap((Map) source);
++                ((Map) target).clear();
++                ((Map) target).putAll(copy);
++            } else if (target instanceof java.util.Collection && source instanceof java.util.Collection) {
++                List copy = new java.util.ArrayList((java.util.Collection) source);
++                ((java.util.Collection) target).clear();
++                ((java.util.Collection) target).addAll(copy);
++            }
++        } catch (UnsupportedOperationException e) {
++            // An immutable collection: the original could not change it either.
++        }
++    }
++
++    private static Class<?> rawType(Type type) {
++        if (type instanceof WildcardType) {
++            WildcardType w = (WildcardType) type;
++            if (w.getLowerBounds().length > 0) {
++                throw new Mismatch("unsupported wildcard " + type);
++            }
++            Type[] upper = w.getUpperBounds();
++            return rawType(upper.length > 0 ? upper[0] : Object.class);
++        }
++        if (type instanceof Class) {
++            return (Class<?>) type;
++        }
++        if (type instanceof ParameterizedType) {
++            return (Class<?>) ((ParameterizedType) type).getRawType();
++        }
++        if (type instanceof GenericArrayType) {
++            Class<?> elem = rawType(((GenericArrayType) type).getGenericComponentType());
++            return Array.newInstance(elem, 0).getClass();
++        }
++        throw new Mismatch("unsupported type " + type);
++    }
++
++    private static Object array(Object v, Type component) {
++        if (!(v instanceof List)) {
++            throw new Mismatch("not an array");
++        }
++        List<?> list = (List<?>) v;
++        Class<?> raw = rawType(component);
++        Object out = Array.newInstance(raw, list.size());
++        for (int i = 0; i < list.size(); i++) {
++            Array.set(out, i, convert(list.get(i), component));
++        }
++        return out;
++    }
++}
+diff --git a/source-api/src/main/java/rustanything/RustAnythingWire.java b/source-api/src/main/java/rustanything/RustAnythingWire.java
+new file mode 100644
+index 000000000..0aee02598
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/RustAnythingWire.java
+@@ -0,0 +1,226 @@
++package rustanything;
++
++import java.io.ByteArrayOutputStream;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.function.IntFunction;
++import java.util.function.Supplier;
++
++/** Generated by rust-anything: the binary wire to the Rust port. Little endian; nullable values start with 0 for null. */
++public final class RustAnythingWire {
++    private RustAnythingWire() {}
++
++    public static final class Writer {
++        private byte[] buf = new byte[64];
++        private int n;
++
++        private void ensure(int more) {
++            if (n + more > buf.length) {
++                buf = java.util.Arrays.copyOf(buf, Math.max(buf.length * 2, n + more));
++            }
++        }
++
++        public void tag(int t) {
++            ensure(1);
++            buf[n++] = (byte) t;
++        }
++
++        public void len(int v) {
++            ensure(4);
++            for (int i = 0; i < 4; i++) {
++                buf[n++] = (byte) (v >>> (8 * i));
++            }
++        }
++
++        public void i64(long v) {
++            ensure(8);
++            for (int i = 0; i < 8; i++) {
++                buf[n++] = (byte) (v >>> (8 * i));
++            }
++        }
++
++        public void f64(double v) {
++            i64(Double.doubleToRawLongBits(v));
++        }
++
++        public void bool(boolean v) {
++            tag(v ? 1 : 0);
++        }
++
++        public void str(CharSequence s) {
++            if (s == null) {
++                tag(0);
++                return;
++            }
++            byte[] b = s.toString().getBytes(StandardCharsets.UTF_8);
++            tag(1);
++            len(b.length);
++            ensure(b.length);
++            System.arraycopy(b, 0, buf, n, b.length);
++            n += b.length;
++        }
++
++        public byte[] bytes() {
++            return java.util.Arrays.copyOf(buf, n);
++        }
++    }
++
++    public static final class Reader {
++        private final byte[] b;
++        private int i;
++
++        public Reader(byte[] b) {
++            this.b = b;
++        }
++
++        public int tag() {
++            return b[i++] & 0xff;
++        }
++
++        public int len() {
++            int v = 0;
++            for (int k = 0; k < 4; k++) {
++                v |= (b[i++] & 0xff) << (8 * k);
++            }
++            return v;
++        }
++
++        public long i64() {
++            long v = 0;
++            for (int k = 0; k < 8; k++) {
++                v |= (long) (b[i++] & 0xff) << (8 * k);
++            }
++            return v;
++        }
++
++        public double f64() {
++            return Double.longBitsToDouble(i64());
++        }
++
++        public boolean bool() {
++            return tag() != 0;
++        }
++
++        public String str() {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            String s = new String(b, i, n, StandardCharsets.UTF_8);
++            i += n;
++            return s;
++        }
++
++        public <T> ArrayList<T> list(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            ArrayList<T> out = new ArrayList<>(n);
++            for (int k = 0; k < n; k++) {
++                out.add(item.get());
++            }
++            return out;
++        }
++
++        @SuppressWarnings("unchecked")
++        public <T> java.util.TreeSet<T> treeSet(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            java.util.TreeSet<T> out = new java.util.TreeSet<>();
++            T prev = null;
++            for (int k = 0; k < n; k++) {
++                T elem = item.get();
++                out.add(elem);
++                if (prev != null && ((Comparable<Object>) prev).compareTo(elem) >= 0) {
++                    throw new IllegalArgumentException(
++                        "sorted set elements repeat or are not in natural order (custom comparators are not supported)");
++                }
++                prev = elem;
++            }
++            return out;
++        }
++
++        public <T> java.util.LinkedHashSet<T> linkedHashSet(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            java.util.LinkedHashSet<T> out = new java.util.LinkedHashSet<>(n);
++            for (int k = 0; k < n; k++) {
++                out.add(item.get());
++            }
++            if (out.size() != n) {
++                throw new IllegalArgumentException("duplicate elements in a set");
++            }
++            return out;
++        }
++
++        public <T> T[] array(Supplier<T> item, IntFunction<T[]> make) {
++            List<T> items = list(item);
++            return items == null ? null : items.toArray(make.apply(items.size()));
++        }
++
++        public <T> LinkedHashMap<String, T> map(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            LinkedHashMap<String, T> out = new LinkedHashMap<>();
++            for (int k = 0; k < n; k++) {
++                String key = str();
++                out.put(key, item.get());
++            }
++            return out;
++        }
++
++        public int[] ints() {
++            if (tag() == 0) {
++                return null;
++            }
++            int[] out = new int[len()];
++            for (int k = 0; k < out.length; k++) {
++                out[k] = (int) i64();
++            }
++            return out;
++        }
++
++        public long[] longs() {
++            if (tag() == 0) {
++                return null;
++            }
++            long[] out = new long[len()];
++            for (int k = 0; k < out.length; k++) {
++                out[k] = i64();
++            }
++            return out;
++        }
++
++        public double[] doubles() {
++            if (tag() == 0) {
++                return null;
++            }
++            double[] out = new double[len()];
++            for (int k = 0; k < out.length; k++) {
++                out[k] = f64();
++            }
++            return out;
++        }
++
++        public boolean[] booleans() {
++            if (tag() == 0) {
++                return null;
++            }
++            boolean[] out = new boolean[len()];
++            for (int k = 0; k < out.length; k++) {
++                out[k] = bool();
++            }
++            return out;
++        }
++    }
++}
+diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt
+index 0aa0de3c4..bfb48f164 100755
+--- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt
++++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt
 @@ -11,11 +11,13 @@ import kotlinx.coroutines.supervisorScope
  import rx.Observable
  import tachiyomi.core.common.util.lang.awaitSingle
@@ -1073,92 +1465,3 @@ index 07a015033..887824e29 100755
  import tachiyomi.core.metadata.comicinfo.getComicInfo
 +import tachiyomi.core.metadata.comicinfo.toScanlators
  import tachiyomi.core.metadata.tachiyomi.MangaDetails
--import tachiyomi.domain.chapter.service.ChapterRecognition
- import tachiyomi.domain.manga.model.Manga
- import tachiyomi.i18n.MR
- import tachiyomi.source.local.filter.OrderBy
-@@ -87,7 +86,7 @@ class LocalSource(
- 
-     override val id: Long = ID
- 
--    override val lang: String = "other"
-+    override val language: String = "und"
- 
-     override fun toString() = name
- 
-@@ -216,11 +215,10 @@ class LocalSource(
-         chapters: List<SChapter>,
-         fetchDetails: Boolean,
-         fetchChapters: Boolean,
--    ): SMangaUpdate = supervisorScope {
--        val asyncManga = if (fetchDetails) async { getMangaDetails(manga) } else null
--        val asyncChapters = if (fetchChapters) async { getChapterList(manga) } else null
--        SMangaUpdate(asyncManga?.await() ?: manga, asyncChapters?.await() ?: chapters)
--    }
-+    ): SMangaUpdate = SMangaUpdate(
-+        manga = { if (fetchDetails) getMangaDetails(manga) else manga },
-+        chapters = { if (fetchChapters) getChapterList(manga) else chapters },
-+    )
- 
-     // Manga details related
-     private suspend fun getMangaDetails(manga: SManga): SManga = withContext(Dispatchers.IO) {
-@@ -268,7 +266,7 @@ class LocalSource(
-                         author?.let { manga.author = it }
-                         artist?.let { manga.artist = it }
-                         description?.let { manga.description = it }
--                        genre?.let { manga.genre = it.joinToString() }
-+                        genre?.let { manga.genres = it }
-                         status?.let { manga.status = it }
-                     }
-                     // Replace with ComicInfo.xml file
-@@ -375,8 +373,10 @@ class LocalSource(
-         val comicInfo = parseComicInfo(stream)
- 
-         comicInfo.title?.let { chapter.name = it.value }
--        comicInfo.number?.value?.toFloatOrNull()?.let { chapter.chapter_number = it }
--        comicInfo.translator?.let { chapter.scanlator = it.value }
-+        comicInfo.number?.value?.let { chapter.number = it.trim() }
-+        comicInfo.volume?.value?.let { chapter.volume = it.trim() }
-+        comicInfo.languageISO?.value?.trim()?.takeIf { it.isNotEmpty() }?.let { chapter.language = it }
-+        comicInfo.translator?.let { chapter.scanlators = it.toScanlators() }
- 
-         // only bother with partial dates if the year is not null, abandon date parsing otherwise
-         val year = comicInfo.year?.value?.takeIf { it > 0 }?.toString()?.padStart(4, '0') ?: return
-@@ -407,9 +407,6 @@ class LocalSource(
-                         chapterFile.nameWithoutExtension
-                     }.orEmpty()
-                     date_upload = chapterFile.lastModified()
--                    chapter_number = ChapterRecognition
--                        .parseChapterNumber(manga.title, this.name, this.chapter_number.toDouble())
--                        .toFloat()
- 
-                     try {
-                         val format = Format.valueOf(chapterFile)
-diff --git a/source-local/src/main/kotlin/tachiyomi/source/local/metadata/EpubReaderExtensions.kt b/source-local/src/main/kotlin/tachiyomi/source/local/metadata/EpubReaderExtensions.kt
-index 388156bc7..764b5d40e 100644
---- a/source-local/src/main/kotlin/tachiyomi/source/local/metadata/EpubReaderExtensions.kt
-+++ b/source-local/src/main/kotlin/tachiyomi/source/local/metadata/EpubReaderExtensions.kt
-@@ -15,7 +15,6 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
-     val doc = getPackageDocument(ref)
- 
-     val title = doc.getElementsByTag("dc:title").first()
--    val publisher = doc.getElementsByTag("dc:publisher").first()
-     val creator = doc.getElementsByTag("dc:creator").first()
-     val description = doc.getElementsByTag("dc:description").first()
-     var date = doc.getElementsByTag("dc:date").first()
-@@ -28,11 +27,10 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
- 
-     title?.text()?.let { chapter.name = it }
- 
--    if (publisher != null) {
--        chapter.scanlator = publisher.text()
--    } else if (creator != null) {
--        chapter.scanlator = creator.text()
--    }
-+    doc.getElementsByTag("dc:publisher").eachText()
-+        .ifEmpty { listOfNotNull(creator?.text()) }
-+        .takeIf { it.isNotEmpty() }
-+        ?.let { chapter.scanlators = it }
- 
-     if (date != null) {
-         val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.getDefault())

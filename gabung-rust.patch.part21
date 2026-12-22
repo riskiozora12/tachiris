@@ -1,3 +1,163 @@
+index 92b2521ef..e1e5a45e5 100644
+--- a/i18n/src/commonMain/moko-resources/ru/strings.xml
++++ b/i18n/src/commonMain/moko-resources/ru/strings.xml
+@@ -15,7 +15,6 @@
+     <string name="action_edit_cover">Изменить обложку</string>
+     <string name="action_filter">Фильтрация</string>
+     <string name="action_filter_bookmarked">В закладках</string>
+-    <string name="action_filter_empty">Удалить фильтр</string>
+     <string name="action_filter_unread">Не прочитано</string>
+     <string name="action_install">Установить</string>
+     <string name="action_mark_as_read">Пометить как «Прочитано»</string>
+@@ -71,13 +70,10 @@
+     <string name="download_notifier_text_only_wifi">Нет соединения Wi-Fi</string>
+     <string name="download_notifier_title_error">Ошибка</string>
+     <string name="download_notifier_unknown_error">Невозможно скачать главу из-за непредвиденной ошибки</string>
+-    <string name="download_queue_error">Невозможно скачать главы. Можете попробовать ещё раз в очереди загрузок</string>
+     <string name="download_unread">Непрочитанные главы</string>
+     <string name="dropped">Брошено</string>
+     <string name="error_category_exists">Категория с таким названием уже существует!</string>
+     <string name="fifth_to_last">Пятая от прочитанной главы</string>
+-    <string name="file_select_backup">Выбрать файл резервной копии</string>
+-    <string name="file_select_cover">Выбрать обложку</string>
+     <string name="fourth_to_last">Четвёртая от прочитанной главы</string>
+     <string name="information_empty_library">Ваша библиотека пуста</string>
+     <string name="information_no_downloads">Нет загрузок</string>
+@@ -109,8 +105,6 @@
+     <string name="password">Пароль</string>
+     <string name="picture_saved">Картинка сохранена</string>
+     <string name="plan_to_read">Планирую прочесть</string>
+-    <string name="portrait">Портретная</string>
+-    <string name="pref_acra_summary">Помогает исправлять все возможные ошибки. Данные пользователя не передаются</string>
+     <string name="pref_auto_update_manga_sync">Обновлять прогресс после прочтения</string>
+     <string name="pref_category_about">Информация</string>
+     <string name="pref_category_advanced">Дополнительно</string>
+@@ -125,7 +119,6 @@
+     <string name="pref_custom_brightness">Пользовательская яркость</string>
+     <string name="pref_custom_color_filter">Пользовательский светофильтр</string>
+     <string name="pref_download_new">Загружать новые главы</string>
+-    <string name="pref_enable_acra">Отправлять отчёты об сбоях</string>
+     <string name="pref_page_transitions">Анимированные переходы страниц</string>
+     <string name="pref_fullscreen">Полноэкранный режим</string>
+     <string name="pref_image_scale_type">Масштабирование</string>
+@@ -144,7 +137,6 @@
+     <string name="pref_viewer_type">Режим чтения</string>
+     <string name="pref_zoom_start">Стартовая позиция увеличения</string>
+     <string name="reading">Читаю</string>
+-    <string name="remove_from_library">Удалить из библиотеки</string>
+     <string name="right_to_left_viewer">Постранично (Справа налево)</string>
+     <string name="rotation_force_landscape">Заблокированная альбомная</string>
+     <string name="rotation_force_portrait">Заблокированная портретная</string>
+@@ -189,8 +181,6 @@
+     <string name="zoom_start_left">Слева</string>
+     <string name="zoom_start_right">Справа</string>
+     <string name="action_restore">Восстановить</string>
+-    <string name="action_undo">Отменить</string>
+-    <string name="backup_choice">Что добавить в резервную копию?</string>
+     <string name="backup_created">Резервная копия создана</string>
+     <string name="categories">Категории</string>
+     <string name="chapter_paused">Пауза</string>
+@@ -202,20 +192,15 @@
+     <string name="history">История</string>
+     <string name="local_source">Источник на устройстве</string>
+     <string name="manga">Серии библиотеки</string>
+-    <string name="no_more_results">Больше нет результатов</string>
+     <string name="pref_backup_interval">Частота автоматических резервных копий</string>
+     <string name="pref_create_backup">Создать резервную копию</string>
+-    <string name="pref_create_backup_summ">Можно использовать для восстановления текущей библиотеки</string>
+     <string name="pref_crop_borders">Обрезать поля</string>
+     <string name="pref_restore_backup">Восстановить из резервной копии</string>
+-    <string name="pref_restore_backup_summ">Восстановить библиотеку из резервной копии</string>
+     <string name="restore_completed">Восстановление завершено</string>
+     <string name="restoring_backup">Восстановление из резервной копии</string>
+-    <string name="snack_categories_deleted">Категории удалены</string>
+     <string name="track">Отслеживание</string>
+     <string name="update_weekly">Еженедельно</string>
+     <string name="action_sort_total">Количество глав</string>
+-    <string name="action_open_log">Открыть журнал</string>
+     <string name="app_not_available">Приложение недоступно</string>
+     <string name="pref_read_with_volume_keys_inverted">Клавиши громкости наоборот</string>
+     <string name="action_global_search">Искать глобально</string>
+@@ -243,8 +228,6 @@
+     <string name="double_tap_anim_speed_0">Без анимации</string>
+     <string name="double_tap_anim_speed_normal">Нормальная</string>
+     <string name="double_tap_anim_speed_fast">Быстрая</string>
+-    <string name="manga_added_library">Добавлено в библиотеку</string>
+-    <string name="manga_removed_library">Удалено из библиотеки</string>
+     <string name="copied_to_clipboard">Скопировано в буфер обмена: \n%1$s</string>
+     <string name="migration_dialog_what_to_include">Какие данные перенести</string>
+     <string name="migrate">Перенести</string>
+@@ -362,7 +345,6 @@
+     <string name="sort_by_upload_date">Дата добавления</string>
+     <string name="label_data">Данные</string>
+     <string name="backup_restore_missing_sources">Отсутствующие источники:</string>
+-    <string name="invalid_backup_file_missing_manga">Резервная копия не содержит серий.</string>
+     <string name="invalid_backup_file">Неверный файл резервной копии:</string>
+     <string name="pref_library_update_refresh_metadata_summary">При обновлении библиотеки проверять наличие новой обложки и сведений</string>
+     <string name="pref_library_update_refresh_metadata">Обновлять метаданные</string>
+@@ -385,7 +367,6 @@
+     <string name="tapping_inverted_horizontal">Горизонтально</string>
+     <string name="tapping_inverted_none">Нет</string>
+     <string name="pref_read_with_tapping_inverted">Зоны касания наоборот</string>
+-    <string name="unknown_status">Неизвестный статус</string>
+     <string name="unknown_author">Неизвестный автор</string>
+     <string name="whats_new">Что нового</string>
+     <string name="download_insufficient_space">Не удалось загрузить главы из-за малого объема хранилища</string>
+@@ -393,7 +374,6 @@
+     <string name="pref_category_reading_mode">Режим чтения</string>
+     <string name="pref_category_theme">Тема</string>
+     <string name="action_sort_date_added">Последнее добавление серии</string>
+-    <string name="no_pinned_sources">У вас нет закреплённых источников</string>
+     <string name="channel_complete">Завершено</string>
+     <string name="channel_progress">Прогресс</string>
+     <string name="channel_errors">Ошибки</string>
+@@ -419,7 +399,6 @@
+     <string name="spen_previous_page">Предыдущая страница</string>
+     <string name="migration_help_guide">Руководство по переносу источников</string>
+     <string name="file_picker_error">Приложение для выбора файлов не найдено</string>
+-    <string name="myanimelist_relogin">Пожалуйста, авторизуйтесь в MyAnimeList снова</string>
+     <string name="pref_viewer_nav">Зоны касания</string>
+     <string name="edge_nav">По краям</string>
+     <string name="kindlish_nav">Kindle-подобная</string>
+@@ -467,7 +446,6 @@
+     <string name="automatic_background">Автоматически</string>
+     <string name="cancel_all_for_series">Отменить всё для этой серии</string>
+     <string name="error_no_match">Совпадений не найдено</string>
+-    <string name="source_unsupported">Источник не поддерживается</string>
+     <string name="unread">Не прочитано</string>
+     <string name="date">Дата</string>
+     <string name="local_filter_order_by">Сортировать по</string>
+@@ -514,7 +492,6 @@
+     <string name="action_track">Отслеживать</string>
+     <string name="pref_tablet_ui_mode">Планшетный интерфейс</string>
+     <string name="pref_remove_exclude_categories">Исключённые категории</string>
+-    <string name="help_translate">Помочь с переводом</string>
+     <string name="ext_app_info">О приложении</string>
+     <string name="ext_installer_shizuku_unavailable_dialog">Установите и запустите Shizuku, чтобы использовать его как установщик расширений.</string>
+     <string name="ext_installer_shizuku_stopped">Shizuku не работает</string>
+@@ -551,7 +528,6 @@
+     <string name="skipped_reason_completed">Пропущено, т.к серия завершена</string>
+     <string name="skipped_reason_not_caught_up">Пропущено, т.к есть непрочитанные главы</string>
+     <string name="skipped_reason_not_started">Пропущено, т.к серия не начата</string>
+-    <string name="learn_more">Нажать для подробностей</string>
+     <string name="rotation_reverse_portrait">Портретная наоборот</string>
+     <string name="action_move_to_top_all_for_series">Переместить серию в начало</string>
+     <string name="disabled_nav">Отключено</string>
+@@ -565,9 +541,6 @@
+     <string name="source_empty_screen">Не найдено источников</string>
+     <string name="action_sort_last_manga_update">Последняя проверка обновления</string>
+     <string name="action_sort_unread_count">Оставшиеся главы</string>
+-    <string name="download_notifier_split_page_not_found">Страница %d не найдена, при разделении</string>
+-    <string name="split_tall_images_summary">Улучшает производительность читалки</string>
+-    <string name="download_notifier_split_page_path_not_found">Путь к файлам страницы %d не найден</string>
+     <string name="pref_reset_viewer_flags">Сбросить настройки читалки для каждой серии</string>
+     <string name="pref_reset_viewer_flags_summary">Сбрасывает режим чтения и ориентацию для всех серий</string>
+     <string name="pref_reset_viewer_flags_success">Все настройки читалки сброшены</string>
+@@ -581,7 +554,6 @@
+     <string name="wish_list">Хочу прочесть</string>
+     <string name="unfinished_list">Не закончено</string>
+     <string name="network_not_metered">Только в безлимитной сети</string>
+-    <string name="cant_open_last_read_chapter">Не удаётся открыть последнюю прочитанную главу</string>
      <string name="custom_cover">Пользовательская обложка</string>
      <string name="not_installed">Не установлено</string>
      <string name="pref_app_language">Язык приложения</string>
@@ -386,183 +546,3 @@ index a5cf74c4b..b5ad36eb5 100644
      <string name="version">Versione</string>
 -    <string name="pref_enable_acra">Imbia raportos a pitzu de sos arrestos anòmalos</string>
 -    <string name="pref_acra_summary">Agiudat a acontzare cale si siat faddina. Perunu datu sensìbile at a èssere imbiadu</string>
-     <string name="login_title">Intra in %1$s</string>
-     <string name="username">Nùmene impreadore</string>
-     <string name="password">Crae de intrada</string>
-@@ -181,7 +172,6 @@
-     <string name="login_success">Ses intradu</string>
-     <string name="unknown_error">Errore disconnotu</string>
-     <string name="updating_category">Agiornende sa categoria</string>
--    <string name="no_more_results">Non bi sunt àteros risultados</string>
-     <string name="local_source">Fonte locale</string>
-     <string name="other_source">Àteru</string>
-     <string name="action_global_search_hint">Chirca globale…</string>
-@@ -190,9 +180,6 @@
-     <string name="ongoing">In cursu</string>
-     <string name="unknown">Disconnotu</string>
-     <string name="licensed">Cuntzessu in litzèntzia</string>
--    <string name="remove_from_library">Boga dae sa biblioteca</string>
--    <string name="manga_added_library">Annantu a sa biblioteca</string>
--    <string name="manga_removed_library">Bogadu dae sa biblioteca</string>
-     <string name="delete_downloads_for_manga">Iscantzellare sos capìtulos iscarrigados?</string>
-     <string name="copied_to_clipboard">Copiadu in punta de billete: \n%1$s</string>
-     <string name="source_not_installed">Fonte no installada: %1$s</string>
-@@ -220,7 +207,6 @@
-     <string name="track_status">Istadu</string>
-     <string name="track_type">Casta</string>
-     <string name="error_category_exists">Esistit giai una categoria cun custu nùmene!</string>
--    <string name="snack_categories_deleted">Categorias iscantzelladas</string>
-     <string name="dialog_with_checkbox_remove_description">Custu at a bogare sa data de leghidura de custu capìtulu. Seguru ses?</string>
-     <string name="dialog_with_checkbox_reset">Reseta totu sos capìtulos pro custu elementu</string>
-     <string name="snack_add_to_library">Annànghere a sa biblioteca?</string>
-@@ -243,12 +229,9 @@
-     <string name="migration_dialog_what_to_include">Ischerta sos datos de incluire</string>
-     <string name="migrate">Tràmuda</string>
-     <string name="copy">Còpia</string>
--    <string name="download_queue_error">Iscarrigamentu de sos capìtulos fallidu. Podes torrare a proare in sa setzione de sos iscarrigamentos</string>
-     <string name="notification_new_chapters">Capìtulos noos agatados</string>
-     <string name="notification_cover_update_failed">Agiornamentu de sa cobertedda fallidu</string>
-     <string name="notification_first_add_to_library">Pro praghere annanghe s\'elementu a sa biblioteca tua in antis de fàghere custu</string>
--    <string name="file_select_cover">Ischerta s\'immàgine de cobertedda</string>
--    <string name="file_select_backup">Ischerta sa còpia de seguresa</string>
-     <string name="update_check_confirm">Iscàrriga</string>
-     <string name="update_check_no_new_updates">Non bi sunt agiornamentos disponìbiles noos</string>
-     <string name="update_check_notification_update_available">Versione noa a disponimentu!</string>
-@@ -362,7 +345,6 @@
-     <string name="sort_by_upload_date">Pro data de carrigamentu</string>
-     <string name="label_data">Datos</string>
-     <string name="backup_restore_missing_sources">Fontes chi mancant:</string>
--    <string name="invalid_backup_file_missing_manga">Sa còpia de seguresa non tenet perunu elementu.</string>
-     <string name="invalid_backup_file">Documentu de sa còpia de seguresa non vàlidu:</string>
-     <string name="pref_library_update_refresh_metadata_summary">Verìfica si b\'est una cobertedda noa o bi sunt detàllios noos cando agiornas sa biblioteca</string>
-     <string name="pref_library_update_refresh_metadata">Annoa automaticamente sos metadatos</string>
-@@ -385,7 +367,6 @@
-     <string name="tapping_inverted_horizontal">Orizontale</string>
-     <string name="tapping_inverted_none">Perunu</string>
-     <string name="pref_read_with_tapping_inverted">Fùrria sas zonas de tocu</string>
--    <string name="unknown_status">Istadu disconnotu</string>
-     <string name="unknown_author">Autore disconnotu</string>
-     <string name="whats_new">Ite b\'at de nou</string>
-     <string name="download_insufficient_space">Iscarrigamentu de sos capìtulos fallidu pro neghe de su pagu ispàtziu lìberu in su discu</string>
-@@ -393,7 +374,6 @@
-     <string name="pref_category_reading_mode">Modalidade de leghidura</string>
-     <string name="pref_category_theme">Tema</string>
-     <string name="action_sort_date_added">Data de annanghidura</string>
--    <string name="no_pinned_sources">Non tenes fontes apicadas</string>
-     <string name="channel_complete">Acabada</string>
-     <string name="channel_progress">Progressu</string>
-     <string name="channel_errors">Errores</string>
-@@ -419,7 +399,6 @@
-     <string name="spen_previous_page">Pàgina anteposta</string>
-     <string name="migration_help_guide">Ghia a sa tràmuda de sas fontes</string>
-     <string name="file_picker_error">Peruna aplicatzione pro ischertare documentos agatada</string>
--    <string name="myanimelist_relogin">Pro praghere torra a intrare in MAL</string>
-     <string name="edge_nav">Oru</string>
-     <string name="pref_viewer_nav">Zonas de tocu</string>
-     <string name="kindlish_nav">A tipu Kindle</string>
-@@ -467,7 +446,6 @@
-     <string name="automatic_background">Automàticu</string>
-     <string name="cancel_all_for_series">Annulla totu pro custa sèrie</string>
-     <string name="error_no_match">Peruna currispondèntzia agatada</string>
--    <string name="source_unsupported">Fonte non suportada</string>
-     <string name="unread">Non lèghidos</string>
-     <string name="date">Data</string>
-     <string name="local_filter_order_by">Òrdina pro</string>
-@@ -513,7 +491,6 @@
-     <string name="action_track">Arrasta</string>
-     <string name="getting_started_guide">Ghia pro incumintzare</string>
-     <string name="pref_tablet_ui_mode">Modalidade pro tauleddas</string>
--    <string name="help_translate">Agiuda a bortare</string>
-     <string name="pref_remove_exclude_categories">Categorias esclùdidas</string>
-     <string name="ext_app_info">Informatziones de s\'aplicatzione</string>
-     <string name="ext_installer_shizuku_unavailable_dialog">Installa e avia Shizuku pro l\'impreare comente installadore de estensiones.</string>
-@@ -551,7 +528,6 @@
-     <string name="skipped_reason_completed">Brincadu ca sa sèrie est acabada</string>
-     <string name="skipped_reason_not_caught_up">Brincadu ca bi sunt capìtulos non lèghidos</string>
-     <string name="skipped_reason_not_started">Brincadu ca non bi sunt capìtulos lèghidos</string>
--    <string name="learn_more">Toca pro àteras informatziones</string>
-     <string name="rotation_reverse_portrait">Verticale a s\'imbesse</string>
-     <string name="action_move_to_top_all_for_series">Move sa sèrie cara a pitzos</string>
-     <string name="disabled_nav">Disabilitadu</string>
-@@ -565,8 +541,6 @@
-     <string name="action_sort_unread_count">Contu de non lèghidos</string>
-     <string name="source_empty_screen">Peruna fonte agatada</string>
-     <string name="source_filter_empty_screen">Peruna fonte installada agatada</string>
--    <string name="split_tall_images_summary">Megiorat su rendimentu de su leghidore</string>
--    <string name="download_notifier_split_page_not_found">Pàgina %d no agatada partzende</string>
-     <string name="empty_screen">Oja, custu est impitzosu</string>
-     <string name="network_not_metered">Petzi in retzes chene datos</string>
-     <string name="pref_reset_viewer_flags">Reseta sas impostatziones de su leghidore pro cada sèrie</string>
-@@ -575,13 +549,11 @@
-     <string name="pref_reset_viewer_flags_error">No at fatu a resetare sas impostatziones de su leghidore</string>
-     <string name="ext_info_language">Limba</string>
-     <string name="ext_info_version">Versione</string>
--    <string name="download_notifier_split_page_path_not_found">No at fatu a agatare s\'àndala de su documentu de sa pàgina %d</string>
-     <string name="reading_list">Lista de leghidura</string>
-     <string name="wish_list">Lista de disìgios</string>
-     <string name="complete_list">Lista de acabados</string>
-     <string name="on_hold_list">Lista de postos in pàusa</string>
-     <string name="unfinished_list">Lista de no acabados</string>
--    <string name="cant_open_last_read_chapter">No at fatu a abèrrere s\'ùrtimu capìtulu lèghidu</string>
-     <string name="custom_cover">Cobertedda personalizada</string>
-     <string name="not_installed">No installada</string>
-     <string name="pref_app_language">Limba de s\'aplicatzione</string>
-@@ -597,7 +569,6 @@
-     <string name="appwidget_updates_description">Pòmpia sos elementos de biblioteca tuos agiornados dae pagu</string>
-     <string name="update_already_running">B\'est giai un\'agiornamentu in cursu</string>
-     <string name="theme_tidalwave">Maremotu</string>
--    <string name="error_user_agent_string_blank">S\'istringa de s\'agente de s\'utente non podet èssere bòida</string>
-     <string name="download_ahead">Iscàrriga sos imbenientes</string>
-     <string name="auto_download_while_reading">Iscàrriga in automàticu durante sa letura</string>
-     <string name="download_ahead_info">Funtzionat petzi si su capìtulu atuale e s\'imbeniente sunt giai iscarrigados.</string>
-@@ -606,7 +577,6 @@
-     <string name="multi_lang">Mùltiplas</string>
-     <string name="updates_last_update_info">Ùrtimu agiornamentu de sa biblioteca: %s</string>
-     <string name="popular">Populare</string>
--    <string name="missing_storage_permission">Permissu de archiviatzione non cuntzessu</string>
-     <string name="skipped_reason_not_always_update">Brincadu ca sa sèrie non tenet bisòngiu de agiornamentos</string>
-     <string name="action_search_hint">Chirca…</string>
-     <string name="crash_screen_description">%s at tentu un\'errore non prevìdidu. Ti cussigiamus de cumpartzire sos registros de sas serraduras anòmalas in su canale de suportu nostru de Discord.</string>
-@@ -628,7 +598,6 @@
-     <string name="download_notifier_cache_renewal">Verifichende sos iscarrigamentos</string>
-     <string name="action_open_random_manga">Aberi un\'elementu a casu</string>
-     <string name="information_no_entries_found">Perunu elementu atzapadu in custa categoria</string>
--    <string name="fdroid_warning">Sas versiones de F-Droid non sunt prus suportadas in manera ufitziale. \nToca pro nde ischire de prus.</string>
-     <string name="action_display_show_continue_reading_button">Butone pro sighire a lèghere</string>
-     <string name="track_remove_date_conf_title">Bogare sa data?</string>
-     <string name="pref_invalidate_download_cache">Torra a inditzizare sos iscarrigamentos</string>
-@@ -658,7 +627,6 @@
-     <string name="action_not_now">Como nono</string>
-     <string name="information_no_manga_category">Sa categoria est bòida</string>
-     <string name="pref_library_update_show_tab_badge">Ammustra su nùmeru de non lèghidos in s\'icona de agiornamentu</string>
--    <string name="copied_to_clipboard_plain">Copiadu in punta de billete</string>
-     <string name="pref_skip_dupe_chapters">Brinca sos capìtulos duplicados</string>
-     <string name="enhanced_services_not_installed">A disponimentu ma sa fonte no est installada: %s</string>
-     <string name="track_error">Errore %1$s: %2$s</string>
-@@ -666,7 +634,6 @@
-     <string name="pref_hide_in_library_items">Cua sos elementos giai in sa biblioteca</string>
-     <string name="action_copy_to_clipboard">Còpia in punta de billete</string>
-     <string name="action_update_category">Agiorna sa categoria</string>
--    <string name="split_tall_images">Partzi sas immàgines artas</string>
-     <string name="overlay_header">Istratu superiore</string>
-     <string name="pref_page_rotate">Gira sas pàginas largas pro las adatare</string>
-     <string name="pref_page_rotate_invert">Fùrria s\'orientamentu de sas pàginas largas giradas</string>
-@@ -674,14 +641,9 @@
-     <string name="pref_chapter_swipe_end">Capìtulu iscurrende a destra</string>
-     <string name="pref_chapter_swipe_start">Capìtulu iscurrende a manca</string>
-     <string name="pref_debug_info">Informatziones de depuratzione de còdighe</string>
--    <string name="manga_display_interval_title">Càrcula cada</string>
-     <string name="action_filter_interval_custom">Intervallu de recùperu personalizadu</string>
--    <string name="action_sort_next_updated">Agiornamentu imbente prevìdidu</string>
-     <string name="pref_update_only_in_release_period">Foras de su perìodu de publicatzione prevìdidu</string>
--    <string name="intervals_header">Intervallos</string>
--    <string name="manga_display_modified_interval_title">Imposta s\'agiornamentu pro cada</string>
-     <string name="skipped_reason_not_in_release_period">Brincadu ca non bi fiat peruna publicatzione prevìdida oe</string>
--    <string name="action_set_interval">Imposta s\'intervallu</string>
-     <string name="action_ok">AB</string>
-     <string name="track_delete_title">Bogare s\'arrastadore de %s?</string>
-     <string name="track_delete_text">Custu at a bogare s\'arrastamentu locale.</string>
-@@ -741,7 +703,6 @@
-     <string name="onboarding_heading">Bene bènnidu!</string>
-     <string name="onboarding_action_next">Imbeniente</string>
-     <string name="onboarding_action_finish">Incumintzemus</string>
