@@ -1,624 +1,953 @@
--    <string name="remove_private_extension_message">«%s» хушмана катертесшӗн-и?</string>
-     <string name="ext_permission_install_apps_warning">Хушмасене лартма ирӗксем кирлӗ. Ирӗксене пама кунта пус.</string>
-     <string name="ext_revoke_trust">Шанчӑклӑ мар хушмасенчен шанчӑк туртса илмелле</string>
-     <string name="pref_double_tap_zoom">Пысӑклатма икӗ хут пусмалла</string>
-diff --git a/i18n/src/commonMain/moko-resources/da/strings.xml b/i18n/src/commonMain/moko-resources/da/strings.xml
-index bb5778103..cd551352e 100644
---- a/i18n/src/commonMain/moko-resources/da/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/da/strings.xml
-@@ -8,7 +8,6 @@
-     <string name="label_default">Standard</string>
-     <string name="label_warning">Advarsel</string>
-     <string name="action_filter_bookmarked">Bogmærket</string>
--    <string name="action_filter_empty">Fjern filter</string>
-     <string name="action_select_inverse">Inverter valg</string>
-     <string name="action_mark_as_read">Markér som læst</string>
-     <string name="action_mark_as_unread">Markér som ulæst</string>
-@@ -98,8 +97,6 @@
-     <string name="action_share">Del</string>
-     <string name="action_save">Gem</string>
-     <string name="action_reset">Nulstil</string>
--    <string name="action_undo">Fortryd</string>
--    <string name="action_open_log">Åben log</string>
-     <string name="cancel_all_for_series">Afbryd alle for denne serie</string>
-     <string name="action_sort">Sorter</string>
-     <string name="action_cancel_all">Afbryd alle</string>
-@@ -154,7 +151,6 @@
-     <string name="connected_to_wifi">Kun på WiFi</string>
-     <string name="pref_library_columns">Elementer per række</string>
-     <string name="landscape">Liggende</string>
--    <string name="portrait">Stående</string>
-     <string name="pref_category_library_update">Global opdatering</string>
-     <string name="pref_library_update_interval">Automatiske opdateringer</string>
-     <string name="update_never">Fra</string>
-@@ -195,7 +191,6 @@
-     <string name="logout_title">Log af %1$s?</string>
-     <string name="add_to_library">Tilføj til bibliotek</string>
-     <string name="in_library">I Biblioteket</string>
--    <string name="remove_from_library">Fjern fra biblioteket</string>
-     <string name="logout">Log af</string>
-     <string name="scale_type_fit_height">Tilpas højde</string>
-     <string name="label_stats">Statistik</string>
-@@ -208,7 +203,6 @@
-     <string name="pref_skip_filtered_chapters">Spring over filtrerede kapitler</string>
-     <string name="label_downloaded">Nedhentet</string>
-     <string name="ext_info_version">Version</string>
--    <string name="action_set_interval">Angiv interval</string>
-     <string name="delete_downloaded">Slet nedhentede</string>
-     <string name="action_apply">Anvend</string>
-     <string name="scale_type_fit_width">Tilpas bredde</string>
-@@ -258,7 +252,6 @@
-     <string name="ext_obsolete">Forældet</string>
-     <string name="gray_background">Grå</string>
-     <string name="pref_relative_format_summary">\"%1$s\" i stedet for \"%2$s\"</string>
--    <string name="action_sort_next_updated">Næste forventede opdatering</string>
-     <string name="pref_browse_summary">Kilder, udvidelser, global søgning</string>
-     <string name="nav_zone_left">Venstre</string>
-     <string name="backup_created">Sikkerhedskopi oprettet</string>
-@@ -293,16 +286,13 @@
-     <string name="rotation_landscape">Liggende</string>
-     <string name="requires_app_restart">Kræver genstart af appen for at træde i kraft</string>
-     <string name="pref_backup_interval">Automatisk sikkerhedskopieringsfrekvens</string>
--    <string name="split_tall_images">Opdel høje billeder</string>
-     <string name="disabled">Deaktiveret</string>
-     <string name="last_read_chapter">Senest læste kapitel</string>
-     <string name="restore_duration">%1$02d min, %2$02d sek</string>
-     <string name="pref_high">Høj</string>
--    <string name="pref_restore_backup_summ">Gendan biblioteket fra sikkerhedskopi</string>
-     <string name="spen_previous_page">Forrige side</string>
-     <string name="third_to_last">Tredjesidst læste kapitel</string>
-     <string name="invalid_location">Ugyldig placering: %s</string>
--    <string name="pref_create_backup_summ">Kan bruges til at gendanne nuværende bibliotek</string>
-     <string name="exception_http">HTTP %d, tjek websiden i WebView</string>
-     <string name="second_to_last">Næstsidst læste kapitel</string>
-     <string name="creating_backup">Opretter sikkerhedskopi</string>
-diff --git a/i18n/src/commonMain/moko-resources/de/strings.xml b/i18n/src/commonMain/moko-resources/de/strings.xml
-index f6f01415d..cce8eda06 100644
---- a/i18n/src/commonMain/moko-resources/de/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/de/strings.xml
-@@ -14,7 +14,6 @@
-     <string name="action_filter">Filter</string>
-     <string name="action_filter_bookmarked">Lesezeichen</string>
-     <string name="action_filter_unread">Ungelesen</string>
--    <string name="action_filter_empty">Filter entfernen</string>
-     <string name="action_sort_alpha">Alphabetisch</string>
-     <string name="action_sort_total">Kapitelanzahl</string>
-     <string name="action_sort_last_read">Zuletzt gelesen</string>
-@@ -52,8 +51,6 @@
-     <string name="action_share">Teilen</string>
-     <string name="action_save">Speichern</string>
-     <string name="action_reset">Zurücksetzen</string>
--    <string name="action_undo">Rückgängig machen</string>
--    <string name="action_open_log">Protokoll öffnen</string>
-     <string name="action_restore">Wiederherstellen</string>
-     <string name="loading">Wird geladen…</string>
-     <string name="app_not_available">App nicht verfügbar</string>
-@@ -64,7 +61,6 @@
-     <string name="pref_category_advanced">Erweitert</string>
-     <string name="pref_category_about">Über</string>
-     <string name="pref_library_columns">Elemente pro Zeile</string>
--    <string name="portrait">Hochformat</string>
-     <string name="landscape">Querformat</string>
-     <string name="pref_library_update_interval">Automatische Aktualisierungen</string>
-     <string name="update_never">Aus</string>
-@@ -83,7 +79,7 @@
-     <string name="pref_fullscreen">Vollbild</string>
-     <string name="pref_page_transitions">Animierte Seitenübergänge</string>
-     <string name="pref_show_page_number">Seitennummer anzeigen</string>
--    <string name="pref_crop_borders">Rand abschneiden</string>
-+    <string name="pref_crop_borders">Rand zuschneiden</string>
-     <string name="pref_custom_brightness">Benutzerdefinierte Helligkeit</string>
-     <string name="pref_custom_color_filter">Benutzerdefinierten Farbfilter</string>
-     <string name="pref_keep_screen_on">Bildschirm anlassen</string>
-@@ -129,13 +125,10 @@
-     <string name="pref_download_new">Neue Kapitel herunterladen</string>
-     <string name="services">Tracker</string>
-     <string name="pref_create_backup">Datensicherung erstellen</string>
--    <string name="pref_create_backup_summ">Kann benutzt werden, um die aktuelle Bibliothek wiederherzustellen</string>
-     <string name="pref_restore_backup">Datensicherung wiederherstellen</string>
--    <string name="pref_restore_backup_summ">Bibliothek mit Hilfe einer Datensicherung wiederherstellen</string>
-     <string name="pref_backup_interval">Automatische Sicherungshäufigkeit</string>
-     <string name="backup_created">Datensicherung erstellt</string>
-     <string name="restore_completed">Wiederherstellen abgeschlossen</string>
--    <string name="backup_choice">Was möchtest du sichern?</string>
-     <string name="restoring_backup">Datensicherung wird wiederhergestellt</string>
-     <string name="creating_backup">Datensicherung wird erstellt</string>
-     <string name="pref_clear_chapter_cache">Kapitel-Zwischenspeicher leeren</string>
-@@ -148,8 +141,6 @@
-     <string name="pref_clear_database_summary">Verlauf für Einträge löschen, die nicht in deiner Bibliothek gespeichert sind</string>
-     <string name="clear_database_completed">Einträge gelöscht</string>
-     <string name="version">Version</string>
--    <string name="pref_enable_acra">Fehlerberichte senden</string>
--    <string name="pref_acra_summary">Hilft bei der Behebung von Fehlern. Keine sensiblen Daten werden gesendet</string>
-     <string name="login_title">Bei %1$s anmelden</string>
-     <string name="username">Benutzername</string>
-     <string name="password">Passwort</string>
-@@ -157,12 +148,10 @@
-     <string name="login_success">Angemeldet</string>
-     <string name="unknown_error">Unbekannter Fehler</string>
-     <string name="updating_category">Kategorie wird aktualisiert</string>
--    <string name="no_more_results">Keine weiteren Ergebnisse</string>
-     <string name="local_source">Lokale Quelle</string>
-     <string name="ongoing">Fortlaufend</string>
-     <string name="unknown">Unbekannt</string>
-     <string name="licensed">Lizenziert</string>
--    <string name="remove_from_library">Aus der Bibliothek entfernen</string>
-     <string name="delete_downloads_for_manga">Heruntergeladene Kapitel löschen?</string>
-     <string name="display_mode_chapter">Kapitel %1$s</string>
-     <string name="chapter_downloading_progress">Wird heruntergeladen (%1$d/%2$d)</string>
-@@ -185,7 +174,6 @@
-     <string name="title">Titel</string>
-     <string name="status">Status</string>
-     <string name="error_category_exists">Eine Kategorie mit diesem Namen existiert bereits!</string>
--    <string name="snack_categories_deleted">Kategorien gelöscht</string>
-     <string name="dialog_with_checkbox_remove_description">Das Lesedatum dieses Kapitels wird gelöscht. Bist du sicher?</string>
-     <string name="dialog_with_checkbox_reset">Alle Kapitel dieses Eintrags zurücksetzen</string>
-     <string name="snack_add_to_library">Zur Bibliothek hinzufügen?</string>
-@@ -197,12 +185,9 @@
-     <string name="no_next_chapter">Nächstes Kapitel nicht gefunden</string>
-     <string name="decode_image_error">Das Bild konnte nicht geladen werden</string>
-     <string name="confirm_set_image_as_cover">Dieses Bild als Vorschaubild setzen?</string>
--    <string name="download_queue_error">Fehler beim Herunterladen der Kapitel. Du kannst es in der Downloadsektion erneut versuchen</string>
-     <string name="notification_new_chapters">Neue Kapitel gefunden</string>
-     <string name="notification_cover_update_failed">Ändern des Vorschaubildes fehlgeschlagen</string>
-     <string name="notification_first_add_to_library">Bitte füge den Eintrag deiner Bibliothek hinzu, bevor du dies tust</string>
--    <string name="file_select_cover">Wähle ein Vorschaubild</string>
--    <string name="file_select_backup">Wähle eine Sicherungsdatei</string>
-     <string name="update_check_confirm">Herunterladen</string>
-     <string name="update_check_no_new_updates">Kein neues Update verfügbar</string>
-     <string name="update_check_notification_update_available">Neue Version verfügbar!</string>
-@@ -240,8 +225,6 @@
-     <string name="double_tap_anim_speed_0">Keine Animation</string>
-     <string name="double_tap_anim_speed_normal">Normal</string>
-     <string name="double_tap_anim_speed_fast">Schnell</string>
--    <string name="manga_added_library">Zur Bibliothek hinzugefügt</string>
--    <string name="manga_removed_library">Aus der Bibliothek entfernt</string>
-     <string name="copied_to_clipboard">In die Zwischenablage kopiert: \n%1$s</string>
-     <string name="migrate">Migrieren</string>
-     <string name="copy">Kopieren</string>
-@@ -362,7 +345,6 @@
-     <string name="sort_by_upload_date">Nach Uploaddatum</string>
-     <string name="label_data">Daten</string>
-     <string name="backup_restore_missing_sources">Fehlende Quellen:</string>
--    <string name="invalid_backup_file_missing_manga">Datensicherung beinhaltet keinerlei Bibliothekseinträge.</string>
-     <string name="invalid_backup_file">Ungültige Sicherungsdatei:</string>
-     <string name="pref_library_update_refresh_metadata_summary">Auf neue Cover und Details überprüfen, wenn die Bibliothek aktualisiert wird</string>
-     <string name="pref_library_update_refresh_metadata">Metadaten automatisch aktualisieren</string>
-@@ -385,7 +367,6 @@
-     <string name="tapping_inverted_vertical">Vertikal</string>
-     <string name="tapping_inverted_horizontal">Horizontal</string>
-     <string name="tapping_inverted_none">–</string>
--    <string name="unknown_status">Unbekannter Status</string>
-     <string name="unknown_author">Unbekannter Autor</string>
-     <string name="whats_new">Was ist neu</string>
-     <string name="download_insufficient_space">Herunterladen von Kapiteln aufgrund von zu wenig Speicherplatz nicht möglich</string>
-@@ -393,7 +374,6 @@
-     <string name="action_sort_date_added">Hinzufügedatum</string>
-     <string name="pref_category_reading_mode">Lesemodus</string>
-     <string name="pref_category_theme">Thema</string>
--    <string name="no_pinned_sources">Du hast keine angehefteten Quellen</string>
-     <string name="channel_complete">Abgeschlossen</string>
-     <string name="channel_progress">Fortschritt</string>
-     <string name="channel_errors">Fehler</string>
-@@ -419,7 +399,6 @@
-     <string name="spen_previous_page">Vorherige Seite</string>
-     <string name="migration_help_guide">Quellenmigration</string>
-     <string name="file_picker_error">Keine Dateiauswahl-App gefunden</string>
--    <string name="myanimelist_relogin">Bitte logge dich erneut in MAL ein</string>
-     <string name="edge_nav">Rand</string>
-     <string name="pref_viewer_nav">Tippzonen</string>
-     <string name="kindlish_nav">Kindle-Stil</string>
-@@ -467,7 +446,6 @@
-     <string name="automatic_background">Automatisch</string>
-     <string name="cancel_all_for_series">Alles für diese Serie abbrechen</string>
-     <string name="error_no_match">Keine Übereinstimmung gefunden</string>
--    <string name="source_unsupported">Quelle wird nicht unterstützt</string>
-     <string name="unread">Ungelesen</string>
-     <string name="date">Datum</string>
-     <string name="local_filter_order_by">Sortiere nach</string>
-@@ -514,7 +492,6 @@
-     <string name="getting_started_guide">Leitfaden für den Einstieg</string>
-     <string name="pref_tablet_ui_mode">Tablet-Benutzeroberfläche</string>
-     <string name="pref_remove_exclude_categories">Ausgeschlossene Kategorien</string>
--    <string name="help_translate">Beim Übersetzen mithelfen</string>
-     <string name="ext_app_info">App-Informationen</string>
-     <string name="ext_installer_shizuku_unavailable_dialog">Installiere und starte Shizuku, um Shizuku als Installationsprogramm für Erweiterungen zu verwenden.</string>
-     <string name="ext_installer_shizuku_stopped">Shizuku läuft nicht</string>
-@@ -551,7 +528,6 @@
-     <string name="skipped_reason_completed">Übersprungen, da die Serie abgeschlossen ist</string>
-     <string name="skipped_reason_not_caught_up">Übersprungen, weil es ungelesene Kapitel gibt</string>
-     <string name="skipped_reason_not_started">Übersprungen, weil keine Kapitel gelesen wurden</string>
--    <string name="learn_more">Antippen, um mehr zu erfahren</string>
-     <string name="rotation_reverse_portrait">Umgekehrtes Hochformat</string>
-     <string name="action_move_to_top_all_for_series">Serie nach oben verschieben</string>
-     <string name="disabled_nav">Deaktiviert</string>
-@@ -565,9 +541,6 @@
-     <string name="source_empty_screen">Keine Quelle gefunden</string>
-     <string name="action_sort_unread_count">Anzahl an Ungelesenem</string>
-     <string name="action_sort_last_manga_update">Letzte Aktualisierungsprüfung</string>
--    <string name="split_tall_images_summary">Verbessert die Leserleistung</string>
--    <string name="download_notifier_split_page_not_found">Seite %d während des Aufteilens nicht gefunden</string>
--    <string name="download_notifier_split_page_path_not_found">Dateipfad der Seite %d konnte nicht gefunden werden</string>
-     <string name="pref_reset_viewer_flags_summary">Setzt den Lesemodus und die Ausrichtung aller Serien zurück</string>
-     <string name="pref_reset_viewer_flags">Lesereinstellungen für jede Serie zurücksetzen</string>
-     <string name="pref_reset_viewer_flags_success">Alle Lesereinstellungen zurückgesetzt</string>
-@@ -581,7 +554,6 @@
-     <string name="unfinished_list">Unvollendet-Liste</string>
-     <string name="reading_list">Leseliste</string>
-     <string name="network_not_metered">Nur im nicht tarifgebundenen Netz</string>
--    <string name="cant_open_last_read_chapter">Zuletzt gelesenes Kapitel konnte nicht geöffnet werden</string>
-     <string name="custom_cover">Benutzerdefiniertes Cover</string>
-     <string name="not_installed">Nicht installiert</string>
-     <string name="pref_app_language">App-Sprache</string>
-@@ -596,7 +568,6 @@
-     <string name="appwidget_updates_description">Deine kürzlich aktualisierten Bibliothekseinträge ansehen</string>
-     <string name="appwidget_unavailable_locked">Widget ist nicht verfügbar, wenn die App-Sperre aktiviert ist</string>
-     <string name="update_already_running">Ein Update ist bereits im Gange</string>
--    <string name="error_user_agent_string_blank">User-Agent-Text darf nicht leer sein</string>
-     <string name="theme_tidalwave">Flutwelle</string>
-     <string name="download_ahead">Im Voraus herunterladen</string>
-     <string name="auto_download_while_reading">Automatisch während des Lesens herunterladen</string>
-@@ -606,7 +577,6 @@
-     <string name="multi_lang">Mehrere Sprachen</string>
-     <string name="updates_last_update_info">Bibliothek zuletzt aktualisiert: %s</string>
-     <string name="popular">Beliebt</string>
--    <string name="missing_storage_permission">Speicherberechtigungen nicht erteilt</string>
-     <string name="skipped_reason_not_always_update">Übersprungen, da die Serie keine Aktualisierung benötigt</string>
-     <string name="action_search_hint">Suchen…</string>
-     <string name="pref_appearance_summary">Thema, Datums- und Zeitformat</string>
-@@ -628,7 +598,6 @@
-     <string name="download_notifier_cache_renewal">Downloads werden überprüft</string>
-     <string name="action_open_random_manga">Zufälligen Eintrag öffnen</string>
-     <string name="information_no_entries_found">Keine Einträge in dieser Kategorie gefunden</string>
--    <string name="fdroid_warning">F-Droid-Builds werden nicht offiziell unterstützt. \nTippe, um mehr zu erfahren.</string>
-     <string name="action_display_show_continue_reading_button">Weiterlesen-Button</string>
-     <string name="pref_invalidate_download_cache">Downloads neu indizieren</string>
-     <string name="track_remove_date_conf_title">Datum entfernen?</string>
-@@ -658,7 +627,6 @@
-     <string name="action_not_now">Nicht jetzt</string>
-     <string name="information_no_manga_category">Kategorie ist leer</string>
-     <string name="pref_library_update_show_tab_badge">Anzahl an Ungelesenem auf dem „Neues“-Symbol anzeigen</string>
--    <string name="copied_to_clipboard_plain">In die Zwischenablage kopiert</string>
-     <string name="enhanced_services_not_installed">Verfügbar, aber Quelle ist nicht installiert: %s</string>
-     <string name="pref_skip_dupe_chapters">Doppelte Kapitel überspringen</string>
-     <string name="track_error">%1$s-Fehler: %2$s</string>
-@@ -666,7 +634,6 @@
-     <string name="pref_hide_in_library_items">Einträge verbergen, die bereits in der Bibliothek sind</string>
-     <string name="action_copy_to_clipboard">In die Zwischenablage kopieren</string>
-     <string name="action_update_category">Kategorie aktualisieren</string>
--    <string name="split_tall_images">Hohe Bilder teilen</string>
-     <string name="overlay_header">Overlay</string>
-     <string name="pref_page_rotate">Breite Seiten drehen, damit sie passen</string>
-     <string name="pref_page_rotate_invert">Ausrichtung gedrehter breiter Seiten spiegeln</string>
-@@ -674,14 +641,9 @@
-     <string name="pref_chapter_swipe_end">Kapitel beim Streichen nach rechts</string>
-     <string name="pref_chapter_swipe_start">Kapitel beim Streichen nach links</string>
-     <string name="pref_double_tap_zoom">Zum Zoomen doppeltippen</string>
--    <string name="intervals_header">Intervalle</string>
-     <string name="action_filter_interval_custom">Benutzerdefiniertes Aktualisierungsintervall</string>
--    <string name="action_set_interval">Intervall einstellen</string>
--    <string name="action_sort_next_updated">Nächste erwartete Aktualisierung</string>
-     <string name="pref_update_only_in_release_period">Nächsten Veröffentlichungszeitpunkt vorhersagen</string>
-     <string name="skipped_reason_not_in_release_period">Übersprungen, da heute keine Veröffentlichung erwartet wurde</string>
--    <string name="manga_display_interval_title">Schätzt alle</string>
--    <string name="manga_display_modified_interval_title">Aktualisiert alle</string>
-     <string name="track_delete_text">Dies wird das lokale Tracking entfernen.</string>
-     <string name="track_delete_remote_text">Auch aus %s entfernen</string>
-     <string name="action_ok">OK</string>
-@@ -728,10 +690,8 @@
-     <string name="pref_onboarding_guide">Einführungstour</string>
-     <string name="onboarding_guides_new_user">Neu bei %s? Wir empfehlen dir, unseren Einstiegsleitfaden anzusehen.</string>
-     <string name="onboarding_action_finish">Loslegen</string>
--    <string name="onboarding_storage_selection_required">Es muss ein Ordner ausgewählt sein</string>
-     <string name="onboarding_heading">Willkommen!</string>
-     <string name="onboarding_guides_returning_user">%s reinstalliert?</string>
--    <string name="onboarding_action_skip">Überspringen</string>
-     <string name="onboarding_action_next">Weiter</string>
-     <string name="onboarding_description">Lass uns zuerst ein paar Dinge einrichten. Du kannst diese später in den Einstellungen jederzeit ändern.</string>
-     <string name="no_location_set">Kein Speicherort festgelegt</string>
-@@ -756,7 +716,6 @@
-     <string name="manga_interval_expected_update_soon">Bald</string>
-     <string name="ext_revoke_trust">Zertifikatsbestätigungen zurücknehmen</string>
-     <string name="pref_webtoon_disable_zoom_out">Rauszoomen deaktivieren</string>
--    <string name="pref_display_profile">Benutzerdefiniertes Anzeigeprofil</string>
-     <string name="action_add_anyway">Trotzdem hinzufügen</string>
-     <string name="upcoming_calendar_next">Nächster Monat</string>
-     <string name="upcoming_calendar_prev">Vorheriger Monat</string>
-@@ -785,9 +744,6 @@
-     <string name="onboarding_permission_crashlytics_description">Anonymisierte Absturzprotokolle an das Entwicklerteam senden.</string>
-     <string name="pref_security">Sicherheit</string>
-     <string name="firebase_summary">Das Übermitteln von Absturzprotokollen und erhobenen Daten ermöglicht es uns, Probleme zu erkennen und zu beheben, die Leistung zu verbessern und künftige Updates besser auf deine Bedürfnisse abzustimmen</string>
--    <string name="ext_remove">Entfernen</string>
--    <string name="ext_confirm_remove">Erweiterung entfernen?</string>
--    <string name="remove_private_extension_message">Möchtest du die Erweiterung „%s“ wirklich entfernen?</string>
-     <string name="non_library_settings">Alle gelesenen Einträge</string>
-     <string name="pref_auto_update_manga_on_mark_read">Fortschritt aktualisieren, wenn als gelesen markiert wird</string>
-     <string name="trackers_updated_summary">Tracker auf Kapitel %d aktualisiert</string>
-@@ -965,4 +921,12 @@
-     <string name="ext_content_warning_nsfw">Ü18</string>
-     <string name="ext_content_warning_mixed_description">Quellen dieser Erweiterung könnten sowohl unbedenkliche als auch Ü18-Inhalte enthalten.</string>
-     <string name="ext_content_warning_nsfw_description">Quellen dieser Erweiterung bieten überwiegend Ü18-Inhalte an.</string>
-+    <string name="action_start_auto_scroll">Automatisches Scrollen aktivieren</string>
-+    <string name="action_auto_scroll_faster">Schneller</string>
-+    <string name="action_auto_scroll_slower">Langsamer</string>
-+    <string name="ext_confirm_uninstall">Soll diese Erweiterung deinstalliert werden?</string>
-+    <string name="pref_auto_scroll">Automatisches Scrollen</string>
-+    <string name="pref_auto_scroll_controls">Bedienelemente im Lesermenü anzeigen</string>
-+    <string name="pref_auto_scroll_controls_summary">Seiten blättern oder scrollen von selbst, bis du den Bildschirm berührst</string>
-+    <string name="pref_crop_instead_of_zoom">Zuschneiden anstatt Zoomen</string>
+zjY$9(P{f?S5MY^7IBH!1)NeJ%_$N)nz_Kh%)2s*u$YpSFkpBLD0H#ct!sVA=&ccNY
+zx$U-Fx$(xI(An8Zs;LRvE?XR<rca&(Ob1?NgmHn9E=BGK=)AvX2qDCfa%M6aIyyRt
+z$K!nOd*9=4k37Px*|X@{)ltrDR<HxVkWo7Dk%U^Akj3PYO43YTgb-Mkh2uEv*wMj3
+z2OrGxdzN$gx4*-l?k+sfE0+?eo$Jp5+Q@FcxEI4IfHD;`fD-~ArqPUuQiOCmO<!Lh
+zKe~1aKmF-X>F-P9xo$a>AehAYEF&zcHIf1VoJ)4a2aP5#3_oq#-rm7CzVUT_{_~sY
+z@9zUBmnHC!ZV==V0|b4i|1rWj8qKIEYw+&7JGkhg3%KToKcuH?_mFaw5Y^)!h4g6l
+ziDh$Jq=MgB$Zafj@T)19NF+jg`%V^LwwUuSTts*0PE4!htL8Y!S!3t<&qq}N#TUrV
+zxzuP1#xM-Jy1KY_$r6q@>KM{JJ*Bn;>dWRM6~P(qMaa584akkF1v>cEOb{UinM{U;
+zh6a{gy97f}>XBlV)cFu{D(_ywu#s~j!12I){5RG3(3GYWSeC`^-Mg7{^2waF;EVKh
+z?ZzstE2Lcc&-u@X<a#(;^o78iG@4K_41>PDelETAQW~3@$z(Dm{d)iY4CJI4C-(*A
+z{v?r$U4eFgG$CRb2EDz#9C5@EoN>k(r1zAx&PgSA4n}5!hTI?{a01Brlxpc|?fz&&
+zMOC|=efHTzVzE-k0&2;WlT~wIZwml2_*Lbkni?Q?7FRwu$8oT28^>{Q-S9-gG);PY
+zdzm?NCWp;9oOC)}%8Zbb@l*YK7qZo$Do8jb=j4*0ru0vQQZ;xY?JP%8RWuqM*ZGEF
+z5Q#*vEDO)`=<gq(zrPRHbwep`vu&HUwl+>W@kG`=_bf(zeW*${3QE(C1`YtW0YWV&
+z=K=>JU7+B}MMnsTm~yt%ME+aXlO@%~CNcrH)fHgoQ4T#(JkP_jEV{b7xag~2rK_t;
+zW?jZ`IXoa1i_zNB%(Q9Km_B_vM<0DOha7S!i9~|#?rv;*Vv}@)5IBy*vBw_EPks_9
+zmGDD0&P^egRlf%?EwU3|K7kB^OS0gV>q0yV8~-ji;aichuFZ&;2K1)kj8D5<{S}9<
+z-tYy?^JE===N>rkM-jSv<v%y>HhXdbfS!K#nGP8?%HLkQb}gM99T<^FUOu<y`8|mz
+zUFL?S6h|F-BnuWS;0s?klg7rz2~E^741<Az0j5u%PD^Vm>2w;?G)ol^s4qDYsQ^P3
+z0OTM+@T8(+7|`1fPrp)l*Ke9&r{VAq3Mu$SYP}GUabWEx!R|d^6e_^J62!;nnG}Q&
+zg1Wjo`uqEd<f#DaeL@I4&%?GIR<2sj6OTW}%{Sk|kAM7Qjyvu+cJJO@kP-+X7#z&7
+z-+udX-~k8l@`ep0lgUykK(4I27TJu?Cvr|I35J0B5mrdZ2h)V^L5P(^pyX-}1NH=a
+za8J5yrNDLFp<5wBCIr;i*JBt4FTV65r=LEbrN3Fq{L@dTtE;OZC2(Db`uckIKi~k?
+zuU}uvDpBPd9EP0cyHl<D(15I%3!YRmTzBHPQf1V_Xltp2KP+6=#kOr48XEC{i@*6z
+z-g@gT;_-MvN~L0y*49?JQb6fY@oo$7VaN*m2a&-+=v&ciY6si4Nha&)_{TQxS-zaQ
+zy1IfUzk8mCVHh+tGyo-^F{YyKBO$8*N1^lonmka#+uq(j;m<1bg#UkrtO6Y3-&dJ&
+z)|46{1g`6G%rQsf7C6;W1=s`q{eUR-h_Gt#K?GLioRRaQMza?}2%^y_yLYxTYtCFw
+zpMUy<(xI;F($&>P8AMLW{J}t-g`EC)kbh7sfMy7_5S9>v{{DV?x^{8GNwc}_)?0i_
+z;1*QMU>F92gM+lUw<Ah72A~LTsPTRah$DxF)r*=M!Zb}R%Ni<e7z<esBvX}xgM$nX
+z41jBM;QRiGi>|zqZ(MQ-razcfi12%!hiRI0b#?L1ws){1k<z8`_9g)wU?I~%b?6LG
+z&Ea_-yLRoOx4V;UMetb2dW}Rp!T#@g4>M-WVD8*gm^W`e)22;h_wL=;nM}b&Y@X*4
+zjYiqHaU<Keze_Y4Eytp|O4g6EkYfN*bO2m4DEB0pOtNIj5(fJF<to#8)B+{qaavnj
+zIpBc(nfAVE>^F5PmSxe~+e=4B2c~IGsDjgVU1G5qFRXik^qy`Sn_J4Uj;Q)0S}bIB
+zoI0p2K#iaT?W-4EG_FjI=XpZ|UxR~#?AfztDD@e}G)ASIk3YVmoQuJ#FFx8LyXBF#
+z05yhkfyNVLDrHgiKw;MFd!9!u7Gvwyt*l(Rl2{^H%4*QzXt98%a<)KITq<dGX~%JB
+zYHH%nJMU!M-`_5m`vX}EP;USq%Q>jg6a~{XNvG5NX6bJ*t^BJ~i-3~#Lsc=HMpIO5
+z+a{Gtao>IS@${2VQP<E=ZubYsb2DL$W};Y@MNdx;*I$1<W}agbrNBULfC1VC(iDkI
+zCPPb06F1%TbDm$jhGgmH0gs6q2LP=AwT0&rdSXwEKcKd4o95<bR;^mib=O@-T|*OY
+zdG`<73k#k9uT88*!kgRV&nI{GFdk8H9EU_A!Ooo>eC=yrXJBBEWPx)CibZfvu%>1Z
+z7`yKWyW8)zCt?W%cs5u~xQ)ll$9ag1<2Xd4Q9KXMJ?}hT*|33Bb8|U2&Ks7JFV?Op
+zGM)og3r5FX7~6jf5yN+fCWtV|9KIT_?nrRcjAmVI+a{4n;NkJ*g$sG)!3RmTv{sz(
+zgI0hV#le~KWsIGF03*SK6Me#h%r4CK+ps@)Gk872?rJVqk+5lMYG&uo4$eFOyowfn
+z(7V6X9>N5t2d{o6UgA)2dSnrt=M;W(2f<8W>{^ECe-(@*xo(wh+Xx|;I&})qKD&mw
+zbLaBNLl0N9@Pk%>+C=&6&GW#uhwZJ$`GFv!Ft`(A$5Jqp;5kD*zUO(gw6r3G;F=%&
+zkkd{(jZLq;R*^n`E?NO<5n+HkfZKdJm<c~{ogkhAW)ySB?J)2TE)k;92yJa`SeC`_
+ze}5;Z%$dX0SN$6ZK{8oa@xl+;ZBQ$xVoDPN2DoXwx+8ItM`QLp1y;Sk++m@3GM?z)
+zg4y{;>OOcWZ*Shn0}nmS?YG~-nrEKDj6_JawE3$_S5B&PG%R2}a!!EW5we!>959l^
+z4_tt~aW!5D*>2BsFs&Hrw|>r|e_zFl6)WlZ$99ZJjK-#>A(yC{Fo2ToRii0Ba^7u(
+z-aQ@sum60Ao`DFaa6(vu-oy4Hw8q}1@9%fh(cVK#TiehAS(Q@WFb+Hexo485)({4k
+z807bVUeD^64U&m)mXG&557UZp#W@W`;}(M%yBY;wAq-$+xm%$r4u&C!#FE_egeg~m
+z3ZXQ}G@!fJ<JcKCpFYARoi6@<2Sq^r6Wa{nwVZ>R8o_ZP8FP8~Il<O;K`a{13M8Hj
+zkq9iB=TzN7zdowfe>c#zKsAf!K`a98I|P4wPLPa;;|7@~?CFJ5KkjnmAs*@ez#4<q
+zg=YY({U_D=6Et~o&q`AYe@NY(?Lev?E;!Y}9+dk$R1wMotTuo&dRAD?;<{kQ;EDBu
+z*R~20v2ffV(}bQheEtNN_rKSpZ=js3oD@v20c-%e$*!5GsUbWdYQfG<!C#*-NW^4p
+zFi`|Bkb(W%;GC0P2K%cj7*;J^qbxwDe?Tih4dQunPqTYh8T1c?=dYUv^!35QQ(W3w
+zU@%iv0p%djZUB3L*ZqT90csG}gJj%e&8vbJ-xSov!r7)t2uKgWA@B3}m*ZXf($Y1m
+zaMTRQJ-{Z_7i<W;sHs6L6Vko#=hX($Xn1=n8$$N{7o6shtdqfUg`;Hr4WLIUz-uF%
+ztf>)P56me1<w=9?Ua1gaU>MNT2OmAuWA4XXdW*16bI2$KcoWE|roQ06P}xn_6pZUa
+zA_gzLDR|~pL0w2=0z-Ik(R`OYHl!~%s&#82EAShEUh-c=UQ>mb24n`{-jxQH72bBO
+zrU84>aN?0J$9}}4x38kDfNI$~^~6ACfmBV9R)8ACaUl|e`_~w>cS1B0-o<uYxmo$5
+zc}|J9{v8*}%Si(-<3BNxlVVo+C+R`4A|k}-w_@UX(hb_YRq(`mBUCrYGNl!m|4EmR
+z9PF1zR9;S0>H9`t8|+;pxX!<?yk^%BwgVY^_**G5C_>0$wtH3@QsF|h_Zb_S8sNOo
+z_~j9m=LRWtU++IQf{Wv>LJkg8UbAZi4@lKPTMAlJ@;>-DRag8rI4;EE@VDm-w!BMd
+z6`~;h{+=|Pd6LVt13dZ%E3Q03wdOH(z(Oj3K&FM>KyI3+r$>g2A)vP(e)(;iS;x5S
+z>CN_#o(uI!c=}b7`Ii^hb?`hX^xJp9!)pyLoaeH$JDjwr5VAbtz$tL{Y?o`7n#5BT
+zH8x-X1HhC1b5{wuiR}F!P%o6YVUvPNumGwd!hq$g3~VRdUfMLEZvei0ic5174B8dr
+zQ#;6}yo?<85(E@L8Nr9q;{ip*cEB!U3;;6ljmKftiw3X$U62f^Gy?qch<=#<evf}S
+z&ZV!nV#*`bFMI^q!JCj3bk*ap1a_mx1BymDvp@<}A-cN@{`#~*JQnVtSg<@IkpR0g
+z{0SxN_xbl;@Sy7Ty9oG4C2N|d<hX$f(Y}yNnN@kj$EJJCndy=)e|dzG?{|Uc{bMfd
+z?dqsr|Mw+rnx-tcE+pdc+$O;bo5PzfnaiSiE{0KdcS1Rr4<I}Fp*7=;5l-q3o}{Tw
+zEED?DeuZcxyf^@|<q@-varyY+vOJ=U;{xiN|1i=Eu(z3b!hf#apc=+?vlXJd_k>p=
+zs&M=QyhW!ua*f{dq=S@PZwFTR$A;uOS0~l;yQ!G$m8Mv@9wcM%%3Fe`Uoogpgfm@I
+zVfy6}XMD<K`UgGw`pQxsp*)+1k&|Hd@@#SyK%M;mfE`p(HpuhBHQ~ciss+%(T4~L7
+z-7$xG4Fl{9EMIA0n&Fl*3uJn?r4i1Z>yjx?d4#HV_|-@+2Jw&@vIF=lL%X9@I3C2K
+zU__x9`>%OO;jd4Y#*8PE$qDbH>$)!ScpPJlJ$W4$B5`<NjlsJ+<vK!P_9LbNy?wA?
+zmcxPXq15FOs-ocyr2DgvJddQ00{AsmFev7^5RJo=FAFwr5wteRUMDP+RcUB|Kd+L$
+zawO!QQXz!AK2JRH1o3#JU?s2}hsK5m)~#Ph`@8S@o7D~fS)K=pD7>`|9$#mKo(&R0
+z3jMUHQV9l1J6AyclG_2BVYUGnt|>}GRsgTy4;dGubz$Io5R1W!Zwh8zX0c+OL0hvN
+zRh_7iI*uGLs!zao|J&rE|6|F2qewlN>o`P{4P0~0HQapjtxTEHhHZ~;@ow9;Ni{a|
+z;!7`a-nr*8Fff3Thu`6OaL*IPkxavY{sHL*HKk++RRSZRyqSJrsef!AIUea3n@Ekh
+zfht%p$aSTVZr>%C_Z^E{|7_6O<iA#6%QFr%)X4(2Grw<f?Qcx#6Y^pfYs#Pc*hDhP
+zrI%jHAD1not!+x)YwkOaLw$Wc@4WL4XDv93_Vyjb6Nxcn3fF^p0v=sw@YZ(ePKNm#
+zRUzPv4|tsMDSu$B_~j9*_U9g8Gg7AWRsi+p<v=@C5DYsm#AAQ~i>|Y{;=fFiaoK~9
+zH?v_ovN-MKHw7mzj<Ec3gH)3glw!|!m23N(SXP7!FSvk5AAOXTmX<M<z;PVn@i^Vx
+z-7NUx0yb~nOnpN`UYk;9*ARsVpOtP<nAsqZN?_Y?;XH>}5k7youS5#`&10Q39Ljuj
+z0KcV5f??N{J#=FOTz|XC7rt-NI{*!d{0hxnPku&g6Wsln!R*BmUfv=|mAItWbzLIS
+zD1#ZBbI$n^FTC&qsZ?r2C2(DrNF;*mx}3A{9G-vnSyHK{aqZUPd2)lv<tq&`nefw<
+zsyyP8hk4BYs7r5gmsM9C_;bkGe}fU^ceEy`c>=d0Yp5&U3V^(jjti+K_|po5lNU#L
+z<!wQ0<LE-{xN;z<u^#^O*CuEEhedi&x>n_=XLlTjcp^b(=WZ4(SiqJoTWF|n*hi>6
+z&%-bbVzC&D7A@kjM+)1T)Nvt^fG0N?Y}g`5#KTW3dq_oCG|w%CUoC)}0*{AfECn!-
+zf$&{qO-fZ@JCO3-nAwXX{Arbp3!Gt6<F*5JzMwDsfyGrfo75#_wx^h;+8tx;!m(}Y
+z>g(CEWeW=yoW-urT_h5TA-Bf!JUq{%v9XcMF8dbC?!JpuOIyMFbVW?)?t=TCGKhz`
+zc$UI6pgRq7{@G>bVIJw?lt(DJ-3Z*l7)hM5zFsXO_d}!=sQ7?5i0#PS{hmJf+*KCW
+z|IVbPL7I1UaWjq_sM-9E;FN!j@VkekzhCTuHP?f9L<XFreUEM1G^SFlU$>4go%1DZ
+z+a?-~;<_%b>(bKF!c|va#jQ90H>sBV1Ll$1WJKXlPa5<VX|Y?!fx5UXm3Hi+j0`K8
+zT|#z>?}-2KSU)kSO;u+FK=$BKOHKf};wF<t*ISsT445-Ev^C2fZ`NfI)@~A{n*0=M
+z5!>XtGA?=g6~W3E1r5p3Esbs4q?%h<`S@d;fByMIA`t*uTU)u|h8wtU$r2iy3-9@Z
+z?MlSq`Avf7Hx*&=EVAVhpZ&DUA^#*-j|g#KEGVycl83zJqvKU=1t8nQrc!Y0y#}X$
+z*P^`>+FIbpcbI(k-z;|b$h2okcKP%#_?5R<EdDPmuW5<4ogvjSg+JfBjEgV6n5k1*
+z`1P-U#g$inhx$}gXyp@@0Rw$-?`nfc$Q7a>fBK*eZB6i%xh|Q3P%TZc_s>gKtvo(d
+zO&?QQ^%bgcb8XM_<AP>*bgjV||2x8w2YD>L-=MBe`l7`sqsYZ}AkyIRi#tu8-XOq(
+zU;N4B@~_y~&gfcT+Zh^~TDkp>J4mO~tXQ#vXe^EpBE<S3u;Osv(+1x?+aXefr4Chj
+z#206~{Olf+&Yn<4*K_4GFK;DZ-BX%%B{DTybyh%O+tAnuue>c-`hY=WgY11vQt0ME
+zJnFHlU2x4(i&#`<UVe0k$+oTe&CPXPm-_m8mMvRGy0332{TUXnzj)Thw*;$Smcj5q
+z#-Ga^(#>(D0!*9g@%iIj26{rV0_vZ;lyP_}`B(sunq(p83fu%-jT|Y?_x%-x<H`Uu
+z5iQAp%n+Un4N3UX?I!PRm(~bi#}4?xZ!8wgck=25UDu^CmBMx12^Y-`hateR<r<>%
+zXS=kS;b&_+4@4BMSYUJ4qfvVN8leJzjq*qy2OcE5+ToatM}Qrq#kc`j2z-DlUO&k7
+zD5(u|J*caLhn_XK^*)nCLw0;2*#N(N$YB2#kH$KGr<E~cf_z4J3&n9Do`k<VWpK%o
+z;(5BBC%0Q|NP2Yj3Rxa8{%fM%VFQ;lPVYq2H8zju%amq)9yz_NYOO%2@sI&##FEQ~
+z1Z(ewkV2P;%ll0EW={<vkk+v;UF0wFAeLkzv4-mXZvwu_IC_5=zXA~Wf(L;)RAE3|
+zE<EH#His#w3&tVk7Jh{gr72w=Zg4VBRJFnm<cfw}_<wW0A5ci|tpehUk+l}dz%k7z
+z2&8{K+{N}h|Fx30YGhRAtb$Ro=_SY|{)esj9F0QsTlxL31K(wwCTFrUnt)f5@K*s2
+zQuyyiF6C2@92VjNf!~?=_bY*qQ^f(Xrs_~`&Te2P@Romk+&R5M1y(h{2F^y#wl8sB
+zMKg&}8Og6B=ld2sYjGkywi<bR1MLcFN{7lk{sHOwSWH0f3Uz^kSbn4K20n+*3TcW*
+za4(CQNEc{Ao<|ryyPAEo2x$$fu3}VE6(~V>fiD5O0>=v`3<Xe2r*tA4=K41s4`{+f
+zc^3Z)JVkbQqX`jK)<&hIo<cTIxkVaH7%0F0kHC$DC|_a306|p4euXTX)}<1fiK2S`
+z7l9KfV6=BM!p_^P^wh<`8YUQ_YbHG^=-q{MuR9636hCYQPz_51bCJ=yPLFB|LCKN;
+z<|8dY=(1Fdky|xB&<UK0)ZU6-UQttVcx1hauOheYDvCEztkMPLw>^v0UR5ZkGeequ
+zP_g4>z%3LpsZz|^9hDh+5~;;%d_XIKW;ARdf)xB4DRLZH?BX@0$+rL(ku6u%N}w5z
+zTzOGT8Wv4nN>RP3l|YjZ!^ug}3oJ`jzO0o%Ga6-+k5bm}kMtvTc4%^wp^TklsYhvp
+zN&wll+x29c$%iUzQvq*TJcDuwT~G-=gB&jyas75pO`=A4O=PN51-vD9i_6vPDkXRT
+zIbyt>?6ypr+C~j<*+{{^krD;G!%<GRLn*-;;G<+~hsL)noTi#kJ2iF!Cz2iHDr%~8
+zG|KIFt3PBr(h~e0=@aVUxVBL9$1UJ_U^cLd3MiW|w*o-cBz6L40srAY*Kt8@p!|Ic
+z*}=_5DnZ$WA1XruAp0j7!1s~CaWF2>;|0};P1fJP4B5e{1+2<0{7^Xx0NJ#d3XVVO
+z-&^Qv(rQChb6UV_NPquEq~KT7j-!>N0E%E-@EN2<2=*kJ%El&};=B|1Bw2sIY{BkG
+zRH6bvHZCxbF~O&i>yTPxErq7C2=@9rfiL>Eom7y^lS`#40Aw>k7VtE167U1E)}Z2g
+zlSzuo@C1APWBvPzb9r(Jds2L{2u_9jIPeqy9<nZzUY)x11Q$WuhTNdyPXBpDWO>G-
+zk}W_GwfL5@2FD@yf@&ulBv))NQ-dh$Y$69Pe+C>)c5}L_iPx${0U&E?4YGgwF~Bd8
+z8zQShDy;~`L;b%>$RA?w&Zz1te5*+T6v0BOcYyPeDbv3qe~(s#@CgdO3A_ZH2AqPl
+z$QAGFk3=;p0Aw=`N)dt=<RSJ|1RX3F#&Cjv0eg2iRh^KimLPa64EC-joC93p-z#*m
+zoF6L9tTsRaDfl-4zeT#6P$TO-)rtZrR9UU^LFXWM4*U!d^^Ymbp>7(9s>Kg3ZND10
+zjeP~bW~Q^&ngS?tFVf-2wMrKPQv>Izpt@RJ!HJ?=$)IH%Ko+enMY@xUni70Pttx;*
+z^=8UcPX*2Z&P9$RsMmulk=42~s4PwHZ{2|0b>&XrRsWbOP^>w@SJb)!D2B^TAAz(8
+zrvZlrjt2wmpdVbVD3?&};}8`3t;k;fcfg}$|DW8Bqh^^b3ZNLSM>CPu;IqIyV0zAb
+zREDEk6e1|_DoYkb3H@^5F`zr}T5b$g^Gr4c2r`^iFp-06Cm;joj{yxi?+Xs}D5X%3
+zOHEK%hwI@%D)4i_<G}sEGss;%6-q&B*3B7>$*cg1V9%aAeE(jg5*&{l>i-BZ(jOKS
+zMiIE5sA2@uyXt;4OVo!<TfPjeKn_%G$T??H3w;o+0DGeZR=G*Ju0RViqjVH9hWG%|
+zWoiLpC2M7t9l&O!Tk{-pHSSmZ=RuS!6m*X?XayLHpi41QjY|{KQXGJ^63s|Asu`#U
+zK3w2;D<6KFf3uN!`80Abww=Hxvb!Y)30k$Ps?8}i{~z)>+rptDu6O_d002ovPDHLk
+FV1o8g-TD9k
+
+literal 12452
+zcmV;VFk8=wP)<h;3K|Lk000e1NJLTq006)M006)U1^@s6Qrv6@001y+Nkl<Zc-rlK
+z2b3JumG&r&q|xN*p6MK_s;et>n4la`AV>rWi6D^#B1<9*L^2>DjKSF0YYZlvY#U6@
+z0*zRMEljX?y$)v`);?a_{Kob=Vq*)W`tN=9s`a|3yVa?Bs(Px<c}Fla9qQHhz4zVl
+z?rmyvF6VMC=W;IRaxUj`F6VMC=W;IRaxUkp@)`$YeABVVPQbBf(V~gv4C8g=J@of-
+zF6Xi?$Pu(dLqn4o(AN4QpM#%~A&5f`=NhdQy%dlmSVPHVmyk*Ycx6!FlF4LLNzaVQ
+z0|)SGda;m5AA$q_8-Iqs!@t45#n<3#38_jXheHbIGG)~zD{g@+l}b$$lSz(~2M*%Z
+z{!=)0;2J?0xR+1#zX1Qg3&xLN{2Ioe0O%jWzq?`Vfw32cM#o<Iv)%M>{zPB%Bk~^b
+zUihB)-sCgjv+y(VvkQH%oL$1XoU3%uGvLX(B9TQ?Vu?YSOQeqy68&3wW#DVPI`Cfr
+z%J(UNwK|PG`e(vt!*?LxC6QhgNe)T)9Y@^JJ`y`*aIPW}VkAJuBd9>8oW!a9x6u{-
+zk41pFmsiqz;BP<9JMed<i~_I6_s-clatD65UHDz`JL7lHcTdjF;9QxNF?Xf+4Gpyb
+zi00{XV_+Em`}g_4MgXbye`Ej~z`2(UvsZumIR;UT?@-|He~<S-rPDmTxBcC}bBzIG
+zmdb%~tg$L22j&1+t`pS$w*V~v%mXF@Hr@bx{p3!`#NhNDq7WhesoxviBiw6_aXn&A
+zoU3tVPUa%UtJ;4dm+1dS9?<W}$POz4zC=PW(kY7!c+Yt6I0qwk1xFq=w9FaDtEnXb
+zg8QiPntzqI8{qdditG;W>vNG>lC=Xk@~A<)IgGYP!w??!&Jl)dgMxm4WXNMs@5DJ`
+zZ3V}BWOJz_2(#L`#J~p7zyF!L+EaP3cdP(EuS_!Lf%!Sk6^xDC&`^gXjqGRKk_&@G
+z2z+>;KOC{z7k4F&Su*6An;+sFvH>^8ShlLp-}g|)aZ3LQ@bKPsfL}8ryvwNr$Fp<n
+z*asF|^)a6Yw)5>d!2j3*e&zCrojaUcoMUG<u)xIvKOP_O(MavTn1}e01LT?wb}s*g
+zbB%MJ?^!rkomYJ!kzNZA<rg^*%USWwlSanRet~oE><0DM`s9kr17Tk2e>BU7KZabH
+zqv=A;@*2T2z-N)~89A3pl80AQ$HC;k=g1w)$fEb~nK+WjB*|l}D(IJnRsMEI?pRb7
+zB?j)u#167ObIw(*<PjuHR_p(sv+7%WHy{B=sei5`iE1i&`p<&#H)qwiMS6uso|Te5
+z+mS@ogMU1y4&3al`u5xnIJy6G@C+w7B&Y!V0afjWNqjmdQ_}&M9d-luSxKp9e4^-b
+zNKgj&u_^+S%J6ZW&)Yhqc9Q60`rqG)##3>J1SJHwcquu=Dg8fp^nPP`iK24)7g14}
+z=>*M+xjB{8fiPLWqZ7E>0a3$@-MUSX{#`^;mpX1z7W_2FTu@UhKs$cmfWNUx5LMD2
+za8lwZ!^tt0Nnot}<9Io}iWY=&JUwH;L&V9+52NwKY8C@y)!-c$Ra46y@Q+OrgeCRp
+z+~meF1%9lFnG@i005XP15S3FOP@7=vkiY=HAg2al5`OD|e~gnrO1>Wv<k@3_1UY{G
+zpE(AvV;J*F8cFc;h$u>p9Vei!PAvHiH~x+TerK>Gh)BurdIZ7Us0nmNISthPPdKv2
+z8M$(Z0}_Pd>N7^}P*VeyV98Vx;FbQHnDX9Egx48t#CQ)Ur?f~+`2vfXhB119;iu-*
+zw|5@AGjel>w5Xiaf`YuUA&lY-_|^UyaC3ilvO1ly-z-vM6es=?64m+kCIK~M1VLzr
+zoBEEU`<+paJrEJq?*#&Z?k1ZS;TmTQZr>T+nuA}3ajKHkRx2rO0Zf|YfXDO^hp|9S
+zYsbR8<J_wzksu28Kq#i%$70Dg=%>vW#tBM#wVAqKfN=^ugf}EfdtQ>YFUyK{k(|($
+z0U-udhY+;_d_T<P!LYzw0Q&qMnB(VQuHS&M4(47k(H@9M2`$J=>kvyNcFVMk^cg1z
+zsQ|C0|JQ8kgAeF-S=HVJ5*Xuc7%##D`aJyn93aHO@Brfum`ffajKwf#X9K`L19SMC
+zER#89=lBlzxl{)!6pkyu357(C>;N{f2aIiMJbd|w>!te-R8!i^@Q~ikc}O_kg7FO?
+z!?Q5(VXlRTx)>%l1rOK(`#veT5aweI%*}PMU_1e<{J+C|eLK&5;&>T;cM$Bd^{@ws
+z6cVJbGx33OmiPMba(Ycpfm%~13b)})l*EWtD&N4r*$xlzL3qel!NXn!4>C=62w@DZ
+z@Cg`8Vd2;Wb8s)r#S1VeZ<RQIo8dJ={o(_<6yoBiTH7l`rB5`G=;M|CAJ^OKgPQ+7
+zc#!Xw@DOvy>+taJg4bRG4|XNB9~uqx3IZPPZ6mDmC=FkQdw!>axw;?bsm}AGOCeGD
+znUCj#R+d7fg9xXlKQ~(b{=?t_@2cRT8si-*m(a+&4M1`xfCabu>F~f~HUm6LyaQky
+z2lsFz+{+ViPdiIo<qHj*+r#T4eMZCwqEb=|#-uxFio^s<N}q_5n#CMz9F=JAP4KYa
+zsp28$j&H#D8mxLJ!GpJpM4AP_M~~R{3Rn3;i^FGOZbz*kubwOPcR$ZBwwhPS@X?Nk
+zFZ;}B2fXm%KVG2}DmKvYTT;&Im!7G`W*?-93s-95fonAJkdw6dvUQrc^khvu=y-iB
+zS*^tu9;wCVEz^XVi!}jWQ~k<6(koVrfjh|T(UpcYHXv^YtWC5|Y=AaT<D}Hl^)!5o
+z4fIdHSz`d;__utnzr=th^v?nSF9NWy(xjs<(A2ZPpd~JPKucWqn3nv+Gg|VR7qsM-
+zm$lT^S72<1|9?>*SHGbD{_-cZ#HEkIYaZ0p4Yz6X+O3*&#F<)b!Qq-PV<90^sm_42
+z;NExD_`Y#2G3aH1ggGq|S2ce`Jf$g5-{;Xva~>B61g655+hvt>2lQ~<YQie`O&DvL
+z;Eyo<08Ltbsiv;Kg@8D<ZCFcPx3hNR+E=y2=C5hW88>Uv%JayMf`lt{-x#6AfMBif
+z8||TlRnjDI7ZBxlT`pG}TUBH<BfjYKKg}wuKMRIo6TpD(!Wo7XNX^jH^Y5uG=nIW)
+zJG9i6mo)X<J2h#=dLo%}$*=@;GJ0vgUBmlD!}$QKc*QciKtc;}@e2@ps;V}R>gw-S
+z)mHdo-?d_<=Vm2QQ!p4~3%su(g;3k0#HkAj7&0U-epr*&Tt<m7n7QX60P8uhOYN+I
+z0gN7_%jAURGDbN)IQD~%P^gRU0u!9ozd&r@0TT>jjFKL07{ss(DC@4TF9Dd5yy8hs
+zI%bn53@ymI_eF5;w}5o1#_fs0!a=LWL|9vZi(iNs91V{US^XoC$Q1ZOZ(2Fk`3L~&
+z>n7|1k4g$j5+k+%7^-OSjur`st#I)pTKtf;gpjN)bUN$?+bfWQm|(bk6ny?=*#d&}
+zUB(ueP*2DIM5}pz3JsJh*TYKqc8v*u(&}Q62O{+Z#g8~kOM*rpH4@-%aLtRFe9~58
+zoaZhAUjf3tQ-;s~2J@5Ms@?^{B6@^k>&Sv!$LO%(f1Svw>F4cm&;=v8&&ahmh%st>
+zu(3*l4wp~8VN?lVjKn2h)x-l<WEsgQWo|7|5@Gh|4C|+ZkhnmAj}HSDo9h-AFtmRt
+zuFm6)#?&@wPl~aDZ<^p0x)XGAnt~-Z=MZ9?T7d*;8^l+v&x#>ndc>!I1m7xhKlr=T
+zN89IL>X`vOM`(9%FtW6s9wF3P6F512tDVmHniU(spwrm~U{DGzJH-+NAY;qRntbAx
+z5q1G4{T12?z65iWv`@|x$r18L#Rm*r)<ygK_(Tvs{Ffuz;aGgkg%x9`3A?~f81op(
+zpqzFS0C3ncL{K;0uEpjq&59VW0@6MvXWIohH}e(yWWo}cDCP*o<lngboJec|Q$0dD
+z0VV+J&dN1N>@YB+bCZ&&d76ZgC}y0Gjm<w?OJ4SM>+A&EhPA||hct1~(OEHrxj@>h
+zU_KD|Z_+$}TV=g6E>T~Y-%NG@6OG~VbWDN|e#x#?9#F48VnS>HrO@$=c9xFaoUO@0
+zjwG*minuEi7v8TAuose7Jy-h_ib8h5C!W#b%fT*4PS2W?L&1>062RYY&vOvO7!LB%
+zYk<wE3{K5i{X>#8#4G)Ov5WDWZ=iqsH4~)JQ$Vb_Mr>eUt`<N1bWL1*jGpP)KT9`A
+zQI9i2NY5f}OL5UrB(jUiaLFs5GEYKX`--NX^>4Z)Vs?X=4WFZdL0twZfAd5l3&}2E
+zk_?(aT%S_<a=TY|L;v<x6AWTBEU$z2t>)YS5&|WZyyj9ZamiN*U~5l=VItAw6R*)?
+zvz9c%iMKtNALNUOH_%k+3FgQjlJ%K>jg+vnd4)HWLNA%H3t)ik&{{=M`)6y?ksD2Q
+ztzrZ_HvdrDSCk_%ND#l>)ZN`)dl^LKPf%26*j@hQ#s=OnAx+{TkV4aIrKj<{!Ssb-
+zQ(OWX{#kRpMCaZ)BA3W^bw#NR>hp(})LaJ9;1|fB<fcs8gN?jDxnMH1FM4fmGf4`e
+zx2d*AC<n+1vcv^nHsRdCD<pnl^Xk%j(HrCq^V<-swM>vRwv%RH+Ou}^{b%WGFibIj
+zpY@3^gq35v2~ucSmPr+c>H~ObZ4R@W;5}e)D|PLT+Df4d?gc}Aww-r$B7*{)I9ywA
+zkm3CiMb4=7W>*4W!WtTY^2ysYJ~@=Bk#nAss48u^P;B6CCN@xM+~Pv`Zdj!P6Ypf>
+zcc~egeA1TM8pvB;(d5;aW<`zdW(VlrAnConKp<H&8Dz+xP+U1Cw|1kgR{!)YO<n&*
+z-5-AC)8sHZTN&*!6Ji5Mf^~A`c{O;d&4^sTO=Xplp(zZ_*VOaws;v~-x;<|;sh#=@
+zghfT`3rEjD%+?||XdHDbHFI+EMmxJdV+)QTfuM}x2jF4-;20Y)BTWKplrFA73Z-G(
+zonxP%hiSdC?}V1P<XHWvWZu;1m$bx%_mK!N3AU9JFhkGK!j;7Cu$?<pN@)HFe>=?(
+zomg##sF7eag;P>H?Ck!GFFz~Wcm&`O!;hv6$4P7;VahJ>IRJ7w#d!rH%ko#Yz(el~
+zGr_hwx=~zUHCNVdCH78i{$X1Du+uc<v`=fv%O58PX!dIpTy#INH*91GXWXHFKDG-m
+z+iJwFs@4A!13WL-UH>bm-8k|gU;KzBFoB?1iaD_XOff#Lj9mZ?^H&OdkGDy%jppnC
+zd8MN-%4-l~G#SaEoO)wcO0+QRKutRG94)c=tNV#I4`<Ddo$P=h*a5wMf0}^5Dmy@b
+z@uY~LF3m_Eo4P*}n;y>lkd;$!$mGW0%DVwpUNa8TKMjDMSwd_8y*_vCr@9@+E;1<>
+zGZ)j;iQEj(FOlD2v{yd)x*QJ=)-sx-$;Vw$WCwV_UONDT%}`9)(-({!huCeZ!VVZm
+z3D6vs5|`LI{Q(|68oq^&5ylT)m(ja;XymIV7{oZP0$_{#kv>?Dv=oojW+u*n(k3qf
+z0OTl>)N}68q?PApe_nD(C%~4MNy<g?(#J9q5f9T~HM?Rph^#7u^t1>P54fJ#0km05
+zrT+hkME}dld+n_MW3vw|Y6xOcE0hLok=<8JIX57aa_oh^=Mo^_izOc2e3XecqcMy`
+z&LY5hcWc7neEs)}k0C3%k@th7K<T7zxK)cUJ()NIa1lT<sOQ{H4PaXa#4?3+{ZRpX
+z3QVCG9$z^DT&_0IRd3ju0P_yjl2<=p)aX;ze=(B|fcp9j6G{vkz)ciL(7UsY!oK+3
+z*3k58vdY7XpCw^7J*1aaB&+=(S?%Q$uh!!q0C;qxqQpU+FCBfMrkwFvO<cCl-oY?R
+z08S5xz1!5@-dzm=@P(6nK0au70~oy^`y&8)MhHNtYZSdUTjbgwo<VtYzLI_LM4-+7
+z%C$Y%YR!6(FWU%?%{^q_XMjCGa(-AJKac?z2Xql*oTO1&trA0+kH6<~`QpS5&__iE
+zaI=q>=E58Q&8`73LV&qTOY?<q-L6Ti&d)@Nkp$P6K!RbmngsFsq$=`0p-js(tALd|
+zt2WWL9Yh+jjsWSX3$^(2v&Tfk?NChmpvx0Dl-L0k7{a9J75qCnBFby*c>FQTxP(=Y
+z4T9~jwod%eQ!^w$xpF>`pw?NVchJM<7=`{qg$a4PXtCZ5z*k?I6&RCOUzWWPfSrQ|
+zv(0mUN~{^AXx>odY{W1YZ!XsmHV7~!BB~czx$sp<1HhcX08pus&?}$T#HA-?y$9L^
+zuh!5o#@N6awAb!8t9YNAm>?VWB1m4fFJ&5!UFJ#~dF{2tC~jZ^XhvqJCm6-d&?yxW
+zph*xWV^$ql)HgRm{y%y=$}K5^(Nkk5z<~`Su)kKV;smeJwnf#-shLJ42l%e)xp!sR
+zHMrulr@j#U%9)?DZPHuGu23nV`NG0IBr{aU^0;zyfY1h*1{U>K?Q8&NyeudW$~{C5
+zhO@NlysSuSf*z!Kw8mw~s~Kz|E8@-sTPDjE0MHXdcg8~EF+z`zeB9-YDTQ<bd>ob0
+z6&iaUF-);MuG}0Td{HZ>q+ZqEIA!Y{01uO70i%ozNoC!qMs#UG<MUhq-ZLfz&C2cE
+zm?>t}KZ|sj$qtI$rU$lYun#NP;XMhBaUMADL3xrB#EIVm47XD(Pbk*~ik5Q+Sk-Tn
+z9YD4>0q`UkYT`=k>ZlidS@)_i8KmgGMBtqWM8ICVuZ<D`&=@|GEoTT)NId8`a-JCN
+zf_!pE7?@|vwCB<*MPMu-_I<!`FU9htatScm<#PFWrT<5bKmhcT$R}J?U0t0kpCSPz
+z3?k*G2_O-$g(x=P#x62%&`i*Jk>Dj+))p!0hIVn5PJq-NJr*GTti8QmKrEL-fN|7s
+zI@uiv#5jePK(spnNJ_*(#JH{c_~6A4Yto7hL{H~6xM5(!?W=(dXe+!~2LfP#Z5`9U
+zY^)OiZGoU5{if6H?k5B&!w@zIFr_cRC3!Xdexncor2*;YQj0_7TVEk5#TZ;dO`R`s
+zEM_#UhKGS2+OhB~7SDRagfj=XmU-r&;Ryi$24m76x_kX|h&x|*>z76Vfx1AwA$|zn
+z=uZtp03$8piYIGZck|N6H09*$z(zPmuK>r`30a0Xb){lq+D))KVA}I*RKr)(zylA-
+z9O%fOebHcw)lf|Si^~&OgjlYK0DX~Irt^EF5P-NukGi0wQ&E*vT*H7Ho~y-Za%|4Q
+z`%NiUXl>5(ffU$>7@K_WszCZUz#mC~U`+l;PoM9gvI#){xWyOd=Yp2{u+a!049+9L
+zAXAIcZhe{TG?<nwAO8tWJop5XlSDF3llgZDnRa=^26q@GzKIY*)^@-O|5gF%^9Ael
+z@U`9!AV~jod%epL%jHCa$I(A-@kXNy;Ei@S8UZpVsme%?s7XD}Pdu%u=if_?XJX@P
+z-9<UQ==V$l8J4Ok?KB_+o-JmR=3cc@4_`}4Amt;M$8$JY%zeI=QVB3VLx3P5z`q)i
+z07R1?u$-Qa9mU%HXiQ)9AUU=eKjKV6ieg6*(aVE{ve56p(z;z7EkS^AOy2EsWf7pH
+za{=S21e)dxar5Dg{?VueKz)u)BNCgxW|2k~J4n_lx>=ReKcmHu+^EYYkZgqvYiATS
+zf<JV7Jcl8c>7qWqoE>0VZ#X=s5sl#7nwwaT+$zoOMvQA-0@(z1#0ghx;^JdLGR<^A
+zUWO6e-P?NzS<K7X0Sp3ogTd*Xn*L*B6Tq+u7HRUjPZ8tQl0?7~CLouR)XPK~Z{W`0
+z0KPB*g!rF(`udiXO@JmUfv~m;r=<ViSReoy=~+aFCoX-oV8u1749rx;g0^_L9S!>2
+zwnt7NtRH&_|GvxZo=-AD%aK3^0q{&E5a1VMh5*KHFk_)6t+}k^Q)Ht~2Kb&B;f|5!
+z*p97Wq(T4ze%;aG8Y-Uvdh*b;&d$y-5a5SnjR3lVJV?r^U;-WS6m1)}I1z?nS9k%8
+z=bN<Hyk$-@91?&Nf7;sGD$_FoQ_3O0B>EzER7t%xCJB&5go8Bcm`x`3?5c4~RFH7u
+z!6#;&W*b`sNbljuc>v+R0K<NY<>qn;fJTEWDkonZ(*$5gYC1Vsg5?wwR_X&>sMPrh
+zpD38I+R$f$>46wugvSFhZi?ker4qm>iH_BET@fkyNF$sGt2GhO@WkrU=&whKl-y!L
+z?-A@)${9B|?!lL01dx)NC(J#E7^YaBSb91%tq2GI_Jqa6XB**AyqUo?G@9c}*OJaN
+z#DiopA}D9xZ0ja?mDLALXnjHM%ZOo$<+2Dcp<8b^*&XDiOKe{jrQTkoSqG8=RLW^L
+z>D}Nhuse`qxwKa37$Csju&8Qoe;5noc6W7kb<i`xr4zvIcH_3u72t#u?OqsbG!Nhi
+zGZtyF1D0#?6&px322zO`-K$$)se77*e9HCud4<L%04<R&?{)ip=OTt(`VLSY0h;>y
+z&~ol{1p*6=-oTtAgNoN4qRlOe9!pHm)CqC;8N|hkt(x{*x3q>NAZ1<>0}cBOGNlm(
+z>93tVeMcgOoAkxJECP(DttLC#T&_4Lr+@Bvf=cM@qNcT%C7F~;xmH%S)k;#E4}_45
+z*bl^@9+;zv3yvV*#6nis*@ZN{Fd-U^yN_NXrQu@$zn<3FiRXbks26B_Ikka|U>Mo~
+zUa+WNvvYa$x)A^-ewfME$CF*p!vEg~gxCUvz&f7zH-kWw1U({|*Qf@AmGt#G<Rncw
+z<vJ~i*{U_PBk)W@Zk?k>(f>xDFmITD2e2EW7%n*o#uA{JvZpT`Pu$}WptK!e$9_s3
+z;wi4}loZ!1s&+Pz0vmFqiXChL-Hu)+_1rsZbCeUM(8_ZfPYO{2pa;kk;vPrrQVcg&
+zLV!t4y7k-};NzP!o*>5%F1iDhTR<1fE51%ocijV|xI{^4D}WH#urGIqz*2_s!%nZs
+zAs#fwNfKRS>HodD2T0M}zQB#7D3*@lN#zoNjRm;+g3%S3lVOe_TyzJhMFnZB9Q_2m
+z&&?p4j-k6ljFCu~>qFY3R+XPLOe)7Ur~$mY)9pEh1i^H7e%bwkbpq(tb9Yx)Zwicy
+z|8WfA;^TlK?M<s~wtc0X&}J|)2}?byXWvrYE^y)f_Ui<>p9rvS0LOmS*48~2v0H8s
+zEZY^TdxAPKp(rXPUbd?pK+1!s%+Hs{1M1sNAb`;y_+gMpvsn^=gsHgRDLGT{0;wU|
+zPzJD+1Ou4E9H218Zc8~X&|FvOWZG!V8xrLkZD|Jp@Z-zZ*QFHr0!4R&npOS~i)by*
+zIS4N<I*I_fQWB89Xbq+RRjn@&x(hK&u{*h37ig9zsH3B!3$1Bj)d}zcAKA?gz(}l$
+z9U$wF6}dn)r_(&!P-9UZZxPlVs?;99f&h)A|AT_`agWD$4q~=lCqUUAplnZ&ZbY~-
+zs1UKC9e{msu|O56=xp+5%|`;r<`H0L0RmvB$BNUlx9zCQ+|;Wix*zoa)V8*HBn`Sk
+z4^VDebPLI-YibHcq{NeUOO3`Y9#=;!FH#QzyeOGWfP6JTvFPuqH&iTxY~M4C8o+v6
+zByI=Q|2-7D6PqgR6mJ;9Q`*|vFsIrV;A5NZlo%(ZW{}>v_>ki(&olk=<^cg-7!3lT
+zEpYIO6%#;Od2XX5z#0C3Uu$ctn?`^qR6_tgBHY=D*0jgv@hsxi^zZB<gRs;|;^Ig2
+z@c;T-Os|}P1bE(L0xT>LF~&nLl}3r><F9Oxh8XcbcDh_E5UWkP?b=+a0i1h0vXve!
+zi$o;#6}z}YV{?~jNve&LS3E@;#hLkebCCch+5nhmw6IVa^z=+EdHEBS9hf=g`i5|S
+z`ojD!z$j0#+FFhN&$R=lHtAbR&>t1AG!7kDT?S#95bXJDL_RV7*lYqkCyf#TK<*_r
+zJy;n5PW!Zd^Ma`R6XlP~=l?8Xlwx&iHTpl-4lv>YzD}2CQB+CUqHBz}aFv$4>ba~2
+z*m!)=OaeS>;tsH*hy)@8sIa`Fa_WsXCV-Lt9RI(zF4qx=(WbVx9_s&}P%Q!2%+Pk)
+zaW5K)DbL!$8zg4!0D8#~Jhy9BlW45k{ERe81V9N?Vdon%CwBJ!#1on~9DR+-pWaF{
+zK=<nooi=S6rk93%A^tp$ZpBs(ilKizw+BG-nwLnPy;%f!+Qc2;)glrIceY9o&|njB
+zn+LzN?q2`Zh)uw#r&{-CL3b!gE`lwlrKM#cA|?OZ>M{s(fJiZ`5nUc10R#Dvnt$Hx
+zQ6vDK7pT+?8b9JJd)NPo#(pt%>eN|8{^<VyDYcS6xiY8?z>gmi4e;U@=`LVh8H90w
+zbM7e6>hz(S+XF~|r%db||7sx#l$=iL|5Qo<v%O<xmOlx_6s^}EdI&K|vDsEj`7<&q
+z+}es7E7<M!E{n>^KU-Y}$!oV2DHU>?-r}@IpEV1>`J{<9z$*n>A|Ze)?tHm*yC&H2
+zcqC1I_VeOjJG$M+5buvJ(Q7JyMtXzv6jNlH5ESB1(Ouvp-lA<f<IC3VCnx^Cnyr9H
+zfG14c0Wj72fIRbzEn2HOA8gOn|0B%&^oF9ZA{HqoJ8S9vDI65j4UI^zH?%e)r9QUu
+zE`SkIQemN3Ui?+hk-9zArcBQS0z7Uu0kU?00WE&;iD1~jSaBg;>DY^Hx%$)c=X<((
+zJsS~=O)V|nS_QxM9~9G#;Q$OVEXe<kyMSdQ!(azs$?*MxVav;!a@OZzH#ofFs><~s
+zzykI_3>x{H9;*C6%vH~l^8|K1`0fpHZvzG;ip8E<1;6&68w7?1Slw85n(Ork*P|tF
+z<y}BL@Hj2G<)zX<am@>0H(XnhEW#s;UpJ8ec-UqEl|X2~tLNNaU3rvq?=&qYV)p8f
+zu1{F~HzNiCi-8>D*AxQerbxSp;Q<VUU0|1`cL7+@%L2=`VN$IPn`y@nIgupQl@cjM
+z0z76m0q72Zo#?A7oCUAN>U4Hp{e2<sKLC3Q#h}|P<F}YG+yTtP59fP*!HrQVx!1~R
+z(&8Z}mAnh&dPz`b;I4q(-pSz+JYSrr6%i8PQ4<O95=#I8Z&e54FMgODthZg>kDm3p
+zx6AFh46z3o4AIE1X~u8S4l=a*mK@@xop>UL>;hKw2%#--$|tKYDh0NJdj35meE`df
+zhzFgZ#bzH&K4Ut7^J``jK$gj&o2m(L?GAEI8jWbXt^VP-s(FIZH|gphq8OZJrtw=W
+zGThmu>o1|l<3BkXS1nyTC<am{H#MT_#@5%oNUA>9g8+EitQG`7*RSnLBT~PAkQ4va
+z;p$yaT%WoE=`<tqTlP5tv;_iO>~Ufc(=L5hY-WL#)hc!y7BVKmzQFe%0&srS;sik3
+zhV&1!q3aVXzIlS7m#OC`k|*!KZUiulVRjeb+q>P%;7h)bOto^35c<ArQe%_#rceTW
+z#Y6(&am#sC5nx!8S8ujg>NAt`<Bte`XzlDdie!Ceul^J33I1G{DCs3OWy%x|{*8M>
+z+~@IdG9FUkENT#AH8dHcr!^`+uAYB4d0(vh{D_$ZkgFiTwqZ@(aGU+Q#LxpT==SXO
+z2C&{weDdVUJk$HDx!$XPK3kxJwxi^mCQV9*1o68xHelHl2|hi8xH)S<0<6<n7XnnV
+z17Ja2Z1-x%lm|WEpZg(TYl!Cj2Po$1uKn}v0)|JZ$JhnHAYK=VE4zslvT&jt7Rw?#
+zL6yCK6Bpf2-fsZF`LKxuc)mgcU`jaYB5%uDpD8qacenSrvDj6dVyq{}^D`<07!emB
+zr}1@$%DxbPKT08D3s`j*ASK7=XwsU?D~k~r0NeCXh5!#)iU7k}@`@+4*us_eJMyUe
+z{P&>r>GMY(Lrl@6H&4C&{^c~*?xw!k*rZ9527|ox1C&CRjSa9_qsz~(IHfpo$s-v8
+zJZK^To&y_TZW#nXV%jy=Uyt}=wkQ7+z|u^_6fJnwU2fy+dhG(uG#{fEj1*+5gi<IZ
+zDj!<iE2O(f2T9$1b;GS?dx#R79wzV658!;jOae$H5&#TdJRoB`&Cg07^!jk(KRbGQ
+zHz1Y(Q!#qp*U0&?#Oj|fQ?!#*=AArQ#Aux_%zqK1cbuNYWc_M#gYz_b^(FK${cwpk
+zz=IhA+;1WQo-Kg@=;xPDxVkRIfX$XZZeQ?T67kis<fYh}IvQ@zvJGOoUEvo`1-RJj
+zXb;#y3bCoiSZ}kGpqXI=r_Ck+y!V_!1VA_E#xIdlFm^9;g~uE{fheXrrzwUaRx*4`
+zF^JnqgEA_Grgd~26yW3k8<msxYOs--NdSfC3H16x`FDf_JynGSxX(laV9Avc1OT~~
+zxaa{be&j}bcY9$oJtO>YTH4zWBN1O6LwyueldUFw@)^Xe6!L*~i{m!t^7_{YWAZ;x
+z+u5$o64(b=L0MUMecomixbouPrC@xyP6QASKb^QYv9PV}vO0@Jd%4($-MyZR5i=A!
+zz8vW@zRAK@J}DGvYHr5djf5u@`7~~CR*w%9cbm@Eq!k-T(+zAojk|(!#%Cx2(%QWy
+z65we@0+E9(6`owPYHzO~AJ^QTz%7UsikW~Nq)#y^)J84$2u)y0dV`TiFsX^tjUC&z
+zTty<F*9gxN<KYziSrUf11dy|Ogf++@I0#{?gD?0bVuWHP%6NS&FMWz7%NYSOfd(_u
+zzA!(GC;CweaShaW7zuEXnFNp;i~!W*6B1;tFBtwNV52`zz-x*Xy*}kgAq-k{5iLjU
+zfvHoc&h|%y?_i*#k-E<(VBBpY0iMd~5^4LsUWUgf6#YJ6Vm@_w8oIwLC*Wl(0_4jW
+zCH6qGuI*Ix4Edw6pP<#>C?r4v+$F1~5#Y%NA^<tvg>`+x+|OIu+Yd!d05)Vs_m66(
+zr&;y@IYJ3HipSX!ojpA(v8fr7!013}=b^&5!$bmL_xPE1Cje8_$`j_^>*(&rs%{C2
+z3FC;PEp>k>_JC1hJq$OTK!c~d+jDFn8hfu1NFcz#9$t@wvHG?NWf4~^NiAmo)&C>R
+z4Dd$y-*$DmPDBg<7Lqh@+DkDq#SSjda;1<FALyWgjfg>lE?3|21_>HL4&kxIJ3y|~
+zf&}ltz+zj=a~fpZTJ}V^_uD&r)-vFaFh(!y?;qFHAQx*C8$mL>;b>+jaJ$#|`Pi?*
+zhGA@T?-0tN%anxnW)<K^0^JIdssUurULE`jkv+`HpP=qe4-@Q~)M(%@<{9!*65uM3
+zA~r!(_z8&<=;sJ*O#%tVnIKy#=^p<&jIDA)OWGOynO<_KJ=nv`6N>&1)%+=V<|zt(
+zZzFhos&kJvHF0!8Qs^D>h4}B#i1A*#MvPgzU<JsRa=J&p0pn~Sj@$qdUR=a5v(poZ
+zes5ZP`!amSlO|2VBsVU{-Pzpe;LqnCokkBh7$hJ&!PKc!=lH_hPK*w6#(^4}>tC!H
+zbUVnIw@Pqz9tMOFYz}^uJRGgz>G6l(fM+_7S@{j{cT)_E8Sv*jM8lFGV-w(svc5p%
+zD?wh;Y?nn^VBn$oYe3d~tAO6eAleeOF^pYIYzuHAc5itcpCx1PM)QDw!dL=-F%l4)
+zplKfo`dz-zO#xo~N5(^BbGtx<u@U6WYYh0m4dZ6m9s2FA_o=aq&kAh04_$r!&*L*B
+z`91p#UatfG!Xz*Z<4BWU`;m~K$L%=>CiItvU10V0totp|2;&HlIbW9)Z6_GW=K&$&
+z4Wjqa*!6|DUv<0sF3f;mf0hx(;B~-X#4t8oq!<{9qrrp&45+2vQ1p!~No412QW#j_
+zVHFS|-T<pUN*+vS?hAx>;b9i~-1=!|XP9wy8r~iU{6$D$1j|T;3ByAK6FSiA4}K{S
+zjs2Zulaf`(-n)VASADgA4?YWjMEHBJ*LN4y`-ZU_qtCF9KGQMb>a10;tb^u-1W9@<
+z^$;NmI=kJc`6Ap8(8It~pxf&Jvwo{S&N+JM&{O9PMSj%L?K%^m4L&3Ktc0e0%_}+@
+zJ;-H7+Qbx^6ooY){nT})HqosWYsK^iLk|SF*gxoQV5~?ENX-jsW#*Wy`e5jS<aq?1
+z#cU#XbpO6epOv3JySAL%9tZqokYF-Ri|uBNW6`h+aK-6%xz6y0`R}6sj7muwL3U)3
+z8BM9lxm}oJ+<Cph=zn&&T<h@}FnV8PjNNYf>?S+lubc#|hp3Zk$spZc6U=Tf-R%q9
+z;)@Eu#nVM7i#Xj#c8E}m^SUIcg>py6iVeSYd;GWI4$Q3j2}bht(PzbadK~aq=_WPo
+zf_6p{MOiNqu0(B}ohy2M;U@#p_y@YnG-bHw93qql`pmqcw8Y#je?<JC*B^QY=6EHu
+z>Ld8$^jR2^r=8LJj;F^2yP%c&l0DSJfGdwm9}4aUgB{)O(>=k+Yaoku>j&_i9ibfH
+z8)*!v^8>uNyEhQ|1{k?#;oQ<W9-vxZpwGZVpGm8u_v<5x3|A?;8;DK1>#g4)LbuC%
+zp(hyqc7Tt6L^DjYiJ+t%;1>jb{3BRI-hw&YWB?!Mmd>%5v+8#+32lz#sgtXe-3<)e
+zfRtuuYy;dChL8x}Q1o>_Cw_>LO6oe@n<bCN5*c!24(aBDE=`yloFh*#{00U7kRf-d
+z)|crV8(N=T^&J=IDDDQRJA0`2AxyVsg_0mmA0kL2*BO1m$g|jM3OyN^v%;}JpnYf?
+z9Q0YlH@rG9C;!*y4?Rcy`GbtkAE2oW0-akgo$GdI)gN6F<hn}@Pm!B$%@G=jRC9^Y
+z*4eWP47xkLVeY?StKWkLGu;*TNhE^|O1fb{&(VxpT<uX3f{pYs%)yV{zQEmJ+^)(2
+zem~XuF*=uiI=6<0C)d5{fPa*CgIrnE%h(4oCWtm*5Mkofsq?yeJ(q%!_mV%tzlSR!
+z>R*ElhVR=pgvh_j@5z8Zu9AEmyjQ$u?6!_`zyN=M31-C@o!^^B?l`NyMLk8$)D73h
+z*arb-M=)%JLB>uPY-{T}qNmUQNlzd$ypIfu9$aIhpm}$Q(I5r;+3X6>*fdeH((ePk
+zClDTnd;C;eTjvS}^u%GnXnbSE4=})QqjTEqczEn1i*kuz><EU9fd1<g1A+kxia`X3
+ztJk-+&mVrl7vg^!;NpMZw>uOf1S#`4k{G$8d~jz*=7^}?h&(UgvDzLQvqAXIzA*n&
+zya!jWcN^T(k<_SVfv@N8=yPFce18eRcffCBBDkp`hyH7hy7bV<Lr=#DGEA8=Wf6w_
+z-JZa$eSz=}1eKqU{T0))5oqL~4!T#f!M&GC4^~3$;WOYZHgf*ncpv>ebvq>k_JpqG
+z(TL^6zv6d;RelFXYCC#*Ho$jZY}|(d`X(LphRhM^9E9kcxE<g(J`q}}-@1nea1425
+z><S1BT_Ux#<Pu^C3DMcvv#uLf)m~rlE8al#8@>qtV}CUE2RylkU_@ddFbO$8LPhnS
+z2u4}>{JR1D9qp$^UW2d2&N{gBkX0St8$Sa-3qKP-8@~g7m(I@aQ}MfDT1eI^uiwKU
+z1--(o_J+*y(7EWKbK?NN!HHlP%ZB@u-4%j4WRNp5silRr83ve@bvgiV0m>%qW!ux|
+zz0T$Jf2lVRe!MRb-QfvwZ+XM~4{&w%MTKAbx!A8^{1$-x`v4#RgFeLH<Il+N;BWA6
+z;WgjK*Y*XYufltM9p4k)`;+(?C}-d^4`9GP$b7GU`dtlqBj<oVn6ug&?o7kDb$~wx
+zh%lkRuFy^Oub0^wcxo7uCLaV;R7%j*bs!HZj4?z(I&&hBWZJZ8OIzC7mbZ3v9NpT{
+zeQaxY_nHnE<iFu(_&fX?{9BrAHl5M!gL%MCzC)Alz3HcbPtflgqu<?F>Am#cx(lrK
+z6CB`=J+BeFD@@Kq1~-)meyWpMLKr&)N+vu2f}|jssVyxn(+%m7Ly$@akz(XM;k}!T
+zlmz`VRc3`}0Ux5@*+cIk7xa^JR(r>*<LnBVU4bRTG%67~sZKTs;iFO_Onv1%l^7xg
+zqeOwJ&=omJHMpKqppSu^VWb-vBS~MY(D#z)dyDk5c>394`dxes;CtwIZm0K<3wmd@
+zcdnAj(9GBj1|f_c!bN3;he`}T1!IT;GeSYiF(ffYEN8I4<LPUn^gY7#J%jW!y!11B
+z>31+zcmwc;rf+sY?_AZAAs-=(9ioNGiZ%+sPHI^8P++<#Nc$*Y4WbysM+f^e<L~<D
+zYu)s{dgyz1($8w6pWVW&@c97mfZn-kLWW#I<Rirt3dX6-j?v1Hq@CG8@(ttnZOrSY
+zF(98xKO-O5^8wxgy>r!#6uHDO$T5i_Ni##1e1rWP_O%lW0Nnw*b6JiMg~&0!09o>Z
+idVCR(JAkj@_5T5dEH{B~js&*=0000<MNUMnLSTZNQolC<
+
+diff --git a/app/src/main/res/values-night/colors.xml b/app/src/main/res/values-night/colors.xml
+index c3c1f6340..3036ca108 100644
+--- a/app/src/main/res/values-night/colors.xml
++++ b/app/src/main/res/values-night/colors.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <color name="splash">#202125</color>
++    <color name="splash">#0B0E11</color>
  </resources>
-diff --git a/i18n/src/commonMain/moko-resources/el/strings.xml b/i18n/src/commonMain/moko-resources/el/strings.xml
-index f02cfc3b2..a8fe4431f 100644
---- a/i18n/src/commonMain/moko-resources/el/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/el/strings.xml
-@@ -19,7 +19,6 @@
-     <string name="action_filter">Φίλτρο</string>
-     <string name="action_filter_bookmarked">Στους Σελιδοδείκτες</string>
-     <string name="action_filter_unread">Αδιάβαστα</string>
--    <string name="action_filter_empty">Αφαίρεση φίλτρου</string>
-     <string name="action_sort_alpha">Αλφαβητικά</string>
-     <string name="action_sort_total">Σύνολο κεφαλαίων</string>
-     <string name="action_sort_last_read">Τελευταίο αναγνωσμένο</string>
-@@ -59,8 +58,6 @@
-     <string name="action_share">Κοινοποίηση</string>
-     <string name="action_save">Αποθήκευση</string>
-     <string name="action_reset">Επαναφορά</string>
--    <string name="action_undo">Αναίρεση</string>
--    <string name="action_open_log">Άνοιγμα αρχείου καταγραφής</string>
-     <string name="action_restore">Επαναφορά</string>
-     <string name="loading">Φόρτωση…</string>
-     <string name="app_not_available">Μη διαθέσιμη εφαρμογή</string>
-@@ -71,7 +68,6 @@
-     <string name="pref_category_advanced">Για προχωρημένους</string>
-     <string name="pref_category_about">Περί</string>
-     <string name="pref_library_columns">Στοιχεία ανά σειρά</string>
--    <string name="portrait">Κατακόρυφα</string>
-     <string name="landscape">Οριζόντια</string>
-     <string name="pref_library_update_interval">Αυτόματες ενημερώσεις</string>
-     <string name="update_never">Απενεργοποιημένο</string>
-@@ -152,13 +148,10 @@
-     <string name="pref_download_new">Λήψη νέων κεφαλαίων</string>
-     <string name="services">Ιχνηλάτες</string>
-     <string name="pref_create_backup">Δημιουργία αντιγράφου ασφαλείας</string>
--    <string name="pref_create_backup_summ">Μπορεί να χρησιμοποιηθεί για επαναφορά τρέχουσας βιβλιοθήκης</string>
-     <string name="pref_restore_backup">Επαναφορά αντιγράφου ασφαλείας</string>
--    <string name="pref_restore_backup_summ">Επαναφορά βιβλιοθήκης από αρχείο αντιγράφου ασφαλείας</string>
-     <string name="pref_backup_interval">Συχνότητα αυτόματων αντιγράφων ασφαλείας</string>
-     <string name="backup_created">Δημιουργήθηκε αντίγραφο ασφαλείας</string>
-     <string name="restore_completed">Η επαναφορά ολοκληρώθηκε</string>
--    <string name="backup_choice">Τι αντίγραφο ασφαλείας θέλετε να δημιουργήσετε;</string>
-     <string name="restoring_backup">Επαναφορά αντιγράφων ασφαλείας</string>
-     <string name="creating_backup">Δημιουργία αντιγράφων ασφαλείας</string>
-     <string name="pref_clear_chapter_cache">Καθάρισμα προσωρινής μνήμης κεφαλαίου</string>
-@@ -171,8 +164,6 @@
-     <string name="pref_clear_database_summary">Διαγραφή ιστορικού για καταχωρήσεις που δεν έχουν αποθηκευτεί στη βιβλιοθήκη σας</string>
-     <string name="clear_database_completed">Οι καταχωρίσεις διαγράφηκαν</string>
-     <string name="version">Έκδοση</string>
--    <string name="pref_enable_acra">Αποστολή αναφορών σφαλμάτων</string>
--    <string name="pref_acra_summary">Βοηθά στην επιδιόρθωση τυχόν σφαλμάτων. Δεν θα αποστέλλονται ευαίσθητα δεδομένα</string>
-     <string name="login_title">Σύνδεση στο %1$s</string>
-     <string name="username">Όνομα χρήστη</string>
-     <string name="password">Κωδικός πρόσβασης</string>
-@@ -180,7 +171,6 @@
-     <string name="login_success">Συνδεθήκατε επιτυχώς</string>
-     <string name="unknown_error">Άγνωστο σφάλμα</string>
-     <string name="updating_category">Ενημέρωση κατηγορίας</string>
--    <string name="no_more_results">Δεν υπάρχουν άλλα αποτελέσματα</string>
-     <string name="local_source">Τοπική πηγή</string>
-     <string name="other_source">Άλλα</string>
-     <string name="action_global_search_hint">Καθολική αναζήτηση…</string>
-@@ -189,9 +179,6 @@
-     <string name="ongoing">Σε εξέλιξη</string>
-     <string name="unknown">Άγνωστο</string>
-     <string name="licensed">Αδειοδοτημένο</string>
--    <string name="remove_from_library">Κατάργηση από τη βιβλιοθήκη</string>
--    <string name="manga_added_library">Προστέθηκε στη βιβλιοθήκη</string>
--    <string name="manga_removed_library">Αφαιρέθηκε από τη βιβλιοθήκη</string>
-     <string name="delete_downloads_for_manga">Να διαγραφούν τα κεφάλαια που έχουν ληφθεί;</string>
-     <string name="copied_to_clipboard">Αντιγράφηκε στο πρόχειρο: \n%1$s</string>
-     <string name="source_not_installed">Η πηγή δεν είναι εγκατεστημένη: %1$s</string>
-@@ -219,7 +206,6 @@
-     <string name="track_status">Κατάσταση</string>
-     <string name="track_type">Τύπος</string>
-     <string name="error_category_exists">Μια κατηγορία με αυτό το όνομα υπάρχει ήδη!</string>
--    <string name="snack_categories_deleted">Οι κατηγορίες διαγράφηκαν</string>
-     <string name="dialog_with_checkbox_remove_description">Αυτό θα αφαιρέσει την ημερομηνία ανάγνωσης αυτού του κεφαλαίου. Είστε σίγουροι;</string>
-     <string name="dialog_with_checkbox_reset">Επαναφορά όλων των κεφαλαίων για αυτήν την καταχώρηση</string>
-     <string name="snack_add_to_library">Προσθήκη στη βιβλιοθήκη;</string>
-@@ -242,12 +228,9 @@
-     <string name="migration_dialog_what_to_include">Επιλέξτε τα δεδομένα που θέλετε να συμπεριλάβετε</string>
-     <string name="migrate">Μεταφορά</string>
-     <string name="copy">Αντιγραφή</string>
--    <string name="download_queue_error">Δεν ήταν δυνατή η λήψη κεφαλαίων. Μπορείτε να δοκιμάσετε ξανά στο τμήμα λήψεων</string>
-     <string name="notification_new_chapters">Βρέθηκαν νέα κεφάλαια</string>
-     <string name="notification_cover_update_failed">Δεν ήταν δυνατή η ενημέρωση του εξώφυλλου</string>
-     <string name="notification_first_add_to_library">Παρακαλώ προσθέστε την καταχώρηση στη βιβλιοθήκη σας πριν το κάνετε αυτό</string>
--    <string name="file_select_cover">Επιλέξτε εικόνα εξωφύλλου</string>
--    <string name="file_select_backup">Επιλέξτε αρχείο αντιγράφου ασφαλείας</string>
-     <string name="update_check_confirm">Λήψη</string>
-     <string name="update_check_no_new_updates">Δεν υπάρχουν διαθέσιμες νέες ενημερώσεις</string>
-     <string name="update_check_notification_update_available">Υπάρχει διαθέσιμη ενημέρωση!</string>
-@@ -362,7 +345,6 @@
-     <string name="sort_by_upload_date">Από ημερομηνία μεταφόρτωσης</string>
-     <string name="label_data">Δεδομένα</string>
-     <string name="backup_restore_missing_sources">Πηγές που λείπουν:</string>
--    <string name="invalid_backup_file_missing_manga">Το αντίγραφο ασφαλείας δεν περιέχει καταχωρήσεις βιβλιοθήκης.</string>
-     <string name="invalid_backup_file">Μη έγκυρο αρχείο αντιγράφου ασφαλείας:</string>
-     <string name="pref_library_update_refresh_metadata_summary">Έλεγχος για νέο εξώφυλλο και λεπτομέρειες κατά την ενημέρωση της βιβλιοθήκης</string>
-     <string name="pref_library_update_refresh_metadata">Αυτόματη ανανέωση μεταδεδομένων</string>
-@@ -385,7 +367,6 @@
-     <string name="tapping_inverted_horizontal">Οριζόντια</string>
-     <string name="tapping_inverted_none">Κανένα</string>
-     <string name="pref_read_with_tapping_inverted">Αντιστροφή ζωνών πατήματος</string>
--    <string name="unknown_status">Άγνωστη κατάσταση</string>
-     <string name="unknown_author">Άγνωστος συγγραφέας</string>
-     <string name="whats_new">Τι νέο υπάρχει</string>
-     <string name="download_insufficient_space">Δεν ήταν δυνατή η λήψη κεφαλαίων λόγω χαμηλού αποθηκευτικού χώρου</string>
-@@ -393,7 +374,6 @@
-     <string name="pref_category_reading_mode">Λειτουργία ανάγνωσης</string>
-     <string name="pref_category_theme">Θέμα</string>
-     <string name="action_sort_date_added">Ημερομηνία προσθήκης</string>
--    <string name="no_pinned_sources">Δεν έχετε καρφιτσωμένες πηγές</string>
-     <string name="channel_complete">Ολοκληρωμένο</string>
-     <string name="channel_progress">Η λήψη ολοκληρώθηκε</string>
-     <string name="channel_errors">Σφάλματα</string>
-@@ -419,7 +399,6 @@
-     <string name="spen_previous_page">Προηγούμενη σελίδα</string>
-     <string name="migration_help_guide">Οδηγός μεταφοράς πηγής</string>
-     <string name="file_picker_error">Δεν βρέθηκε εφαρμογή επιλογής αρχείων</string>
--    <string name="myanimelist_relogin">Συνδεθείτε ξανά στο MAL</string>
-     <string name="pref_viewer_nav">Ζώνες πατήματος</string>
-     <string name="edge_nav">Άκρη</string>
-     <string name="kindlish_nav">Σαν Kindle</string>
-@@ -467,7 +446,6 @@
-     <string name="automatic_background">Αυτόματο</string>
-     <string name="cancel_all_for_series">Ακύρωση όλων για αυτήν τη σειρά</string>
-     <string name="error_no_match">Δεν βρέθηκε αντιστοιχία</string>
--    <string name="source_unsupported">Η πηγή δεν υποστηρίζεται</string>
-     <string name="unread">Αδιάβαστα</string>
-     <string name="date">Ημερομηνία</string>
-     <string name="local_filter_order_by">Ταξινόμηση κατά</string>
-@@ -514,7 +492,6 @@
-     <string name="getting_started_guide">Οδηγός για τα πρώτα βήματα</string>
-     <string name="pref_tablet_ui_mode">Διεπαφή χρήστη tablet</string>
-     <string name="pref_remove_exclude_categories">Εξαιρούμενες κατηγορίες</string>
--    <string name="help_translate">Βοηθήστε στη μετάφραση</string>
-     <string name="ext_app_info">Πληροφορίες εφαρμογής</string>
-     <string name="ext_installer_pref">Εγκαταστάτης</string>
-     <string name="ext_install_service_notif">Εγκατάσταση επέκτασης…</string>
-@@ -551,7 +528,6 @@
-     <string name="skipped_reason_completed">Παραλείφθηκε επειδή η σειρά ολοκληρώθηκε</string>
-     <string name="skipped_reason_not_caught_up">Παραβλέφθηκε επειδή υπάρχουν μη αναγνωσμένα κεφάλαια</string>
-     <string name="skipped_reason_not_started">Παραλείπεται επειδή δεν έχουν διαβαστεί κεφάλαια</string>
--    <string name="learn_more">Πατήστε για να μάθετε περισσότερα</string>
-     <string name="rotation_reverse_portrait">Αντίστροφο πορτρέτο</string>
-     <string name="action_move_to_top_all_for_series">Μετακίνηση σειράς προς τα πάνω</string>
-     <string name="disabled_nav">Απενεργοποιημένο</string>
-@@ -565,9 +541,6 @@
-     <string name="action_sort_unread_count">Αριθμός μη αναγνωσμένων</string>
-     <string name="action_sort_last_manga_update">Τελευταίος έλεγχος ενημέρωσης</string>
-     <string name="source_empty_screen">Δε βρέθηκε πηγή</string>
--    <string name="split_tall_images_summary">Βελτιώνει την απόδοση του αναγνώστη</string>
--    <string name="download_notifier_split_page_not_found">Η σελίδα %d δε βρέθηκε κατά τη διάσπαση</string>
--    <string name="download_notifier_split_page_path_not_found">Δεν ήταν δυνατή η εύρεση της διαδρομής αρχείου της σελίδας %d</string>
-     <string name="pref_reset_viewer_flags_summary">Επαναφέρει τη λειτουργία ανάγνωσης και τον προσανατολισμό όλων των σειρών</string>
-     <string name="pref_reset_viewer_flags">Επαναφορά ρυθμίσεων προγράμματος ανάγνωσης ανά σειρά</string>
-     <string name="pref_reset_viewer_flags_error">Δεν ήταν δυνατή η επαναφορά των ρυθμίσεων του προγράμματος ανάγνωσης</string>
-@@ -581,7 +554,6 @@
-     <string name="on_hold_list">Λίστα αναμονής</string>
-     <string name="reading_list">Λίστα ανάγνωσης</string>
-     <string name="network_not_metered">Μόνο σε δίκτυο χωρίς μετρήσεις</string>
--    <string name="cant_open_last_read_chapter">Αδυναμία ανοίγματος του τελευταίου κεφαλαίου που διαβάστηκε</string>
-     <string name="custom_cover">Προσαρμοσμένο εξώφυλλο</string>
-     <string name="not_installed">Δεν έχει εγκατασταθεί</string>
-     <string name="pref_app_language">Γλώσσα εφαρμογής</string>
-@@ -596,7 +568,6 @@
-     <string name="appwidget_updates_description">Δείτε τις πρόσφατα ενημερωμένες καταχωρήσεις της βιβλιοθήκης σας</string>
-     <string name="appwidget_unavailable_locked">Το widget δεν είναι διαθέσιμο όταν είναι ενεργοποιημένο το κλείδωμα εφαρμογών</string>
-     <string name="update_already_running">Εκτελείται ήδη μια ενημέρωση</string>
--    <string name="error_user_agent_string_blank">Η συμβολοσειρά πράκτορα χρήστη δεν μπορεί να είναι κενή</string>
-     <string name="theme_tidalwave">Παλιρροϊκό κύμα</string>
-     <string name="download_ahead">Λήψη εκ των προτέρων</string>
-     <string name="auto_download_while_reading">Αυτόματη λήψη κατά την ανάγνωση</string>
-@@ -606,7 +577,6 @@
-     <string name="popular">Δημοφιλή</string>
-     <string name="updates_last_update_info">Τελευταία ενημέρωση βιβλιοθήκης: %s</string>
-     <string name="remove_manga">Πρόκειται να αφαιρέσετε το \"%s\" από τη βιβλιοθήκη σας</string>
--    <string name="missing_storage_permission">Δεν έχουν χορηγηθεί δικαιώματα αποθήκευσης</string>
-     <string name="skipped_reason_not_always_update">Παραλείφθηκε επειδή η σειρά δεν απαιτεί ενημερώσεις</string>
-     <string name="action_search_hint">Αναζήτηση…</string>
-     <string name="pref_browse_summary">Πηγές, επεκτάσεις, καθολική αναζήτηση</string>
-@@ -626,7 +596,6 @@
-     <string name="error_user_agent_string_invalid">Μη έγκυρη συμβολοσειρά πράκτορα χρήστη</string>
-     <string name="updates_last_update_info_just_now">Μόλις τώρα</string>
-     <string name="download_notifier_cache_renewal">Έλεγχος λήψεων</string>
--    <string name="fdroid_warning">Οι εκδόσεις F-Droid δεν υποστηρίζονται επίσημα. \nΠατήστε για να μάθετε περισσότερα.</string>
-     <string name="action_open_random_manga">Άνοιγμα τυχαίας καταχώρησης</string>
-     <string name="information_no_entries_found">Δε βρέθηκαν καταχωρήσεις σε αυτή την κατηγορία</string>
-     <string name="action_display_show_continue_reading_button">Κουμπί συνέχειας ανάγνωσης</string>
-@@ -658,7 +627,6 @@
-     <string name="action_not_now">Όχι τώρα</string>
-     <string name="information_no_manga_category">Η κατηγορία είναι άδεια</string>
-     <string name="pref_library_update_show_tab_badge">Εμφάνιση του αριθμού των μη αναγνωσμένων στο εικονίδιο Ενημερώσεις</string>
--    <string name="copied_to_clipboard_plain">Αντιγράφηκε στο πρόχειρο</string>
-     <string name="pref_skip_dupe_chapters">Παράλειψη διπλότυπων κεφαλαίων</string>
-     <string name="enhanced_services_not_installed">Διαθέσιμο αλλά η πηγή δεν έχει εγκατασταθεί: %s</string>
-     <string name="track_error">%1$s σφάλμα: %2$s</string>
-@@ -666,7 +634,6 @@
-     <string name="pref_hide_in_library_items">Απόκρυψη καταχωρήσεων που βρίσκονται ήδη στη βιβλιοθήκη</string>
-     <string name="action_copy_to_clipboard">Αντιγραφή στο πρόχειρο</string>
-     <string name="action_update_category">Ενημέρωση κατηγορίας</string>
--    <string name="split_tall_images">Διαχωρισμός ψηλών εικόνων</string>
-     <string name="overlay_header">Επικάλυψη</string>
-     <string name="pref_page_rotate">Περιστροφή πλατιών σελίδων για να χωρέσουν</string>
-     <string name="pref_page_rotate_invert">Αναστροφή του προσανατολισμού των πλατιών σελίδων που έχουν περιστραφεί</string>
-@@ -674,13 +641,8 @@
-     <string name="pref_double_tap_zoom">Διπλό πάτημα για ζουμ</string>
-     <string name="pref_chapter_swipe_start">Κεφάλαιο με σύρσιμο προς τα αριστερά</string>
-     <string name="pref_chapter_swipe_end">Κεφάλαιο με σύρσιμο προς τα δεξιά</string>
--    <string name="action_set_interval">Ορισμός χρονικού διαστήματος</string>
-     <string name="action_filter_interval_custom">Προσαρμοσμένη συχνότητα ενημέρωσης</string>
-     <string name="pref_update_only_in_release_period">Πρόβλεψη χρόνου επόμενης απελευθέρωσης</string>
--    <string name="intervals_header">Διαστήματα</string>
--    <string name="manga_display_interval_title">Εκτίμηση κάθε</string>
--    <string name="manga_display_modified_interval_title">Ρύθμιση για ενημέρωση κάθε</string>
--    <string name="action_sort_next_updated">Επόμενη αναμενόμενη ενημέρωση</string>
-     <string name="skipped_reason_not_in_release_period">Παραλείφθηκε επειδή δεν αναμενόταν κυκλοφορία σήμερα</string>
-     <string name="action_ok">Εντάξει</string>
-     <string name="track_delete_title">Κατάργηση παρακολούθησης %s;</string>
-@@ -726,9 +688,7 @@
-     <string name="pref_storage_location_info">Χρησιμοποιείται για αυτόματα αντίγραφα ασφαλείας, λήψη κεφαλαίων και τοπική πηγή.</string>
-     <string name="onboarding_storage_action_select">Επιλέξτε ένα φάκελο</string>
-     <string name="onboarding_action_finish">Ξεκινήστε</string>
--    <string name="onboarding_storage_selection_required">Ένας φάκελος πρέπει να επιλεγεί</string>
-     <string name="onboarding_heading">Καλώς ορίσατε!</string>
--    <string name="onboarding_action_skip">Παράλειψη</string>
-     <string name="onboarding_action_next">Επόμενο</string>
-     <string name="pref_onboarding_guide">Οδηγός εισαγωγής</string>
-     <string name="onboarding_guides_new_user">Είστε νέοι στο %s; Σας συνιστούμε να ανατρέξετε στον οδηγό έναρξης.</string>
-@@ -758,7 +718,6 @@
-     <string name="pref_webtoon_disable_zoom_out">Απενεργοποίηση σμίκρυνσης εικόνας</string>
-     <string name="action_add_anyway">Προσθέστε ούτως ή άλλως</string>
-     <string name="label_upcoming">Ανερχόμενο</string>
--    <string name="pref_display_profile">Προσαρμοσμένο προφίλ εμφάνισης</string>
-     <string name="action_view_upcoming">Δείτε τις επερχόμενες ενημερώσεις</string>
-     <string name="upcoming_guide">Οδηγός ανερχόμενων</string>
-     <string name="upcoming_calendar_next">Επόμενο μήνα</string>
-@@ -773,15 +732,12 @@
-     <string name="onboarding_permission_crashlytics">Αποστολή αρχείων καταγραφής σφαλμάτων</string>
-     <string name="pref_download_new_unread_chapters_only">Παράλειψη λήψης διπλότυπων αναγνωσμένων κεφαλαίων</string>
-     <string name="firebase_summary">Η αποστολή αρχείων καταγραφής σφαλμάτων και αναλυτικών στοιχείων θα μας επιτρέψει να εντοπίσουμε και να διορθώσουμε προβλήματα, να βελτιώσουμε την απόδοση και να κάνουμε τις μελλοντικές ενημερώσεις πιο σχετικές με τις ανάγκες σας</string>
--    <string name="remove_private_extension_message">Θέλετε πραγματικά να αφαιρέσετε την επέκταση \"%s?</string>
-     <string name="pref_flash_page_interval">Φλας κάθε</string>
-     <string name="onboarding_permission_crashlytics_description">Αποστολή ανώνυμων αρχείων καταγραφής σφαλμάτων στους προγραμματιστές.</string>
-     <string name="onboarding_permission_analytics_description">Αποστολή ανώνυμων δεδομένων χρήσης για τη βελτίωση των λειτουργιών της εφαρμογής.</string>
-     <string name="pref_security">Ασφάλεια</string>
-     <string name="pref_flash_style_black">Μαύρο</string>
-     <string name="pref_flash_style_white">Λευκό</string>
--    <string name="ext_remove">Αφαίρεση</string>
--    <string name="ext_confirm_remove">Αφαίρεση επέκτασης?</string>
-     <string name="pref_flash_duration">Διάρκεια Φλας</string>
-     <string name="pref_flash_duration_summary">%1$s ms</string>
-     <string name="pref_flash_with">Φλας με</string>
-diff --git a/i18n/src/commonMain/moko-resources/eo/plurals.xml b/i18n/src/commonMain/moko-resources/eo/plurals.xml
-index d365d89e3..c9084cef2 100644
---- a/i18n/src/commonMain/moko-resources/eo/plurals.xml
-+++ b/i18n/src/commonMain/moko-resources/eo/plurals.xml
-@@ -92,4 +92,12 @@
-         <item quantity="one">%1$d ĝisdatigo fiaskis</item>
-         <item quantity="other">%1$d ĝisdatigoj fiaskis</item>
-     </plurals>
-+    <plurals name="auto_scroll_interval">
-+        <item quantity="one">Po %1$d sekundo por ekrano</item>
-+        <item quantity="other">Po %1$d sekundoj por ekrano</item>
-+    </plurals>
-+    <plurals name="auto_flip_interval">
-+        <item quantity="one">Po %1$d sekundo por paĝo</item>
-+        <item quantity="other">Po %1$d sekundoj por paĝo</item>
-+    </plurals>
- </resources>
-diff --git a/i18n/src/commonMain/moko-resources/eo/strings.xml b/i18n/src/commonMain/moko-resources/eo/strings.xml
-index 840ffbb33..0866c65dc 100644
---- a/i18n/src/commonMain/moko-resources/eo/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/eo/strings.xml
-@@ -41,7 +41,6 @@
+diff --git a/app/src/test/java/eu/kanade/tachiyomi/data/download/DownloadProviderTest.kt b/app/src/test/java/eu/kanade/tachiyomi/data/download/DownloadProviderTest.kt
+index a15aa2a7b..b05926a47 100644
+--- a/app/src/test/java/eu/kanade/tachiyomi/data/download/DownloadProviderTest.kt
++++ b/app/src/test/java/eu/kanade/tachiyomi/data/download/DownloadProviderTest.kt
+@@ -55,9 +55,23 @@ class DownloadProviderTest {
+             dirName0210(name, scanlator, URL, disallowNonAscii)
+     }
+ 
++    @ParameterizedTest
++    @MethodSource("blankScanlators")
++    fun `names chapters with a blank scanlator as ones without`(scanlator: String) {
++        val provider = provider(disallowNonAscii = false)
++
++        provider.getChapterDirName("Chapter 1", scanlator, URL) shouldBe
++            provider.getChapterDirName("Chapter 1", null, URL)
++        provider.getValidChapterDirNames("Chapter 1", scanlator, URL) shouldBe
++            provider.getValidChapterDirNames("Chapter 1", null, URL)
++    }
++
+     companion object {
+         private const val URL = "/chapter/1"
+ 
++        @JvmStatic
++        fun blankScanlators() = listOf("", "  ")
++
+         @JvmStatic
+         fun chapters() = listOf(
+             Arguments.of("Chapter 1", "Group", false),
+diff --git a/core-metadata/src/main/java/tachiyomi/core/metadata/comicinfo/ComicInfo.kt b/core-metadata/src/main/java/tachiyomi/core/metadata/comicinfo/ComicInfo.kt
+index d2581e85b..0b71be198 100644
+--- a/core-metadata/src/main/java/tachiyomi/core/metadata/comicinfo/ComicInfo.kt
++++ b/core-metadata/src/main/java/tachiyomi/core/metadata/comicinfo/ComicInfo.kt
+@@ -13,13 +13,16 @@ fun SManga.getComicInfo() = ComicInfo(
+     summary = description?.let { ComicInfo.Summary(it) },
+     writer = author?.let { ComicInfo.Writer(it) },
+     penciller = artist?.let { ComicInfo.Penciller(it) },
+-    genre = genre?.let { ComicInfo.Genre(it) },
++    genre = genres.joinToString().ifEmpty { null }?.let { ComicInfo.Genre(it) },
+     publishingStatus = ComicInfo.PublishingStatusTachiyomi(
+         ComicInfoPublishingStatus.toComicInfoValue(status.toLong()),
+     ),
+     title = null,
+     number = null,
++    volume = null,
+     web = null,
++    languageISO = language?.let { ComicInfo.LanguageISO(it) },
++    manga = readingMode?.toComicInfoManga(),
+     translator = null,
+     inker = null,
+     colorist = null,
+@@ -46,10 +49,12 @@ fun SManga.copyFromComicInfo(comicInfo: ComicInfo) {
+         comicInfo.tags?.value,
+         comicInfo.categories?.value,
+     )
++        .flatMap { it.split(", ") }
++        .map { it.trim() }
++        .filter { it.isNotEmpty() }
+         .distinct()
+-        .joinToString(", ") { it.trim() }
+         .takeIf { it.isNotEmpty() }
+-        ?.let { genre = it }
++        ?.let { genres = it }
+ 
+     listOfNotNull(
+         comicInfo.penciller?.value,
+@@ -64,9 +69,24 @@ fun SManga.copyFromComicInfo(comicInfo: ComicInfo) {
+         .takeIf { it.isNotEmpty() }
+         ?.let { artist = it }
+ 
++    comicInfo.languageISO?.value?.trim()?.takeIf { it.isNotEmpty() }?.let { language = it }
++    comicInfo.manga?.toReadingMode()?.let { readingMode = it }
++
+     status = ComicInfoPublishingStatus.toSMangaValue(comicInfo.publishingStatus?.value)
+ }
+ 
++/** Only right to left has a value of its own; "Yes" says the entry is manga without telling its direction. */
++fun ComicInfo.Manga.toReadingMode(): SManga.ReadingMode? =
++    SManga.ReadingMode.RightToLeft.takeIf { value == COMIC_INFO_MANGA_RIGHT_TO_LEFT }
++
++fun SManga.ReadingMode.toComicInfoManga(): ComicInfo.Manga? =
++    ComicInfo.Manga(COMIC_INFO_MANGA_RIGHT_TO_LEFT).takeIf { this == SManga.ReadingMode.RightToLeft }
++
++private const val COMIC_INFO_MANGA_RIGHT_TO_LEFT = "YesAndRightToLeft"
++
++fun ComicInfo.Translator.toScanlators(): List<String> =
++    value.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
++
+ // https://anansi-project.github.io/docs/comicinfo/schemas/v2.0
+ @Suppress("UNUSED")
+ @Serializable
+@@ -75,6 +95,7 @@ data class ComicInfo(
+     val title: Title?,
+     val series: Series?,
+     val number: Number?,
++    val volume: Volume?,
+     val summary: Summary?,
+     val writer: Writer?,
+     val penciller: Penciller?,
+@@ -86,6 +107,8 @@ data class ComicInfo(
+     val genre: Genre?,
+     val tags: Tags?,
+     val web: Web?,
++    val languageISO: LanguageISO?,
++    val manga: Manga?,
+     val year: Year?,
+     val month: Month?,
+     val day: Day?,
+@@ -116,6 +139,11 @@ data class ComicInfo(
+     @XmlSerialName("Number", "", "")
+     data class Number(@XmlValue(true) val value: String = "")
+ 
++    // An integer in the spec, read as text so a volume like 1.5 doesn't fail the whole file
++    @Serializable
++    @XmlSerialName("Volume", "", "")
++    data class Volume(@XmlValue(true) val value: String = "")
++
+     @Serializable
+     @XmlSerialName("Summary", "", "")
+     data class Summary(@XmlValue(true) val value: String = "")
+@@ -160,6 +188,14 @@ data class ComicInfo(
+     @XmlSerialName("Web", "", "")
+     data class Web(@XmlValue(true) val value: String = "")
+ 
++    @Serializable
++    @XmlSerialName("LanguageISO", "", "")
++    data class LanguageISO(@XmlValue(true) val value: String = "")
++
++    @Serializable
++    @XmlSerialName("Manga", "", "")
++    data class Manga(@XmlValue(true) val value: String = "")
++
+     @Serializable
+     @XmlSerialName("Year", "", "")
+     data class Year(@XmlValue(true) val value: Int = -1)
+@@ -202,6 +238,8 @@ enum class ComicInfoPublishingStatus(
+     PUBLISHING_FINISHED("Publishing finished", SManga.PUBLISHING_FINISHED),
+     CANCELLED("Cancelled", SManga.CANCELLED),
+     ON_HIATUS("On hiatus", SManga.ON_HIATUS),
++    DROPPED("Dropped", SManga.DROPPED),
++    UPCOMING("Upcoming", SManga.UPCOMING),
+     UNKNOWN("Unknown", SManga.UNKNOWN),
+     ;
+ 
+diff --git a/core/archive/src/main/kotlin/mihon/core/archive/ArchiveInputStream.kt b/core/archive/src/main/kotlin/mihon/core/archive/ArchiveInputStream.kt
+index 44771edfe..57d127701 100644
+--- a/core/archive/src/main/kotlin/mihon/core/archive/ArchiveInputStream.kt
++++ b/core/archive/src/main/kotlin/mihon/core/archive/ArchiveInputStream.kt
+@@ -47,9 +47,11 @@ class ArchiveInputStream(
+     }
+ 
+     override fun read(b: ByteArray, off: Int, len: Int): Int {
++        if (len == 0) return 0
+         val buffer = ByteBuffer.wrap(b, off, len)
+-        read(buffer)
+-        return if (buffer.hasRemaining()) buffer.remaining() else -1
++        Archive.readData(archive, buffer)
++        val read = buffer.position() - off
++        return if (read > 0) read else -1
+     }
+ 
+     private fun read(buffer: ByteBuffer) {
+diff --git a/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt b/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt
+index cfaebc88f..c0da96901 100755
+--- a/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt
++++ b/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt
+@@ -128,7 +128,6 @@ class CloudflareInterceptor(
+         var challengeFound = false
+         var cloudflareBypassed = false
+         var challengeFailed = false
+-        var isWebViewOutdated = false
+         var isRenderProcessGone = false
+ 
+         val origRequestUrl = originalRequest.url.toString()
+@@ -175,7 +174,7 @@ class CloudflareInterceptor(
+                     object {
+                         @Suppress("unused")
+                         @JavascriptInterface
+-                        fun postMessage(event: String) = onChallengeEvent(event)
++                        fun postMessage(event: String) = executor.execute { onChallengeEvent(event) }
+                     },
+                     "mihon",
+                 )
+@@ -233,8 +232,9 @@ class CloudflareInterceptor(
+ 
+         executor.execute {
+             // Only destroy can be called on a WebView whose renderer is gone
+-            if (!cloudflareBypassed && !isRenderProcessGone) {
+-                isWebViewOutdated = webview?.isOutdated() == true
++            if (!cloudflareBypassed && !isRenderProcessGone && webview?.isOutdated() == true) {
++                // Prompt user to update WebView if it seems too outdated
++                context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
+             }
+ 
+             webview?.run {
+@@ -259,11 +259,6 @@ class CloudflareInterceptor(
+         if (!cloudflareBypassed) {
+             // A clearance from a failed challenge would only be rejected again
+             cookieManager.remove(originalRequest.url, COOKIE_NAMES, 0)
+-            // Prompt user to update WebView if it seems too outdated
+-            if (isWebViewOutdated) {
+-                context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
+-            }
+-
+             throw CloudflareBypassException()
+         }
+     }
+diff --git a/core/common/src/main/kotlin/eu/kanade/tachiyomi/util/ImageDecoder.kt b/core/common/src/main/kotlin/eu/kanade/tachiyomi/util/ImageDecoder.kt
+new file mode 100644
+index 000000000..07e26cde6
+--- /dev/null
++++ b/core/common/src/main/kotlin/eu/kanade/tachiyomi/util/ImageDecoder.kt
+@@ -0,0 +1,53 @@
++package eu.kanade.tachiyomi.util
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.ColorSpace
++import androidx.core.graphics.createBitmap
++import java.io.IOException
++import java.io.InputStream
++import ca.mpreg.imagedecoder.ImageDecoder as NativeImageDecoder
++
++/**
++ * Decodes images with the app's own image decoder, for formats Android can't decode on every
++ * version (AVIF, JPEG XL, HEIF).
++ */
++@Suppress("UNUSED")
++object ImageDecoder {
++
++    /**
++     * Decode an image, or the first frame of an animated one. Blocking; safe to call from
++     * several threads.
++     *
++     * @since tachiyomix 1.7
++     * @param stream the encoded image, read to the end. The caller closes it.
++     * @return a new sRGB [Bitmap.Config.ARGB_8888] bitmap, recycled by the caller.
++     * @throws IOException if the image can't be decoded.
++     */
++    fun decode(stream: InputStream): Bitmap = try {
++        NativeImageDecoder.open(stream).use { decoder ->
++            decoder.decodeNext().use { frame -> frame.toBitmap(decoder.isHdr) }
++        }
++    } catch (e: IOException) {
++        throw e
++    } catch (e: Exception) {
++        throw IOException(e)
++    }
++
++    private fun NativeImageDecoder.Frame.toBitmap(hdr: Boolean): Bitmap {
++        val decoded = createBitmap(width, height, if (hdr) Bitmap.Config.RGBA_F16 else Bitmap.Config.ARGB_8888)
++        try {
++            decoded.copyPixelsFromBuffer(image)
++        } catch (e: Exception) {
++            decoded.recycle()
++            throw e
++        }
++        if (!hdr) return decoded
++        return try {
++            createBitmap(width, height, Bitmap.Config.ARGB_8888, colorSpace = ColorSpace.get(ColorSpace.Named.SRGB))
++                .also { Canvas(it).drawBitmap(decoded, 0f, 0f, null) }
++        } finally {
++            decoded.recycle()
++        }
++    }
++}
+diff --git a/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt b/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt
+index fec10930c..bb9a04e4f 100644
+--- a/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt
++++ b/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt
+@@ -219,7 +219,7 @@ class TtlDiskCacheTest {
+     fun `deletes writes left unfinished`() = runTest {
+         directory.mkdirs()
+         File(directory, "abc.tmp-1").writeText("partial")
+-        index.parentFile.mkdirs()
++        index.parentFile!!.mkdirs()
+         val unfinished = File(index.parentFile, "cache.index.tmp-1").apply { writeText("partial") }
+ 
+         cache().totalSize() shouldBe 0
+diff --git a/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt b/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt
+index f1a87a350..5037285d8 100644
+--- a/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt
++++ b/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt
+@@ -73,7 +73,7 @@ class Navigator internal constructor(internal val backStack: NavBackStack<NavKey
+     }
+ 
+     fun popToRoot() {
+-        while (pop()) Unit
++        while (pop()) continue
+     }
+ 
+     /**
+diff --git a/core/navigation/src/main/kotlin/mihon/core/navigation/PredictiveBackNavEntryDecorator.kt b/core/navigation/src/main/kotlin/mihon/core/navigation/PredictiveBackNavEntryDecorator.kt
+new file mode 100644
+index 000000000..b3ad13ae9
+--- /dev/null
++++ b/core/navigation/src/main/kotlin/mihon/core/navigation/PredictiveBackNavEntryDecorator.kt
+@@ -0,0 +1,277 @@
++/*
++ * Copyright (C) 2007-2023 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ *
++ * Adapted from AOSP:
++ * - https://android.googlesource.com/platform/packages/apps/Launcher3 at 2663cf0a414bd603d6a833cb691cea76eb1897b7
++ *   quickstep/src/com/android/quickstep/LauncherBackAnimationController.java
++ *   quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
++ *   quickstep/res/values/dimens.xml
++ * - https://android.googlesource.com/platform/frameworks/libs/systemui at 89da99e2435efec403883849efac27a137ae56f3
++ *   animationlib/src/com/android/app/animation/Interpolators.java
++ * - https://android.googlesource.com/platform/frameworks/base at 1cdfff555f4a21f71ccc978290e2e212e2f8b168
++ *   core/java/android/view/animation/AccelerateDecelerateInterpolator.java
++ */
++
++package mihon.core.navigation
++
++import android.os.Build
++import android.view.RoundedCorner
++import android.view.View
++import androidx.compose.animation.ContentTransform
++import androidx.compose.animation.EnterExitState
++import androidx.compose.animation.core.Animatable
++import androidx.compose.animation.core.CubicBezierEasing
++import androidx.compose.animation.core.Easing
++import androidx.compose.animation.core.LinearEasing
++import androidx.compose.animation.core.Transition
++import androidx.compose.animation.core.animate
++import androidx.compose.animation.core.tween
++import androidx.compose.animation.fadeIn
++import androidx.compose.animation.fadeOut
++import androidx.compose.animation.togetherWith
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableFloatStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.runtime.snapshotFlow
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawWithContent
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.CompositingStrategy
++import androidx.compose.ui.graphics.GraphicsLayerScope
++import androidx.compose.ui.graphics.drawscope.DrawScope
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.graphics.luminance
++import androidx.compose.ui.platform.LocalView
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.util.lerp
++import androidx.navigation3.runtime.NavEntryDecorator
++import androidx.navigation3.runtime.NavKey
++import androidx.navigation3.ui.LocalNavAnimatedContentScope
++import androidx.navigationevent.NavigationEvent
++import androidx.navigationevent.NavigationEventTransitionState
++import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.coroutineScope
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.launch
++import kotlin.math.PI
++import kotlin.math.abs
++import kotlin.math.cos
++import kotlin.math.max
++import kotlin.math.min
++import kotlin.math.pow
++import kotlin.math.sign
++
++private const val MIN_SCALE = 0.85f
++private const val SCRIM_FADE_DURATION_MILLIS = 233
++private const val MAX_SCRIM_ALPHA_DARK = 0.8f
++private const val MAX_SCRIM_ALPHA_LIGHT = 0.2f
++
++private const val CLOSING_DURATION_MILLIS = 250
++private const val CLOSING_FADE_START_MILLIS = 25
++private const val CLOSING_FADE_END_MILLIS = 125
++private val ClosingTranslationY = 115.dp
++
++// Matches the emulator, as the launcher resource holding it isn't in AOSP
++private val WindowMargin = 8.dp
++
++private val GestureEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
++private val ClosingEasing = Easing { 1f - (1f - it).pow(3.4f) }
++private val ScrimEasing = Easing { (cos((it + 1) * PI) / 2 + 0.5).toFloat() }
++
++// NavDisplay settles a released gesture over this long times the progress left, and the leaving screen needs it to
++// outlast its fade out
++private const val SETTLE_DURATION_MILLIS = 1000
++
++/**
++ * Keeps both screens of a back gesture as they are, for [rememberPredictiveBackNavEntryDecorator] to move them.
++ */
++fun predictiveBackPop(): ContentTransform {
++    val enter = fadeIn(tween(SETTLE_DURATION_MILLIS), initialAlpha = 1f)
++    val exit = fadeOut(tween(SETTLE_DURATION_MILLIS), targetAlpha = 1f)
++    return enter togetherWith exit
++}
++
++/**
++ * Moves the screens of a back gesture like the system does when going back to the home screen: the leaving one
++ * shrinks toward the side and follows the finger over the dimmed previous one, then drops away once the gesture
++ * finishes. Needs [predictiveBackPop] as the predictive pop transition of the [NavigatorDisplay] showing [navigator].
++ */
++@Composable
++fun <T : Any> rememberPredictiveBackNavEntryDecorator(navigator: Navigator): NavEntryDecorator<T> {
++    val gestures = LocalNavigationEventDispatcherOwner.current!!.navigationEventDispatcher.transitionState
++    return remember(gestures, navigator) {
++        NavEntryDecorator { entry ->
++            PredictiveBack(gestures, navigator) { entry.Content() }
++        }
++    }
++}
++
++private class GestureMotion {
++    var closing by mutableStateOf(false)
++    var startY = Float.NaN
++    var startRoute: NavKey? = null
++    var event: NavigationEvent? by mutableStateOf(null)
++    var progress by mutableFloatStateOf(0f)
++    val commit = Animatable(0f)
++
++    suspend fun reset() {
++        event = null
++        progress = 0f
++        commit.snapTo(0f)
++    }
++}
++
++/**
++ * Follows the settle animation of NavDisplay back to the start, ending with the transition in case NavDisplay settles
++ * sooner than this expects.
++ */
++private suspend fun settle(motion: GestureMotion, transition: Transition<EnterExitState>) = coroutineScope {
++    val settleMillis = (motion.progress * SETTLE_DURATION_MILLIS).toInt()
++    val follow = launch {
++        animate(motion.progress, 0f, animationSpec = tween(settleMillis)) { value, _ ->
++            motion.progress = value
++        }
++    }
++    snapshotFlow { transition.currentState == transition.targetState }.first { it }
++    follow.cancel()
++}
++
++@Composable
++private fun PredictiveBack(
++    gestures: StateFlow<NavigationEventTransitionState>,
++    navigator: Navigator,
++    content: @Composable () -> Unit,
++) {
++    val transition = LocalNavAnimatedContentScope.current.transition
++    val motion = remember { GestureMotion() }
++
++    LaunchedEffect(motion) {
++        // Runs apart from the collector so the next gesture takes over right away instead of waiting for it
++        var ending: Job? = null
++        gestures.collect { gesture ->
++            if (gesture is NavigationEventTransitionState.InProgress) {
++                ending?.takeIf { it.isActive }?.let {
++                    it.cancel()
++                    motion.reset()
++                }
++                if (motion.event == null) {
++                    val closing = transition.targetState == EnterExitState.PostExit
++                    val entering = transition.currentState == EnterExitState.PreEnter &&
++                        transition.targetState == EnterExitState.Visible
++                    // Only the screens the gesture seeks between take part, once the seek has started
++                    if (!closing && !entering) return@collect
++                    motion.closing = closing
++                    motion.startY = gesture.latestEvent.touchY
++                    motion.startRoute = navigator.current
++                }
++                motion.event = gesture.latestEvent
++                motion.progress = gesture.latestEvent.progress
++                return@collect
++            }
++            if (motion.event == null || ending?.isActive == true) return@collect
++            ending = launch {
++                // The state only says that the gesture ended, but a finished one has popped the back stack by now
++                if (navigator.current != motion.startRoute) {
++                    motion.commit.animateTo(1f, tween(CLOSING_DURATION_MILLIS, easing = LinearEasing))
++                    // Stays faded out until the transition removes it
++                    if (motion.closing) return@launch
++                } else {
++                    settle(motion, transition)
++                }
++                motion.reset()
++            }
++        }
++    }
++
++    val view = LocalView.current
++    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
++    val maxScrimAlpha = if (dark) MAX_SCRIM_ALPHA_DARK else MAX_SCRIM_ALPHA_LIGHT
++
++    Box(
++        modifier = Modifier
++            .drawWithContent {
++                drawContent()
++                if (!motion.closing && motion.event != null) drawScrim(motion, maxScrimAlpha)
++            }
++            .graphicsLayer {
++                val event = motion.event ?: return@graphicsLayer
++                if (motion.closing) applyClosingMotion(motion, event, view)
++            },
++        propagateMinConstraints = true,
++    ) {
++        content()
++    }
++}
++
++private fun DrawScope.drawScrim(motion: GestureMotion, maxScrimAlpha: Float) {
++    val closingMillis = motion.commit.value * CLOSING_DURATION_MILLIS
++    val scrimFade = min(closingMillis / SCRIM_FADE_DURATION_MILLIS, 1f)
++    drawRect(Color.Black, alpha = maxScrimAlpha * (1f - ScrimEasing.transform(scrimFade)))
++}
++
++private fun GraphicsLayerScope.applyClosingMotion(motion: GestureMotion, event: NavigationEvent, view: View) {
++    val width = size.width
++    val height = size.height
++    val margin = WindowMargin.toPx()
++    val progress = GestureEasing.transform(motion.progress)
++    val scale = lerp(1f, MIN_SCALE, progress)
++    val scaledWidth = width * scale
++    val scaledHeight = height * scale
++
++    val halfHeight = height / 2
++    val deltaY = event.touchY - motion.startY
++    val deltaYRatio = min(halfHeight, abs(deltaY)) / halfHeight
++    val easedYRatio = 1f - (1f - deltaYRatio).pow(2)
++    val gestureTranslationY = sign(deltaY) * easedYRatio * max(0f, (height - scaledHeight) / 2 - margin)
++
++    val left = when (event.swipeEdge) {
++        NavigationEvent.EDGE_RIGHT -> progress * margin
++        NavigationEvent.EDGE_LEFT -> width - progress * margin - scaledWidth
++        else -> (width - scaledWidth) / 2
++    }
++
++    val closingMillis = motion.commit.value * CLOSING_DURATION_MILLIS
++    val fadeFraction =
++        (closingMillis - CLOSING_FADE_START_MILLIS) / (CLOSING_FADE_END_MILLIS - CLOSING_FADE_START_MILLIS)
++    val closingTranslationY = ClosingEasing.transform(motion.commit.value) * ClosingTranslationY.toPx()
++
++    // Starts square, as the screen fills the window, and the shape is drawn before the scale shrinks it
++    val cornerRadius = progress * displayCornerRadius(view) / scale
++
++    scaleX = scale
++    scaleY = scale
