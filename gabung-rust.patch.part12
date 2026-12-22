@@ -1,4 +1,28 @@
- the view's type cannot hold
+data/LibraryQuery.kt b/data/src/main/java/tachiyomi/data/LibraryQuery.kt
+index 4e9c08b6a..f50083fd8 100644
+--- a/data/src/main/java/tachiyomi/data/LibraryQuery.kt
++++ b/data/src/main/java/tachiyomi/data/LibraryQuery.kt
+@@ -20,37 +20,48 @@ private val mapper = { cursor: SqlCursor ->
+         remote_artist = cursor.getString(5),
+         remote_description = cursor.getString(6),
+         remote_genre = cursor.getString(7)?.let(StringListColumnAdapter::decode),
+-        remote_status = cursor.getLong(8)!!,
++        remote_status = MangaStatusColumnAdapter.decode(cursor.getLong(8)!!),
+         remote_cover = cursor.getString(9),
+         remote_update_strategy = UpdateStrategyColumnAdapter.decode(cursor.getLong(10)!!),
+         remote_memo = MemoColumnAdapter.decode(cursor.getBytes(11)!!),
++        remote_alt_titles = StringListColumnAdapter.decode(cursor.getString(12)!!),
++        remote_banner = cursor.getString(13),
++        remote_language = cursor.getString(14),
++        remote_original_language = cursor.getString(15),
++        remote_content_rating = cursor.getLong(16)?.let(ContentRatingColumnAdapter::decode),
++        remote_rating = cursor.getString(17)?.let(MangaRatingColumnAdapter::decode),
++        remote_reading_mode = cursor.getLong(18),
++        remote_external_links = ExternalLinksColumnAdapter.decode(cursor.getString(19)!!),
++        remote_extra_info = ExtraInfoColumnAdapter.decode(cursor.getString(20)!!),
++        remote_trackers = MangaTrackersColumnAdapter.decode(cursor.getString(21)!!),
++        remote_stats = MangaStatsColumnAdapter.decode(cursor.getString(22)!!),
+         // Entries read outside the library have no favorite time, which the view's type cannot hold
 -        user_favorite_at = InstantColumnAdapter.decode(cursor.getLong(12) ?: 0L),
 -        user_notes = cursor.getString(13)!!,
 -        user_reader_flags = cursor.getLong(14)!!,
@@ -1019,42 +1043,4 @@ index f5701c7bb..fd9e943b5 100644
  
      private fun mapStubSource(
          id: Long,
-         name: String,
--        lang: String,
--    ): StubSource = StubSource(id = id, lang = lang, name = name)
-+        language: String,
-+    ): StubSource = StubSource(id = id, language = language, name = name)
- }
-diff --git a/data/src/main/java/tachiyomi/data/updates/UpdatesRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/updates/UpdatesRepositoryImpl.kt
-index 80451c7af..e0ed92539 100644
---- a/data/src/main/java/tachiyomi/data/updates/UpdatesRepositoryImpl.kt
-+++ b/data/src/main/java/tachiyomi/data/updates/UpdatesRepositoryImpl.kt
-@@ -13,6 +13,7 @@ import tachiyomi.core.common.util.lang.toLong
- import tachiyomi.data.Database
- import tachiyomi.data.getUpdatesQuery
- import tachiyomi.data.subscribeToList
-+import tachiyomi.domain.chapter.model.toScanlator
- import tachiyomi.domain.manga.model.MangaCover
- import tachiyomi.domain.updates.model.UpdatesWithRelations
- import tachiyomi.domain.updates.repository.UpdatesRepository
-@@ -113,7 +114,7 @@ class UpdatesRepositoryImpl(
-         mangaTitle: String,
-         chapterId: Long,
-         chapterName: String,
--        scanlator: String?,
-+        scanlators: List<String>,
-         chapterUrl: String,
-         read: Boolean,
-         bookmark: Boolean,
-@@ -138,7 +139,7 @@ class UpdatesRepositoryImpl(
-             // SY <--
-             chapterId = chapterId,
-             chapterName = chapterName,
--            scanlator = scanlator,
-+            scanlator = scanlators.toScanlator(),
-             chapterUrl = chapterUrl,
-             read = read,
-             bookmark = bookmark,
-@@ -166,7 +167,7 @@ class UpdatesRepositoryImpl(
-             userTitle = updatesView.userTitle,
-             chapterId = updatesView.chapt
+         na

@@ -1,4 +1,42 @@
-erId,
+me: String,
+-        lang: String,
+-    ): StubSource = StubSource(id = id, lang = lang, name = name)
++        language: String,
++    ): StubSource = StubSource(id = id, language = language, name = name)
+ }
+diff --git a/data/src/main/java/tachiyomi/data/updates/UpdatesRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/updates/UpdatesRepositoryImpl.kt
+index 80451c7af..e0ed92539 100644
+--- a/data/src/main/java/tachiyomi/data/updates/UpdatesRepositoryImpl.kt
++++ b/data/src/main/java/tachiyomi/data/updates/UpdatesRepositoryImpl.kt
+@@ -13,6 +13,7 @@ import tachiyomi.core.common.util.lang.toLong
+ import tachiyomi.data.Database
+ import tachiyomi.data.getUpdatesQuery
+ import tachiyomi.data.subscribeToList
++import tachiyomi.domain.chapter.model.toScanlator
+ import tachiyomi.domain.manga.model.MangaCover
+ import tachiyomi.domain.updates.model.UpdatesWithRelations
+ import tachiyomi.domain.updates.repository.UpdatesRepository
+@@ -113,7 +114,7 @@ class UpdatesRepositoryImpl(
+         mangaTitle: String,
+         chapterId: Long,
+         chapterName: String,
+-        scanlator: String?,
++        scanlators: List<String>,
+         chapterUrl: String,
+         read: Boolean,
+         bookmark: Boolean,
+@@ -138,7 +139,7 @@ class UpdatesRepositoryImpl(
+             // SY <--
+             chapterId = chapterId,
+             chapterName = chapterName,
+-            scanlator = scanlator,
++            scanlator = scanlators.toScanlator(),
+             chapterUrl = chapterUrl,
+             read = read,
+             bookmark = bookmark,
+@@ -166,7 +167,7 @@ class UpdatesRepositoryImpl(
+             userTitle = updatesView.userTitle,
+             chapterId = updatesView.chapterId,
              chapterName = updatesView.chapterName,
 -            scanlator = updatesView.scanlator,
 +            scanlator = updatesView.scanlators.toScanlator(),
@@ -1049,40 +1087,4 @@ index 52830c6f9..823fa1c35 100644
  history.read_at AS readAt,
  history.read_duration AS readDuration,
  -- SY -->
-diff --git a/data/src/main/sqldelight/tachiyomi/view/libraryView.sq b/data/src/main/sqldelight/tachiyomi/view/libraryView.sq
-index 9a1598697..bd7bd14ef 100644
---- a/data/src/main/sqldelight/tachiyomi/view/libraryView.sq
-+++ b/data/src/main/sqldelight/tachiyomi/view/libraryView.sq
-@@ -14,10 +14,12 @@ SELECT
-         JOIN chapter
-         ON chapter.id = history.chapter_id
-         WHERE history.manga_id = M.id
--        AND NOT EXISTS (
--            SELECT 0 FROM excluded_scanlator
--            WHERE excluded_scanlator.manga_id = M.id
--            AND excluded_scanlator.scanlator = chapter.remote_scanlator
-+        AND EXISTS (
-+            SELECT 1
-+            FROM chapter EC
-+            JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
-+            WHERE EC.id = chapter.id
-+            AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
-         )
-     )
-     ELSE (SELECT max(history.read_at) FROM history WHERE history.manga_id = M.id)
-@@ -34,10 +36,13 @@ LEFT JOIN (
-         max(chapter.state_date_fetch) AS fetchedAt,
-         sum(chapter.user_bookmark) AS bookmarkCount
-     FROM chapter
--    LEFT JOIN excluded_scanlator
--    ON chapter.manga_id = excluded_scanlator.manga_id
--    AND chapter.remote_scanlator = excluded_scanlator.scanlator
--    WHERE excluded_scanlator.scanlator IS NULL
-+    WHERE EXISTS (
-+        SELECT 1
-+        FROM chapter EC
-+        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
-+        WHERE EC.id = chapter.id
-+        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
-+    )
-     AND chapter.manga_id IN (SELECT id FROM mang
+diff --git a/data/src/main/sqldelight/tachiyomi/view/libraryView.sq b/data/src/main/s

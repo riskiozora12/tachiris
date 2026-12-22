@@ -1,4 +1,30 @@
-ays_update">由於作品無須更新，因此略過</string>
+ring>
+-    <string name="download_notifier_split_page_path_not_found">找不到第 %d 頁的檔案路徑</string>
+     <string name="pref_reset_viewer_flags">重設個別閱讀器設定</string>
+     <string name="pref_reset_viewer_flags_summary">將所有作品的閱讀模式和螢幕方向還原為預設值</string>
+     <string name="pref_reset_viewer_flags_success">已重設所有閱讀器設定</string>
+@@ -581,7 +554,6 @@
+     <string name="wish_list">準備中</string>
+     <string name="reading_list">閱讀中</string>
+     <string name="network_not_metered">僅透過吃到飽網路</string>
+-    <string name="cant_open_last_read_chapter">無法開啟上次閱讀章節</string>
+     <string name="custom_cover">自訂封面</string>
+     <string name="not_installed">未安裝</string>
+     <string name="pref_app_language">應用程式語言</string>
+@@ -596,7 +568,6 @@
+     <string name="appwidget_unavailable_locked">當需要解鎖才能存取應用程式時，無法使用小工具</string>
+     <string name="appwidget_updates_description">查看書櫃中近期更新的作品</string>
+     <string name="update_already_running">已在進行更新</string>
+-    <string name="error_user_agent_string_blank">使用者代理字串不得為空</string>
+     <string name="theme_tidalwave">潮浪</string>
+     <string name="download_ahead">預先下載</string>
+     <string name="auto_download_while_reading">閱讀時自動下載</string>
+@@ -606,7 +577,6 @@
+     <string name="remove_manga">即將從書櫃中移除《%s》</string>
+     <string name="updates_last_update_info">書櫃更新於：%s</string>
+     <string name="popular">熱門</string>
+-    <string name="missing_storage_permission">未被授予儲存空間權限</string>
+     <string name="skipped_reason_not_always_update">由於作品無須更新，因此略過</string>
      <string name="action_search_hint">搜尋…</string>
      <string name="pref_reader_summary">閱讀模式、檢視、導覽</string>
 @@ -628,7 +598,6 @@
@@ -1248,57 +1274,4 @@ index 000000000..e17082407
 +) -> jni::sys::jstring {
 +    match run(|| port::human_readable_byte_count(arg0, arg1 != 0)) {
 +        Ok(out) => java_string(&mut env, &out),
-+        Err(message) => {
-+            report(&mut env, &slot, &message);
-+            std::ptr::null_mut()
-+        }
-+    }
-+}
-+
-+/// `exh.metadata.MetadataUtil.parseHumanReadableByteCount(String bytes)`: binary wire.
-+// SAFETY: the JNI symbol of `rustanything.MetadatautilRsNative.w_parseHumanReadableByteCount`; nothing else defines it.
-+#[unsafe(no_mangle)]
-+pub extern "system" fn Java_rustanything_MetadatautilRsNative_w_1parseHumanReadableByteCount<
-+    'local,
-+>(
-+    mut env: jni::JNIEnv<'local>,
-+    _class: jni::objects::JClass<'local>,
-+    args: jni::objects::JByteArray<'local>,
-+    slot: jni::objects::JObjectArray<'local>,
-+) -> jni::sys::jbyteArray {
-+    let Ok(input) = env.convert_byte_array(&args) else {
-+        return std::ptr::null_mut();
-+    };
-+    let result = run(|| {
-+        let r = &mut wire::Reader::new(&input);
-+        let arg0: String = r.string()?;
-+        let w = &mut wire::Writer::default();
-+        let out = &port::parse_human_readable_byte_count(arg0)?;
-+        match out {
-+            Some(x0) => {
-+                w.tag(1);
-+                w.f64(*x0);
-+            }
-+            None => w.tag(0),
-+        }
-+        Ok(std::mem::take(&mut w.0))
-+    });
-+    match result {
-+        Ok(bytes) => env
-+            .byte_array_from_slice(&bytes)
-+            .map_or(std::ptr::null_mut(), jni::objects::JByteArray::into_raw),
-+        Err(message) => {
-+            report(&mut env, &slot, &message);
-+            std::ptr::null_mut()
-+        }
-+    }
-+}
-diff --git a/rust/metadatautil/src/port.rs b/rust/metadatautil/src/port.rs
-new file mode 100644
-index 000000000..d9daae6df
---- /dev/null
-+++ b/rust/metadatautil/src/port.rs
-@@ -0,0 +1,161 @@
-+//! The Rust port of `src/main/kotlin/exh/metadata/MetadataUtil.kt`.
-+//!
-+//! Ported from Tachiyomi
++     

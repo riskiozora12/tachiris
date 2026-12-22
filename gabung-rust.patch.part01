@@ -515,7 +515,7 @@ index ae9624536..996e9c6b1 100644
          categories = categories?.let { ComicInfo.CategoriesTachiyomi(it.joinToString()) },
          source = ComicInfo.SourceMihon(sourceName),
 diff --git a/app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt b/app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt
-index b7b20e371..a8425e877 100644
+index b7b20e371..de591006b 100644
 --- a/app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt
 +++ b/app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt
 @@ -13,6 +13,7 @@ import tachiyomi.core.common.preference.getEnum
@@ -556,7 +556,7 @@ index b7b20e371..a8425e877 100644
 +        false,
 +    )
 +
-+    /** Update installed extensions in the background via the private installer. */
++    /** Check enabled stores for extension updates in the background and notify. */
 +    val autoUpdateExtensions: Preference<Boolean> = preferenceStore.getBoolean(
 +        "auto_update_extensions",
 +        true,

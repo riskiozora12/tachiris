@@ -1,4 +1,19 @@
-�� সমাধান কৰাত, কাৰ্য্যক্ষমতা উন্নত কৰাত, আৰু ভৱিষ্যতৰ আপডেট আপোনাৰ প্ৰয়োজনৰ সৈতে অধিক প্ৰাসংগিক কৰাত সহায় কৰে</string>
+>
+-    <string name="file_select_backup">বেকআপ ফাইল বাছনি কৰক</string>
+     <string name="file_picker_error">কোনো ফাইল পিকাৰ এপ পোৱা নগ\'ল</string>
+     <string name="file_picker_uri_permission_unsupported">স্থায়ী ফোল্ডাৰ প্ৰৱেশ লাভ কৰিবলৈ বিফল। এপটো অনপেক্ষিতভাৱে আচৰণ কৰিব পাৰে।</string>
+     <string name="file_null_uri_error">কোনো ফাইল বাছনি কৰা হোৱা নাই</string>
+@@ -762,8 +723,6 @@
+     <string name="download_notifier_text_only_wifi">কোনো Wi-Fi সংযোগ উপলব্ধ নহয়</string>
+     <string name="download_notifier_no_network">কোনো নেটৱৰ্ক সংযোগ উপলব্ধ নহয়</string>
+     <string name="download_notifier_download_paused">ডাউনলোড বিৰাম দিয়া হৈছে</string>
+-    <string name="download_notifier_split_page_not_found">বিভক্ত কৰোঁতে পৃষ্ঠা %d পোৱা নগ\'ল</string>
+-    <string name="download_notifier_split_page_path_not_found">পৃষ্ঠা %d ৰ ফাইল পথ পোৱা নগ\'ল</string>
+     <string name="download_notifier_cache_renewal">ডাউনলোড পৰীক্ষা কৰি আছে</string>
+     <string name="channel_common">সাধাৰণ</string>
+     <string name="channel_progress">অগ্ৰগতি</string>
+@@ -786,9 +745,6 @@
+     <string name="firebase_summary">ক্ৰেশ লগ আৰু এনালাইটিক্স পঠিয়ালে আমাক সমস্যা চিনাক্ত আৰু সমাধান কৰাত, কাৰ্য্যক্ষমতা উন্নত কৰাত, আৰু ভৱিষ্যতৰ আপডেট আপোনাৰ প্ৰয়োজনৰ সৈতে অধিক প্ৰাসংগিক কৰাত সহায় কৰে</string>
      <string name="onboarding_permission_crashlytics_description">বিকাশকৰ্তালৈ নাম-বিহীন ক্ৰেশ লগ পঠিয়াওক।</string>
      <string name="onboarding_permission_crashlytics">ক্ৰেশ লগ পঠিয়াওক</string>
 -    <string name="ext_remove">আঁতৰাওক</string>
@@ -553,23 +568,4 @@ index aaff56d1c..6b8024561 100644
      <string name="multi_lang">Мулти</string>
      <string name="pref_navigate_pan">Увеличи широките изображения при натискане</string>
 -    <string name="split_tall_images_summary">Подобрява производителността на четеца</string>
--    <string name="missing_storage_permission">Не е дадено разрешение за съхранение</string>
-     <string name="publishing_finished">Приключено издаване</string>
--    <string name="download_notifier_split_page_not_found">Страница %d не беше намерена при разделяне</string>
-     <string name="manga_interval_expected_update_soon">Скоро</string>
-     <string name="pref_chapter_swipe_start">Глава на ляво плъзгане</string>
-     <string name="selected">Избрано</string>
-     <string name="action_display_show_continue_reading_button">Продължи да четеш</string>
-     <string name="action_copy_link">Копирай връзка</string>
--    <string name="action_sort_next_updated">Следващо очаквано обновление</string>
-     <string name="onboarding_storage_action_select">Избери папка</string>
-     <string name="onboarding_storage_help_info">Обновяваш от по-стара версия и не си сигурен какво да избереш? Объръни се към ръководството за съхранение за повече информация.</string>
-     <string name="theme_nord">Норд</string>
-@@ -635,15 +604,12 @@
-     <string name="pref_flash_style_white">Бяло</string>
-     <string name="pref_flash_style_white_black">Бяло и черно</string>
-     <string name="available_disk_space_info">Налични: %1$s / Общо: %2$s</string>
--    <string name="manga_display_modified_interval_title">Задай обновление на всеки</string>
-     <string name="label_auto">Автоматично</string>
-     <string name="label_local">Локален</string>
-     <string name="action_sort_random">Случайно</string>
+-    <string name="missing_storage_permission">�

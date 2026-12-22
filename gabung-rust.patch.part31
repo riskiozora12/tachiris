@@ -1,4 +1,26 @@
-aginea în format peisaj</string>
+ accident pentru informații suplimentare</string>
+     <string name="theme_lavender">Lavandă</string>
+     <string name="pref_dark_theme_pure_black">Mod întunecat negru pur</string>
+     <string name="enhanced_tracking_info">Servicii care oferă caracteristici îmbunătățite pentru anumite surse. Înregistrările sunt urmărite automat atunci când sunt adăugate la biblioteca dumneavoastră.</string>
+     <string name="backup_info">Ar trebui să păstrați copii ale backupurilor și în alte locuri.</string>
+-    <string name="split_tall_images_summary">Îmbunătățește performanța cititorului</string>
+     <string name="action_close">Închide</string>
+     <string name="relative_time_today">Azi</string>
+     <string name="reading_list">Listă de citit</string>
+@@ -551,7 +526,6 @@
+     <string name="action_sort_last_manga_update">Ultima verificare a actualizării</string>
+     <string name="pref_auto_clear_chapter_cache">Șterge memoria cache a capitolului la închiderea aplicației</string>
+     <string name="local_filter_order_by">Ordonează după</string>
+-    <string name="cant_open_last_read_chapter">Nu se poate deschide ultimul capitol citit</string>
+     <string name="extension_api_error">Nu s-a putut obține lista de extensii</string>
+     <string name="ext_install_service_notif">Se instalează extensia…</string>
+     <string name="ext_installer_pref">Program de instalare</string>
+@@ -571,7 +545,6 @@
+     <string name="library_errors_help">Pentru ajutor în cum se repară erori de actualizări de bibliotecă, vezi %1$s</string>
+     <string name="pref_grayscale">Alb-negru</string>
+     <string name="rotation_landscape">Peisaj</string>
+-    <string name="learn_more">Apasă pentru a afla mai multe</string>
+     <string name="pref_landscape_zoom">Măriți imaginea în format peisaj</string>
      <string name="pref_reset_viewer_flags">Resetați setările de cititor per serie</string>
      <string name="pref_tablet_ui_mode">Interfață de tabletă</string>
 @@ -589,7 +562,6 @@
@@ -522,23 +544,4 @@ index 6ac2c811e..77fb80c01 100644
      <string name="action_restore">Чөлүгэр түһэр</string>
 -    <string name="action_open_log">Программа сурунаалын арый</string>
 -    <string name="action_undo">Уларыт</string>
-     <string name="action_reset">Ыраастаа</string>
-     <string name="action_save">Хааллар</string>
-     <string name="action_share">Тарҕат</string>
-@@ -219,19 +215,15 @@
-     <string name="restore_in_progress">Төнүҥнэрии туола турар</string>
-     <string name="creating_backup_error">Хаппаас куопуйа оҥоһуллубата</string>
-     <string name="creating_backup">Хаппаас куопуйа оҥоһуута</string>
--    <string name="backup_choice">Тугу куопуйалаары гынннын?</string>
-     <string name="backup_in_progress">Хаппаас куопуйа оҥоруута туола турар</string>
-     <string name="restore_duration">%1$02d мүнүүтэ %2$02d сөкүүндэ</string>
-     <string name="restore_completed">Төнүҥнэри бүттэ</string>
-     <string name="backup_restore_missing_trackers">Трэкэрдар киирбэтилэр:</string>
-     <string name="backup_restore_missing_sources">Суох төрүттэр:</string>
--    <string name="invalid_backup_file_missing_manga">Хаппаас куопуйа маангата суох.</string>
-     <string name="invalid_backup_file">Хаппаас куопуйа алдьаммыт билэтэ</string>
-     <string name="backup_created">Хаппаас куопуйа оҥоһуллунна</string>
-     <string name="pref_backup_interval">Хаппаас куопуйа оҥоһуутун түргэнэ</string>
--    <string name="pref_restore_backup_summ">Бэбэлэтиэкэни хаппаас куопуйа билэтиттэн төнүҥнэрии</string>
-     <string name="pref_restore_backup">Хаппаас куопуйаны куолутунан туруоруу</string>
--    <string name="pref_create_backup_summ">Билиҥни бибилиотеканы т�
+     <string name="action_reset">Ыраастаа</st

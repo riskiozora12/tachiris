@@ -1,4 +1,25 @@
-�플레이 프로필</string>
+다운로드 및 백업 복원이 중단되지 않도록 합니다.</string>
+     <string name="pref_library_update_smart_update">스마트 업데이트</string>
+     <string name="onboarding_storage_help_info">이전 버전에서 업데이트하는데 무엇을 선택해야 할지 모르시나요? 자세한 내용은 저장공간 가이드를 참조하세요.</string>
+@@ -744,7 +705,6 @@
+     <string name="action_sort_tracker_score">트래커 점수</string>
+     <string name="pref_onboarding_guide">초보자 가이드</string>
+     <string name="onboarding_heading">환영합니다!</string>
+-    <string name="onboarding_storage_selection_required">폴더를 선택해야 합니다</string>
+     <string name="no_location_set">저장공간 위치를 설정하지 않았습니다</string>
+     <string name="pref_relative_format">상대적인 타임스탬프</string>
+     <string name="pref_relative_format_summary">\"%2$s\" 대신 \"%1$s\"를 사용</string>
+@@ -778,13 +738,9 @@
+     <string name="pref_mark_duplicate_read_chapter_read_existing">챕터를 읽은 후</string>
+     <string name="pref_mark_duplicate_read_chapter_read_new">새 챕터를 가져온 후</string>
+     <string name="pref_hide_missing_chapter_indicators">누락된 챕터 표시 숨기기</string>
+-    <string name="ext_remove">제거</string>
+-    <string name="ext_confirm_remove">확장 앱을 제거하시겠습니까?</string>
+-    <string name="remove_private_extension_message">정말로 \"%s\" 확장 앱을 제거하시겠습니까?</string>
+     <string name="pref_flash_duration">플래시 지속시간</string>
+     <string name="pref_flash_duration_summary">%1$s ms</string>
+     <string name="pref_flash_page_interval">플래시 간격</string>
+-    <string name="pref_display_profile">커스텀 디스플레이 프로필</string>
      <string name="pref_webtoon_disable_zoom_out">줌아웃 비활성화</string>
      <string name="storage_failed_to_create_download_directory">다운로드 경로 생성 실패</string>
      <string name="storage_failed_to_create_directory">경로 생성 실패: %s</string>
@@ -653,31 +674,4 @@ index d1177e8df..ac6bd2207 100644
      <string name="sort_by_upload_date">Mengikut tarikh muat naik</string>
      <string name="label_data">Data</string>
      <string name="backup_restore_missing_sources">Tiada sumber:</string>
--    <string name="invalid_backup_file_missing_manga">Sandaran tidak mengandungi apa-apa entri pustaka.</string>
-     <string name="invalid_backup_file">Fail sandaran tidak sah:</string>
-     <string name="pref_library_update_refresh_metadata_summary">Semak muka hadapan dan butiran baharu semasa mengemaskini pustaka</string>
-     <string name="pref_library_update_refresh_metadata">Segar semula metadata secara automatik</string>
-@@ -385,7 +367,6 @@
-     <string name="tapping_inverted_horizontal">Mod kanan kiri</string>
-     <string name="tapping_inverted_none">Tidak aktif</string>
-     <string name="pref_read_with_tapping_inverted">Songsangkan zon ketik</string>
--    <string name="unknown_status">Status tidak diketahui</string>
-     <string name="unknown_author">Pengarang tidak diketahui</string>
-     <string name="whats_new">Apa yang terbaharu</string>
-     <string name="action_sort_date_added">Tarikh ditambah</string>
-@@ -393,7 +374,6 @@
-     <string name="action_global_search_query">Cari untuk \"%1$s\" menggunakan carian keseluruhan</string>
-     <string name="pref_category_reading_mode">Mod membaca</string>
-     <string name="pref_category_theme">Tema</string>
--    <string name="no_pinned_sources">Tiada sumber yang disematkan</string>
-     <string name="channel_progress">Kemajuan</string>
-     <string name="channel_complete">Selesai</string>
-     <string name="channel_errors">Ralat</string>
-@@ -419,7 +399,6 @@
-     <string name="spen_previous_page">Muka surat terdahulu</string>
-     <string name="migration_help_guide">Panduan memindahkan sumber</string>
-     <string name="file_picker_error">Tiada aplikasi memilih fail</string>
--    <string name="myanimelist_relogin">Sila log masuk ke MAL sekali lagi</string>
-     <string name="pref_viewer_nav">Zon ketik</string>
-     <string name="edge_nav">Sisi</string>
-     <string name="kindlis
+-    <string name="invalid_backup_file_missing_manga">Sandara

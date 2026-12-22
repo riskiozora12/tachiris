@@ -1,4 +1,22 @@
-string name="custom_cover">כריכה מותאמת אישית</string>
+wnload_notifier_split_page_path_not_found">נכשל במציאת כתובת עמוד %d</string>
+     <string name="pref_downloads_summary">הורדה אוטומטית, הורד את הבאים</string>
+     <string name="pref_appearance_summary">ערכת נושא, תצורת תאריך ושעה</string>
+     <string name="pref_library_summary">קטגוריות, עדכון כללי, החלקת פרק</string>
+@@ -588,7 +561,6 @@
+     <string name="updates_last_update_info">ספריה עודכנה לאחרונה ב: %s</string>
+     <string name="pref_navigate_pan">שטח תמונה רחבה</string>
+     <string name="pref_hide_in_library_items">הסתר פריטים שכבר בספרייה</string>
+-    <string name="missing_storage_permission">הרשאות אחסון לא ניתנו</string>
+     <string name="empty_backup_error">אין פרטי ספרייה לגיבוי</string>
+     <string name="create_backup_file_error">נכשל ביצירת קובץ גיבוי</string>
+     <string name="error_user_agent_string_invalid">מחרוזת משתמש לא תקינה</string>
+@@ -604,7 +576,6 @@
+     <string name="enhanced_services_not_installed">זמין אבל המקור לא מותקן: %s</string>
+     <string name="tracking_info">סנכרון חד צדדי לעדכון ההתקדמות בפרקים בשיקות המעקב. קבע מעקב עבור פריטים ספציפיים מכפתור המעקב שלהם.</string>
+     <string name="pref_library_update_show_tab_badge">הצג כמות פרקים שלא נקראו בסמל העדכונים</string>
+-    <string name="split_tall_images">פצל תמונה מוארכת</string>
+     <string name="pref_dump_crash_logs_summary">שומר דוח שגיאות לקובץ עבור שיתוף עם המפתחים</string>
+     <string name="custom_cover">כריכה מותאמת אישית</string>
      <string name="track_remove_date_conf_title">להסיר תאריך?</string>
 @@ -612,9 +583,7 @@
      <string name="label_background_activity">פעילות רקע</string>
@@ -543,27 +561,4 @@ index 79ed1b1af..2e6b2d261 100644
      <string name="pref_chapter_swipe_end">Poglavlje pri povlačenju udesno</string>
 -    <string name="action_set_interval">Postavi interval</string>
      <string name="action_filter_interval_custom">Prilagođeni interval aktualiziranja</string>
--    <string name="manga_display_interval_title">Procijeni svakih</string>
--    <string name="action_sort_next_updated">Sljedeće očekivano aktualiziranje</string>
--    <string name="manga_display_modified_interval_title">Postavi aktualiziranje svakih</string>
-     <string name="action_ok">U redu</string>
-     <string name="pref_update_only_in_release_period">Predvidi vrijeme sljedećeg izdanja</string>
--    <string name="intervals_header">Intervali</string>
-     <string name="track_delete_title">Ukloniti praćenje %s?</string>
-     <string name="skipped_reason_not_in_release_period">Preskočeno, jer se danas nije očekivalo izdanje</string>
-     <string name="track_delete_text">Ovo će ukloniti lokalno praćenje.</string>
-@@ -726,10 +688,8 @@
-     <string name="action_bar_up_description">Navigiraj prema gore</string>
-     <string name="onboarding_storage_action_select">Odaberi mapu</string>
-     <string name="onboarding_action_finish">Započni</string>
--    <string name="onboarding_storage_selection_required">Moraš odabrati jednu mapu</string>
-     <string name="onboarding_permission_notifications">Dozvola za obavijesti</string>
-     <string name="onboarding_permission_install_apps">Dozvola za instaliranje aplikacija</string>
--    <string name="onboarding_action_skip">Preskoči</string>
-     <string name="onboarding_action_next">Dalje</string>
-     <string name="onboarding_permission_install_apps_description">Za instaliranje izvornih proširenja.</string>
-     <string name="onboarding_permission_notifications_description">Primaj obavijesti o aktualiziranju biblioteke i više.</string>
-@@ -756,7 +716,6 @@
-     <string name="manga_interval_expected_update_soon">Uskoro</string>
-     <string name="available_disk_space_info">Dostupno: %1$s / Ukupno: %2$s</string>
-     <string n
+- 

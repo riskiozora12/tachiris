@@ -1,4 +1,36 @@
-9,7 @@ class LibraryViewModel(
+del.applyFilter
++import tachiyomi.domain.source.model.legacyLang
+ import tachiyomi.domain.source.service.SourceManager
+ import tachiyomi.domain.track.interactor.GetTracks
+ import tachiyomi.domain.track.interactor.GetTracksPerManga
+@@ -384,7 +385,7 @@ class LibraryViewModel(
+         }
+ 
+         val filterFnCompleted: (LibraryItem) -> Boolean = {
+-            applyFilter(filterCompleted) { it.libraryManga.manga.status.toInt() == SManga.COMPLETED }
++            applyFilter(filterCompleted) { it.libraryManga.manga.status == MangaStatus.Completed }
+         }
+ 
+         val filterFnIntervalCustom: (LibraryItem) -> Boolean = {
+@@ -670,7 +671,7 @@ class LibraryViewModel(
+                     unreadCount = manga.unreadCount,
+                     isLocal = manga.manga.isLocal(),
+                     sourceName = source.name.lowercase(),
+-                    sourceLanguage = source.lang,
++                    sourceLanguage = source.legacyLang,
+                     badges = LibraryItem.Badges(
+                         downloadCount = if (preferences.downloadBadge) {
+                             // SY -->
+@@ -690,7 +691,7 @@ class LibraryViewModel(
+                             false
+                         },
+                         sourceLanguage = if (preferences.languageBadge) {
+-                            source.lang
++                            source.legacyLang
+                         } else {
+                             ""
+                         },
+@@ -838,7 +839,7 @@ class LibraryViewModel(
                      thumbnailUrl = manga.thumbnailUrl.takeUnless { it == manga.ogThumbnailUrl },
                      description = manga.description.takeUnless { it == manga.ogDescription },
                      genre = manga.genre.takeUnless { it == manga.ogGenre },
@@ -943,34 +975,4 @@ index c7aaaa7a9..6e8f1aff2 100644
 -import androidx.compose.runtime.mutableStateOf
 -import androidx.compose.runtime.saveable.rememberSaveable
 -import androidx.compose.runtime.setValue
- import androidx.compose.ui.Modifier
- import androidx.compose.ui.graphics.Color
- import androidx.compose.ui.util.fastForEach
-@@ -52,7 +51,7 @@ fun MigrationConfigScreenSheet(
-     onDismissRequest: () -> Unit,
-     onStartMigration: (extraSearchQuery: String?) -> Unit,
- ) {
--    var extraSearchQuery by rememberSaveable { mutableStateOf("") }
-+    val extraSearchQueryState = rememberTextFieldState()
-     val migrationFlags by preferences.migrationFlags.collectAsState()
-     AdaptiveSheet(onDismissRequest = onDismissRequest) {
-         Column(modifier = Modifier.fillMaxWidth()) {
-@@ -123,13 +122,12 @@ fun MigrationConfigScreenSheet(
-                 )
-                 MigrationSheetDividerItem()
-                 OutlinedTextField(
--                    value = extraSearchQuery,
--                    onValueChange = { extraSearchQuery = it },
-+                    state = extraSearchQueryState,
-                     label = { Text(stringResource(MR.strings.migrationConfigScreen_additionalSearchQueryLabel)) },
-                     supportingText = {
-                         Text(stringResource(MR.strings.migrationConfigScreen_additionalSearchQuerySupportingText))
-                     },
--                    singleLine = true,
-+                    lineLimits = TextFieldLineLimits.SingleLine,
-                     modifier = Modifier
-                         .fillMaxWidth()
-                         .padding(
-@@ -163,7 +161,7 @@ fun MigrationConfigScreenSheet(
-             HorizontalDivider()
-            
+ import androidx.compose.ui.

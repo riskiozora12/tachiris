@@ -1,4 +1,38 @@
-ng>
+ings.xml
+index b9e82b774..0ac70b81d 100644
+--- a/i18n/src/commonMain/moko-resources/ceb/strings.xml
++++ b/i18n/src/commonMain/moko-resources/ceb/strings.xml
+@@ -44,7 +44,6 @@
+     <string name="label_help">Tabang</string>
+     <string name="label_warning">Pasidaan</string>
+     <string name="action_sort_latest_chapter">Pinakabag-o nga kapitulo</string>
+-    <string name="action_filter_empty">Kuhaa ang filter</string>
+     <string name="action_sort_last_manga_update">Katapusan nga update sa manga</string>
+     <string name="all">Tanan</string>
+     <string name="information_no_recent">Walay bag-o nga mga update</string>
+@@ -101,7 +100,6 @@
+     <string name="action_install">Pag-instalar</string>
+     <string name="action_save">Tipigi</string>
+     <string name="action_reset">I-reset</string>
+-    <string name="action_undo">I-undo</string>
+     <string name="action_close">Suod nga</string>
+     <string name="action_webview_back">Balik</string>
+     <string name="action_webview_refresh">I-refresh</string>
+@@ -132,7 +130,6 @@
+     <string name="relative_time_today">Karon</string>
+     <string name="pref_category_display">Pagpakita</string>
+     <string name="pref_library_columns">Mga butang kada laray</string>
+-    <string name="portrait">Hulagway</string>
+     <string name="landscape">Landscape</string>
+     <string name="pref_category_library_update">Tibuok kalibutan nga update</string>
+     <string name="update_never">Off</string>
+@@ -156,7 +153,6 @@
+     <string name="action_show_errors">I-tap aron makita ang mga detalye</string>
+     <string name="action_asc">Pagsaka</string>
+     <string name="action_share">Ipaambit</string>
+-    <string name="action_open_log">Bukas nga log</string>
+     <string name="action_restore">Iuli</string>
+     <string name="theme_light">Off</string>
      <string name="pref_category_about">Mahitungod sa</string>
 @@ -323,18 +319,14 @@
      <string name="tracking_info">Usa ka paagi nga pag-sync aron ma-update ang pag-uswag sa kapitulo sa mga serbisyo sa pagsubay. I-set up ang tracking para sa indibidwal nga manga entries gikan sa ilang tracking button.</string>
@@ -657,33 +691,4 @@ index f6f01415d..cce8eda06 100644
      <string name="whats_new">Was ist neu</string>
      <string name="download_insufficient_space">Herunterladen von Kapiteln aufgrund von zu wenig Speicherplatz nicht möglich</string>
 @@ -393,7 +374,6 @@
-     <string name="action_sort_date_added">Hinzufügedatum</string>
-     <string name="pref_category_reading_mode">Lesemodus</string>
-     <string name="pref_category_theme">Thema</string>
--    <string name="no_pinned_sources">Du hast keine angehefteten Quellen</string>
-     <string name="channel_complete">Abgeschlossen</string>
-     <string name="channel_progress">Fortschritt</string>
-     <string name="channel_errors">Fehler</string>
-@@ -419,7 +399,6 @@
-     <string name="spen_previous_page">Vorherige Seite</string>
-     <string name="migration_help_guide">Quellenmigration</string>
-     <string name="file_picker_error">Keine Dateiauswahl-App gefunden</string>
--    <string name="myanimelist_relogin">Bitte logge dich erneut in MAL ein</string>
-     <string name="edge_nav">Rand</string>
-     <string name="pref_viewer_nav">Tippzonen</string>
-     <string name="kindlish_nav">Kindle-Stil</string>
-@@ -467,7 +446,6 @@
-     <string name="automatic_background">Automatisch</string>
-     <string name="cancel_all_for_series">Alles für diese Serie abbrechen</string>
-     <string name="error_no_match">Keine Übereinstimmung gefunden</string>
--    <string name="source_unsupported">Quelle wird nicht unterstützt</string>
-     <string name="unread">Ungelesen</string>
-     <string name="date">Datum</string>
-     <string name="local_filter_order_by">Sortiere nach</string>
-@@ -514,7 +492,6 @@
-     <string name="getting_started_guide">Leitfaden für den Einstieg</string>
-     <string name="pref_tablet_ui_mode">Tablet-Benutzeroberfläche</string>
-     <string name="pref_remove_exclude_categories">Ausgeschlossene Kategorien</string>
--    <string name="help_translate">Beim Übersetzen mithelfen</string>
-     <string name="ext_app_info">App-Informationen</string>
-     <string name="ext_installer_shizuku_unav
+     <string

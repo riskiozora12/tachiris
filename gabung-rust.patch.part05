@@ -1,4 +1,8 @@
-quiredNetworkType = NetworkType.CONNECTED,
+workManager.cancelUniqueWork(TAG)
++                return
++            }
++            val constraints = Constraints(
++                requiredNetworkType = NetworkType.CONNECTED,
 +                requiresBatteryNotLow = true,
 +            )
 +            val request = PeriodicWorkRequestBuilder<ExtensionAutoUpdateWorker>(
@@ -20,7 +24,7 @@ quiredNetworkType = NetworkType.CONNECTED,
 +    }
 +}
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt
-index 3c3966ec9..7dde053d8 100644
+index 3c3966ec9..877191e2c 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt
 +++ b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt
 @@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.collectLatest
@@ -31,23 +35,7 @@ index 3c3966ec9..7dde053d8 100644
  import kotlinx.coroutines.flow.map
  import kotlinx.coroutines.flow.merge
  import kotlinx.coroutines.flow.onStart
-@@ -41,6 +42,7 @@ import kotlinx.coroutines.launch
- import kotlinx.coroutines.sync.Mutex
- import kotlinx.coroutines.sync.withLock
- import kotlinx.coroutines.withContext
-+import kotlinx.coroutines.withTimeoutOrNull
- import logcat.LogPriority
- import mihon.core.metro.AppCoroutineScope
- import mihon.domain.extension.interactor.UpdateExtensionStores
-@@ -50,6 +52,7 @@ import tachiyomi.core.common.util.system.logcat
- import tachiyomi.domain.source.model.StubSource
- import tachiyomi.i18n.MR
- import java.util.Locale
-+import kotlin.time.Duration.Companion.minutes
- import java.util.concurrent.ConcurrentHashMap
- 
- /**
-@@ -110,6 +113,11 @@ class ExtensionManager(
+@@ -110,6 +111,11 @@ class ExtensionManager(
      val notLoadedExtensionsFlow = notLoadedExtensionMapFlow.mapExtensionsWhenInitialized()
  
      init {
@@ -59,7 +47,7 @@ index 3c3966ec9..7dde053d8 100644
          scope.launch(Dispatchers.IO) {
              loadExtensions()
              ExtensionInstallReceiver(InstallationListener(), scope).register(context)
-@@ -119,6 +127,9 @@ class ExtensionManager(
+@@ -119,6 +125,9 @@ class ExtensionManager(
                  trustExtension.changes(),
                  preferences.enabledContentWarnings.changes().distinctUntilChanged().drop(1).map {},
                  preferences.applyContentWarningsToInstalled.changes().distinctUntilChanged().drop(1).map {},
@@ -69,7 +57,7 @@ index 3c3966ec9..7dde053d8 100644
              )
                  .collectLatest { loadExtensions() }
          }
-@@ -239,7 +250,26 @@ class ExtensionManager(
+@@ -239,7 +248,26 @@ class ExtensionManager(
      /**
       * Finds the available extensions in the stores and updates [availableExtensionListFlow].
       */
@@ -97,7 +85,7 @@ index 3c3966ec9..7dde053d8 100644
          val extensions: List<Extension.Available> = try {
              fetchExtensions()
          } catch (e: Exception) {
-@@ -249,6 +279,9 @@ class ExtensionManager(
+@@ -249,6 +277,9 @@ class ExtensionManager(
          }
  
          setAvailableExtensions(extensions)
@@ -107,7 +95,7 @@ index 3c3966ec9..7dde053d8 100644
      }
  
      /**
-@@ -256,8 +289,17 @@ class ExtensionManager(
+@@ -256,8 +287,17 @@ class ExtensionManager(
       * installed extensions that have an update. Stays silent when the stores can't be reached.
       */
      suspend fun checkForUpdates() {
@@ -126,7 +114,7 @@ index 3c3966ec9..7dde053d8 100644
              fetchExtensions()
          } catch (e: Exception) {
              logcat(LogPriority.ERROR, e)
-@@ -278,8 +320,84 @@ class ExtensionManager(
+@@ -278,9 +318,77 @@ class ExtensionManager(
      }
  
      private suspend fun fetchExtensions(): List<Extension.Available> {
@@ -167,52 +155,45 @@ index 3c3966ec9..7dde053d8 100644
 +            preferences.seededExtensionStores.set(true)
 +            findAvailableExtensions(force = true)
 +        }
-+    }
-+
+     }
+ 
 +    /**
-+     * Downloads and privately installs newer versions of installed extensions
-+     * from enabled stores, one at a time. Failures are logged and skipped;
-+     * nothing here prompts or retries on its own. Returns how many updated.
++     * Checks enabled stores for newer versions of installed extensions and
++     * notifies the user. Nothing is installed here: extensions stay
++     * system-installed (so they survive deleting the app) and updating goes
++     * through the system installer from the "Update all" button, which asks
++     * per extension. Returns how many updates are waiting.
 +     */
-+    suspend fun autoUpdateExtensions(): Int {
++    suspend fun checkExtensionUpdatesInBackground(): Int {
 +        if (!preferences.autoUpdateExtensions.get()) return 0
 +        val available = try {
 +            updateExtensionStores(preferences.disabledExtensionStores.get())
 +            fetchExtensions()
 +        } catch (e: Exception) {
-+            logcat(LogPriority.ERROR, e) { "Auto-update: failed to fetch extension catalogs" }
++            logcat(LogPriority.ERROR, e) { "Extension update check: failed to fetch catalogs" }
 +            return 0
 +        }
 +        initialized.await()
 +        setAvailableExtensions(available)
 +
-+        val updates = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
-+            .mapNotNull { installed ->
-+                installed.findUpdate(available)
-+                    ?.takeIf { it.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS }
++        val names = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
++            .filter { installed ->
++                installed.hasUpdate && !installed.isBlacklisted() &&
++                    installed.findUpdate(available)?.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS
 +            }
 +            .distinctBy { it.pkgName }
-+            .take(MAX_AUTO_UPDATES_PER_RUN)
-+
-+        var updated = 0
-+        for (update in updates) {
-+            val step = withTimeoutOrNull(3.minutes) {
-+                installer.downloadAndInstall(update, isUpdateForPrivatelyInstalled = true)
-+                    .first { it == InstallStep.Installed || it == InstallStep.Error }
-+            }
-+            if (step == InstallStep.Installed) {
-+                updated++
-+            } else {
-+                logcat(LogPriority.WARN) { "Auto-update failed for ${update.pkgName}: $step" }
-+            }
++            .map { it.name }
++        if (names.isNotEmpty()) {
++            extensionUpdateNotifier.promptUpdates(names)
 +        }
-+        return updated
-     }
++        return names.size
++    }
 +    // SY <--
- 
++
      private fun setAvailableExtensions(extensions: List<Extension.Available>) {
          enableAdditionalSubLanguages(extensions)
-@@ -383,6 +501,16 @@ class ExtensionManager(
+ 
+@@ -383,6 +491,16 @@ class ExtensionManager(
          trustExtension.trust(extension.pkgName, extension.versionCode, reason.signatureHash)
      }
  
@@ -229,14 +210,13 @@ index 3c3966ec9..7dde053d8 100644
      /**
       * Registers the given extension in this and the source managers.
       *
-@@ -505,4 +633,26 @@ class ExtensionManager(
+@@ -505,4 +623,25 @@ class ExtensionManager(
      private fun <T : Extension> StateFlow<Map<String, T>>.mapExtensionsWhenInitialized(): Flow<List<T>> {
          return onStart { initialized.await() }.map { it.values.toList() }
      }
 +
 +    // SY -->
 +    companion object {
-+        private const val MAX_AUTO_UPDATES_PER_RUN = 25
 +        private const val CATALOG_FRESH_MS = 15 * 60 * 1000L
 +        private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
 +
@@ -581,10 +561,31 @@ index 92e9a3a18..fbb18304e 100644
      )
  }
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt
-index 3ef63645e..b37e463d4 100644
+index 3ef63645e..93450fe92 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt
 +++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt
-@@ -67,6 +67,13 @@ class ExtensionsViewModel(
+@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
+ import kotlinx.coroutines.flow.StateFlow
+ import kotlinx.coroutines.flow.WhileSubscribed
+ import kotlinx.coroutines.flow.collect
++import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.flow.combine
+ import kotlinx.coroutines.flow.debounce
+ import kotlinx.coroutines.flow.flowOn
+@@ -35,9 +36,12 @@ import kotlinx.coroutines.flow.onEach
+ import kotlinx.coroutines.flow.stateIn
+ import kotlinx.coroutines.flow.takeWhile
+ import kotlinx.coroutines.flow.update
++import kotlinx.coroutines.Job
+ import kotlinx.coroutines.launch
++import kotlinx.coroutines.withTimeoutOrNull
+ import tachiyomi.i18n.MR
+ import kotlin.time.Duration
++import kotlin.time.Duration.Companion.minutes
+ import kotlin.time.Duration.Companion.seconds
+ 
+ @Inject
+@@ -67,6 +71,13 @@ class ExtensionsViewModel(
          ExtensionUiModel.Item(it, map[it.pkgName] ?: InstallStep.Idle)
      }
  
@@ -598,7 +599,7 @@ index 3ef63645e..b37e463d4 100644
      @Suppress("LocalVariableName")
      private val items = combine(
          searchQuery
-@@ -76,7 +83,7 @@ class ExtensionsViewModel(
+@@ -76,7 +87,7 @@ class ExtensionsViewModel(
          currentDownloads,
          getExtensions.subscribe(),
      ) { predicate, downloads, (_updates, _loaded, _available, _notLoaded) ->
@@ -607,7 +608,7 @@ index 3ef63645e..b37e463d4 100644
              val updates = _updates.filter(predicate).map(extensionMapper(downloads))
              if (updates.isNotEmpty()) {
                  put(ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending), updates)
-@@ -104,6 +111,14 @@ class ExtensionsViewModel(
+@@ -104,6 +115,14 @@ class ExtensionsViewModel(
                  putAll(languagesWithExtensions)
              }
          }
@@ -622,7 +623,7 @@ index 3ef63645e..b37e463d4 100644
      }
          .flowOn(Dispatchers.Default)
          .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
-@@ -118,7 +133,10 @@ class ExtensionsViewModel(
+@@ -118,7 +137,10 @@ class ExtensionsViewModel(
          State(
              isLoading = items == null,
              isRefreshing = isRefreshing,
@@ -634,7 +635,7 @@ index 3ef63645e..b37e463d4 100644
              updates = updates,
              installer = installer,
              searchQuery = searchQuery,
-@@ -127,8 +145,10 @@ class ExtensionsViewModel(
+@@ -127,8 +149,10 @@ class ExtensionsViewModel(
          .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
  
      init {
@@ -647,7 +648,44 @@ index 3ef63645e..b37e463d4 100644
      }
  
      fun searchQueryPredicate(query: String): (Extension) -> Boolean {
-@@ -215,7 +235,10 @@ class ExtensionsViewModel(
+@@ -165,14 +189,33 @@ class ExtensionsViewModel(
+         searchQuery.update { query }
+     }
+ 
++    // SY -->
++    private var updateAllJob: Job? = null
++    // SY <--
++
+     fun updateAllExtensions() {
+-        viewModelScope.launch(Dispatchers.IO) {
+-            state.value.items.values.flatten()
++        // SY -->
++        // One at a time through the system installer: each extension gets
++        // its own Android prompt, and prompts must not pile up or cancel
++        // each other. Extensions stay system-installed, so they are not
++        // lost when the app is deleted.
++        if (updateAllJob?.isActive == true) return
++        updateAllJob = viewModelScope.launch(Dispatchers.IO) {
++            val updates = state.value.items.values.flatten()
+                 .map { it.extension }
+                 .filterIsInstance<Extension.Installed>()
+                 .filter { it.hasUpdate }
+-                .forEach(::updateExtension)
++                .distinctBy { it.pkgName }
++            for (extension in updates) {
++                withTimeoutOrNull(5.minutes) {
++                    extensionManager.updateExtension(extension)
++                        .onEach { addDownloadState(extension, it) }
++                        .first { it == InstallStep.Installed || it == InstallStep.Error }
++                }
++                removeDownloadState(extension)
++            }
+         }
++        // SY <--
+     }
+ 
+     fun installExtension(extension: Extension.Available) {
+@@ -215,7 +258,10 @@ class ExtensionsViewModel(
          viewModelScope.launch(Dispatchers.IO) {
              isRefreshing.update { true }
  
@@ -659,7 +697,7 @@ index 3ef63645e..b37e463d4 100644
  
              // Fake slower refresh so it doesn't seem like it's not doing anything
              delay(1.seconds)
-@@ -228,11 +251,22 @@ class ExtensionsViewModel(
+@@ -228,11 +274,22 @@ class ExtensionsViewModel(
          extensionManager.trust(extension)
      }
  
@@ -1031,36 +1069,4 @@ index 4db1dba8b..6fed0d3f5 100755
 +import tachiyomi.domain.manga.model.MangaStatus
  import tachiyomi.domain.manga.model.MangaUpdate
  import tachiyomi.domain.manga.model.MangaUserInfoUpdate
- import tachiyomi.domain.manga.model.applyFilter
-+import tachiyomi.domain.source.model.legacyLang
- import tachiyomi.domain.source.service.SourceManager
- import tachiyomi.domain.track.interactor.GetTracks
- import tachiyomi.domain.track.interactor.GetTracksPerManga
-@@ -384,7 +385,7 @@ class LibraryViewModel(
-         }
- 
-         val filterFnCompleted: (LibraryItem) -> Boolean = {
--            applyFilter(filterCompleted) { it.libraryManga.manga.status.toInt() == SManga.COMPLETED }
-+            applyFilter(filterCompleted) { it.libraryManga.manga.status == MangaStatus.Completed }
-         }
- 
-         val filterFnIntervalCustom: (LibraryItem) -> Boolean = {
-@@ -670,7 +671,7 @@ class LibraryViewModel(
-                     unreadCount = manga.unreadCount,
-                     isLocal = manga.manga.isLocal(),
-                     sourceName = source.name.lowercase(),
--                    sourceLanguage = source.lang,
-+                    sourceLanguage = source.legacyLang,
-                     badges = LibraryItem.Badges(
-                         downloadCount = if (preferences.downloadBadge) {
-                             // SY -->
-@@ -690,7 +691,7 @@ class LibraryViewModel(
-                             false
-                         },
-                         sourceLanguage = if (preferences.languageBadge) {
--                            source.lang
-+                            source.legacyLang
-                         } else {
-                             ""
-                         },
-@@ -838,7 +83
+ import tachiyomi.domain.manga.mo

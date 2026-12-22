@@ -1,4 +1,24 @@
-n versionName="1.4.1" changeDate="Dec 14,2020">
+t>
+-        <changelogtext>Fix download issue with scanlator for merged manga</changelogtext>
+-        <changelogtext>Fix Migration getting stuck</changelogtext>
+-        <changelogtext>Fix crash when opening chapter from manual search in migration</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.5.0" changeDate="Feb 12,2021">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.10.9(from 0.10.7)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] Clicking the title now takes you to the manga page</changelogtext>
+-        <changelogtext>[b]New[/b] Enhanced Reader Bottom menu</changelogtext>
+-        <changelogtext>[b]New[/b] MDList now works for all manga, not just mangadex manga</changelogtext>
+-        <changelogtext>[b]New[/b] Backup now backs up read manga not in library</changelogtext>
+-        <changelogtext>[b]New[/b] Library update now updates manga from different sources in parallel</changelogtext>
+-        <changelogtext>[b]New[/b] Use new Mangadex API server and API v2</changelogtext>
+-        <changelogtext>[b]New[/b] Deeplink Mangadex chapters</changelogtext>
+-        <changelogtext>Fix Mangadex Deeplink errors</changelogtext>
+-        <changelogtext>Fix Mangadex login autofill saving wrong info</changelogtext>
+-        <changelogtext>Fix Merged manga chapters not being marked as read on the manga page after reading</changelogtext>
+-        <changelogtext>Fix Merged manga downloads</changelogtext>
+-        <changelogtext>Fix Similar Manga notification</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.4.1" changeDate="Dec 14,2020">
 -        <changelogtext>[b]Based on Tachiyomi stable 0.10.7(from 0.10.6)[/b]</changelogtext>
 -        <changelogtext>[b]New[/b] Add separate crop borders setting for Continues Vertical</changelogtext>
 -        <changelogtext>[b]New[/b] Add simple external repo support</changelogtext>
@@ -106,7 +126,7 @@ n versionName="1.4.1" changeDate="Dec 14,2020">
 +        <changelogtext>[b]Tombol Percayai semua[/b] untuk ekstensi yang belum terpercaya, sekali tekan dengan konfirmasi</changelogtext>
 +        <changelogtext>Store Keiyoushi sudah terpasang dan aktif sejak instalasi pertama</changelogtext>
 +        <changelogtext>Repo ekstensi lain bisa dinyalakan atau dimatikan dari pengaturan store</changelogtext>
-+        <changelogtext>Ekstensi terpasang diperbarui otomatis di latar belakang dari store yang aktif, bisa dimatikan di pengaturan store</changelogtext>
++        <changelogtext>Update ekstensi dicek otomatis di latar belakang dari store yang aktif dan diberitahukan; tombol Perbarui semua memperbaruinya satu-satu lewat installer sistem supaya ekstensi tidak hilang bila aplikasi dihapus</changelogtext>
 +        <changelogtext>Filter bahasa ekstensi tidak kosong lagi sebelum store dimuat</changelogtext>
 +        <changelogtext>Tombol Atur ulang di filter feed sumber sekarang benar-benar memuat ulang filter dari ekstensi</changelogtext>
 +        <changelogtext>Lebih ringan di HP kentang: katalog ekstensi tidak diunduh ulang terus-menerus, ikon ekstensi lebih kecil, animasi daftar dimatikan</changelogtext>
@@ -914,28 +934,4 @@ index 0e5c16415..d52693c6a 100644
                  remote_date_uploadAdapter = InstantColumnAdapter,
                  remote_memoAdapter = MemoColumnAdapter,
                  user_last_page_readAdapter = IntColumnAdapter,
-diff --git a/data/src/main/java/tachiyomi/data/LibraryQuery.kt b/data/src/main/java/tachiyomi/data/LibraryQuery.kt
-index 4e9c08b6a..f50083fd8 100644
---- a/data/src/main/java/tachiyomi/data/LibraryQuery.kt
-+++ b/data/src/main/java/tachiyomi/data/LibraryQuery.kt
-@@ -20,37 +20,48 @@ private val mapper = { cursor: SqlCursor ->
-         remote_artist = cursor.getString(5),
-         remote_description = cursor.getString(6),
-         remote_genre = cursor.getString(7)?.let(StringListColumnAdapter::decode),
--        remote_status = cursor.getLong(8)!!,
-+        remote_status = MangaStatusColumnAdapter.decode(cursor.getLong(8)!!),
-         remote_cover = cursor.getString(9),
-         remote_update_strategy = UpdateStrategyColumnAdapter.decode(cursor.getLong(10)!!),
-         remote_memo = MemoColumnAdapter.decode(cursor.getBytes(11)!!),
-+        remote_alt_titles = StringListColumnAdapter.decode(cursor.getString(12)!!),
-+        remote_banner = cursor.getString(13),
-+        remote_language = cursor.getString(14),
-+        remote_original_language = cursor.getString(15),
-+        remote_content_rating = cursor.getLong(16)?.let(ContentRatingColumnAdapter::decode),
-+        remote_rating = cursor.getString(17)?.let(MangaRatingColumnAdapter::decode),
-+        remote_reading_mode = cursor.getLong(18),
-+        remote_external_links = ExternalLinksColumnAdapter.decode(cursor.getString(19)!!),
-+        remote_extra_info = ExtraInfoColumnAdapter.decode(cursor.getString(20)!!),
-+        remote_trackers = MangaTrackersColumnAdapter.decode(cursor.getString(21)!!),
-+        remote_stats = MangaStatsColumnAdapter.decode(cursor.getString(22)!!),
-         // Entries read outside the library have no favorite time, which
+diff --git a/data/src/main/java/tachiyomi/

@@ -1,4 +1,20 @@
-ring>
+�บอร์ด</string>
+     <string name="action_update_category">อัปเดตหมวดหมู่</string>
+-    <string name="split_tall_images">แยกภาพสูงยาว</string>
+     <string name="overlay_header">โอเวอร์เลย์</string>
+     <string name="pref_page_rotate">หมุนหน้ากว้างให้พอดี</string>
+     <string name="pref_page_rotate_invert">พลิกการวางแนวของหน้ากว้างที่หมุน</string>
+@@ -674,14 +641,9 @@
+     <string name="pref_chapter_swipe_end">เปิดตอนเมื่อปัดไปทางขวา</string>
+     <string name="pref_chapter_swipe_start">เปิดตอนเมื่อปัดไปทางซ้าย</string>
+     <string name="pref_double_tap_zoom">แตะสองครั้งเพื่อซูม</string>
+-    <string name="action_set_interval">กำหนดช่วงเวลา</string>
+     <string name="action_filter_interval_custom">กำหนดความถี่ในการอัปเดต</string>
+-    <string name="action_sort_next_updated">การอัปเดตที่คาดไว้ต่อไป</string>
+     <string name="pref_update_only_in_release_period">คาดการณ์เวลาออกครั้งต่อไป</string>
+     <string name="skipped_reason_not_in_release_period">ข้ามไปเนื่องจากคาดว่าจะไม่มีการออกในวันนี้</string>
+-    <string name="manga_display_interval_title">ประมาณทุกๆ</string>
+-    <string name="manga_display_modified_interval_title">ตั้งค่าให้อัพเดตทุกๆ</string>
 -    <string name="intervals_header">ช่วงเวลา</string>
      <string name="action_ok">ตกลง</string>
      <string name="track_delete_title">นำการติดตามของ %s ออกไหม?</string>
@@ -582,27 +598,4 @@ index 6cebac2f8..46df730fd 100644
 @@ -774,9 +733,6 @@
      <string name="onboarding_permission_analytics_description">Надсилати анонімну інформацію про використання для покращення застосунку.</string>
      <string name="pref_security">Безпека</string>
-     <string name="firebase_summary">Надсилання звітів про помилки та аналітику дозволить нам ідентифікувати та виправити недоліки, покращити працездатність та зробити майбутні оновлення більш актуальними для ваших потреб</string>
--    <string name="ext_confirm_remove">Видалити Розширення?</string>
--    <string name="ext_remove">Видалити</string>
--    <string name="remove_private_extension_message">Дійсно видалити \"%s\"?</string>
-     <string name="pref_download_new_unread_chapters_only">Пропустити завантаження копій прочитаних розділів</string>
-     <string name="label_auto">Автоматичний</string>
-     <string name="theme_monochrome">Монохромний режим</string>
-diff --git a/i18n/src/commonMain/moko-resources/uz/strings.xml b/i18n/src/commonMain/moko-resources/uz/strings.xml
-index df99456df..859dea062 100644
---- a/i18n/src/commonMain/moko-resources/uz/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/uz/strings.xml
-@@ -29,7 +29,6 @@
-     <string name="action_sort_last_read">Oxirgi õqilgan</string>
-     <string name="action_sort_total">Umumiy bõlimlar</string>
-     <string name="action_sort_alpha">Alifbo ko\'rinishida</string>
--    <string name="action_filter_empty">Filtrni o\'chirish</string>
-     <string name="action_filter_unread">O\'qilmagan</string>
-     <string name="action_filter_bookmarked">Xatchopda</string>
-     <string name="action_filter">Filtr</string>
-@@ -158,14 +157,12 @@
-     <string name="action_move_to_bottom">Oxiriga</string>
-     <string name="action_share">Ulashish</string>
-     <string name="action_reset">Tashlash</string>
--    <string name="action_undo">Bekor qilis
+     <string name="firebase_summary">Надсилання звітів про поми�

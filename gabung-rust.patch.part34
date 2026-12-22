@@ -1,4 +1,26 @@
-�ல விசயங்களை அமைப்போம். நீங்கள் எப்போதும் அமைப்புகளில் இவற்றை மாற்றலாம்.</string>
+�ர்க்க உதவுங்கள்</string>
+     <string name="licenses">திறந்த மூல உரிமங்கள்</string>
+     <string name="action_global_search_hint">உலக தேடல்…</string>
+     <string name="action_global_search_query">உலகளவில் \"%1$s\" ஐத் தேடுங்கள்</string>
+     <string name="latest">அண்மைக் கால</string>
+     <string name="popular">மக்கள்</string>
+     <string name="browse">உலாவு</string>
+-    <string name="manga_removed_library">நூலகத்திலிருந்து அகற்றப்பட்டது</string>
+     <string name="manga_info_expand">மேலும்</string>
+     <string name="manga_info_collapse">குறைவாக</string>
+     <string name="delete_downloads_for_manga">பதிவிறக்கம் செய்யப்பட்ட அத்தியாயங்களை நீக்கவா?</string>
+@@ -183,9 +178,7 @@
+     <string name="action_save">சேமி</string>
+     <string name="action_reset">மீட்டமை</string>
+     <string name="action_revert_to_default">இயல்புநிலைக்கு திரும்பவும்</string>
+-    <string name="action_undo">செயல்தவிர்</string>
+     <string name="action_close">மூடு</string>
+-    <string name="action_open_log">பதிவு திற</string>
+     <string name="action_show_errors">விவரங்களைக் காண தட்டவும்</string>
+     <string name="action_restore">மீட்டமை</string>
+     <string name="action_webview_back">பின்</string>
+@@ -202,10 +195,8 @@
+     <string name="onboarding_description">முதலில் சில விசயங்களை அமைப்போம். நீங்கள் எப்போதும் அமைப்புகளில் இவற்றை மாற்றலாம்.</string>
      <string name="onboarding_action_next">அடுத்தது</string>
      <string name="onboarding_action_finish">தொடங்கவும்</string>
 -    <string name="onboarding_action_skip">தவிர்</string>
@@ -418,20 +440,4 @@ index da2434796..98f2ba007 100644
      <string name="track_error">%1$s ข้อผิดพลาด: %2$s</string>
 @@ -666,7 +634,6 @@
      <string name="pref_hide_in_library_items">ซ่อนรายการที่มีอยู่ในคลังอยู่แล้ว</string>
-     <string name="action_copy_to_clipboard">คัดลอกไปยังคลิปบอร์ด</string>
-     <string name="action_update_category">อัปเดตหมวดหมู่</string>
--    <string name="split_tall_images">แยกภาพสูงยาว</string>
-     <string name="overlay_header">โอเวอร์เลย์</string>
-     <string name="pref_page_rotate">หมุนหน้ากว้างให้พอดี</string>
-     <string name="pref_page_rotate_invert">พลิกการวางแนวของหน้ากว้างที่หมุน</string>
-@@ -674,14 +641,9 @@
-     <string name="pref_chapter_swipe_end">เปิดตอนเมื่อปัดไปทางขวา</string>
-     <string name="pref_chapter_swipe_start">เปิดตอนเมื่อปัดไปทางซ้าย</string>
-     <string name="pref_double_tap_zoom">แตะสองครั้งเพื่อซูม</string>
--    <string name="action_set_interval">กำหนดช่วงเวลา</string>
-     <string name="action_filter_interval_custom">กำหนดความถี่ในการอัปเดต</string>
--    <string name="action_sort_next_updated">การอัปเดตที่คาดไว้ต่อไป</string>
-     <string name="pref_update_only_in_release_period">คาดการณ์เวลาออกครั้งต่อไป</string>
-     <string name="skipped_reason_not_in_release_period">ข้ามไปเนื่องจากคาดว่าจะไม่มีการออกในวันนี้</string>
--    <string name="manga_display_interval_title">ประมาณทุกๆ</string>
--    <string name="manga_display_modified_interval_title">ตั้งค่าให้อัพเดตทุกๆ</st
+     <string name="action_copy_to_clipboard">คัดลอกไปยังคลิ�

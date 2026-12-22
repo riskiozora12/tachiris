@@ -1,4 +1,27 @@
-imo aggiornamento libreria: %s</string>
+/string>
+-    <string name="download_notifier_split_page_not_found">Pagina %d non trovata durante la divisione</string>
+-    <string name="download_notifier_split_page_path_not_found">Impossibile trovare il percorso della pagina %d</string>
+     <string name="pref_reset_viewer_flags_summary">Reimposta la modalità di lettura e l\'orientamento per tutte le serie</string>
+     <string name="pref_reset_viewer_flags">Reimposta le opzioni del lettore per ogni serie</string>
+     <string name="pref_reset_viewer_flags_success">Ripristinate tutte le opzioni del lettore</string>
+@@ -582,7 +555,6 @@
+     <string name="unfinished_list">Non Completati</string>
+     <string name="network_not_metered">Solo su rete non a consumo</string>
+     <string name="custom_cover">Copertina personalizzata</string>
+-    <string name="cant_open_last_read_chapter">Impossibile aprire l\'ultimo capitolo letto</string>
+     <string name="not_installed">Non installato</string>
+     <string name="pref_app_language">Lingua dell\'applicazione</string>
+     <string name="description_placeholder">Nessuna descrizione</string>
+@@ -596,7 +568,6 @@
+     <string name="appwidget_unavailable_locked">Widget non disponibile quando il blocco app è attivo</string>
+     <string name="appwidget_updates_description">Vedi le voci aggiornate di recente</string>
+     <string name="update_already_running">È già in corso un aggiornamento</string>
+-    <string name="error_user_agent_string_blank">La sringa «user agent» non può essere vuota</string>
+     <string name="theme_tidalwave">Maremoto</string>
+     <string name="download_ahead">Scarica i prossimi</string>
+     <string name="auto_download_while_reading">Download automatico durante la lettura</string>
+@@ -606,7 +577,6 @@
+     <string name="updates_last_update_info">Ultimo aggiornamento libreria: %s</string>
      <string name="remove_manga">Stai per rimuovere «%s» dalla tua libreria</string>
      <string name="popular">Popolare</string>
 -    <string name="missing_storage_permission">Autorizzazioni per l\'archiviazione non concesse</string>
@@ -593,22 +616,4 @@ index 32ebae63b..e7f305973 100644
      <string name="other_source">Басқа</string>
      <string name="backup_info">Сақтық көшірмелерін басқа жерлерде де сақтауыңызға кеңес береміз.</string>
 -    <string name="error_user_agent_string_blank">User agent бос бола алмайды</string>
-     <string name="pref_auto_clear_chapter_cache">Қолданба жабылғанда тараулар кешің тазалау</string>
-     <string name="pref_reset_viewer_flags">Оқыма баптауын әрбір туынды үшін қалпына келтіру</string>
-     <string name="pref_reset_viewer_flags_summary">Барлық туындылар үшін оқу режимі мен бағдарын қалпына келтіреді</string>
-@@ -429,7 +415,6 @@
-     <string name="pref_disable_battery_optimization">Батареяның оңтайландыруын өшіру</string>
-     <string name="battery_optimization_setting_activity_not_found">Құрылғы баптауы ашылмады</string>
-     <string name="privacy_policy">Құпиялық саясаты</string>
--    <string name="pref_acra_summary">Барлық мүмкін қателерді түзетуге көмектеседі. Пайдаланушы деректері жіберілмейді</string>
-     <string name="label_downloaded_only">Жүктелгенді ғана</string>
-     <string name="login_title">%1$s-ге кіру</string>
-     <string name="password">Құпиясөз</string>
-@@ -442,14 +427,11 @@
-     <string name="last_used_source">Ақырғы қолданылған</string>
-     <string name="unknown">Белгісіз</string>
-     <string name="unknown_author">Белгісіз автор</string>
--    <string name="unknown_status">Белгісіз күй</string>
-     <string name="licensed">Лицензаланған</string>
-     <string name="on_hiatus">Үзілісте</string>
-     <string name="enhanced_tracking_info">Белгілі бір дереккөз үшін жақсартылған мүмкіндікті қамтамасыз ететін қызмет. Кітапханаға қосылған кезде то�
+     <string name="pref_auto_clear_chapter_cache">Қолданб

@@ -1,4 +1,55 @@
-ride var artist: String? = null
+   genres: List<String>? = null,
++    externalLinks: List<SManga.ExternalLink> = this.externalLinks,
++    extraInfo: List<SManga.ExtraInfo> = this.extraInfo,
++    trackers: Map<SManga.Tracker, String> = this.trackers,
++    stats: SManga.Stats = this.stats,
++    readingMode: SManga.ReadingMode? = this.readingMode,
+ ) = SManga.create().also {
+     it.url = url
+     it.title = title
+     it.artist = artist
+     it.author = author
+     it.description = description
+-    it.genre = genre
++    // An explicit genre list wins over the legacy genre string it was derived from
++    if (genres != null) {
++        it.genres = genres
++    } else {
++        it.genre = genre
++    }
+     it.status = status
+     it.thumbnail_url = thumbnail_url
+     it.initialized = initialized
+     it.update_strategy = updateStrategy
+     it.memo = memo
++    it.altTitles = altTitles
++    it.banner = banner
++    it.language = language
++    it.originalLanguage = originalLanguage
++    it.contentRating = contentRating
++    it.rating = rating
++    it.externalLinks = externalLinks
++    it.extraInfo = extraInfo
++    it.trackers = trackers
++    it.stats = stats
++    it.readingMode = readingMode
+ }
+ // SY <--
+diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SMangaImpl.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SMangaImpl.kt
+index 92c2a0696..081ec0dd9 100755
+--- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SMangaImpl.kt
++++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SMangaImpl.kt
+@@ -13,17 +13,46 @@ class SMangaImpl : SManga {
+     override var title: String = ""
+     // SY <--
+ 
++    override var altTitles: List<String> = emptyList()
++
+     override var thumbnail_url: String? = null
+ 
++    override var banner: String? = null
++
+     override var artist: String? = null
  
      override var author: String? = null
  

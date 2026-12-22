@@ -1,4 +1,29 @@
-y">Veuillez ajouter cette série à votre bibliothèque avant de faire cela</string>
+ng>
+@@ -122,8 +120,6 @@
+     <string name="pref_clear_database_summary">Supprimer l\'historique des séries qui ne sont pas enregistrées dans votre bibliothèque</string>
+     <string name="clear_database_completed">Séries supprimées</string>
+     <string name="version">Version</string>
+-    <string name="pref_enable_acra">Envoyer des rapports de plantage</string>
+-    <string name="pref_acra_summary">Aident à corriger les bugs. Aucune donnée sensible ne sera envoyée</string>
+     <string name="login_title">Connexion à %1$s</string>
+     <string name="username">Nom d\'utilisateur</string>
+     <string name="password">Mot de passe</string>
+@@ -132,7 +128,6 @@
+     <string name="ongoing">En cours</string>
+     <string name="unknown">Inconnu</string>
+     <string name="licensed">Licencié</string>
+-    <string name="remove_from_library">Retirer de la bibliothèque</string>
+     <string name="display_mode_chapter">Chapitre %1$s</string>
+     <string name="chapter_downloading_progress">En téléchargement (%1$d/%2$d)</string>
+     <string name="chapter_error">Erreur</string>
+@@ -163,12 +158,9 @@
+     <string name="no_next_chapter">Chapitre suivant non trouvé</string>
+     <string name="decode_image_error">L\'image n\'a pas pu être chargée</string>
+     <string name="confirm_set_image_as_cover">Voulez-vous mettre cette image comme couverture ?</string>
+-    <string name="download_queue_error">Une erreur est survenue lors du téléchargement des chapitres. Vous pouvez réessayer dans la section téléchargements</string>
+     <string name="notification_new_chapters">Des nouveaux chapitres ont été trouvés</string>
+     <string name="notification_cover_update_failed">La mise à jour de la couverture a échoué</string>
+     <string name="notification_first_add_to_library">Veuillez ajouter cette série à votre bibliothèque avant de faire cela</string>
 -    <string name="file_select_cover">Sélectionner l\'image de couverture</string>
 -    <string name="file_select_backup">Sélectionner fichier de sauvegarde</string>
      <string name="update_check_confirm">Télécharger</string>
@@ -636,22 +661,4 @@ index 50b68d8a5..92076f6fd 100644
      <string name="information_cloudflare_help">לחץ כאן לעזרה עם Cloudflare</string>
 -    <string name="download_notifier_split_page_not_found">עמוד %d לא נמצא בעת פיצול</string>
      <string name="appwidget_updates_description">צפה בפריטי הספריה העדכניים ביותר</string>
--    <string name="download_notifier_split_page_path_not_found">נכשל במציאת כתובת עמוד %d</string>
-     <string name="pref_downloads_summary">הורדה אוטומטית, הורד את הבאים</string>
-     <string name="pref_appearance_summary">ערכת נושא, תצורת תאריך ושעה</string>
-     <string name="pref_library_summary">קטגוריות, עדכון כללי, החלקת פרק</string>
-@@ -588,7 +561,6 @@
-     <string name="updates_last_update_info">ספריה עודכנה לאחרונה ב: %s</string>
-     <string name="pref_navigate_pan">שטח תמונה רחבה</string>
-     <string name="pref_hide_in_library_items">הסתר פריטים שכבר בספרייה</string>
--    <string name="missing_storage_permission">הרשאות אחסון לא ניתנו</string>
-     <string name="empty_backup_error">אין פרטי ספרייה לגיבוי</string>
-     <string name="create_backup_file_error">נכשל ביצירת קובץ גיבוי</string>
-     <string name="error_user_agent_string_invalid">מחרוזת משתמש לא תקינה</string>
-@@ -604,7 +576,6 @@
-     <string name="enhanced_services_not_installed">זמין אבל המקור לא מותקן: %s</string>
-     <string name="tracking_info">סנכרון חד צדדי לעדכון ההתקדמות בפרקים בשיקות המעקב. קבע מעקב עבור פריטים ספציפיים מכפתור המעקב שלהם.</string>
-     <string name="pref_library_update_show_tab_badge">הצג כמות פרקים שלא נקראו בסמל העדכונים</string>
--    <string name="split_tall_images">פצל תמונה מוארכת</string>
-     <string name="pref_dump_crash_logs_summary">שומר דוח שגיאות לקובץ עבור שיתוף עם המפתחים</string>
-     <
+-    <string name="do

@@ -1,3 +1,23 @@
+�е е дадено разрешение за съхранение</string>
+     <string name="publishing_finished">Приключено издаване</string>
+-    <string name="download_notifier_split_page_not_found">Страница %d не беше намерена при разделяне</string>
+     <string name="manga_interval_expected_update_soon">Скоро</string>
+     <string name="pref_chapter_swipe_start">Глава на ляво плъзгане</string>
+     <string name="selected">Избрано</string>
+     <string name="action_display_show_continue_reading_button">Продължи да четеш</string>
+     <string name="action_copy_link">Копирай връзка</string>
+-    <string name="action_sort_next_updated">Следващо очаквано обновление</string>
+     <string name="onboarding_storage_action_select">Избери папка</string>
+     <string name="onboarding_storage_help_info">Обновяваш от по-стара версия и не си сигурен какво да избереш? Объръни се към ръководството за съхранение за повече информация.</string>
+     <string name="theme_nord">Норд</string>
+@@ -635,15 +604,12 @@
+     <string name="pref_flash_style_white">Бяло</string>
+     <string name="pref_flash_style_white_black">Бяло и черно</string>
+     <string name="available_disk_space_info">Налични: %1$s / Общо: %2$s</string>
+-    <string name="manga_display_modified_interval_title">Задай обновление на всеки</string>
+     <string name="label_auto">Автоматично</string>
+     <string name="label_local">Локален</string>
+     <string name="action_sort_random">Случайно</string>
      <string name="onboarding_heading">Добре дошли!</string>
      <string name="onboarding_description">Първо хайде да настрим някои неща. Можеш по всяко време да ги промениш от настройките.</string>
      <string name="onboarding_action_finish">Започни</string>
@@ -532,38 +552,4 @@ index d4a75caf9..e07179498 100644
      <string name="tracked_privately">En seguiment de manera privada</string>
      <string name="export">Exporta</string>
      <string name="library_exported">S’ha exportat la biblioteca</string>
-diff --git a/i18n/src/commonMain/moko-resources/ceb/strings.xml b/i18n/src/commonMain/moko-resources/ceb/strings.xml
-index b9e82b774..0ac70b81d 100644
---- a/i18n/src/commonMain/moko-resources/ceb/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/ceb/strings.xml
-@@ -44,7 +44,6 @@
-     <string name="label_help">Tabang</string>
-     <string name="label_warning">Pasidaan</string>
-     <string name="action_sort_latest_chapter">Pinakabag-o nga kapitulo</string>
--    <string name="action_filter_empty">Kuhaa ang filter</string>
-     <string name="action_sort_last_manga_update">Katapusan nga update sa manga</string>
-     <string name="all">Tanan</string>
-     <string name="information_no_recent">Walay bag-o nga mga update</string>
-@@ -101,7 +100,6 @@
-     <string name="action_install">Pag-instalar</string>
-     <string name="action_save">Tipigi</string>
-     <string name="action_reset">I-reset</string>
--    <string name="action_undo">I-undo</string>
-     <string name="action_close">Suod nga</string>
-     <string name="action_webview_back">Balik</string>
-     <string name="action_webview_refresh">I-refresh</string>
-@@ -132,7 +130,6 @@
-     <string name="relative_time_today">Karon</string>
-     <string name="pref_category_display">Pagpakita</string>
-     <string name="pref_library_columns">Mga butang kada laray</string>
--    <string name="portrait">Hulagway</string>
-     <string name="landscape">Landscape</string>
-     <string name="pref_category_library_update">Tibuok kalibutan nga update</string>
-     <string name="update_never">Off</string>
-@@ -156,7 +153,6 @@
-     <string name="action_show_errors">I-tap aron makita ang mga detalye</string>
-     <string name="action_asc">Pagsaka</string>
-     <string name="action_share">Ipaambit</string>
--    <string name="action_open_log">Bukas nga log</string>
-     <string name="action_restore">Iuli</string>
-     <string name="theme_light">Off</stri
+diff --git a/i18n/src/commonMain/moko-resources/ceb/strings.xml b/i18n/src/commonMain/moko-resources/ceb/str

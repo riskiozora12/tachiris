@@ -1,4 +1,29 @@
-ated">U krijua një kopje rezervë</string>
+ing name="publishing_finished">Botim i përfunduar</string>
+-    <string name="manga_added_library">Shtuar në bibliotekë</string>
+     <string name="manga_info_collapse">Më pak</string>
+     <string name="description_placeholder">Pa përshkrim</string>
+     <string name="show_chapter_number">Numri i kapitullit</string>
+     <string name="status">Statusi</string>
+-    <string name="source_unsupported">Burimi nuk mbështetet</string>
+-    <string name="myanimelist_relogin">Ju lutemi identifikohuni përsëri në MAL</string>
+     <string name="share_page_info">%1$s: %2$s, faqe %3$d</string>
+     <string name="chapter_progress">Faqe: %1$d</string>
+     <string name="no_next_chapter">Kapitulli tjetër nuk u gjet</string>
+@@ -461,7 +446,6 @@
+     <string name="transition_finished">Përfunduar:</string>
+     <string name="transition_current">Aktuale:</string>
+     <string name="transition_previous">E mëparshme:</string>
+-    <string name="cant_open_last_read_chapter">I paafte për të hapur kapitullin e lexuar së fundi</string>
+     <string name="clear_history_confirmation">A je i sigurt? E gjithë historia do të humbasë.</string>
+     <string name="empty_screen">Epo, kjo është e sikletshme</string>
+     <string name="not_installed">Nuk është instaluar</string>
+@@ -471,16 +455,13 @@
+     <string name="notification_chapters_single">Kapitulli %1$s</string>
+     <string name="library_errors_help">Për ndihmë se si të rregulloni gabimet e përditësimit të bibliotekës, shihni %1$s</string>
+     <string name="pref_create_backup">Krijo kopje rezervë</string>
+-    <string name="pref_create_backup_summ">Mund të përdoret për të rivendosur bibliotekën aktuale</string>
+     <string name="pref_restore_backup">Rivendos kopjen rezervë</string>
+     <string name="backup_created">U krijua një kopje rezervë</string>
      <string name="backup_restore_missing_sources">Burimet që mungojnë:</string>
      <string name="restore_completed">Rivendosja përfundoi</string>
      <string name="backup_in_progress">Rezervimi është tashmë në proces</string>
@@ -596,26 +621,4 @@ index df6313b33..d3774cff9 100644
      <string name="website">வலைத்தளம்</string>
      <string name="version">பதிப்பு</string>
      <string name="whats_new">புதியது என்ன</string>
--    <string name="help_translate">மொழிபெயர்க்க உதவுங்கள்</string>
-     <string name="licenses">திறந்த மூல உரிமங்கள்</string>
-     <string name="action_global_search_hint">உலக தேடல்…</string>
-     <string name="action_global_search_query">உலகளவில் \"%1$s\" ஐத் தேடுங்கள்</string>
-     <string name="latest">அண்மைக் கால</string>
-     <string name="popular">மக்கள்</string>
-     <string name="browse">உலாவு</string>
--    <string name="manga_removed_library">நூலகத்திலிருந்து அகற்றப்பட்டது</string>
-     <string name="manga_info_expand">மேலும்</string>
-     <string name="manga_info_collapse">குறைவாக</string>
-     <string name="delete_downloads_for_manga">பதிவிறக்கம் செய்யப்பட்ட அத்தியாயங்களை நீக்கவா?</string>
-@@ -183,9 +178,7 @@
-     <string name="action_save">சேமி</string>
-     <string name="action_reset">மீட்டமை</string>
-     <string name="action_revert_to_default">இயல்புநிலைக்கு திரும்பவும்</string>
--    <string name="action_undo">செயல்தவிர்</string>
-     <string name="action_close">மூடு</string>
--    <string name="action_open_log">பதிவு திற</string>
-     <string name="action_show_errors">விவரங்களைக் காண தட்டவும்</string>
-     <string name="action_restore">மீட்டமை</string>
-     <string name="action_webview_back">பின்</string>
-@@ -202,10 +195,8 @@
-     <string name="onboarding_description">முதலில் ச�
+-    <string name="help_translate">மொழிபெ�

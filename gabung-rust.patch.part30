@@ -1,4 +1,27 @@
-ion_message">Czy na pewno chcesz usunąć rozszerzenie \"%s\"?</string>
+dating_progress">Aktualizowanie biblioteki... (%s)</string>
+@@ -750,7 +711,6 @@
+     <string name="private_settings">Dołącz wrażliwe ustawienia (np. tokeny serwisu śledzącego)</string>
+     <string name="last_auto_backup_info">Ostatnia automatyczna kopia zapasowa: %s</string>
+     <string name="has_results">Ma wyniki</string>
+-    <string name="manga_display_interval_title">Oszacuj co</string>
+     <string name="available_disk_space_info">Wolne: %1$s / Ogółem: %2$s</string>
+     <string name="manga_interval_expected_update_soon">Wkrótce</string>
+     <string name="skipped_reason_not_in_release_period">Pominięto, ponieważ nie spodziewano się dzisiaj żadnej publikacji</string>
+@@ -770,7 +730,6 @@
+     <string name="pref_flash_style_white">Biały</string>
+     <string name="manga_interval_expected_update_null">Ta manga jest zakończona lub nie ma przewidywanej daty wydania.</string>
+     <string name="pref_flash_page_interval">Migaj co</string>
+-    <string name="pref_display_profile">Niestandardowy profil</string>
+     <string name="invalid_backup_file_unknown">Plik kopii zapasowej jest uszkodzony</string>
+     <string name="onboarding_permission_analytics_description">Wysyłaj zanonimizowane dane użytkowania aplikacji w celu ulepszenia jej funkcjonalności.</string>
+     <string name="action_copy_link">Skopiuj link</string>
+@@ -781,9 +740,6 @@
+     <string name="pref_security">Bezpieczeństwo i prywatność</string>
+     <string name="pref_auto_update_manga_on_mark_read">Aktualizuj postęp po oznaczeniu jako przeczytane</string>
+     <string name="pref_firebase">Dane użytkownika i dzienniki awarii</string>
+-    <string name="ext_remove">Usuń</string>
+-    <string name="ext_confirm_remove">Usunąć Rozszerzenie?</string>
+-    <string name="remove_private_extension_message">Czy na pewno chcesz usunąć rozszerzenie \"%s\"?</string>
      <string name="firebase_summary">Przesyłanie dzienników awarii i danych użytkowania pozwoli nam na zidentyfikowanie i naprawę błędów, poprawę wydajności oraz dopasowanie przyszłych wersji aplikacji do twoich potrzeb</string>
      <string name="trackers_updated_summary">Śledzenie zaktualizowane do rozdziału %d</string>
      <string name="non_library_settings">Wszystkie przeczytane wpisy</string>
@@ -657,26 +680,4 @@ index 69046a51f..75939c11f 100644
      <string name="clear_database_source_item_count">%1$d înregistrări în baza de datecare nu aparțin bibliotecii</string>
 -    <string name="download_notifier_split_page_not_found">Pagina %d nu a fost găsită în timpul divizării</string>
      <string name="delete_category_confirmation">Doriți să ștergeți categoria \"%s\"?</string>
-     <string name="internal_error">InternalError: Verificați jurnalele de accident pentru informații suplimentare</string>
-     <string name="theme_lavender">Lavandă</string>
-     <string name="pref_dark_theme_pure_black">Mod întunecat negru pur</string>
-     <string name="enhanced_tracking_info">Servicii care oferă caracteristici îmbunătățite pentru anumite surse. Înregistrările sunt urmărite automat atunci când sunt adăugate la biblioteca dumneavoastră.</string>
-     <string name="backup_info">Ar trebui să păstrați copii ale backupurilor și în alte locuri.</string>
--    <string name="split_tall_images_summary">Îmbunătățește performanța cititorului</string>
-     <string name="action_close">Închide</string>
-     <string name="relative_time_today">Azi</string>
-     <string name="reading_list">Listă de citit</string>
-@@ -551,7 +526,6 @@
-     <string name="action_sort_last_manga_update">Ultima verificare a actualizării</string>
-     <string name="pref_auto_clear_chapter_cache">Șterge memoria cache a capitolului la închiderea aplicației</string>
-     <string name="local_filter_order_by">Ordonează după</string>
--    <string name="cant_open_last_read_chapter">Nu se poate deschide ultimul capitol citit</string>
-     <string name="extension_api_error">Nu s-a putut obține lista de extensii</string>
-     <string name="ext_install_service_notif">Se instalează extensia…</string>
-     <string name="ext_installer_pref">Program de instalare</string>
-@@ -571,7 +545,6 @@
-     <string name="library_errors_help">Pentru ajutor în cum se repară erori de actualizări de bibliotecă, vezi %1$s</string>
-     <string name="pref_grayscale">Alb-negru</string>
-     <string name="rotation_landscape">Peisaj</string>
--    <string name="learn_more">Apasă pentru a afla mai multe</string>
-     <string name="pref_landscape_zoom">Măriți im
+     <string name="internal_error">InternalError: Verificați jurnalele de

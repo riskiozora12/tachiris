@@ -1,4 +1,21 @@
-��ार गर्दछ</string>
+ कुनै इन्ट्रीहरू फेला परेनन्</string>
+     <string name="unknown_title">अज्ञात शीर्षक</string>
+     <string name="invalid_location">अवैध स्थान: %s</string>
+-    <string name="missing_storage_permission">भण्डारण अनुमतिहरू प्रदान गरिएको छैन</string>
+     <string name="pref_clear_webview_data">WebView डेटा खाली गर्नुहोस्</string>
+-    <string name="fdroid_warning">F-Droid निर्माणहरू आधिकारिक रूपमा समर्थित छैनन्। \nथप जान्न ट्याप गर्नुहोस्।</string>
+     <string name="crash_screen_title">उफ्!</string>
+     <string name="label_read_duration">पढेको अवधि</string>
+     <string name="pref_reset_viewer_flags_error">रिडर सेटिंग्स रिसेट गर्न सकिएन</string>
+@@ -622,11 +595,9 @@
+     <string name="on_hold_list">होल्ड सूची</string>
+     <string name="unfinished_list">अधूरो सूची</string>
+     <string name="source_filter_empty_screen">कुनै स्थापित स्रोत फेला परेन</string>
+-    <string name="download_notifier_split_page_path_not_found">पृष्ठ %d को फाइल मार्ग फेला पार्न सकेन</string>
+     <string name="custom_cover">कस्टम आवरण</string>
+     <string name="wish_list">इच्छा सूची</string>
+     <string name="popular">लोकप्रिय</string>
+-    <string name="split_tall_images_summary">रिडर कार्यसम्पादन सुधार गर्दछ</string>
      <string name="pref_reset_viewer_flags">प्रति-श्रृङ्खला रिडर सेटिंग्स रिसेट गर्नुहोस्</string>
      <string name="track_remove_date_conf_title">मिति हटाउने हो?</string>
      <string name="track_remove_start_date_conf_text">यसले %s बाट तपाइँको पहिले चयन गरिएको सुरु मिति हटाउनेछ</string>
@@ -650,27 +667,4 @@ index e78717153..e2bdfd222 100644
 -    <string name="onboarding_action_skip">Pomiń</string>
      <string name="onboarding_action_next">Następny</string>
      <string name="onboarding_permission_ignore_battery_opts">Zużycie baterii w tle</string>
-     <string name="notification_updating_progress">Aktualizowanie biblioteki... (%s)</string>
-@@ -750,7 +711,6 @@
-     <string name="private_settings">Dołącz wrażliwe ustawienia (np. tokeny serwisu śledzącego)</string>
-     <string name="last_auto_backup_info">Ostatnia automatyczna kopia zapasowa: %s</string>
-     <string name="has_results">Ma wyniki</string>
--    <string name="manga_display_interval_title">Oszacuj co</string>
-     <string name="available_disk_space_info">Wolne: %1$s / Ogółem: %2$s</string>
-     <string name="manga_interval_expected_update_soon">Wkrótce</string>
-     <string name="skipped_reason_not_in_release_period">Pominięto, ponieważ nie spodziewano się dzisiaj żadnej publikacji</string>
-@@ -770,7 +730,6 @@
-     <string name="pref_flash_style_white">Biały</string>
-     <string name="manga_interval_expected_update_null">Ta manga jest zakończona lub nie ma przewidywanej daty wydania.</string>
-     <string name="pref_flash_page_interval">Migaj co</string>
--    <string name="pref_display_profile">Niestandardowy profil</string>
-     <string name="invalid_backup_file_unknown">Plik kopii zapasowej jest uszkodzony</string>
-     <string name="onboarding_permission_analytics_description">Wysyłaj zanonimizowane dane użytkowania aplikacji w celu ulepszenia jej funkcjonalności.</string>
-     <string name="action_copy_link">Skopiuj link</string>
-@@ -781,9 +740,6 @@
-     <string name="pref_security">Bezpieczeństwo i prywatność</string>
-     <string name="pref_auto_update_manga_on_mark_read">Aktualizuj postęp po oznaczeniu jako przeczytane</string>
-     <string name="pref_firebase">Dane użytkownika i dzienniki awarii</string>
--    <string name="ext_remove">Usuń</string>
--    <string name="ext_confirm_remove">Usunąć Rozszerzenie?</string>
--    <string name="remove_private_extens
+     <string name="notification_up

@@ -1,4 +1,57 @@
-SY `source-api/src/main/kotlin/exh/metadata/MetadataUtil.kt`
+   Err(message) => {
++            report(&mut env, &slot, &message);
++            std::ptr::null_mut()
++        }
++    }
++}
++
++/// `exh.metadata.MetadataUtil.parseHumanReadableByteCount(String bytes)`: binary wire.
++// SAFETY: the JNI symbol of `rustanything.MetadatautilRsNative.w_parseHumanReadableByteCount`; nothing else defines it.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_MetadatautilRsNative_w_1parseHumanReadableByteCount<
++    'local,
++>(
++    mut env: jni::JNIEnv<'local>,
++    _class: jni::objects::JClass<'local>,
++    args: jni::objects::JByteArray<'local>,
++    slot: jni::objects::JObjectArray<'local>,
++) -> jni::sys::jbyteArray {
++    let Ok(input) = env.convert_byte_array(&args) else {
++        return std::ptr::null_mut();
++    };
++    let result = run(|| {
++        let r = &mut wire::Reader::new(&input);
++        let arg0: String = r.string()?;
++        let w = &mut wire::Writer::default();
++        let out = &port::parse_human_readable_byte_count(arg0)?;
++        match out {
++            Some(x0) => {
++                w.tag(1);
++                w.f64(*x0);
++            }
++            None => w.tag(0),
++        }
++        Ok(std::mem::take(&mut w.0))
++    });
++    match result {
++        Ok(bytes) => env
++            .byte_array_from_slice(&bytes)
++            .map_or(std::ptr::null_mut(), jni::objects::JByteArray::into_raw),
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            std::ptr::null_mut()
++        }
++    }
++}
+diff --git a/rust/metadatautil/src/port.rs b/rust/metadatautil/src/port.rs
+new file mode 100644
+index 000000000..d9daae6df
+--- /dev/null
++++ b/rust/metadatautil/src/port.rs
+@@ -0,0 +1,161 @@
++//! The Rust port of `src/main/kotlin/exh/metadata/MetadataUtil.kt`.
++//!
++//! Ported from TachiyomiSY `source-api/src/main/kotlin/exh/metadata/MetadataUtil.kt`
 +//! (the copy bridged here differs only by two `@JvmStatic` annotations, which
 +//! rust-anything requires to see the exports; behavior is unchanged).
 +
@@ -1307,56 +1360,4 @@ index 000000000..c852fdb7e
 +            while (true) {
 +                list.add(value(s, pos));
 +                skip(s, pos);
-+                if (s.charAt(pos[0]++) == ']') {
-+                    return list;
-+                }
-+            }
-+        }
-+        if (c == '"') {
-+            return string(s, pos);
-+        }
-+        if (s.startsWith("true", pos[0])) {
-+            pos[0] += 4;
-+            return Boolean.TRUE;
-+        }
-+        if (s.startsWith("false", pos[0])) {
-+            pos[0] += 5;
-+            return Boolean.FALSE;
-+        }
-+        if (s.startsWith("null", pos[0])) {
-+            pos[0] += 4;
-+            return null;
-+        }
-+        int start = pos[0];
-+        while (pos[0] < s.length() && "+-0123456789.eE".indexOf(s.charAt(pos[0])) >= 0) {
-+            pos[0]++;
-+        }
-+        String number = s.substring(start, pos[0]);
-+        if (number.contains(".") || number.contains("e") || number.contains("E")) {
-+            return Double.parseDouble(number);
-+        }
-+        BigInteger big = new BigInteger(number);
-+        return big.bitLength() < 64 ? (Object) big.longValue() : big;
-+    }
-+
-+    private static String string(String s, int[] pos) {
-+        StringBuilder out = new StringBuilder();
-+        pos[0]++; // opening quote
-+        while (true) {
-+            char c = s.charAt(pos[0]++);
-+            if (c == '"') {
-+                return out.toString();
-+            }
-+            if (c != '\\') {
-+                out.append(c);
-+                continue;
-+            }
-+            char e = s.charAt(pos[0]++);
-+            switch (e) {
-+                case 'n': out.append('\n'); break;
-+                case 't': out.append('\t'); break;
-+                case 'r': out.append('\r'); break;
-+                case 'b': out.append('\b'); break;
-+                case 'f': out.append('\f'); break;
-+                case 'u':
-+                    out.append((char) Integer.parseInt(s.substring(pos[0],
++                if (s.charAt(pos[0]++) == ']')

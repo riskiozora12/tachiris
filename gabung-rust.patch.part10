@@ -1,4 +1,26 @@
-$5Jqp;5kD*zUO(gw6r3G;F=%&
+27TJu?Cvr|I35J0B5mrdZ2h)V^L5P(^pyX-}1NH=a
+za8J5yrNDLFp<5wBCIr;i*JBt4FTV65r=LEbrN3Fq{L@dTtE;OZC2(Db`uckIKi~k?
+zuU}uvDpBPd9EP0cyHl<D(15I%3!YRmTzBHPQf1V_Xltp2KP+6=#kOr48XEC{i@*6z
+z-g@gT;_-MvN~L0y*49?JQb6fY@oo$7VaN*m2a&-+=v&ciY6si4Nha&)_{TQxS-zaQ
+zy1IfUzk8mCVHh+tGyo-^F{YyKBO$8*N1^lonmka#+uq(j;m<1bg#UkrtO6Y3-&dJ&
+z)|46{1g`6G%rQsf7C6;W1=s`q{eUR-h_Gt#K?GLioRRaQMza?}2%^y_yLYxTYtCFw
+zpMUy<(xI;F($&>P8AMLW{J}t-g`EC)kbh7sfMy7_5S9>v{{DV?x^{8GNwc}_)?0i_
+z;1*QMU>F92gM+lUw<Ah72A~LTsPTRah$DxF)r*=M!Zb}R%Ni<e7z<esBvX}xgM$nX
+z41jBM;QRiGi>|zqZ(MQ-razcfi12%!hiRI0b#?L1ws){1k<z8`_9g)wU?I~%b?6LG
+z&Ea_-yLRoOx4V;UMetb2dW}Rp!T#@g4>M-WVD8*gm^W`e)22;h_wL=;nM}b&Y@X*4
+zjYiqHaU<Keze_Y4Eytp|O4g6EkYfN*bO2m4DEB0pOtNIj5(fJF<to#8)B+{qaavnj
+zIpBc(nfAVE>^F5PmSxe~+e=4B2c~IGsDjgVU1G5qFRXik^qy`Sn_J4Uj;Q)0S}bIB
+zoI0p2K#iaT?W-4EG_FjI=XpZ|UxR~#?AfztDD@e}G)ASIk3YVmoQuJ#FFx8LyXBF#
+z05yhkfyNVLDrHgiKw;MFd!9!u7Gvwyt*l(Rl2{^H%4*QzXt98%a<)KITq<dGX~%JB
+zYHH%nJMU!M-`_5m`vX}EP;USq%Q>jg6a~{XNvG5NX6bJ*t^BJ~i-3~#Lsc=HMpIO5
+z+a{Gtao>IS@${2VQP<E=ZubYsb2DL$W};Y@MNdx;*I$1<W}agbrNBULfC1VC(iDkI
+zCPPb06F1%TbDm$jhGgmH0gs6q2LP=AwT0&rdSXwEKcKd4o95<bR;^mib=O@-T|*OY
+zdG`<73k#k9uT88*!kgRV&nI{GFdk8H9EU_A!Ooo>eC=yrXJBBEWPx)CibZfvu%>1Z
+z7`yKWyW8)zCt?W%cs5u~xQ)ll$9ag1<2Xd4Q9KXMJ?}hT*|33Bb8|U2&Ks7JFV?Op
+zGM)og3r5FX7~6jf5yN+fCWtV|9KIT_?nrRcjAmVI+a{4n;NkJ*g$sG)!3RmTv{sz(
+zgI0hV#le~KWsIGF03*SK6Me#h%r4CK+ps@)Gk872?rJVqk+5lMYG&uo4$eFOyowfn
+z(7V6X9>N5t2d{o6UgA)2dSnrt=M;W(2f<8W>{^ECe-(@*xo(wh+Xx|;I&})qKD&mw
+zbLaBNLl0N9@Pk%>+C=&6&GW#uhwZJ$`GFv!Ft`(A$5Jqp;5kD*zUO(gw6r3G;F=%&
 zkkd{(jZLq;R*^n`E?NO<5n+HkfZKdJm<c~{ogkhAW)ySB?J)2TE)k;92yJa`SeC`_
 ze}5;Z%$dX0SN$6ZK{8oa@xl+;ZBQ$xVoDPN2DoXwx+8ItM`QLp1y;Sk++m@3GM?z)
 zg4y{;>OOcWZ*Shn0}nmS?YG~-nrEKDj6_JawE3$_S5B&PG%R2}a!!EW5we!>959l^
@@ -339,7 +361,7 @@ zF(98xKO-O5^8wxgy>r!#6uHDO$T5i_Ni##1e1rWP_O%lW0Nnw*b6JiMg~&0!09o>Z
 idVCR(JAkj@_5T5dEH{B~js&*=0000<MNUMnLSTZNQolC<
 
 diff --git a/app/src/main/res/raw/changelog_debug.xml b/app/src/main/res/raw/changelog_debug.xml
-index ccfc3b134..671984fc7 100755
+index ccfc3b134..53306e80a 100755
 --- a/app/src/main/res/raw/changelog_debug.xml
 +++ b/app/src/main/res/raw/changelog_debug.xml
 @@ -1,46 +1,19 @@
@@ -356,7 +378,7 @@ index ccfc3b134..671984fc7 100755
 +        <changelogtext>[b]Tombol Percayai semua[/b] untuk ekstensi yang belum terpercaya, sekali tekan dengan konfirmasi</changelogtext>
 +        <changelogtext>Store Keiyoushi sudah terpasang dan aktif sejak instalasi pertama</changelogtext>
 +        <changelogtext>Repo ekstensi lain bisa dinyalakan atau dimatikan dari pengaturan store</changelogtext>
-+        <changelogtext>Ekstensi terpasang diperbarui otomatis di latar belakang dari store yang aktif, bisa dimatikan di pengaturan store</changelogtext>
++        <changelogtext>Update ekstensi dicek otomatis di latar belakang dari store yang aktif dan diberitahukan; tombol Perbarui semua memperbaruinya satu-satu lewat installer sistem supaya ekstensi tidak hilang bila aplikasi dihapus</changelogtext>
 +        <changelogtext>Filter bahasa ekstensi tidak kosong lagi sebelum store dimuat</changelogtext>
 +        <changelogtext>Tombol Atur ulang di filter feed sumber sekarang benar-benar memuat ulang filter dari ekstensi</changelogtext>
 +        <changelogtext>Lebih ringan di HP kentang: katalog ekstensi tidak diunduh ulang terus-menerus, ikon ekstensi lebih kecil, animasi daftar dimatikan</changelogtext>
@@ -405,7 +427,7 @@ index ccfc3b134..671984fc7 100755
 -
  </changelog>
 diff --git a/app/src/main/res/raw/changelog_release.xml b/app/src/main/res/raw/changelog_release.xml
-index 568a277b6..671984fc7 100755
+index 568a277b6..53306e80a 100755
 --- a/app/src/main/res/raw/changelog_release.xml
 +++ b/app/src/main/res/raw/changelog_release.xml
 @@ -1,387 +1,19 @@
@@ -670,24 +692,4 @@ index 568a277b6..671984fc7 100755
 -        <changelogtext>EHentai updater should now die less</changelogtext>
 -        <changelogtext>Fix 8Muses delegation</changelogtext>
 -        <changelogtext>Logs now output to file, logging to file is now useful, and can be used to debug</changelogtext>
--        <changelogtext>In the browse/latest menu errors now populate instead of just saying no results found</changelogtext>
--        <changelogtext>Fix download issue with scanlator for merged manga</changelogtext>
--        <changelogtext>Fix Migration getting stuck</changelogtext>
--        <changelogtext>Fix crash when opening chapter from manual search in migration</changelogtext>
--    </changelogversion>
--    <changelogversion versionName="1.5.0" changeDate="Feb 12,2021">
--        <changelogtext>[b]Based on Tachiyomi stable 0.10.9(from 0.10.7)[/b]</changelogtext>
--        <changelogtext>[b]New[/b] Clicking the title now takes you to the manga page</changelogtext>
--        <changelogtext>[b]New[/b] Enhanced Reader Bottom menu</changelogtext>
--        <changelogtext>[b]New[/b] MDList now works for all manga, not just mangadex manga</changelogtext>
--        <changelogtext>[b]New[/b] Backup now backs up read manga not in library</changelogtext>
--        <changelogtext>[b]New[/b] Library update now updates manga from different sources in parallel</changelogtext>
--        <changelogtext>[b]New[/b] Use new Mangadex API server and API v2</changelogtext>
--        <changelogtext>[b]New[/b] Deeplink Mangadex chapters</changelogtext>
--        <changelogtext>Fix Mangadex Deeplink errors</changelogtext>
--        <changelogtext>Fix Mangadex login autofill saving wrong info</changelogtext>
--        <changelogtext>Fix Merged manga chapters not being marked as read on the manga page after reading</changelogtext>
--        <changelogtext>Fix Merged manga downloads</changelogtext>
--        <changelogtext>Fix Similar Manga notification</changelogtext>
--    </changelogversion>
--    <changelogversio
+-        <changelogtext>In the browse/latest menu errors now populate instead of just saying no results found</changelogtex

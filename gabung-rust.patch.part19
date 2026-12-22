@@ -1,4 +1,33 @@
-ailable_dialog">Installiere und starte Shizuku, um Shizuku als Installationsprogramm für Erweiterungen zu verwenden.</string>
+ name="action_sort_date_added">Hinzufügedatum</string>
+     <string name="pref_category_reading_mode">Lesemodus</string>
+     <string name="pref_category_theme">Thema</string>
+-    <string name="no_pinned_sources">Du hast keine angehefteten Quellen</string>
+     <string name="channel_complete">Abgeschlossen</string>
+     <string name="channel_progress">Fortschritt</string>
+     <string name="channel_errors">Fehler</string>
+@@ -419,7 +399,6 @@
+     <string name="spen_previous_page">Vorherige Seite</string>
+     <string name="migration_help_guide">Quellenmigration</string>
+     <string name="file_picker_error">Keine Dateiauswahl-App gefunden</string>
+-    <string name="myanimelist_relogin">Bitte logge dich erneut in MAL ein</string>
+     <string name="edge_nav">Rand</string>
+     <string name="pref_viewer_nav">Tippzonen</string>
+     <string name="kindlish_nav">Kindle-Stil</string>
+@@ -467,7 +446,6 @@
+     <string name="automatic_background">Automatisch</string>
+     <string name="cancel_all_for_series">Alles für diese Serie abbrechen</string>
+     <string name="error_no_match">Keine Übereinstimmung gefunden</string>
+-    <string name="source_unsupported">Quelle wird nicht unterstützt</string>
+     <string name="unread">Ungelesen</string>
+     <string name="date">Datum</string>
+     <string name="local_filter_order_by">Sortiere nach</string>
+@@ -514,7 +492,6 @@
+     <string name="getting_started_guide">Leitfaden für den Einstieg</string>
+     <string name="pref_tablet_ui_mode">Tablet-Benutzeroberfläche</string>
+     <string name="pref_remove_exclude_categories">Ausgeschlossene Kategorien</string>
+-    <string name="help_translate">Beim Übersetzen mithelfen</string>
+     <string name="ext_app_info">App-Informationen</string>
+     <string name="ext_installer_shizuku_unavailable_dialog">Installiere und starte Shizuku, um Shizuku als Installationsprogramm für Erweiterungen zu verwenden.</string>
      <string name="ext_installer_shizuku_stopped">Shizuku läuft nicht</string>
 @@ -551,7 +528,6 @@
      <string name="skipped_reason_completed">Übersprungen, da die Serie abgeschlossen ist</string>
@@ -598,24 +627,4 @@ index 840ffbb33..0866c65dc 100644
      <string name="private_settings">Inkluzivi konfidencajn agordojn (ekz. ensalutajn ĵetonojn de sekvilo)</string>
      <string name="pref_storage_usage">Konserveja uzo</string>
 -    <string name="error_user_agent_string_blank">Ĉeno por \"user agent\" ne povas malpleni</string>
-     <string name="error_user_agent_string_invalid">Nevalida ĉeno por \"user agent\"</string>
-     <string name="empty_backup_error">Neniu biblioteka elemento por savkopii</string>
-     <string name="backup_info">Vi konservu kopiojn de savkopioj ankaŭ en aliaj lokoj. Savkopioj povas enhavi konfidencajn datumojn inkluzive konservitajn pasvortojn; atentu se vi konigos ilin.</string>
-     <string name="invalid_backup_file_unknown">Savkopia dosiero estas difektita</string>
-     <string name="action_create">Krei</string>
-     <string name="invalid_backup_file_json">JSON-savkopio ne subtenata</string>
--    <string name="missing_storage_permission">Konservejaj permesoj ne donitaj</string>
-     <string name="pref_hide_in_library_items">Kaŝi elementojn jam en biblioteko</string>
-     <string name="pref_storage_location_info">Uzata por aŭtomataj savkopioj, ĉapitraj elŝutoj kaj lokaj fontoj.</string>
--    <string name="pref_create_backup_summ">Povas esti uzita por restaŭri aktualan bibliotekon</string>
-     <string name="create_backup_file_error">Ne eblis krei savkopian dosieron</string>
-     <string name="restore_miui_warning">Savkopiado/restaŭro ne funkcios ĝuste se MIUI-optimumigo estas malŝaltita.</string>
-     <string name="last_auto_backup_info">Lasta aŭtomata ĝisdatigo: %s</string>
-@@ -683,8 +650,6 @@
-     <string name="pref_debug_info">Infrormoj por sencimigo</string>
-     <string name="pref_verbose_logging">Malkonciza protokolado</string>
-     <string name="privacy_policy">Privateca politiko</string>
--    <string name="pref_acra_summary">Helpas ripari cimojn. Neniuj konfidencaj datumoj estos sendotaj</string>
--    <string name="fdroid_warning">Eldonoj ĉe F-Droid ne estas oficiale subtenataj.\nTuŝetu por ekscii pli.</string>
-     <string name="label_auto">Aŭtomate</string>
-     <string name="action_notes">Notoj<
+     <string name="error_user_agent_string_invalid"

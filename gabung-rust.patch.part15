@@ -1,4 +1,28 @@
- disabled, the gestures still work the same way, but those in
+sqldelight-androidxPaging = { module = "app.cash.sqldelight:androidx-paging3-ext
+ sqldelight-async = { module = "app.cash.sqldelight:async-extensions", version.ref = "sqldelight" }
+ sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
+ sqldelight-sqliteDialect338 = { module = "app.cash.sqldelight:sqlite-3-38-dialect", version.ref = "sqldelight" }
++sqldelight-sqliteJsonModule = { module = "app.cash.sqldelight:sqlite-json-module", version.ref = "sqldelight" }
+ stringSimilarity = { module = "com.aallam.similarity:string-similarity-kotlin", version.ref = "stringSimilarity" }
+ subsamplingScaleImageView = { module = "com.github.mihonapp:subsampling-scale-image-view", version.ref = "subsamplingScaleImageView" }
+ swipe = { module = "me.saket.swipe:swipe", version.ref = "swipe" }
+diff --git a/gradle/wrapper/gradle-wrapper.properties b/gradle/wrapper/gradle-wrapper.properties
+index 71bf16a99..88babecb1 100644
+--- a/gradle/wrapper/gradle-wrapper.properties
++++ b/gradle/wrapper/gradle-wrapper.properties
+@@ -1,6 +1,6 @@
+ distributionBase=GRADLE_USER_HOME
+ distributionPath=wrapper/dists
+-distributionUrl=https\://services.gradle.org/distributions/gradle-9.9.3-bin.zip
++distributionUrl=https\://services.gradle.org/distributions/gradle-9.9.4-bin.zip
+ networkTimeout=10000
+ retries=0
+ retryBackOffMs=500
+diff --git a/i18n-sy/src/commonMain/moko-resources/base/strings.xml b/i18n-sy/src/commonMain/moko-resources/base/strings.xml
+index db95da9d0..9acdfe269 100644
+--- a/i18n-sy/src/commonMain/moko-resources/base/strings.xml
++++ b/i18n-sy/src/commonMain/moko-resources/base/strings.xml
+@@ -440,6 +440,11 @@ When this option is disabled, the gestures still work the same way, but those in
  
      <!-- Extension section -->
      <string name="ext_redundant">Redundant</string>
@@ -6,12 +30,12 @@
 +    <string name="ext_trust_all_confirmation">Trust all %d untrusted extensions? They will be loaded right away. Only do this for extensions from a store you trust.</string>
 +    <string name="ext_store_enabled">Enabled</string>
 +    <string name="ext_auto_update">Auto-update extensions</string>
-+    <string name="ext_auto_update_summary">Check enabled stores in the background and install newer extension versions without asking</string>
++    <string name="ext_auto_update_summary">Check enabled stores in the background and notify when extension updates are waiting. Extensions stay installed on the system; updating asks per extension</string>
      <string name="redundant_extension_message">This extension is redundant and will not be used inside this version of Tachiyomi.</string>
  
      <!-- Migration -->
 diff --git a/i18n-sy/src/commonMain/moko-resources/in/strings.xml b/i18n-sy/src/commonMain/moko-resources/in/strings.xml
-index 57e21f6db..40883c885 100644
+index 57e21f6db..8ae038046 100644
 --- a/i18n-sy/src/commonMain/moko-resources/in/strings.xml
 +++ b/i18n-sy/src/commonMain/moko-resources/in/strings.xml
 @@ -602,4 +602,9 @@
@@ -22,7 +46,7 @@ index 57e21f6db..40883c885 100644
 +    <string name="ext_trust_all_confirmation">Percayai semua %d ekstensi yang tidak terpercaya? Semuanya akan langsung dimuat. Lakukan hanya untuk ekstensi dari store yang kamu percaya.</string>
 +    <string name="ext_store_enabled">Aktif</string>
 +    <string name="ext_auto_update">Update ekstensi otomatis</string>
-+    <string name="ext_auto_update_summary">Cek store yang aktif di latar belakang dan pasang versi ekstensi yang lebih baru tanpa bertanya</string>
++    <string name="ext_auto_update_summary">Cek store yang aktif di latar belakang dan beri tahu bila ada update ekstensi. Ekstensi tetap terpasang di sistem; memperbarui akan bertanya per ekstensi</string>
  </resources>
 diff --git a/i18n/src/commonMain/moko-resources/am/strings.xml b/i18n/src/commonMain/moko-resources/am/strings.xml
 index f6eb519b3..c71b862c5 100644
@@ -535,19 +559,4 @@ index aac426b90..ea7841c4f 100644
      <string name="skipped_reason_completed">শৃংখলা সম্পূৰ্ণ হোৱাৰ বাবে স্কিপ কৰা হৈছে</string>
      <string name="skipped_reason_not_always_update">শৃংখলাই আপডেটৰ প্ৰয়োজন নকৰাৰ বাবে স্কিপ কৰা হৈছে</string>
      <string name="skipped_reason_not_in_release_period">আজি কোনো মুক্তি আশা কৰা নোহোৱাৰ বাবে স্কিপ কৰা হৈছে</string>
--    <string name="file_select_cover">কভাৰ ছবি বাছনি কৰক</string>
--    <string name="file_select_backup">বেকআপ ফাইল বাছনি কৰক</string>
-     <string name="file_picker_error">কোনো ফাইল পিকাৰ এপ পোৱা নগ\'ল</string>
-     <string name="file_picker_uri_permission_unsupported">স্থায়ী ফোল্ডাৰ প্ৰৱেশ লাভ কৰিবলৈ বিফল। এপটো অনপেক্ষিতভাৱে আচৰণ কৰিব পাৰে।</string>
-     <string name="file_null_uri_error">কোনো ফাইল বাছনি কৰা হোৱা নাই</string>
-@@ -762,8 +723,6 @@
-     <string name="download_notifier_text_only_wifi">কোনো Wi-Fi সংযোগ উপলব্ধ নহয়</string>
-     <string name="download_notifier_no_network">কোনো নেটৱৰ্ক সংযোগ উপলব্ধ নহয়</string>
-     <string name="download_notifier_download_paused">ডাউনলোড বিৰাম দিয়া হৈছে</string>
--    <string name="download_notifier_split_page_not_found">বিভক্ত কৰোঁতে পৃষ্ঠা %d পোৱা নগ\'ল</string>
--    <string name="download_notifier_split_page_path_not_found">পৃষ্ঠা %d ৰ ফাইল পথ পোৱা নগ\'ল</string>
-     <string name="download_notifier_cache_renewal">ডাউনলোড পৰীক্ষা কৰি আছে</string>
-     <string name="channel_common">সাধাৰণ</string>
-     <string name="channel_progress">অগ্ৰগতি</string>
-@@ -786,9 +745,6 @@
-     <string name="firebase_summary">ক্ৰেশ লগ আৰু এনালাইটিক্স পঠিয়ালে আমাক সমস্যা চিনাক্ত আৰ�
+-    <string name="file_select_cover">কভাৰ ছবি বাছনি কৰক</string

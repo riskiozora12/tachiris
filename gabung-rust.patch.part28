@@ -1,4 +1,31 @@
-h_nav">Serupa Kindle</string>
+n tidak mengandungi apa-apa entri pustaka.</string>
+     <string name="invalid_backup_file">Fail sandaran tidak sah:</string>
+     <string name="pref_library_update_refresh_metadata_summary">Semak muka hadapan dan butiran baharu semasa mengemaskini pustaka</string>
+     <string name="pref_library_update_refresh_metadata">Segar semula metadata secara automatik</string>
+@@ -385,7 +367,6 @@
+     <string name="tapping_inverted_horizontal">Mod kanan kiri</string>
+     <string name="tapping_inverted_none">Tidak aktif</string>
+     <string name="pref_read_with_tapping_inverted">Songsangkan zon ketik</string>
+-    <string name="unknown_status">Status tidak diketahui</string>
+     <string name="unknown_author">Pengarang tidak diketahui</string>
+     <string name="whats_new">Apa yang terbaharu</string>
+     <string name="action_sort_date_added">Tarikh ditambah</string>
+@@ -393,7 +374,6 @@
+     <string name="action_global_search_query">Cari untuk \"%1$s\" menggunakan carian keseluruhan</string>
+     <string name="pref_category_reading_mode">Mod membaca</string>
+     <string name="pref_category_theme">Tema</string>
+-    <string name="no_pinned_sources">Tiada sumber yang disematkan</string>
+     <string name="channel_progress">Kemajuan</string>
+     <string name="channel_complete">Selesai</string>
+     <string name="channel_errors">Ralat</string>
+@@ -419,7 +399,6 @@
+     <string name="spen_previous_page">Muka surat terdahulu</string>
+     <string name="migration_help_guide">Panduan memindahkan sumber</string>
+     <string name="file_picker_error">Tiada aplikasi memilih fail</string>
+-    <string name="myanimelist_relogin">Sila log masuk ke MAL sekali lagi</string>
+     <string name="pref_viewer_nav">Zon ketik</string>
+     <string name="edge_nav">Sisi</string>
+     <string name="kindlish_nav">Serupa Kindle</string>
 @@ -467,7 +446,6 @@
      <string name="automatic_background">Auto</string>
      <string name="cancel_all_for_series">Batalkan semua untuk siri ini</string>
@@ -560,21 +587,4 @@ index 001587015..4962f08a2 100644
      <string name="appwidget_updates_description">तपाईंको भर्खरै अपडेट गरिएको पुस्तकालय इन्ट्रीहरू हेर्नुहोस्</string>
      <string name="enhanced_services_not_installed">उपलब्ध छ तर स्रोत स्थापना गरिएको छैन: %s</string>
 -    <string name="copied_to_clipboard_plain">क्लिपबोर्डमा प्रतिलिपि गरियो</string>
-     <string name="information_no_entries_found">यस वर्गमा कुनै इन्ट्रीहरू फेला परेनन्</string>
-     <string name="unknown_title">अज्ञात शीर्षक</string>
-     <string name="invalid_location">अवैध स्थान: %s</string>
--    <string name="missing_storage_permission">भण्डारण अनुमतिहरू प्रदान गरिएको छैन</string>
-     <string name="pref_clear_webview_data">WebView डेटा खाली गर्नुहोस्</string>
--    <string name="fdroid_warning">F-Droid निर्माणहरू आधिकारिक रूपमा समर्थित छैनन्। \nथप जान्न ट्याप गर्नुहोस्।</string>
-     <string name="crash_screen_title">उफ्!</string>
-     <string name="label_read_duration">पढेको अवधि</string>
-     <string name="pref_reset_viewer_flags_error">रिडर सेटिंग्स रिसेट गर्न सकिएन</string>
-@@ -622,11 +595,9 @@
-     <string name="on_hold_list">होल्ड सूची</string>
-     <string name="unfinished_list">अधूरो सूची</string>
-     <string name="source_filter_empty_screen">कुनै स्थापित स्रोत फेला परेन</string>
--    <string name="download_notifier_split_page_path_not_found">पृष्ठ %d को फाइल मार्ग फेला पार्न सकेन</string>
-     <string name="custom_cover">कस्टम आवरण</string>
-     <string name="wish_list">इच्छा सूची</string>
-     <string name="popular">लोकप्रिय</string>
--    <string name="split_tall_images_summary">रिडर कार्यसम्पादन सु�
+     <string name="information_no_entries_found">यस वर्गमा
