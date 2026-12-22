@@ -1,3 +1,92 @@
+-    <string name="missing_storage_permission">Не е дадено разрешение за съхранение</string>
+     <string name="publishing_finished">Приключено издаване</string>
+-    <string name="download_notifier_split_page_not_found">Страница %d не беше намерена при разделяне</string>
+     <string name="manga_interval_expected_update_soon">Скоро</string>
+     <string name="pref_chapter_swipe_start">Глава на ляво плъзгане</string>
+     <string name="selected">Избрано</string>
+     <string name="action_display_show_continue_reading_button">Продължи да четеш</string>
+     <string name="action_copy_link">Копирай връзка</string>
+-    <string name="action_sort_next_updated">Следващо очаквано обновление</string>
+     <string name="onboarding_storage_action_select">Избери папка</string>
+     <string name="onboarding_storage_help_info">Обновяваш от по-стара версия и не си сигурен какво да избереш? Объръни се към ръководството за съхранение за повече информация.</string>
+     <string name="theme_nord">Норд</string>
+@@ -635,15 +604,12 @@
+     <string name="pref_flash_style_white">Бяло</string>
+     <string name="pref_flash_style_white_black">Бяло и черно</string>
+     <string name="available_disk_space_info">Налични: %1$s / Общо: %2$s</string>
+-    <string name="manga_display_modified_interval_title">Задай обновление на всеки</string>
+     <string name="label_auto">Автоматично</string>
+     <string name="label_local">Локален</string>
+     <string name="action_sort_random">Случайно</string>
+     <string name="onboarding_heading">Добре дошли!</string>
+     <string name="onboarding_description">Първо хайде да настрим някои неща. Можеш по всяко време да ги промениш от настройките.</string>
+     <string name="onboarding_action_finish">Започни</string>
+-    <string name="onboarding_action_skip">Пропусни</string>
+-    <string name="onboarding_storage_selection_required">Трябва да бъде избрана папка</string>
+     <string name="onboarding_storage_help_action">Ръководство за съхранение</string>
+     <string name="onboarding_permission_install_apps_description">Да инсталира разширения за източници.</string>
+     <string name="onboarding_permission_notifications">Разрешение за известия</string>
+@@ -665,9 +631,7 @@
+     <string name="information_cloudflare_help">Натисни тук за помощ с Cloudflare</string>
+     <string name="day_short">%dд</string>
+     <string name="pref_download_new_unread_chapters_only">Пропусни изтегляне на дублиращи се прочетени глави</string>
+-    <string name="intervals_header">Интервали</string>
+     <string name="relative_time_span_never">Никога</string>
+-    <string name="action_set_interval">Задай интервал</string>
+     <string name="action_open_random_manga">Отвори случайна манга</string>
+     <string name="action_update_category">Обнови категория</string>
+     <string name="information_no_entries_found">Няма намерени манги в тази категория</string>
+@@ -683,8 +647,6 @@
+     <string name="source_settings">Настройки на източници</string>
+     <string name="manga_interval_expected_update">Нови глави предвидени да бъдат качени след около %1$s, проверяване около всеки %2$s.</string>
+     <string name="upcoming_calendar_prev">Предишен месец</string>
+-    <string name="ext_remove">Премахни</string>
+-    <string name="ext_confirm_remove">Премахни разширение?</string>
+     <string name="action_menu_overflow_description">Още настройки</string>
+     <string name="delete_downloaded">Изтрий</string>
+     <string name="label_data_storage">Данни и съхранение</string>
+@@ -715,7 +677,6 @@
+     <string name="action_display_unread_badge">Непрочетени глави</string>
+     <string name="artist">Художник</string>
+     <string name="pref_mark_duplicate_read_chapter_read_new">След извличане на нова глава</string>
+-    <string name="remove_private_extension_message">Наистина ли искаш да премахнеш \"%s\" разширение?</string>
+     <string name="invalid_backup_file_json">Неподдържано JSON резервно копие</string>
+     <string name="app_settings">Настройки за приложението</string>
+     <string name="information_required_plain">*задължително</string>
+diff --git a/i18n/src/commonMain/moko-resources/bn/strings.xml b/i18n/src/commonMain/moko-resources/bn/strings.xml
+index 1f5fba5ce..2055e960a 100644
+--- a/i18n/src/commonMain/moko-resources/bn/strings.xml
++++ b/i18n/src/commonMain/moko-resources/bn/strings.xml
+@@ -16,7 +16,6 @@
+     <string name="action_filter">বিশোধন</string>
+     <string name="action_filter_bookmarked">বুকমার্ককৃত</string>
+     <string name="action_filter_unread">অপঠিত</string>
+-    <string name="action_filter_empty">ফিল্টার সরান</string>
+     <string name="action_sort_alpha">বর্ণানুক্রমে</string>
+     <string name="action_sort_total">মোট অধ্যায়</string>
+     <string name="action_sort_last_read">সর্বশেষ পঠিত</string>
+@@ -56,8 +55,6 @@
+     <string name="action_share">শেয়ার</string>
+     <string name="action_save">সংরক্ষণ করুন</string>
+     <string name="action_reset">পুন:স্থাপন</string>
+-    <string name="action_undo">পূর্বাবস্থায় ফিরুন</string>
+-    <string name="action_open_log">লগ খুলুন</string>
+     <string name="action_restore">পুনরুদ্ধার করুন</string>
+     <string name="loading">লোড হচ্ছে…</string>
+     <string name="app_not_available">অ্যাপটি অনুপলব্ধ</string>
+@@ -68,7 +65,6 @@
+     <string name="pref_category_advanced">অ্যাডভান্সড</string>
+     <string name="pref_category_about">সম্বন্ধে</string>
+     <string name="pref_library_columns">প্রতি সারিতে আইটেম</string>
+-    <string name="portrait">প্রতিকৃতি</string>
+     <string name="landscape">ভূদৃশ্য</string>
+     <string name="pref_library_update_interval">নিজেথেকে আপডেট</string>
+     <string name="update_never">বন্ধ</string>
+@@ -133,13 +129,10 @@
+     <string name="pref_download_new">নতুন অধ্যায়গুলো ডাউনলোড করুন</string>
+     <string name="services">সেবা সমূহ</string>
+     <string name="pref_create_backup">ব্যাকআপ তৈরী করুন</string>
+-    <string name="pref_create_backup_summ">বর্তমান সংগ্রহশালা পুনরুদ্ধারের জন্য ব্যাবহার করা যাবে</string>
      <string name="pref_restore_backup">ব্যাকআপ পুনরুদ্ধার</string>
 -    <string name="pref_restore_backup_summ">ব্যাকআপ ফাইল থেকে সংগ্রহশালা পুনরুদ্ধার করুন</string>
      <string name="pref_backup_interval">ব্যাকআপ ফ্রিকোয়েন্সি</string>
@@ -464,117 +553,3 @@ index d4a75caf9..e07179498 100644
      <string name="export">Exporta</string>
      <string name="library_exported">S’ha exportat la biblioteca</string>
 diff --git a/i18n/src/commonMain/moko-resources/ceb/strings.xml b/i18n/src/commonMain/moko-resources/ceb/strings.xml
-index b9e82b774..0ac70b81d 100644
---- a/i18n/src/commonMain/moko-resources/ceb/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/ceb/strings.xml
-@@ -44,7 +44,6 @@
-     <string name="label_help">Tabang</string>
-     <string name="label_warning">Pasidaan</string>
-     <string name="action_sort_latest_chapter">Pinakabag-o nga kapitulo</string>
--    <string name="action_filter_empty">Kuhaa ang filter</string>
-     <string name="action_sort_last_manga_update">Katapusan nga update sa manga</string>
-     <string name="all">Tanan</string>
-     <string name="information_no_recent">Walay bag-o nga mga update</string>
-@@ -101,7 +100,6 @@
-     <string name="action_install">Pag-instalar</string>
-     <string name="action_save">Tipigi</string>
-     <string name="action_reset">I-reset</string>
--    <string name="action_undo">I-undo</string>
-     <string name="action_close">Suod nga</string>
-     <string name="action_webview_back">Balik</string>
-     <string name="action_webview_refresh">I-refresh</string>
-@@ -132,7 +130,6 @@
-     <string name="relative_time_today">Karon</string>
-     <string name="pref_category_display">Pagpakita</string>
-     <string name="pref_library_columns">Mga butang kada laray</string>
--    <string name="portrait">Hulagway</string>
-     <string name="landscape">Landscape</string>
-     <string name="pref_category_library_update">Tibuok kalibutan nga update</string>
-     <string name="update_never">Off</string>
-@@ -156,7 +153,6 @@
-     <string name="action_show_errors">I-tap aron makita ang mga detalye</string>
-     <string name="action_asc">Pagsaka</string>
-     <string name="action_share">Ipaambit</string>
--    <string name="action_open_log">Bukas nga log</string>
-     <string name="action_restore">Iuli</string>
-     <string name="theme_light">Off</string>
-     <string name="pref_category_about">Mahitungod sa</string>
-@@ -323,18 +319,14 @@
-     <string name="tracking_info">Usa ka paagi nga pag-sync aron ma-update ang pag-uswag sa kapitulo sa mga serbisyo sa pagsubay. I-set up ang tracking para sa indibidwal nga manga entries gikan sa ilang tracking button.</string>
-     <string name="enhanced_services">Gipalambo nga mga serbisyo</string>
-     <string name="pref_auto_update_manga_sync">Ang pag-uswag sa pag-update pagkahuman sa pagbasa</string>
--    <string name="split_tall_images_summary">Nagpauswag sa pasundayag sa magbabasa pinaagi sa pagbahin sa taas nga na-download nga mga imahe.</string>
-     <string name="services">Mga serbisyo</string>
-     <string name="pref_viewer_nav">Pag-tap sa mga zone</string>
-     <string name="pref_create_backup">Paghimo og backup</string>
--    <string name="pref_create_backup_summ">Mahimong gamiton aron mapasig-uli ang kasamtangan nga librarya</string>
-     <string name="pref_image_scale_type">Uri sa sukdanan sa hulagway</string>
-     <string name="pref_restore_backup">Ibalik ang backup</string>
--    <string name="pref_restore_backup_summ">Ibalik ang librarya gikan sa backup file</string>
-     <string name="backup_created">Gihimo ang backup</string>
-     <string name="pref_backup_interval">Kadaghanon sa pag-backup</string>
-     <string name="invalid_backup_file">Dili balido nga backup file</string>
--    <string name="invalid_backup_file_missing_manga">Ang backup walay bisan unsang manga.</string>
-     <string name="backup_restore_missing_sources">Nawala nga mga tinubdan:</string>
-     <string name="empty_backup_error">Walay mga entri sa library nga i-back up</string>
-     <string name="restore_miui_warning">Ang pag-backup/pagpasig-uli mahimong dili molihok sa husto kung ang MIUI Optimization gi-disable.</string>
-@@ -348,7 +340,6 @@
-     <string name="requires_app_restart">Nagkinahanglan nga i-restart ang app aron ma-epekto</string>
-     <string name="backup_in_progress">Ang pag-backup nagpadayon na</string>
-     <string name="restore_duration">%1$02d minuto , %2$02d ikaduha</string>
--    <string name="backup_choice">Unsa ang gusto nimo i-backup?</string>
-     <string name="backup_restore_content_full">Ang datos gikan sa backup file mapasig-uli. \n \nKinahanglan nimo nga i-install ang bisan unsang nawala nga mga extension ug mag-log in sa mga serbisyo sa pagsubay pagkahuman aron magamit kini.</string>
-     <string name="restore_completed">Nakompleto ang pag-uli</string>
-     <string name="creating_backup">Paghimo og backup</string>
-@@ -396,10 +387,8 @@
-     <string name="pref_disable_battery_optimization_summary">Nagtabang sa mga update sa librarya sa background ug pag-backup</string>
-     <string name="pref_verbose_logging">Verbose logging</string>
-     <string name="whats_new">Unsay bag-o</string>
--    <string name="help_translate">Tabang sa paghubad</string>
-     <string name="privacy_policy">Polisiya sa pagkapribado</string>
-     <string name="downloaded_only_summary">Pagsala sa tanang manga sa imong library</string>
--    <string name="pref_acra_summary">Nakatabang sa pag-ayo sa bisan unsang mga bug. Walay sensitibo nga datos nga ipadala</string>
-     <string name="licenses">Mga lisensya sa open source</string>
-     <string name="label_downloaded_only">Na-download lang</string>
-     <string name="pref_incognito_mode_summary">Paghunong sa pagbasa sa kasaysayan</string>
-@@ -407,7 +396,6 @@
-     <string name="pref_incognito_mode">Incognito mode</string>
-     <string name="version">Bersyon</string>
-     <string name="check_for_updates">Susiha ang mga update</string>
--    <string name="pref_enable_acra">Ipadala ang mga taho sa pagkahagsa</string>
-     <string name="logout_success">Naka-log out ka na karon</string>
-     <string name="password">Password</string>
-     <string name="login">Login</string>
-diff --git a/i18n/src/commonMain/moko-resources/cs/strings.xml b/i18n/src/commonMain/moko-resources/cs/strings.xml
-index c6441e3ed..a9b892cc4 100644
---- a/i18n/src/commonMain/moko-resources/cs/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/cs/strings.xml
-@@ -14,7 +14,6 @@
-     <string name="action_settings">Nastavení</string>
-     <string name="action_filter">Filtr</string>
-     <string name="action_filter_unread">Nepřečteno</string>
--    <string name="action_filter_empty">Odstranit filtr</string>
-     <string name="action_sort_alpha">Abecedně</string>
-     <string name="action_sort_last_read">Naposledy čteno</string>
-     <string name="action_search">Vyhledávání</string>
-@@ -39,7 +38,6 @@
-     <string name="action_install">Instalovat</string>
-     <string name="action_share">Sdílet</string>
-     <string name="action_save">Uložit</string>
--    <string name="action_undo">Zpět</string>
-     <string name="action_restore">Obnovit</string>
-     <string name="loading">Načítání…</string>
-     <string name="app_not_available">Aplikace není k dispozici</string>
-@@ -88,12 +86,8 @@
-     <string name="login">Přihlásit se</string>
-     <string name="login_success">Přihlášení proběhlo úspěšně</string>
-     <string name="unknown_error">Neznámá chyba</string>
--    <string name="no_more_results">Žádné další výsledky</string>
-     <string name="action_global_search_hint">Globální vyhledávání…</string>
-     <string name="ongoing">Vycházející</string>
--    <string name="remove_from_library">Odstranit z knihovny</string>
--    <string name="manga_added_library">Přidáno do knihovny</string>
--    <string name="manga_removed_library">Odstraněno z knihovny</string>
-     <string name="delete_downloads_for_manga">Smazat stažené kapitoly?</string>
-     <string name="source_not_installed">Zdroj není nainstalován: %1$s</string>
-     <string name="display_mode_chapter">Kapitola %1$s</string>

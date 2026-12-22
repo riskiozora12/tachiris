@@ -1,3 +1,100 @@
+     <string name="pref_library_summary">קטגוריות, עדכון כללי, החלקת פרק</string>
+@@ -588,7 +561,6 @@
+     <string name="updates_last_update_info">ספריה עודכנה לאחרונה ב: %s</string>
+     <string name="pref_navigate_pan">שטח תמונה רחבה</string>
+     <string name="pref_hide_in_library_items">הסתר פריטים שכבר בספרייה</string>
+-    <string name="missing_storage_permission">הרשאות אחסון לא ניתנו</string>
+     <string name="empty_backup_error">אין פרטי ספרייה לגיבוי</string>
+     <string name="create_backup_file_error">נכשל ביצירת קובץ גיבוי</string>
+     <string name="error_user_agent_string_invalid">מחרוזת משתמש לא תקינה</string>
+@@ -604,7 +576,6 @@
+     <string name="enhanced_services_not_installed">זמין אבל המקור לא מותקן: %s</string>
+     <string name="tracking_info">סנכרון חד צדדי לעדכון ההתקדמות בפרקים בשיקות המעקב. קבע מעקב עבור פריטים ספציפיים מכפתור המעקב שלהם.</string>
+     <string name="pref_library_update_show_tab_badge">הצג כמות פרקים שלא נקראו בסמל העדכונים</string>
+-    <string name="split_tall_images">פצל תמונה מוארכת</string>
+     <string name="pref_dump_crash_logs_summary">שומר דוח שגיאות לקובץ עבור שיתוף עם המפתחים</string>
+     <string name="custom_cover">כריכה מותאמת אישית</string>
+     <string name="track_remove_date_conf_title">להסיר תאריך?</string>
+@@ -612,9 +583,7 @@
+     <string name="label_background_activity">פעילות רקע</string>
+     <string name="label_tracked_titles">פריטים במעקב</string>
+     <string name="pref_user_agent_string">מחרוזת משתמש דיפולטית</string>
+-    <string name="copied_to_clipboard_plain">הועתק ללוח כתיבה</string>
+     <string name="are_you_sure">האם להמשיך?</string>
+-    <string name="source_unsupported">המקור לא נתמך</string>
+     <string name="error_no_match">לא נמצאה התאמה</string>
+     <string name="not_installed">לא מותקן</string>
+     <string name="label_read_duration">משך קריאה</string>
+@@ -629,9 +598,7 @@
+     <string name="track_activity_name">פרטי התחברות למעקב</string>
+     <string name="invalid_location">מיקום לא תקין: %s</string>
+     <string name="syncing_library">מסנכרן ספריה</string>
+-    <string name="error_user_agent_string_blank">מחרזות משתמש לא יכולה להיות ריקה</string>
+     <string name="last_used_source">שומש לאחרונה</string>
+-    <string name="myanimelist_relogin">בבקשה התחבר ל-MAL שוב</string>
+     <string name="label_completed_titles">פריטים שהושלמו</string>
+     <string name="crash_screen_description">%s נתקל בשגיאה בלתי צפויה. אנו ממליצים שתשתף את דוחות השגיאה שלך בערוץ התמיכה שלנו בדיסקורד.</string>
+     <string name="label_read_chapters">נקראו</string>
+@@ -645,7 +612,6 @@
+     <string name="backup_restore_missing_trackers">מעקבים שדורשים התחברות:</string>
+     <string name="complete_list">רשימת פריטים שהושלמו</string>
+     <string name="pref_tablet_ui_mode">ממשק משתמש טאבלט</string>
+-    <string name="fdroid_warning">F-Droid builds לא נתמכים באופן רשמי. \nלחץ כדי ללמוד עוד.</string>
+     <string name="track_delete_title">להסיר את %s ממעקב?</string>
+     <string name="track_delete_text">פעולה זו תסיר מקומית את חיבור הפריט לשירות המעקב.</string>
+     <string name="track_delete_remote_text">הסר גם מ-%s</string>
+@@ -659,8 +625,6 @@
+     <string name="filter_mode_lighten">להתחמק / להאיר</string>
+     <string name="pref_webtoon_side_padding">רפד בצדדים</string>
+     <string name="library_sync_complete">סנכרון ספריה הושלם</string>
+-    <string name="intervals_header">מרווחי זמן</string>
+-    <string name="cant_open_last_read_chapter">לא מסוגל לפתוח את הפרק שנקרא לאחרונה</string>
+     <string name="pref_chapter_swipe_start">פרק בהחלקה שמאלה</string>
+     <string name="pref_double_tap_zoom">לחיצה כפולה לקירוב (זום)</string>
+     <string name="label_total_chapters">בסך הכל</string>
+@@ -685,8 +649,6 @@
+     <string name="file_picker_error">לא נמצאה אפליקציה לאסוף קבצים</string>
+     <string name="manga_tracking_tab">במעקב</string>
+     <string name="description_placeholder">אין תיאור</string>
+-    <string name="manga_display_interval_title">בצע אומדן בכל</string>
+-    <string name="manga_display_modified_interval_title">קבע לעדכון בכל</string>
+     <string name="recent_manga_time">פרקים %1$s-%2$s</string>
+     <string name="label_overview_section">סקירה</string>
+     <string name="appwidget_unavailable_locked">יישומון לא זמין כשנעילת האפליקציה מופעלת</string>
+@@ -718,7 +680,6 @@
+     <string name="action_notes">הערות</string>
+     <string name="theme_nord">נורד</string>
+     <string name="pref_mark_duplicate_read_chapter_read_existing">לאחר קריאה של אחד מהפרקים הכפולים</string>
+-    <string name="ext_remove">הסר</string>
+     <string name="selected">נבחרים</string>
+     <string name="not_selected">לא נבחר</string>
+     <string name="action_menu_overflow_description">אפשרויות נוספות</string>
+@@ -733,7 +694,6 @@
+     <string name="onboarding_permission_analytics_description">שלח נתוני שימוש אנונימיים לשיפור תכונות האפליקציה.</string>
+     <string name="onboarding_storage_action_select">בחר תיקייה</string>
+     <string name="onboarding_permission_analytics">אפשר ניתוח נתונים</string>
+-    <string name="onboarding_action_skip">דלג</string>
+     <string name="onboarding_action_next">הבא</string>
+     <string name="onboarding_permission_crashlytics">שלח דוחות קריסה</string>
+     <string name="scanlator">קבוצת תרגום</string>
+diff --git a/i18n/src/commonMain/moko-resources/hi/strings.xml b/i18n/src/commonMain/moko-resources/hi/strings.xml
+index 2e014dc9d..6a03ba4f6 100644
+--- a/i18n/src/commonMain/moko-resources/hi/strings.xml
++++ b/i18n/src/commonMain/moko-resources/hi/strings.xml
+@@ -16,7 +16,6 @@
+     <string name="action_filter">फिल्टर</string>
+     <string name="action_filter_bookmarked">पृष्ठ स्मृति करा हुआ</string>
+     <string name="action_filter_unread">अपठित</string>
+-    <string name="action_filter_empty">फिल्टर हटाए</string>
+     <string name="action_sort_alpha">वर्णक्रमानुसार</string>
+     <string name="action_sort_total">कुल अध्याय</string>
+     <string name="action_sort_last_read">आखिर में पढ़ा हुआ</string>
+@@ -56,8 +55,6 @@
+     <string name="action_share">बाटे</string>
+     <string name="action_save">संरक्षित करे</string>
+     <string name="action_reset">फिर से स्थापित करे</string>
+-    <string name="action_undo">पूर्ववत् करें</string>
+-    <string name="action_open_log">लॉग खोले</string>
      <string name="action_restore">पुनःस्थापन करे</string>
      <string name="loading">लोड हो रहा है…</string>
      <string name="app_not_available">ऐप उपलब्ध नहीं</string>
@@ -465,120 +562,3 @@ index 79ed1b1af..2e6b2d261 100644
 -    <string name="action_sort_next_updated">Sljedeće očekivano aktualiziranje</string>
 -    <string name="manga_display_modified_interval_title">Postavi aktualiziranje svakih</string>
      <string name="action_ok">U redu</string>
-     <string name="pref_update_only_in_release_period">Predvidi vrijeme sljedećeg izdanja</string>
--    <string name="intervals_header">Intervali</string>
-     <string name="track_delete_title">Ukloniti praćenje %s?</string>
-     <string name="skipped_reason_not_in_release_period">Preskočeno, jer se danas nije očekivalo izdanje</string>
-     <string name="track_delete_text">Ovo će ukloniti lokalno praćenje.</string>
-@@ -726,10 +688,8 @@
-     <string name="action_bar_up_description">Navigiraj prema gore</string>
-     <string name="onboarding_storage_action_select">Odaberi mapu</string>
-     <string name="onboarding_action_finish">Započni</string>
--    <string name="onboarding_storage_selection_required">Moraš odabrati jednu mapu</string>
-     <string name="onboarding_permission_notifications">Dozvola za obavijesti</string>
-     <string name="onboarding_permission_install_apps">Dozvola za instaliranje aplikacija</string>
--    <string name="onboarding_action_skip">Preskoči</string>
-     <string name="onboarding_action_next">Dalje</string>
-     <string name="onboarding_permission_install_apps_description">Za instaliranje izvornih proširenja.</string>
-     <string name="onboarding_permission_notifications_description">Primaj obavijesti o aktualiziranju biblioteke i više.</string>
-@@ -756,7 +716,6 @@
-     <string name="manga_interval_expected_update_soon">Uskoro</string>
-     <string name="available_disk_space_info">Dostupno: %1$s / Ukupno: %2$s</string>
-     <string name="pref_webtoon_disable_zoom_out">Deaktiviraj smanjivanje zumiranja</string>
--    <string name="pref_display_profile">Prilagođeni profil prikaza</string>
-     <string name="label_upcoming">Predstojeći</string>
-     <string name="action_add_anyway">Svejedno dodaj</string>
-     <string name="upcoming_calendar_prev">Prethodni mjesec</string>
-@@ -788,9 +747,6 @@
-     <string name="confirm_tracker_update">Aktualizirati praćenja na poglavlje %d?</string>
-     <string name="trackers_updated_summary">Praćenja aktualizirana na poglavlje %d</string>
-     <string name="pref_security">Sigurnost</string>
--    <string name="ext_remove">Ukloni</string>
--    <string name="ext_confirm_remove">Ukloniti proširenje?</string>
--    <string name="remove_private_extension_message">Stvarno želiš ukloniti proširenje „%s”?</string>
-     <string name="label_auto">Automatski</string>
-     <string name="action_display_unread_badge">Nepročitana poglavlja</string>
-     <string name="action_notes">Bilješke</string>
-diff --git a/i18n/src/commonMain/moko-resources/hu/strings.xml b/i18n/src/commonMain/moko-resources/hu/strings.xml
-index 796fdc11b..9fe39c785 100644
---- a/i18n/src/commonMain/moko-resources/hu/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/hu/strings.xml
-@@ -19,7 +19,6 @@
-     <string name="action_share">Megosztás</string>
-     <string name="action_save">Mentés</string>
-     <string name="action_reset">Visszaállítás</string>
--    <string name="action_undo">Visszavonás</string>
-     <string name="loading">Betöltés…</string>
-     <string name="pref_category_general">Általános</string>
-     <string name="pref_category_reader">Olvasó</string>
-@@ -28,7 +27,6 @@
-     <string name="pref_category_advanced">Speciális</string>
-     <string name="pref_category_about">Névjegy</string>
-     <string name="pref_library_columns">Elemek soronként</string>
--    <string name="portrait">Álló</string>
-     <string name="landscape">Fekvő</string>
-     <string name="pref_library_update_interval">Frissítések gyakorisága</string>
-     <string name="update_never">Ki</string>
-@@ -51,7 +49,6 @@
-     <string name="pref_read_with_volume_keys_inverted">Gombok felcserélése</string>
-     <string name="pref_reader_theme">Háttérszín</string>
-     <string name="version">Verzió</string>
--    <string name="pref_enable_acra">Összeomlás-jelentések küldése</string>
-     <string name="completed">Befejezett</string>
-     <string name="dropped">Eldobva</string>
-     <string name="plan_to_read">Tervezett</string>
-@@ -67,7 +64,6 @@
-     <string name="action_filter">Szűrők</string>
-     <string name="action_filter_bookmarked">Könyvjelzőzve</string>
-     <string name="action_filter_unread">Olvasatlan</string>
--    <string name="action_filter_empty">Szűrők eltávolítása</string>
-     <string name="action_sort_alpha">Betűrendben</string>
-     <string name="action_sort_total">Fejezetek száma</string>
-     <string name="action_sort_last_read">Legutóbb olvasott</string>
-@@ -97,7 +93,6 @@
-     <string name="action_sort">Rendezés</string>
-     <string name="action_select_all">Összes kijelölése</string>
-     <string name="action_cancel">Mégse</string>
--    <string name="action_open_log">Napló megnyitása</string>
-     <string name="action_restore">Visszaállítás</string>
-     <string name="app_not_available">Az app nem elérhető</string>
-     <string name="pref_auto_update_manga_sync">Olvasás után a fejezetek haladásának frissítése</string>
-@@ -189,11 +184,9 @@
-     <string name="pref_show_reading_mode">Olvasó mód mutatása</string>
-     <string name="obsolete_extension_message">Ez a bővítmény nem elérhető többé. Előfordulhat, hogy nem működik megfelelően, és problémákat okozhat az alkalmazásban. Az eltávolítása javasolt.</string>
-     <string name="add_to_library">Könyvtárhoz adás</string>
--    <string name="unknown_status">Ismeretlen állapot</string>
-     <string name="unknown_author">Ismeretlen szerző</string>
-     <string name="unknown">Ismeretlen</string>
-     <string name="login_success">Bejelentkezve</string>
--    <string name="remove_from_library">Eltávolítás a könyvtárból</string>
-     <string name="in_library">Könyvtárban</string>
-     <string name="pref_category_reading">Olvasás</string>
-     <string name="label_data">Adat</string>
-@@ -216,8 +209,6 @@
-     <string name="cover_updated">Borító frissítve</string>
-     <string name="set_as_cover">Beállítás borítóként</string>
-     <string name="custom_filter">Egyedi szűrő</string>
--    <string name="manga_removed_library">Eltávolítva a könyvtárból</string>
--    <string name="manga_added_library">Könyvtárhoz adva</string>
-     <string name="spen_next_page">Következő oldal</string>
-     <string name="channel_errors">Hibák</string>
-     <string name="channel_complete">Befejezve</string>
-@@ -409,7 +400,6 @@
-     <string name="pref_tablet_ui_mode">Tablet mód</string>
-     <string name="action_move_to_top_all_for_series">Lista elejére</string>
-     <string name="action_global_search_query">Globális keresés erre: \"%1$s\"</string>
--    <string name="no_more_results">Nincs több találat</string>
-     <string name="no_results_found">Nincs találat</string>
-     <string name="action_global_search_hint">Globális keresés…</string>
-     <string name="sort_by_upload_date">Feltöltési dátum szerint</string>
-@@ -418,7 +408,6 @@
-     <string name="delete_category_confirmation">Törölni akarja a %s kategóriát ?</string>
-     <string name="internal_error">InternalError: Nézze meg a hibaüzenetet további információért</string>
-     <string name="network_not_metered">Csak korlátlan hálózatokon</string>
--    <string name="backup_choice">Mit tartalmazzon a biztonsági mentés?</string>
-     <string name="restore_miui_warning">Biztonsági mentés/helyreállítás nem biztos,hogy működik ha a MIUI Optimalizáció ki van kapcsolva.</string>
-     <string name="restore_in_progress">Helyreállítás folyamatban van</string>
-     <string name="used_cache">Felhasznált: %1$s</string>
-@@ -428,7 +417,6 @@
-     <string name="pref_auto_clear_chapter_cache">Fejezet gyorsítótárának törlése kilépéskor</string>

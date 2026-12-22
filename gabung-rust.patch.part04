@@ -1,3 +1,168 @@
+ import tachiyomi.domain.manga.model.Manga
+ import tachiyomi.domain.manga.model.MangaRemoteUpdate
++import tachiyomi.domain.manga.model.MangaStatus
++// SY -->
+ import tachiyomi.domain.manga.model.MangaTombstoneKey
++// SY <--
+ import tachiyomi.domain.manga.model.MangaUpdate
+ import tachiyomi.domain.manga.model.MangaUserInfoUpdate
+ import tachiyomi.domain.manga.model.MangaWithChapterCount
+@@ -114,7 +117,7 @@ class MangaRepositoryImpl(
+     }
+ 
+     override suspend fun getUpcomingManga(
+-        statuses: Set<Long>,
++        statuses: Set<MangaStatus>,
+         excludedCategories: List<Long>,
+         includedCategories: List<Long>,
+     ): Flow<List<Manga>> {
+@@ -235,7 +238,7 @@ class MangaRepositoryImpl(
+                     remoteDescription = it.ogDescription,
+                     remoteGenre = it.ogGenre,
+                     remoteTitle = it.ogTitle,
+-                    remoteStatus = it.ogStatus,
++                    remoteStatus = MangaStatus.fromCode(it.ogStatus.toInt()),
+                     remoteCover = it.ogThumbnailUrl,
+                     // SY <--
+                     userFavoriteAt = it.favoriteAt,
+@@ -248,6 +251,17 @@ class MangaRepositoryImpl(
+                     stateCoverLastModified = it.coverLastModified,
+                     remoteUpdateStrategy = it.updateStrategy,
+                     remoteMemo = it.memo,
++                    remoteAltTitles = it.altTitles,
++                    remoteBanner = it.banner,
++                    remoteLanguage = it.language,
++                    remoteContentRating = it.contentRating,
++                    remoteRating = it.rating,
++                    remoteReadingMode = it.preferredReadingMode?.code?.toLong(),
++                    remoteOriginalLanguage = it.originalLanguage,
++                    remoteExternalLinks = it.externalLinks,
++                    remoteExtraInfo = it.extraInfo,
++                    remoteTrackers = it.trackers,
++                    remoteStats = it.stats,
+                     // SY -->
+                     stateVersion = it.version,
+                     updateTitle = it.ogTitle.isNotBlank(),
+@@ -275,6 +289,17 @@ class MangaRepositoryImpl(
+                 stateCoverLastModified = update.coverLastModified,
+                 remoteUpdateStrategy = update.updateStrategy,
+                 remoteMemo = update.memo,
++                remoteAltTitles = update.altTitles,
++                remoteBanner = update.banner,
++                remoteLanguage = update.language,
++                remoteContentRating = update.contentRating,
++                remoteRating = update.rating,
++                remoteReadingMode = update.preferredReadingMode?.code?.toLong(),
++                remoteOriginalLanguage = update.originalLanguage,
++                remoteExternalLinks = update.externalLinks,
++                remoteExtraInfo = update.extraInfo,
++                remoteTrackers = update.trackers,
++                remoteStats = update.stats,
+                 id = update.id,
+             )
+             true
+diff --git a/data/src/main/java/tachiyomi/data/source/SourceRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/source/SourceRepositoryImpl.kt
+index 91b0895f8..3159abf9a 100644
+--- a/data/src/main/java/tachiyomi/data/source/SourceRepositoryImpl.kt
++++ b/data/src/main/java/tachiyomi/data/source/SourceRepositoryImpl.kt
+@@ -17,6 +17,7 @@ import tachiyomi.data.subscribeToList
+ import tachiyomi.domain.manga.interactor.NetworkToLocalManga
+ import tachiyomi.domain.source.model.SourceWithCount
+ import tachiyomi.domain.source.model.StubSource
++import tachiyomi.domain.source.model.legacyLang
+ import tachiyomi.domain.source.repository.SourcePagingSource
+ import tachiyomi.domain.source.repository.SourceRepository
+ import tachiyomi.domain.source.service.SourceManager
+@@ -110,7 +111,7 @@ class SourceRepositoryImpl(
+ 
+     private fun mapSourceToDomainSource(source: Source): DomainSource = DomainSource(
+         id = source.id,
+-        lang = source.lang,
++        lang = source.legacyLang,
+         name = source.name,
+         supportsLatest = false,
+         isStub = false,
+diff --git a/data/src/main/java/tachiyomi/data/source/StubSourceRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/source/StubSourceRepositoryImpl.kt
+index f5701c7bb..fd9e943b5 100644
+--- a/data/src/main/java/tachiyomi/data/source/StubSourceRepositoryImpl.kt
++++ b/data/src/main/java/tachiyomi/data/source/StubSourceRepositoryImpl.kt
+@@ -30,13 +30,13 @@ class StubSourceRepositoryImpl(
+             .awaitAsOneOrNull()
+     }
+ 
+-    override suspend fun upsertStubSource(id: Long, lang: String, name: String) {
+-        database.sourceQueries.upsert(id = id, name = name, language = lang)
++    override suspend fun upsertStubSource(id: Long, language: String, name: String) {
++        database.sourceQueries.upsert(id = id, name = name, language = language)
+     }
+ 
+     private fun mapStubSource(
+         id: Long,
+         name: String,
+-        lang: String,
+-    ): StubSource = StubSource(id = id, lang = lang, name = name)
++        language: String,
++    ): StubSource = StubSource(id = id, language = language, name = name)
+ }
+diff --git a/data/src/main/java/tachiyomi/data/updates/UpdatesRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/updates/UpdatesRepositoryImpl.kt
+index 80451c7af..e0ed92539 100644
+--- a/data/src/main/java/tachiyomi/data/updates/UpdatesRepositoryImpl.kt
++++ b/data/src/main/java/tachiyomi/data/updates/UpdatesRepositoryImpl.kt
+@@ -13,6 +13,7 @@ import tachiyomi.core.common.util.lang.toLong
+ import tachiyomi.data.Database
+ import tachiyomi.data.getUpdatesQuery
+ import tachiyomi.data.subscribeToList
++import tachiyomi.domain.chapter.model.toScanlator
+ import tachiyomi.domain.manga.model.MangaCover
+ import tachiyomi.domain.updates.model.UpdatesWithRelations
+ import tachiyomi.domain.updates.repository.UpdatesRepository
+@@ -113,7 +114,7 @@ class UpdatesRepositoryImpl(
+         mangaTitle: String,
+         chapterId: Long,
+         chapterName: String,
+-        scanlator: String?,
++        scanlators: List<String>,
+         chapterUrl: String,
+         read: Boolean,
+         bookmark: Boolean,
+@@ -138,7 +139,7 @@ class UpdatesRepositoryImpl(
+             // SY <--
+             chapterId = chapterId,
+             chapterName = chapterName,
+-            scanlator = scanlator,
++            scanlator = scanlators.toScanlator(),
+             chapterUrl = chapterUrl,
+             read = read,
+             bookmark = bookmark,
+@@ -166,7 +167,7 @@ class UpdatesRepositoryImpl(
+             userTitle = updatesView.userTitle,
+             chapterId = updatesView.chapterId,
+             chapterName = updatesView.chapterName,
+-            scanlator = updatesView.scanlator,
++            scanlator = updatesView.scanlators.toScanlator(),
+             chapterUrl = updatesView.chapterUrl,
+             read = updatesView.read,
+             bookmark = updatesView.bookmark,
+diff --git a/data/src/main/sqldelight/tachiyomi/data/chapter.sq b/data/src/main/sqldelight/tachiyomi/data/chapter.sq
+index d222bdba9..e7652fb24 100644
+--- a/data/src/main/sqldelight/tachiyomi/data/chapter.sq
++++ b/data/src/main/sqldelight/tachiyomi/data/chapter.sq
+@@ -1,5 +1,9 @@
++import tachiyomi.domain.chapter.model.ChapterStats;
++import tachiyomi.domain.chapter.model.ChapterThumbnail;
+ import kotlin.Boolean;
+ import kotlin.Int;
++import kotlin.String;
++import kotlin.collections.List;
+ import kotlin.time.Instant;
+ import kotlinx.serialization.json.JsonObject;
+ 
+@@ -8,11 +12,19 @@ CREATE TABLE chapter(
+     manga_id INTEGER NOT NULL,
+     remote_url TEXT NOT NULL,
+     remote_name TEXT NOT NULL,
+-    remote_scanlator TEXT,
+-    remote_chapter_number REAL NOT NULL,
 +    remote_scanlators TEXT AS List<String> NOT NULL,
 +    remote_volume TEXT,
 +    remote_number TEXT,
@@ -507,7 +672,7 @@ index 764173813..2e1b68bfd 100644
          state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
          state_cover_last_modified, state_initialized,
 diff --git a/data/src/main/sqldelight/tachiyomi/data/merged.sq b/data/src/main/sqldelight/tachiyomi/data/merged.sq
-index 63072c5a8..f781ad3b7 100644
+index 63072c5a8..c3b5f8a84 100644
 --- a/data/src/main/sqldelight/tachiyomi/data/merged.sq
 +++ b/data/src/main/sqldelight/tachiyomi/data/merged.sq
 @@ -46,7 +46,7 @@ LIMIT 1;
@@ -515,7 +680,7 @@ index 63072c5a8..f781ad3b7 100644
  selectMergeReadStates:
  SELECT
 -    C.remote_chapter_number AS chapter_number,
-+    (CASE WHEN C.remote_number IS NULL OR C.remote_number IN ('', 'nan') THEN -1 ELSE CAST(C.remote_number AS REAL) END) AS chapter_number,
++    CAST((CASE WHEN C.remote_number IS NULL OR C.remote_number IN ('', 'nan') THEN -1 ELSE CAST(C.remote_number AS REAL) END) AS REAL) AS chapter_number,
      MAX(H.read_at) AS read_at
  FROM chapter AS C
  JOIN merged_entry AS ME
@@ -2070,144 +2235,3 @@ index fc3f66889..073d0c7a6 100644
  import mihon.gradle.extensions.mihonx
  import org.gradle.api.Project
  import org.gradle.kotlin.dsl.configure
-+import org.gradle.kotlin.dsl.withType
- import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
- import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
--import org.jetbrains.kotlin.gradle.dsl.KotlinCommonCompilerOptions
-+import org.jetbrains.kotlin.gradle.tasks.KotlinCompileCommon
- 
- fun Project.configureKotlin() {
-     configureJavaCompatibility(mihonx.versions.java.get().toInt())
--}
--
--@Suppress("Unused")
--private fun Project.kotlin(block: KotlinBaseExtension.() -> Unit) {
--    extensions.configure(block)
--}
--
--@Suppress("Unused")
--private fun KotlinBaseExtension.compilerOptions(block: KotlinCommonCompilerOptions.() -> Unit) {
--    if (this is HasConfigurableKotlinCompilerOptions<*>) compilerOptions(block)
-+    // Mihon sets returnValueCheckerMode=Full here; SY's Kotlin 2.4.21 gradle
-+    // plugin has no such API yet, so pass the compiler flag directly.
-+    tasks.withType<KotlinCompileCommon>().configureEach {
-+        compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=full")
-+    }
-+    extensions.configure<KotlinBaseExtension> {
-+        if (this is HasConfigurableKotlinCompilerOptions<*>) {
-+            compilerOptions {
-+                freeCompilerArgs.add("-Xreturn-value-checker=full")
-+            }
-+        }
-+    }
- }
-diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
-index 22c0b5d59..e817c799b 100644
---- a/gradle/libs.versions.toml
-+++ b/gradle/libs.versions.toml
-@@ -8,7 +8,7 @@ androidx-appCompat = "1.8.0"
- androidx-baselineProfile = "1.5.0"
- androidx-benchmark = "1.5.0"
- androidx-biometric = "1.2.0-alpha05"
--androidx-compose-bom = "2026.11.01"
-+androidx-compose-bom = "2026.12.00"
- androidx-constraintLayout = "2.2.2"
- androidx-core = "1.19.1"
- androidx-coreSplashScreen = "1.2.0"
-@@ -31,14 +31,14 @@ androidx-work = "2.12.0"
- apollo = "5.2.0"
- apollo-adapters = "0.8.0"
- archive = "1.1.7"
--coil = "3.6.3"
-+coil = "3.7.0"
- composeGrid = "2.9.0"
- composeMaterialMotion = "2.0.1"
- composeRichEditor = "1.2.1"
- composeWebview = "0.33.6"
- conscrypt = "2.10.0"
- directionalViewPager = "1.0.0"
--firebase-bom = "35.2.0"
-+firebase-bom = "35.3.0"
- firebase-crashlytics = "3.0.8"
- google-services = "4.6.0"
- image-decoder = "18"
-@@ -56,8 +56,8 @@ logcat = "0.4"
- markdown = "0.46.0"
- material = "1.14.0"
- materialKolor = "5.0.1"
--metro = "1.6.0"
--mockk = "1.14.12"
-+metro = "1.6.1"
-+mockk = "1.14.13"
- moko-resources = "0.26.4"
- okhttp = "5.5.1"
- okio = "3.18.2"
-@@ -190,6 +190,7 @@ sqldelight-androidxPaging = { module = "app.cash.sqldelight:androidx-paging3-ext
- sqldelight-async = { module = "app.cash.sqldelight:async-extensions", version.ref = "sqldelight" }
- sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
- sqldelight-sqliteDialect338 = { module = "app.cash.sqldelight:sqlite-3-38-dialect", version.ref = "sqldelight" }
-+sqldelight-sqliteJsonModule = { module = "app.cash.sqldelight:sqlite-json-module", version.ref = "sqldelight" }
- stringSimilarity = { module = "com.aallam.similarity:string-similarity-kotlin", version.ref = "stringSimilarity" }
- subsamplingScaleImageView = { module = "com.github.mihonapp:subsampling-scale-image-view", version.ref = "subsamplingScaleImageView" }
- swipe = { module = "me.saket.swipe:swipe", version.ref = "swipe" }
-diff --git a/gradle/wrapper/gradle-wrapper.properties b/gradle/wrapper/gradle-wrapper.properties
-index 71bf16a99..88babecb1 100644
---- a/gradle/wrapper/gradle-wrapper.properties
-+++ b/gradle/wrapper/gradle-wrapper.properties
-@@ -1,6 +1,6 @@
- distributionBase=GRADLE_USER_HOME
- distributionPath=wrapper/dists
--distributionUrl=https\://services.gradle.org/distributions/gradle-9.9.3-bin.zip
-+distributionUrl=https\://services.gradle.org/distributions/gradle-9.9.4-bin.zip
- networkTimeout=10000
- retries=0
- retryBackOffMs=500
-diff --git a/i18n/src/commonMain/moko-resources/am/strings.xml b/i18n/src/commonMain/moko-resources/am/strings.xml
-index f6eb519b3..c71b862c5 100644
---- a/i18n/src/commonMain/moko-resources/am/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/am/strings.xml
-@@ -31,7 +31,6 @@
-     <string name="pref_library_update_interval">የቤተ-መጽሐፍት ማዘመኛ ድግግሞሽ</string>
-     <string name="pref_category_library_update">ዝመናዎች</string>
-     <string name="landscape">የመሬት ገጽታ</string>
--    <string name="portrait">የቁም ስዕል</string>
-     <string name="pref_library_columns">ዕቃዎች በአንድ ረድፍ</string>
-     <string name="pref_category_display">ማሳያ</string>
-     <string name="hide_notification_content">የማሳወቂያ ይዘትን ደብቅ</string>
-@@ -61,8 +60,6 @@
-     <string name="action_webview_forward">ወደፊት</string>
-     <string name="action_webview_back">ተመለስ</string>
-     <string name="action_restore">እነበረበት መልስ</string>
--    <string name="action_open_log">መዝገብ ይክፈቱ</string>
--    <string name="action_undo">ቀልብስ</string>
-     <string name="action_reset">ዳግም አስጀምር</string>
-     <string name="action_save">አስቀምጥ</string>
-     <string name="action_share">ሼር</string>
-@@ -121,7 +118,6 @@
-     <string name="action_sort_latest_chapter">የቅርብ ጊዜ ምዕራፍ</string>
-     <string name="action_sort_last_read">ለመጨረሻ ጊዜ የተነበበው</string>
-     <string name="action_sort_total">ጠቅላላ ምዕራፎች</string>
--    <string name="action_filter_empty">ማጣሪያውን ያስወግዱ</string>
-     <string name="action_filter_unread">ያልተነበበ</string>
-     <string name="action_filter_bookmarked">ዕልባት ተደርጓል</string>
-     <string name="action_filter">ማጣሪያ</string>
-@@ -233,9 +229,7 @@
-     <string name="invalid_backup_file">ልክ ያልሆነ የመጠባበቂያ ፋይል</string>
-     <string name="backup_created">ምትኬ ተፈጥሯል</string>
-     <string name="pref_backup_interval">የመጠባበቂያ ድግግሞሽ</string>
--    <string name="pref_restore_backup_summ">ቤተ-መጽሐፍት ከመጠባበቂያ ፋይል ይመልሱ</string>
-     <string name="pref_restore_backup">ምትኬ ወደነበረበት</string>
--    <string name="pref_create_backup_summ">የአሁኑን ቤተ-መጽሐፍት ወደነበረበት ለመመለስ ሊያገለግል ይችላል</string>
-     <string name="pref_create_backup">ምትኬን ይፍጠሩ</string>
-     <string name="tracking_info">በክትትል አገልግሎቶች ውስጥ የምዕራፍ እድገትን ለማዘመን የአንድ-መንገድ ማመሳሰል። ከመከታተያ አዝራራቸው የግለሰቦችን የማንጋ ግቤቶች መከታተልን ያዘጋጁ።</string>
-     <string name="services">አገልግሎቶች</string>
-@@ -261,11 +255,9 @@
-     <string name="restore_in_progress">እነበረበት መልስ ቀድሞውኑ በሂደት ላይ ነው</string>
-     <string name="creating_backup_error">ምትኬ አልተሳካም</string>
-     <string name="creating_backup">ምትኬን መፍጠር</string>
--    <string name="backup_choice">ምትኬ ለማስቀመጥ ምን ይፈልጋሉ?</string>
-     <string name="backup_in_progress">ምትኬ ቀድሞውኑ በሂደት ላይ ነው</string>
-     <string name="restore_duration">%1$02d ደቂቃ ፣ %2$02d ሰከንድ</string>
-     <string name="restore_completed">እነበረበት መልስ ተጠናቅቋል</string>
-     <string name="backup_restore_missing_trackers">መከታተያዎች አልገቡም:</string>
-     <string name="backup_restore_missing_sources">የጠፋ ምንጮች:</string>

@@ -1,3 +1,66 @@
+     <string name="delete_downloads_for_manga">பதிவிறக்கம் செய்யப்பட்ட அத்தியாயங்களை நீக்கவா?</string>
+@@ -183,9 +178,7 @@
+     <string name="action_save">சேமி</string>
+     <string name="action_reset">மீட்டமை</string>
+     <string name="action_revert_to_default">இயல்புநிலைக்கு திரும்பவும்</string>
+-    <string name="action_undo">செயல்தவிர்</string>
+     <string name="action_close">மூடு</string>
+-    <string name="action_open_log">பதிவு திற</string>
+     <string name="action_show_errors">விவரங்களைக் காண தட்டவும்</string>
+     <string name="action_restore">மீட்டமை</string>
+     <string name="action_webview_back">பின்</string>
+@@ -202,10 +195,8 @@
+     <string name="onboarding_description">முதலில் சில விசயங்களை அமைப்போம். நீங்கள் எப்போதும் அமைப்புகளில் இவற்றை மாற்றலாம்.</string>
+     <string name="onboarding_action_next">அடுத்தது</string>
+     <string name="onboarding_action_finish">தொடங்கவும்</string>
+-    <string name="onboarding_action_skip">தவிர்</string>
+     <string name="onboarding_storage_info">%1$s அத்தியாய பதிவிறக்கங்கள், காப்புப்பிரதிகள் மற்றும் பலவற்றை சேமிக்கும் ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும்.\n\n ஒரு பிரத்யேக கோப்புறை பரிந்துரைக்கப்படுகிறது.\n\n தேர்ந்தெடுக்கப்பட்ட கோப்புறை: %2$s</string>
+     <string name="onboarding_storage_action_select">ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும்</string>
+-    <string name="onboarding_storage_selection_required">ஒரு கோப்புறை தேர்ந்தெடுக்கப்பட வேண்டும்</string>
+     <string name="onboarding_storage_help_info">பழைய பதிப்பிலிருந்து புதுப்பித்தல் மற்றும் எதைத் தேர்ந்தெடுப்பது என்று தெரியவில்லையா? மேலும் தகவலுக்கு சேமிப்பக வழிகாட்டியைப் பார்க்கவும்.</string>
+     <string name="onboarding_permission_notifications">அறிவிப்பு இசைவு</string>
+     <string name="onboarding_permission_notifications_description">நூலக புதுப்பிப்புகள் மற்றும் பலவற்றிற்கு அறிவிக்கப்படுங்கள்.</string>
+@@ -266,7 +257,6 @@
+     <string name="relative_time_today">இன்று</string>
+     <string name="pref_category_display">காட்சி</string>
+     <string name="pref_library_columns">ஒரு வரிசையில் உருப்படிகள்</string>
+-    <string name="portrait">உருவப்படம்</string>
+     <string name="landscape">நிலப்பரப்பு</string>
+     <string name="pref_category_library_update">உலகளாவிய புதுப்பிப்பு</string>
+     <string name="pref_library_update_interval">தானியங்கி புதுப்பிப்புகள்</string>
+@@ -320,12 +310,9 @@
+     <string name="ext_trust">நம்பிக்கை</string>
+     <string name="ext_untrusted">நம்பத்தகாதது</string>
+     <string name="ext_uninstall">நிறுவல் நீக்க</string>
+-    <string name="ext_remove">அகற்று</string>
+-    <string name="ext_confirm_remove">நீட்டிப்பை அகற்றவா?</string>
+     <string name="ext_app_info">பயன்பாட்டு செய்தி</string>
+     <string name="untrusted_extension">நம்பத்தகாத நீட்டிப்பு</string>
+     <string name="obsolete_extension_message">இந்த நீட்டிப்பு இனி கிடைக்காது. இது சரியாக செயல்படாது மற்றும் பயன்பாட்டில் சிக்கல்களை ஏற்படுத்தக்கூடும். அதை நிறுவல் நீக்க பரிந்துரைக்கப்படுகிறது.</string>
+-    <string name="remove_private_extension_message">\"%s\" நீட்டிப்பை அகற்ற விரும்புகிறீர்களா?</string>
+     <string name="extension_api_error">கிடைக்கக்கூடிய நீட்டிப்புகளைப் பெறத் தவறிவிட்டது</string>
+     <string name="ext_info_version">பதிப்பு</string>
+     <string name="ext_info_language">மொழி</string>
+@@ -361,7 +348,6 @@
+     <string name="pref_show_page_number">பக்க எண்ணைக் காட்டு</string>
+     <string name="pref_show_reading_mode">வாசிப்பு பயன்முறையைக் காட்டு</string>
+     <string name="pref_show_reading_mode_summary">வாசகர் திறக்கப்படும்போது தற்போதைய பயன்முறையை சுருக்கமாகக் காட்டு</string>
+-    <string name="pref_display_profile">தனிப்பயன் காட்சி சுயவிவரம்</string>
+     <string name="filter_mode_overlay">மேலடுக்கு</string>
+     <string name="pref_crop_borders">பயிர் எல்லைகள்</string>
+     <string name="pref_custom_brightness">தனிப்பயன் ஒளி</string>
+@@ -458,8 +444,6 @@
+     <string name="pref_webtoon_disable_zoom_out">சூம் அவுட் முடக்கு</string>
+     <string name="pref_category_delete_chapters">அத்தியாயங்களை நீக்கு</string>
+     <string name="save_chapter_as_cbz">சிபிஇசட் காப்பகமாக சேமிக்கவும்</string>
+-    <string name="split_tall_images">உயரமான படங்களை பிரிக்கவும்</string>
+-    <string name="split_tall_images_summary">வாசகர் செயல்திறனை மேம்படுத்துகிறது</string>
+     <string name="tracking_guide">கண்காணிப்பு வழிகாட்டி</string>
+     <string name="pref_auto_update_manga_sync">படித்த பிறகு முன்னேற்றத்தைப் புதுப்பிக்கவும்</string>
+     <string name="pref_auto_update_manga_on_mark_read">படிக்கும்போது முன்னேற்றத்தைப் புதுப்பிக்கவும்</string>
+@@ -478,15 +462,12 @@
+     <string name="pref_storage_location">சேமிப்பக இடம்</string>
+     <string name="pref_storage_location_info">தானியங்கி காப்புப்பிரதிகள், அத்தியாயம் பதிவிறக்கங்கள் மற்றும் உள்ளக மூலங்களுக்குப் பயன்படுத்தப்படுகிறது.</string>
      <string name="pref_create_backup">காப்புப்பிரதியை உருவாக்கவும்</string>
 -    <string name="pref_create_backup_summ">தற்போதைய நூலகத்தை மீட்டெடுக்க பயன்படுத்தலாம்</string>
      <string name="pref_restore_backup">காப்புப்பிரதியை மீட்டமைக்கவும்</string>
@@ -377,87 +440,3 @@ index da2434796..98f2ba007 100644
      <string name="pref_chapter_swipe_end">เปิดตอนเมื่อปัดไปทางขวา</string>
      <string name="pref_chapter_swipe_start">เปิดตอนเมื่อปัดไปทางซ้าย</string>
      <string name="pref_double_tap_zoom">แตะสองครั้งเพื่อซูม</string>
--    <string name="action_set_interval">กำหนดช่วงเวลา</string>
-     <string name="action_filter_interval_custom">กำหนดความถี่ในการอัปเดต</string>
--    <string name="action_sort_next_updated">การอัปเดตที่คาดไว้ต่อไป</string>
-     <string name="pref_update_only_in_release_period">คาดการณ์เวลาออกครั้งต่อไป</string>
-     <string name="skipped_reason_not_in_release_period">ข้ามไปเนื่องจากคาดว่าจะไม่มีการออกในวันนี้</string>
--    <string name="manga_display_interval_title">ประมาณทุกๆ</string>
--    <string name="manga_display_modified_interval_title">ตั้งค่าให้อัพเดตทุกๆ</string>
--    <string name="intervals_header">ช่วงเวลา</string>
-     <string name="action_ok">ตกลง</string>
-     <string name="track_delete_title">นำการติดตามของ %s ออกไหม?</string>
-     <string name="track_delete_text">การกระทำนี้จะเป็นการลบการติดตามภายในเครื่อง</string>
-@@ -729,14 +691,12 @@
-     <string name="onboarding_guides_new_user">เพิ่งรู้จัก %s? เราขอแนะนำให้ดูคู่มือการเริ่มต้นใช้งาน</string>
-     <string name="onboarding_action_finish">เริ่มต้น</string>
-     <string name="manga_interval_expected_update">ตอนใหม่คาดว่าจะออกในอีกประมาณ %1$s จะตรวจสอบทุก ๆ %2$s</string>
--    <string name="onboarding_storage_selection_required">จำเป็นต้องเลือกโฟลเดอร์</string>
-     <string name="onboarding_permission_notifications">สิทธิ์ในการแจ้งเตือน</string>
-     <string name="onboarding_permission_install_apps">สิทธิ์ในการติดตั้งแอป</string>
-     <string name="available_disk_space_info">พร้อมใช้งาน: %1$s / ทั้งหมด: %2$s</string>
-     <string name="onboarding_heading">ยินดีต้อนรับ!</string>
-     <string name="onboarding_guides_returning_user">กลับมาติดตั้ง %s ใหม่?</string>
-     <string name="invalid_backup_file_error">ข้อผิดพลาดเต็ม:</string>
--    <string name="onboarding_action_skip">ข้าม</string>
-     <string name="onboarding_permission_ignore_battery_opts_description">เพื่อหลีกเลี่ยงการหยุดชะงักใน การอัปเดตไลบรารี ดาวน์โหลด และการสำรองข้อมูลที่ใช้เวลานาน</string>
-     <string name="onboarding_action_next">ถัดไป</string>
-     <string name="onboarding_permission_ignore_battery_opts">การใช้แบตเตอรี่ในพื้นหลัง</string>
-@@ -764,9 +724,6 @@
-     <string name="onboarding_permission_crashlytics">ส่งบันทึกข้อผิดพลาด</string>
-     <string name="onboarding_permission_analytics_description">ส่งข้อมูลการใช้งานที่ไม่ระบุตัวตนเพื่อปรับปรุงคุณสมบัติของแอป</string>
-     <string name="firebase_summary">การส่งบันทึกข้อผิดพลาดและการวิเคราะห์จะช่วยให้เราระบุและแก้ไขปัญหา ปรับปรุงประสิทธิภาพ และทำให้การอัปเดตในอนาคตมีความเกี่ยวข้องกับความต้องการของคุณมากขึ้น</string>
--    <string name="ext_remove">นำออก</string>
--    <string name="ext_confirm_remove">ต้องการนำส่วนขยายออกหรือไม่?</string>
--    <string name="remove_private_extension_message">ต้องการนำส่วนขยาย \"%s\" ออกหรือไม่?</string>
-     <string name="label_upcoming">ที่กำลังจะมีขึ้น</string>
-     <string name="action_add_anyway">เพิ่มอยู่ดี</string>
-     <string name="pref_auto_update_manga_on_mark_read">อัปเดตความคืบหน้าเมื่อทำเครื่องหมายว่าอ่านแล้ว</string>
-@@ -787,7 +744,6 @@
-     <string name="pref_flash_duration_summary">%1$s ms</string>
-     <string name="pref_flash_style_white_black">สีขาวและสีดำ</string>
-     <string name="pref_download_new_unread_chapters_only">ข้ามการดาวน์โหลดบทที่ซ้ำ</string>
--    <string name="pref_display_profile">โปรไฟล์การแสดงผลแบบกำหนดเอง</string>
-     <string name="pref_webtoon_disable_zoom_out">ปิดการใช้งานการซูมออก</string>
-     <string name="action_view_upcoming">ดูการอัปเดตที่กำลังจะมีขึ้น</string>
-     <string name="confirm_tracker_update">อัปเดตตัวติดตามของบท %d หรือไม่?</string>
-diff --git a/i18n/src/commonMain/moko-resources/tr/plurals.xml b/i18n/src/commonMain/moko-resources/tr/plurals.xml
-index 5415e0b15..3d66abb2c 100644
---- a/i18n/src/commonMain/moko-resources/tr/plurals.xml
-+++ b/i18n/src/commonMain/moko-resources/tr/plurals.xml
-@@ -92,4 +92,12 @@
-         <item quantity="one">%1$d güncelleme başarısız</item>
-         <item quantity="other">%1$d güncelleme başarısız</item>
-     </plurals>
-+    <plurals name="auto_scroll_interval">
-+        <item quantity="one">Bir ekran boyu için %1$d saniye</item>
-+        <item quantity="other">Bir ekran boyu için %1$d saniye</item>
-+    </plurals>
-+    <plurals name="auto_flip_interval">
-+        <item quantity="one">Bir sayfa için %1$d saniye</item>
-+        <item quantity="other">Bir sayfa için %1$d saniye</item>
-+    </plurals>
- </resources>
-diff --git a/i18n/src/commonMain/moko-resources/tr/strings.xml b/i18n/src/commonMain/moko-resources/tr/strings.xml
-index 54cabf5de..86731de61 100644
---- a/i18n/src/commonMain/moko-resources/tr/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/tr/strings.xml
-@@ -19,7 +19,6 @@
-     <string name="action_filter">Filtrele</string>
-     <string name="action_filter_bookmarked">Yer imli</string>
-     <string name="action_filter_unread">Okunmamış</string>
--    <string name="action_filter_empty">Filtreyi kaldır</string>
-     <string name="action_sort_alpha">Alfabetik</string>
-     <string name="action_sort_total">Toplam bölüm</string>
-     <string name="action_sort_last_read">Son okunan</string>
-@@ -59,8 +58,6 @@
-     <string name="action_share">Paylaş</string>
-     <string name="action_save">Kaydet</string>
-     <string name="action_reset">Sıfırla</string>
--    <string name="action_undo">Geri al</string>
--    <string name="action_open_log">Günlüğü aç</string>
-     <string name="action_restore">Geri yükle</string>
-     <string name="loading">Yükleniyor…</string>
-     <string name="app_not_available">Uygulama kullanılamıyor</string>
-@@ -71,7 +68,6 @@
-     <string name="pref_category_advanced">Gelişmiş</string>

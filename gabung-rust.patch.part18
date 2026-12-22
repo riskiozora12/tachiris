@@ -1,3 +1,111 @@
+     <string name="pref_read_with_tapping_inverted">Songsangkan zon ketik</string>
+-    <string name="unknown_status">Status tidak diketahui</string>
+     <string name="unknown_author">Pengarang tidak diketahui</string>
+     <string name="whats_new">Apa yang terbaharu</string>
+     <string name="action_sort_date_added">Tarikh ditambah</string>
+@@ -393,7 +374,6 @@
+     <string name="action_global_search_query">Cari untuk \"%1$s\" menggunakan carian keseluruhan</string>
+     <string name="pref_category_reading_mode">Mod membaca</string>
+     <string name="pref_category_theme">Tema</string>
+-    <string name="no_pinned_sources">Tiada sumber yang disematkan</string>
+     <string name="channel_progress">Kemajuan</string>
+     <string name="channel_complete">Selesai</string>
+     <string name="channel_errors">Ralat</string>
+@@ -419,7 +399,6 @@
+     <string name="spen_previous_page">Muka surat terdahulu</string>
+     <string name="migration_help_guide">Panduan memindahkan sumber</string>
+     <string name="file_picker_error">Tiada aplikasi memilih fail</string>
+-    <string name="myanimelist_relogin">Sila log masuk ke MAL sekali lagi</string>
+     <string name="pref_viewer_nav">Zon ketik</string>
+     <string name="edge_nav">Sisi</string>
+     <string name="kindlish_nav">Serupa Kindle</string>
+@@ -467,7 +446,6 @@
+     <string name="automatic_background">Auto</string>
+     <string name="cancel_all_for_series">Batalkan semua untuk siri ini</string>
+     <string name="error_no_match">Tiada padanan dijumpai</string>
+-    <string name="source_unsupported">Sumber tidak disokong</string>
+     <string name="unread">Belum dibaca</string>
+     <string name="date">Tarikh</string>
+     <string name="local_filter_order_by">Susun mengikut</string>
+@@ -514,7 +492,6 @@
+     <string name="getting_started_guide">Panduan penggunaan</string>
+     <string name="pref_tablet_ui_mode">UI tablet</string>
+     <string name="pref_remove_exclude_categories">Kategori dikecualikan</string>
+-    <string name="help_translate">Bantu menterjemah</string>
+     <string name="ext_app_info">Maklumat aplikasi</string>
+     <string name="ext_installer_legacy">Legasi</string>
+     <string name="ext_installer_shizuku_unavailable_dialog">Pasang dan mulakan Shizuku untuk guna Shizuku sebagai pemasang sambungan.</string>
+@@ -551,7 +528,6 @@
+     <string name="skipped_reason_not_started">Dilangkau kerana tiada bab yang dibaca</string>
+     <string name="pref_landscape_zoom">Zum secara automatik pada imej lebar</string>
+     <string name="pref_navigate_pan">Panorama imej lebar</string>
+-    <string name="learn_more">Ketik untuk ketahui selebihnya</string>
+     <string name="rotation_reverse_portrait">Potret terbalik</string>
+     <string name="action_move_to_top_all_for_series">Alih siri ke atas</string>
+     <string name="disabled_nav">Dilumpuhkan</string>
+@@ -565,9 +541,6 @@
+     <string name="source_empty_screen">Tiada sumber ditemui</string>
+     <string name="action_sort_unread_count">Bilangan belum dibaca</string>
+     <string name="action_sort_last_manga_update">Semakan kemas kini terakhir</string>
+-    <string name="split_tall_images_summary">Meningkatkan prestasi pembaca</string>
+-    <string name="download_notifier_split_page_not_found">Muka surat %d tidak dijumpai ketika memisah</string>
+-    <string name="download_notifier_split_page_path_not_found">Lokasi fail muka surat %d tidak ditemui</string>
+     <string name="pref_reset_viewer_flags_summary">Menetapkan semula mod bacaan dan orientasi semua siri</string>
+     <string name="pref_reset_viewer_flags_success">Tetapan pembaca diset semula</string>
+     <string name="pref_reset_viewer_flags">Set semula tetapan pembaca setiap siri</string>
+@@ -581,7 +554,6 @@
+     <string name="unfinished_list">Senarai Belum Selesai</string>
+     <string name="reading_list">Senarai Bacaan</string>
+     <string name="network_not_metered">Hanya pada rangkaian tidak bermeter</string>
+-    <string name="cant_open_last_read_chapter">Tidak dapat membuka bab yang terakhir dibaca</string>
+     <string name="custom_cover">Muka hadapan tersuai</string>
+     <string name="not_installed">Tidak dipasang</string>
+     <string name="pref_app_language">Bahasa aplikasi</string>
+@@ -596,7 +568,6 @@
+     <string name="appwidget_unavailable_locked">Widget tidak tersedia apabila kekunci aplikasi digunakan</string>
+     <string name="appwidget_updates_description">Lihat kemas kini terkini entri pustaka anda</string>
+     <string name="update_already_running">Kemas kini sedang berjalan</string>
+-    <string name="error_user_agent_string_blank">Untaian agen pengguna tidak boleh kosong</string>
+     <string name="auto_download_while_reading">Muat turun automatik semasa membaca</string>
+     <string name="theme_tidalwave">Tidal Wave</string>
+     <string name="download_ahead">Muat turun maju</string>
+@@ -606,7 +577,6 @@
+     <string name="updates_last_update_info">Terakhir pustaka dikemas kini: %s</string>
+     <string name="remove_manga">Anda akan membuang \"%s\" ini daripada pustaka anda</string>
+     <string name="popular">Popular</string>
+-    <string name="missing_storage_permission">Kebenaran storan tidak diberikan</string>
+     <string name="skipped_reason_not_always_update">Dilangkau kerana siri tidak memerlukan kemas kini</string>
+     <string name="action_search_hint">Cari…</string>
+     <string name="pref_appearance_summary">Tema, format tarikh &amp; masa</string>
+@@ -628,7 +598,6 @@
+     <string name="action_open_random_manga">Buka entri rawak</string>
+     <string name="information_no_entries_found">Tiada entri dijumpai di kategori ini</string>
+     <string name="download_notifier_cache_renewal">Menyemak muat turun</string>
+-    <string name="fdroid_warning">Binaan F-Droid tidak disokong secara rasmi. \nKetik untuk mengetahui lebih lanjut.</string>
+     <string name="action_display_show_continue_reading_button">Butang sambung membaca</string>
+     <string name="pref_invalidate_download_cache">Indeks semula muat turun</string>
+     <string name="track_remove_date_conf_title">Buang tarikh?</string>
+@@ -660,13 +629,11 @@
+     <string name="pref_library_update_show_tab_badge">Tunjuk bilangan belum dibaca pada ikon Kemas kini</string>
+     <string name="pref_skip_dupe_chapters">Langkau bab pendua</string>
+     <string name="enhanced_services_not_installed">Tersedia tetapi sumber tidak dipasang: %s</string>
+-    <string name="copied_to_clipboard_plain">Disalin ke papan keratan</string>
+     <string name="track_error">%1$s ralat: %2$s</string>
+     <string name="information_required_plain">*diperlukan</string>
+     <string name="pref_hide_in_library_items">Sembunyikan entri yang sudah ada di dalam pustaka</string>
+     <string name="action_copy_to_clipboard">Salin ke papan keratan</string>
+     <string name="action_update_category">Kemas kini kategori</string>
+-    <string name="split_tall_images">Memisah imej yang tinggi</string>
+     <string name="overlay_header">Tindanan</string>
+     <string name="pref_page_rotate_invert">Terbalikkan orientasi muka surat lebar yang diputarkan</string>
+     <string name="pref_page_rotate">Putar muka surat lebar agar muat</string>
+@@ -674,14 +641,9 @@
+     <string name="pref_chapter_swipe_end">Bab mengenai leret ke kanan</string>
+     <string name="pref_double_tap_zoom">Ketik dua kali untuk zum</string>
+     <string name="pref_chapter_swipe_start">Bab mengenai leret ke kiri</string>
+-    <string name="action_set_interval">Tetapkan jarak masa</string>
+     <string name="action_filter_interval_custom">Kekerapan kemaskini tersuai</string>
+-    <string name="action_sort_next_updated">Kemas kini seterusnya dijangka</string>
 -    <string name="manga_display_modified_interval_title">Tetapkan untuk kemas kini setiap</string>
      <string name="skipped_reason_not_in_release_period">Dilangkau kerana tiada keluaran yang dijangkakan hari ini</string>
 -    <string name="intervals_header">Jarak masa</string>
@@ -478,73 +586,3 @@ index 001587015..4962f08a2 100644
 -    <string name="missing_storage_permission">भण्डारण अनुमतिहरू प्रदान गरिएको छैन</string>
      <string name="pref_clear_webview_data">WebView डेटा खाली गर्नुहोस्</string>
 -    <string name="fdroid_warning">F-Droid निर्माणहरू आधिकारिक रूपमा समर्थित छैनन्। \nथप जान्न ट्याप गर्नुहोस्।</string>
-     <string name="crash_screen_title">उफ्!</string>
-     <string name="label_read_duration">पढेको अवधि</string>
-     <string name="pref_reset_viewer_flags_error">रिडर सेटिंग्स रिसेट गर्न सकिएन</string>
-@@ -622,11 +595,9 @@
-     <string name="on_hold_list">होल्ड सूची</string>
-     <string name="unfinished_list">अधूरो सूची</string>
-     <string name="source_filter_empty_screen">कुनै स्थापित स्रोत फेला परेन</string>
--    <string name="download_notifier_split_page_path_not_found">पृष्ठ %d को फाइल मार्ग फेला पार्न सकेन</string>
-     <string name="custom_cover">कस्टम आवरण</string>
-     <string name="wish_list">इच्छा सूची</string>
-     <string name="popular">लोकप्रिय</string>
--    <string name="split_tall_images_summary">रिडर कार्यसम्पादन सुधार गर्दछ</string>
-     <string name="pref_reset_viewer_flags">प्रति-श्रृङ्खला रिडर सेटिंग्स रिसेट गर्नुहोस्</string>
-     <string name="track_remove_date_conf_title">मिति हटाउने हो?</string>
-     <string name="track_remove_start_date_conf_text">यसले %s बाट तपाइँको पहिले चयन गरिएको सुरु मिति हटाउनेछ</string>
-@@ -636,7 +607,6 @@
-     <string name="not_installed">स्थापना गरिएको छैन</string>
-     <string name="pref_reset_viewer_flags_summary">पढ्ने मोड र सबै श्रृङ्खलाहरूको अभिमुखीकरण रिसेट गर्दछ</string>
-     <string name="are_you_sure">के तपाईँ निश्चित हुनुहुन्छ?</string>
--    <string name="download_notifier_split_page_not_found">पृष्ठ विभाजन गर्दा %d फेला परेन</string>
-     <string name="information_no_manga_category">वर्ग खाली छ</string>
-     <string name="internal_error">आन्तरिक त्रुटि: थप जानकारीको लागि Crash logs जाँच गर्नुहोस्</string>
-     <string name="label_completed_titles">पढिसकेका इन्ट्रीहरू</string>
-@@ -647,14 +617,12 @@
-     <string name="appwidget_unavailable_locked">एप लक सक्षम हुँदा विजेट उपलब्ध छैन</string>
-     <string name="empty_backup_error">ब्याकअप गर्न कुनै पुस्तकालय इन्ट्रीहरू छैनन्</string>
-     <string name="track_error">%1$s त्रुटि: %2$s</string>
--    <string name="cant_open_last_read_chapter">अन्तिम पढिएको अध्याय खोल्न असमर्थ भयो</string>
-     <string name="source_empty_screen">कुनै स्रोत फेला परेन</string>
-     <string name="label_overview_section">अवलोकन</string>
-     <string name="not_applicable">N/A</string>
-     <string name="skipped_reason_not_always_update">श्रृङ्खलालाई अपडेट आवश्यक नपर्ने भएकोले छोडियो</string>
-     <string name="information_required_plain">*आवश्यक</string>
-     <string name="remove_manga">तपाईं आफ्नो पुस्तकालयबाट \"%s\" हटाउन लाग्दै हुनुहुन्छ</string>
--    <string name="error_user_agent_string_blank">User agent string खाली हुन सक्दैन</string>
-     <string name="pref_reset_user_agent_string">पूर्वनिर्धारित user agent string रिसेट गर्नुहोस्</string>
-     <string name="seconds_short">%dसे</string>
-     <string name="minute_short">%dमि</string>
-@@ -666,7 +634,6 @@
-     <string name="day_short">%dदि</string>
-     <string name="hour_short">%dघ</string>
-     <string name="action_update_category">वर्ग अपडेट गर्नुहोस्</string>
--    <string name="split_tall_images">अग्लो छविहरू विभाजित गर्नुहोस्</string>
-     <string name="overlay_header">ओभरले</string>
-     <string name="pref_page_rotate">फिट गर्न चौडा पृष्ठहरू घुमाउनुहोस्</string>
-     <string name="pref_page_rotate_invert">घुमाइएका चौडा पृष्ठहरूको अभिमुखीकरण फ्लिप गर्नुहोस्</string>
-@@ -674,14 +641,9 @@
-     <string name="pref_chapter_swipe_end">दायाँतिर स्वाइप गर्ने अध्याय</string>
-     <string name="pref_chapter_swipe_start">बायाँतिर स्वाइप गर्ने अध्याय</string>
-     <string name="pref_double_tap_zoom">जूम गर्न डबल ट्याप गर्नुहोस्</string>
--    <string name="action_set_interval">अन्तराल सेट गर्नुहोस्</string>
-     <string name="action_filter_interval_custom">कस्टम गरिएको अपडेट फ्रिक्वेन्सी</string>
--    <string name="manga_display_modified_interval_title">प्रत्येक अपडेट गर्न सेट गर्नुहोस्</string>
-     <string name="skipped_reason_not_in_release_period">छोडियो किनभने आज कुनै रिलीज अपेक्षित थिएन</string>
--    <string name="intervals_header">अन्तरालहरू</string>
--    <string name="action_sort_next_updated">अर्को अपेक्षित अपडेट</string>
-     <string name="pref_update_only_in_release_period">अपेक्षित रिलीज अवधि बाहिर</string>
--    <string name="manga_display_interval_title">प्रत्येक अनुमान लगाउनुहोस्</string>
-     <string name="track_delete_title">%s ट्र्याकिङ हटाउने हो?</string>
-     <string name="track_delete_remote_text">%s बाट पनि हटाउनुहोस्</string>
-     <string name="track_delete_text">यसले लोकल रूपमा ट्र्याकिङ हटाउनेछ।</string>
-@@ -718,8 +680,6 @@
-     <string name="onboarding_heading">स्वागत छ!</string>
-     <string name="onboarding_action_next">अर्को</string>
-     <string name="onboarding_action_finish">सुरु</string>
--    <string name="onboarding_action_skip">छोड</string>
--    <string name="onboarding_storage_selection_required">एउटा फोल्डर चयन गर्नुपर्छ</string>
-     <string name="onboarding_storage_help_action">भण्डारण गाइड</string>
-     <string name="onboarding_permission_notifications">सूचना अनुमति</string>
-     <string name="onboarding_permission_action_grant">प्रदान गर्नुहोस्</string>

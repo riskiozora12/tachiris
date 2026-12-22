@@ -1,3 +1,104 @@
+     <string name="pref_onboarding_guide">초보자 가이드</string>
+     <string name="onboarding_heading">환영합니다!</string>
+-    <string name="onboarding_storage_selection_required">폴더를 선택해야 합니다</string>
+     <string name="no_location_set">저장공간 위치를 설정하지 않았습니다</string>
+     <string name="pref_relative_format">상대적인 타임스탬프</string>
+     <string name="pref_relative_format_summary">\"%2$s\" 대신 \"%1$s\"를 사용</string>
+@@ -778,13 +738,9 @@
+     <string name="pref_mark_duplicate_read_chapter_read_existing">챕터를 읽은 후</string>
+     <string name="pref_mark_duplicate_read_chapter_read_new">새 챕터를 가져온 후</string>
+     <string name="pref_hide_missing_chapter_indicators">누락된 챕터 표시 숨기기</string>
+-    <string name="ext_remove">제거</string>
+-    <string name="ext_confirm_remove">확장 앱을 제거하시겠습니까?</string>
+-    <string name="remove_private_extension_message">정말로 \"%s\" 확장 앱을 제거하시겠습니까?</string>
+     <string name="pref_flash_duration">플래시 지속시간</string>
+     <string name="pref_flash_duration_summary">%1$s ms</string>
+     <string name="pref_flash_page_interval">플래시 간격</string>
+-    <string name="pref_display_profile">커스텀 디스플레이 프로필</string>
+     <string name="pref_webtoon_disable_zoom_out">줌아웃 비활성화</string>
+     <string name="storage_failed_to_create_download_directory">다운로드 경로 생성 실패</string>
+     <string name="storage_failed_to_create_directory">경로 생성 실패: %s</string>
+@@ -963,4 +919,34 @@
+     <string name="update_check_skip_title">%s를 건너뛰시겠습니까?</string>
+     <string name="update_check_skip_message">업데이트에는 보통 버그 수정과 보안 개선 사항이 포함됩니다. 이 버전에 대한 알림은 더 이상 받지 않지만, 새 버전이 출시되면 알림을 받게 됩니다.</string>
+     <string name="information_webview_crashed">WebView가 정지되어 페이지가 닫혔습니다</string>
++    <string name="action_start_auto_scroll">자동 스크롤 시작</string>
++    <string name="action_auto_scroll_faster">빠르게</string>
++    <string name="action_auto_scroll_slower">느리게</string>
++    <string name="pref_time_format">시간 형식</string>
++    <string name="follow_system">시스템 기본값</string>
++    <string name="follow_language">언어 기본값</string>
++    <string name="time_24_hours">24시간</string>
++    <string name="time_12_hours">12시간</string>
++    <string name="ext_confirm_uninstall">이 확장 앱을 삭제하시겠습니까?</string>
++    <string name="pref_auto_scroll">자동 스크롤</string>
++    <string name="pref_auto_scroll_controls">뷰어 메뉴에 조작 버튼 표시</string>
++    <string name="pref_auto_scroll_controls_summary">화면을 터치할 때까지 자동으로 스크롤하거나 페이지를 넘깁니다</string>
++    <string name="pref_crop_instead_of_zoom">확대 대신 잘라내기</string>
++    <string name="pref_fast_rendering_only">타일 렌더링 비활성화</string>
++    <string name="pref_hold_until_final">모든 타일을 한 번에 표시</string>
++    <string name="pref_read_with_volume_keys_summary">볼륨 키로 페이지를 넘기거나 스크롤합니다. 긴 스트립 모드에서는 길게 누르면 계속 스크롤됩니다</string>
++    <string name="pref_image_filters">이미지 필터</string>
++    <string name="pref_tile_filters">타일 필터</string>
++    <string name="pref_upscaler">업스케일러</string>
++    <string name="pref_downscaler">다운스케일러</string>
++    <string name="action_choose_shader">셰이더 선택</string>
++    <string name="pref_disable_double_tap_gestures">더블 탭 제스처 비활성화</string>
++    <string name="action_add_shader">셰이더 추가</string>
++    <string name="image_filter_invalid">셰이더 추가 실패</string>
++    <string name="shader_parameters">매개변수</string>
++    <string name="shader_param_range">%1$s~%2$s, 기본값 %3$s</string>
++    <string name="shader_param_default">기본값 %1$s</string>
++    <string name="pref_redact_sensitive_headers">민감한 헤더 가리기</string>
++    <string name="pref_redact_sensitive_headers_summary">로그에 기록되는 일부 민감한 값을 가립니다. 다른 사람과 로그를 공유할 때 보안을 위해 활성화해 두십시오.</string>
++    <string name="no_app_found">열 수 있는 앱이 없습니다</string>
+ </resources>
+diff --git a/i18n/src/commonMain/moko-resources/lt/strings.xml b/i18n/src/commonMain/moko-resources/lt/strings.xml
+index a10cf5685..feac7b5f3 100644
+--- a/i18n/src/commonMain/moko-resources/lt/strings.xml
++++ b/i18n/src/commonMain/moko-resources/lt/strings.xml
+@@ -43,7 +43,6 @@
+     <string name="pref_library_update_interval">Automatiniai atnaujinimai</string>
+     <string name="pref_category_library_update">Globalus naujinimas</string>
+     <string name="landscape">Kraštovaizdis</string>
+-    <string name="portrait">Portretas</string>
+     <string name="pref_library_columns">Elementai eilutėje</string>
+     <string name="pref_category_display">Rodinys</string>
+     <string name="relative_time_today">Šiandien</string>
+@@ -87,9 +86,7 @@
+     <string name="action_webview_back">Atgal</string>
+     <string name="action_restore">Atkurti</string>
+     <string name="action_show_errors">Paspausti klaidų rodymui</string>
+-    <string name="action_open_log">Atidaryti ataskaitą</string>
+     <string name="action_reset">Įkelti iš naujo</string>
+-    <string name="action_undo">Anuliuoti veiksmą</string>
+     <string name="action_save">Išsaugoti</string>
+     <string name="action_share">Dalintis</string>
+     <string name="action_install">Įdiegti</string>
+@@ -156,7 +153,6 @@
+     <string name="action_sort_last_read">Paskiausiai žiurėtas</string>
+     <string name="action_sort_total">Skyrių skaičius</string>
+     <string name="action_sort_alpha">Abėcėlės tvarka</string>
+-    <string name="action_filter_empty">Panaikinti filtrą</string>
+     <string name="action_filter_unread">Neskaitytus</string>
+     <string name="action_filter_tracked">Sekami</string>
+     <string name="action_filter_bookmarked">Žymės</string>
+@@ -310,8 +306,6 @@
+     <string name="pref_remove_after_marked_as_read">Rankinių būdu pažymėtas, kaip skaitytas</string>
+     <string name="pref_remove_after_read">Perskaičius automatiškai naikinti</string>
+     <string name="enhanced_services">Patobulintos paslaugos</string>
+-    <string name="pref_restore_backup_summ">Atkurti biblioteką iš atsarginės failo kopijos</string>
+-    <string name="invalid_backup_file_missing_manga">Atsarginėje kopijoje nėra jokių bibliotekos įrašų.</string>
+     <string name="invalid_backup_file">Netinkamas atsarginės kopijos failas</string>
+     <string name="pref_highest">Aukščiausias</string>
+     <string name="pref_create_backup">Kurti atsarginę kopiją</string>
+@@ -319,8 +313,6 @@
+     <string name="pref_remove_exclude_categories">Neįtrauktos kategorijos</string>
+     <string name="last_read_chapter">Paskiausiai skaitytas skyrius</string>
+     <string name="pref_download_new_categories_details">Įrašai neįtrauktose kategorijose nebus atsisiųsti, net jei jie taip pat yra įtraukti į kategorijas.</string>
+-    <string name="learn_more">Palieskite, kad sužinotumėte daugiau</string>
+-    <string name="file_select_backup">Pasirinkti atsarginės kopijos failą</string>
+     <string name="transition_pages_loading">Įkeliami puslapiai…</string>
      <string name="transition_no_next">Kito skyriaus nėra</string>
      <string name="notification_size_warning">Dideli atnaujinimai kenkia šaltiniams ir gali lemti lėtesnius atnaujinimus bei didesnį akumuliatoriaus naudojimą. Bakstelėkite , jei norite sužinoti daugiau.</string>
 @@ -355,7 +347,6 @@
@@ -575,111 +676,3 @@ index d1177e8df..ac6bd2207 100644
 @@ -385,7 +367,6 @@
      <string name="tapping_inverted_horizontal">Mod kanan kiri</string>
      <string name="tapping_inverted_none">Tidak aktif</string>
-     <string name="pref_read_with_tapping_inverted">Songsangkan zon ketik</string>
--    <string name="unknown_status">Status tidak diketahui</string>
-     <string name="unknown_author">Pengarang tidak diketahui</string>
-     <string name="whats_new">Apa yang terbaharu</string>
-     <string name="action_sort_date_added">Tarikh ditambah</string>
-@@ -393,7 +374,6 @@
-     <string name="action_global_search_query">Cari untuk \"%1$s\" menggunakan carian keseluruhan</string>
-     <string name="pref_category_reading_mode">Mod membaca</string>
-     <string name="pref_category_theme">Tema</string>
--    <string name="no_pinned_sources">Tiada sumber yang disematkan</string>
-     <string name="channel_progress">Kemajuan</string>
-     <string name="channel_complete">Selesai</string>
-     <string name="channel_errors">Ralat</string>
-@@ -419,7 +399,6 @@
-     <string name="spen_previous_page">Muka surat terdahulu</string>
-     <string name="migration_help_guide">Panduan memindahkan sumber</string>
-     <string name="file_picker_error">Tiada aplikasi memilih fail</string>
--    <string name="myanimelist_relogin">Sila log masuk ke MAL sekali lagi</string>
-     <string name="pref_viewer_nav">Zon ketik</string>
-     <string name="edge_nav">Sisi</string>
-     <string name="kindlish_nav">Serupa Kindle</string>
-@@ -467,7 +446,6 @@
-     <string name="automatic_background">Auto</string>
-     <string name="cancel_all_for_series">Batalkan semua untuk siri ini</string>
-     <string name="error_no_match">Tiada padanan dijumpai</string>
--    <string name="source_unsupported">Sumber tidak disokong</string>
-     <string name="unread">Belum dibaca</string>
-     <string name="date">Tarikh</string>
-     <string name="local_filter_order_by">Susun mengikut</string>
-@@ -514,7 +492,6 @@
-     <string name="getting_started_guide">Panduan penggunaan</string>
-     <string name="pref_tablet_ui_mode">UI tablet</string>
-     <string name="pref_remove_exclude_categories">Kategori dikecualikan</string>
--    <string name="help_translate">Bantu menterjemah</string>
-     <string name="ext_app_info">Maklumat aplikasi</string>
-     <string name="ext_installer_legacy">Legasi</string>
-     <string name="ext_installer_shizuku_unavailable_dialog">Pasang dan mulakan Shizuku untuk guna Shizuku sebagai pemasang sambungan.</string>
-@@ -551,7 +528,6 @@
-     <string name="skipped_reason_not_started">Dilangkau kerana tiada bab yang dibaca</string>
-     <string name="pref_landscape_zoom">Zum secara automatik pada imej lebar</string>
-     <string name="pref_navigate_pan">Panorama imej lebar</string>
--    <string name="learn_more">Ketik untuk ketahui selebihnya</string>
-     <string name="rotation_reverse_portrait">Potret terbalik</string>
-     <string name="action_move_to_top_all_for_series">Alih siri ke atas</string>
-     <string name="disabled_nav">Dilumpuhkan</string>
-@@ -565,9 +541,6 @@
-     <string name="source_empty_screen">Tiada sumber ditemui</string>
-     <string name="action_sort_unread_count">Bilangan belum dibaca</string>
-     <string name="action_sort_last_manga_update">Semakan kemas kini terakhir</string>
--    <string name="split_tall_images_summary">Meningkatkan prestasi pembaca</string>
--    <string name="download_notifier_split_page_not_found">Muka surat %d tidak dijumpai ketika memisah</string>
--    <string name="download_notifier_split_page_path_not_found">Lokasi fail muka surat %d tidak ditemui</string>
-     <string name="pref_reset_viewer_flags_summary">Menetapkan semula mod bacaan dan orientasi semua siri</string>
-     <string name="pref_reset_viewer_flags_success">Tetapan pembaca diset semula</string>
-     <string name="pref_reset_viewer_flags">Set semula tetapan pembaca setiap siri</string>
-@@ -581,7 +554,6 @@
-     <string name="unfinished_list">Senarai Belum Selesai</string>
-     <string name="reading_list">Senarai Bacaan</string>
-     <string name="network_not_metered">Hanya pada rangkaian tidak bermeter</string>
--    <string name="cant_open_last_read_chapter">Tidak dapat membuka bab yang terakhir dibaca</string>
-     <string name="custom_cover">Muka hadapan tersuai</string>
-     <string name="not_installed">Tidak dipasang</string>
-     <string name="pref_app_language">Bahasa aplikasi</string>
-@@ -596,7 +568,6 @@
-     <string name="appwidget_unavailable_locked">Widget tidak tersedia apabila kekunci aplikasi digunakan</string>
-     <string name="appwidget_updates_description">Lihat kemas kini terkini entri pustaka anda</string>
-     <string name="update_already_running">Kemas kini sedang berjalan</string>
--    <string name="error_user_agent_string_blank">Untaian agen pengguna tidak boleh kosong</string>
-     <string name="auto_download_while_reading">Muat turun automatik semasa membaca</string>
-     <string name="theme_tidalwave">Tidal Wave</string>
-     <string name="download_ahead">Muat turun maju</string>
-@@ -606,7 +577,6 @@
-     <string name="updates_last_update_info">Terakhir pustaka dikemas kini: %s</string>
-     <string name="remove_manga">Anda akan membuang \"%s\" ini daripada pustaka anda</string>
-     <string name="popular">Popular</string>
--    <string name="missing_storage_permission">Kebenaran storan tidak diberikan</string>
-     <string name="skipped_reason_not_always_update">Dilangkau kerana siri tidak memerlukan kemas kini</string>
-     <string name="action_search_hint">Cari…</string>
-     <string name="pref_appearance_summary">Tema, format tarikh &amp; masa</string>
-@@ -628,7 +598,6 @@
-     <string name="action_open_random_manga">Buka entri rawak</string>
-     <string name="information_no_entries_found">Tiada entri dijumpai di kategori ini</string>
-     <string name="download_notifier_cache_renewal">Menyemak muat turun</string>
--    <string name="fdroid_warning">Binaan F-Droid tidak disokong secara rasmi. \nKetik untuk mengetahui lebih lanjut.</string>
-     <string name="action_display_show_continue_reading_button">Butang sambung membaca</string>
-     <string name="pref_invalidate_download_cache">Indeks semula muat turun</string>
-     <string name="track_remove_date_conf_title">Buang tarikh?</string>
-@@ -660,13 +629,11 @@
-     <string name="pref_library_update_show_tab_badge">Tunjuk bilangan belum dibaca pada ikon Kemas kini</string>
-     <string name="pref_skip_dupe_chapters">Langkau bab pendua</string>
-     <string name="enhanced_services_not_installed">Tersedia tetapi sumber tidak dipasang: %s</string>
--    <string name="copied_to_clipboard_plain">Disalin ke papan keratan</string>
-     <string name="track_error">%1$s ralat: %2$s</string>
-     <string name="information_required_plain">*diperlukan</string>
-     <string name="pref_hide_in_library_items">Sembunyikan entri yang sudah ada di dalam pustaka</string>
-     <string name="action_copy_to_clipboard">Salin ke papan keratan</string>
-     <string name="action_update_category">Kemas kini kategori</string>
--    <string name="split_tall_images">Memisah imej yang tinggi</string>
-     <string name="overlay_header">Tindanan</string>
-     <string name="pref_page_rotate_invert">Terbalikkan orientasi muka surat lebar yang diputarkan</string>
-     <string name="pref_page_rotate">Putar muka surat lebar agar muat</string>
-@@ -674,14 +641,9 @@
-     <string name="pref_chapter_swipe_end">Bab mengenai leret ke kanan</string>
-     <string name="pref_double_tap_zoom">Ketik dua kali untuk zum</string>
-     <string name="pref_chapter_swipe_start">Bab mengenai leret ke kiri</string>
--    <string name="action_set_interval">Tetapkan jarak masa</string>
-     <string name="action_filter_interval_custom">Kekerapan kemaskini tersuai</string>
--    <string name="action_sort_next_updated">Kemas kini seterusnya dijangka</string>

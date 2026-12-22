@@ -1,3 +1,117 @@
+index b9e82b774..0ac70b81d 100644
+--- a/i18n/src/commonMain/moko-resources/ceb/strings.xml
++++ b/i18n/src/commonMain/moko-resources/ceb/strings.xml
+@@ -44,7 +44,6 @@
+     <string name="label_help">Tabang</string>
+     <string name="label_warning">Pasidaan</string>
+     <string name="action_sort_latest_chapter">Pinakabag-o nga kapitulo</string>
+-    <string name="action_filter_empty">Kuhaa ang filter</string>
+     <string name="action_sort_last_manga_update">Katapusan nga update sa manga</string>
+     <string name="all">Tanan</string>
+     <string name="information_no_recent">Walay bag-o nga mga update</string>
+@@ -101,7 +100,6 @@
+     <string name="action_install">Pag-instalar</string>
+     <string name="action_save">Tipigi</string>
+     <string name="action_reset">I-reset</string>
+-    <string name="action_undo">I-undo</string>
+     <string name="action_close">Suod nga</string>
+     <string name="action_webview_back">Balik</string>
+     <string name="action_webview_refresh">I-refresh</string>
+@@ -132,7 +130,6 @@
+     <string name="relative_time_today">Karon</string>
+     <string name="pref_category_display">Pagpakita</string>
+     <string name="pref_library_columns">Mga butang kada laray</string>
+-    <string name="portrait">Hulagway</string>
+     <string name="landscape">Landscape</string>
+     <string name="pref_category_library_update">Tibuok kalibutan nga update</string>
+     <string name="update_never">Off</string>
+@@ -156,7 +153,6 @@
+     <string name="action_show_errors">I-tap aron makita ang mga detalye</string>
+     <string name="action_asc">Pagsaka</string>
+     <string name="action_share">Ipaambit</string>
+-    <string name="action_open_log">Bukas nga log</string>
+     <string name="action_restore">Iuli</string>
+     <string name="theme_light">Off</string>
+     <string name="pref_category_about">Mahitungod sa</string>
+@@ -323,18 +319,14 @@
+     <string name="tracking_info">Usa ka paagi nga pag-sync aron ma-update ang pag-uswag sa kapitulo sa mga serbisyo sa pagsubay. I-set up ang tracking para sa indibidwal nga manga entries gikan sa ilang tracking button.</string>
+     <string name="enhanced_services">Gipalambo nga mga serbisyo</string>
+     <string name="pref_auto_update_manga_sync">Ang pag-uswag sa pag-update pagkahuman sa pagbasa</string>
+-    <string name="split_tall_images_summary">Nagpauswag sa pasundayag sa magbabasa pinaagi sa pagbahin sa taas nga na-download nga mga imahe.</string>
+     <string name="services">Mga serbisyo</string>
+     <string name="pref_viewer_nav">Pag-tap sa mga zone</string>
+     <string name="pref_create_backup">Paghimo og backup</string>
+-    <string name="pref_create_backup_summ">Mahimong gamiton aron mapasig-uli ang kasamtangan nga librarya</string>
+     <string name="pref_image_scale_type">Uri sa sukdanan sa hulagway</string>
+     <string name="pref_restore_backup">Ibalik ang backup</string>
+-    <string name="pref_restore_backup_summ">Ibalik ang librarya gikan sa backup file</string>
+     <string name="backup_created">Gihimo ang backup</string>
+     <string name="pref_backup_interval">Kadaghanon sa pag-backup</string>
+     <string name="invalid_backup_file">Dili balido nga backup file</string>
+-    <string name="invalid_backup_file_missing_manga">Ang backup walay bisan unsang manga.</string>
+     <string name="backup_restore_missing_sources">Nawala nga mga tinubdan:</string>
+     <string name="empty_backup_error">Walay mga entri sa library nga i-back up</string>
+     <string name="restore_miui_warning">Ang pag-backup/pagpasig-uli mahimong dili molihok sa husto kung ang MIUI Optimization gi-disable.</string>
+@@ -348,7 +340,6 @@
+     <string name="requires_app_restart">Nagkinahanglan nga i-restart ang app aron ma-epekto</string>
+     <string name="backup_in_progress">Ang pag-backup nagpadayon na</string>
+     <string name="restore_duration">%1$02d minuto , %2$02d ikaduha</string>
+-    <string name="backup_choice">Unsa ang gusto nimo i-backup?</string>
+     <string name="backup_restore_content_full">Ang datos gikan sa backup file mapasig-uli. \n \nKinahanglan nimo nga i-install ang bisan unsang nawala nga mga extension ug mag-log in sa mga serbisyo sa pagsubay pagkahuman aron magamit kini.</string>
+     <string name="restore_completed">Nakompleto ang pag-uli</string>
+     <string name="creating_backup">Paghimo og backup</string>
+@@ -396,10 +387,8 @@
+     <string name="pref_disable_battery_optimization_summary">Nagtabang sa mga update sa librarya sa background ug pag-backup</string>
+     <string name="pref_verbose_logging">Verbose logging</string>
+     <string name="whats_new">Unsay bag-o</string>
+-    <string name="help_translate">Tabang sa paghubad</string>
+     <string name="privacy_policy">Polisiya sa pagkapribado</string>
+     <string name="downloaded_only_summary">Pagsala sa tanang manga sa imong library</string>
+-    <string name="pref_acra_summary">Nakatabang sa pag-ayo sa bisan unsang mga bug. Walay sensitibo nga datos nga ipadala</string>
+     <string name="licenses">Mga lisensya sa open source</string>
+     <string name="label_downloaded_only">Na-download lang</string>
+     <string name="pref_incognito_mode_summary">Paghunong sa pagbasa sa kasaysayan</string>
+@@ -407,7 +396,6 @@
+     <string name="pref_incognito_mode">Incognito mode</string>
+     <string name="version">Bersyon</string>
+     <string name="check_for_updates">Susiha ang mga update</string>
+-    <string name="pref_enable_acra">Ipadala ang mga taho sa pagkahagsa</string>
+     <string name="logout_success">Naka-log out ka na karon</string>
+     <string name="password">Password</string>
+     <string name="login">Login</string>
+diff --git a/i18n/src/commonMain/moko-resources/cs/strings.xml b/i18n/src/commonMain/moko-resources/cs/strings.xml
+index c6441e3ed..a9b892cc4 100644
+--- a/i18n/src/commonMain/moko-resources/cs/strings.xml
++++ b/i18n/src/commonMain/moko-resources/cs/strings.xml
+@@ -14,7 +14,6 @@
+     <string name="action_settings">Nastavení</string>
+     <string name="action_filter">Filtr</string>
+     <string name="action_filter_unread">Nepřečteno</string>
+-    <string name="action_filter_empty">Odstranit filtr</string>
+     <string name="action_sort_alpha">Abecedně</string>
+     <string name="action_sort_last_read">Naposledy čteno</string>
+     <string name="action_search">Vyhledávání</string>
+@@ -39,7 +38,6 @@
+     <string name="action_install">Instalovat</string>
+     <string name="action_share">Sdílet</string>
+     <string name="action_save">Uložit</string>
+-    <string name="action_undo">Zpět</string>
+     <string name="action_restore">Obnovit</string>
+     <string name="loading">Načítání…</string>
+     <string name="app_not_available">Aplikace není k dispozici</string>
+@@ -88,12 +86,8 @@
+     <string name="login">Přihlásit se</string>
+     <string name="login_success">Přihlášení proběhlo úspěšně</string>
+     <string name="unknown_error">Neznámá chyba</string>
+-    <string name="no_more_results">Žádné další výsledky</string>
+     <string name="action_global_search_hint">Globální vyhledávání…</string>
+     <string name="ongoing">Vycházející</string>
+-    <string name="remove_from_library">Odstranit z knihovny</string>
+-    <string name="manga_added_library">Přidáno do knihovny</string>
+-    <string name="manga_removed_library">Odstraněno z knihovny</string>
+     <string name="delete_downloads_for_manga">Smazat stažené kapitoly?</string>
+     <string name="source_not_installed">Zdroj není nainstalován: %1$s</string>
+     <string name="display_mode_chapter">Kapitola %1$s</string>
 @@ -127,9 +121,7 @@
      <string name="transition_pages_loading">Načítání stránek…</string>
      <string name="migrate">Přesunout</string>
@@ -577,106 +691,3 @@ index f6f01415d..cce8eda06 100644
      <string name="download_insufficient_space">Herunterladen von Kapiteln aufgrund von zu wenig Speicherplatz nicht möglich</string>
 @@ -393,7 +374,6 @@
      <string name="action_sort_date_added">Hinzufügedatum</string>
-     <string name="pref_category_reading_mode">Lesemodus</string>
-     <string name="pref_category_theme">Thema</string>
--    <string name="no_pinned_sources">Du hast keine angehefteten Quellen</string>
-     <string name="channel_complete">Abgeschlossen</string>
-     <string name="channel_progress">Fortschritt</string>
-     <string name="channel_errors">Fehler</string>
-@@ -419,7 +399,6 @@
-     <string name="spen_previous_page">Vorherige Seite</string>
-     <string name="migration_help_guide">Quellenmigration</string>
-     <string name="file_picker_error">Keine Dateiauswahl-App gefunden</string>
--    <string name="myanimelist_relogin">Bitte logge dich erneut in MAL ein</string>
-     <string name="edge_nav">Rand</string>
-     <string name="pref_viewer_nav">Tippzonen</string>
-     <string name="kindlish_nav">Kindle-Stil</string>
-@@ -467,7 +446,6 @@
-     <string name="automatic_background">Automatisch</string>
-     <string name="cancel_all_for_series">Alles für diese Serie abbrechen</string>
-     <string name="error_no_match">Keine Übereinstimmung gefunden</string>
--    <string name="source_unsupported">Quelle wird nicht unterstützt</string>
-     <string name="unread">Ungelesen</string>
-     <string name="date">Datum</string>
-     <string name="local_filter_order_by">Sortiere nach</string>
-@@ -514,7 +492,6 @@
-     <string name="getting_started_guide">Leitfaden für den Einstieg</string>
-     <string name="pref_tablet_ui_mode">Tablet-Benutzeroberfläche</string>
-     <string name="pref_remove_exclude_categories">Ausgeschlossene Kategorien</string>
--    <string name="help_translate">Beim Übersetzen mithelfen</string>
-     <string name="ext_app_info">App-Informationen</string>
-     <string name="ext_installer_shizuku_unavailable_dialog">Installiere und starte Shizuku, um Shizuku als Installationsprogramm für Erweiterungen zu verwenden.</string>
-     <string name="ext_installer_shizuku_stopped">Shizuku läuft nicht</string>
-@@ -551,7 +528,6 @@
-     <string name="skipped_reason_completed">Übersprungen, da die Serie abgeschlossen ist</string>
-     <string name="skipped_reason_not_caught_up">Übersprungen, weil es ungelesene Kapitel gibt</string>
-     <string name="skipped_reason_not_started">Übersprungen, weil keine Kapitel gelesen wurden</string>
--    <string name="learn_more">Antippen, um mehr zu erfahren</string>
-     <string name="rotation_reverse_portrait">Umgekehrtes Hochformat</string>
-     <string name="action_move_to_top_all_for_series">Serie nach oben verschieben</string>
-     <string name="disabled_nav">Deaktiviert</string>
-@@ -565,9 +541,6 @@
-     <string name="source_empty_screen">Keine Quelle gefunden</string>
-     <string name="action_sort_unread_count">Anzahl an Ungelesenem</string>
-     <string name="action_sort_last_manga_update">Letzte Aktualisierungsprüfung</string>
--    <string name="split_tall_images_summary">Verbessert die Leserleistung</string>
--    <string name="download_notifier_split_page_not_found">Seite %d während des Aufteilens nicht gefunden</string>
--    <string name="download_notifier_split_page_path_not_found">Dateipfad der Seite %d konnte nicht gefunden werden</string>
-     <string name="pref_reset_viewer_flags_summary">Setzt den Lesemodus und die Ausrichtung aller Serien zurück</string>
-     <string name="pref_reset_viewer_flags">Lesereinstellungen für jede Serie zurücksetzen</string>
-     <string name="pref_reset_viewer_flags_success">Alle Lesereinstellungen zurückgesetzt</string>
-@@ -581,7 +554,6 @@
-     <string name="unfinished_list">Unvollendet-Liste</string>
-     <string name="reading_list">Leseliste</string>
-     <string name="network_not_metered">Nur im nicht tarifgebundenen Netz</string>
--    <string name="cant_open_last_read_chapter">Zuletzt gelesenes Kapitel konnte nicht geöffnet werden</string>
-     <string name="custom_cover">Benutzerdefiniertes Cover</string>
-     <string name="not_installed">Nicht installiert</string>
-     <string name="pref_app_language">App-Sprache</string>
-@@ -596,7 +568,6 @@
-     <string name="appwidget_updates_description">Deine kürzlich aktualisierten Bibliothekseinträge ansehen</string>
-     <string name="appwidget_unavailable_locked">Widget ist nicht verfügbar, wenn die App-Sperre aktiviert ist</string>
-     <string name="update_already_running">Ein Update ist bereits im Gange</string>
--    <string name="error_user_agent_string_blank">User-Agent-Text darf nicht leer sein</string>
-     <string name="theme_tidalwave">Flutwelle</string>
-     <string name="download_ahead">Im Voraus herunterladen</string>
-     <string name="auto_download_while_reading">Automatisch während des Lesens herunterladen</string>
-@@ -606,7 +577,6 @@
-     <string name="multi_lang">Mehrere Sprachen</string>
-     <string name="updates_last_update_info">Bibliothek zuletzt aktualisiert: %s</string>
-     <string name="popular">Beliebt</string>
--    <string name="missing_storage_permission">Speicherberechtigungen nicht erteilt</string>
-     <string name="skipped_reason_not_always_update">Übersprungen, da die Serie keine Aktualisierung benötigt</string>
-     <string name="action_search_hint">Suchen…</string>
-     <string name="pref_appearance_summary">Thema, Datums- und Zeitformat</string>
-@@ -628,7 +598,6 @@
-     <string name="download_notifier_cache_renewal">Downloads werden überprüft</string>
-     <string name="action_open_random_manga">Zufälligen Eintrag öffnen</string>
-     <string name="information_no_entries_found">Keine Einträge in dieser Kategorie gefunden</string>
--    <string name="fdroid_warning">F-Droid-Builds werden nicht offiziell unterstützt. \nTippe, um mehr zu erfahren.</string>
-     <string name="action_display_show_continue_reading_button">Weiterlesen-Button</string>
-     <string name="pref_invalidate_download_cache">Downloads neu indizieren</string>
-     <string name="track_remove_date_conf_title">Datum entfernen?</string>
-@@ -658,7 +627,6 @@
-     <string name="action_not_now">Nicht jetzt</string>
-     <string name="information_no_manga_category">Kategorie ist leer</string>
-     <string name="pref_library_update_show_tab_badge">Anzahl an Ungelesenem auf dem „Neues“-Symbol anzeigen</string>
--    <string name="copied_to_clipboard_plain">In die Zwischenablage kopiert</string>
-     <string name="enhanced_services_not_installed">Verfügbar, aber Quelle ist nicht installiert: %s</string>
-     <string name="pref_skip_dupe_chapters">Doppelte Kapitel überspringen</string>
-     <string name="track_error">%1$s-Fehler: %2$s</string>
-@@ -666,7 +634,6 @@
-     <string name="pref_hide_in_library_items">Einträge verbergen, die bereits in der Bibliothek sind</string>
-     <string name="action_copy_to_clipboard">In die Zwischenablage kopieren</string>
-     <string name="action_update_category">Kategorie aktualisieren</string>
--    <string name="split_tall_images">Hohe Bilder teilen</string>
-     <string name="overlay_header">Overlay</string>
-     <string name="pref_page_rotate">Breite Seiten drehen, damit sie passen</string>
-     <string name="pref_page_rotate_invert">Ausrichtung gedrehter breiter Seiten spiegeln</string>
-@@ -674,14 +641,9 @@
-     <string name="pref_chapter_swipe_end">Kapitel beim Streichen nach rechts</string>
-     <string name="pref_chapter_swipe_start">Kapitel beim Streichen nach links</string>
-     <string name="pref_double_tap_zoom">Zum Zoomen doppeltippen</string>
--    <string name="intervals_header">Intervalle</string>
-     <string name="action_filter_interval_custom">Benutzerdefiniertes Aktualisierungsintervall</string>
--    <string name="action_set_interval">Intervall einstellen</string>
