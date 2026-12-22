@@ -1,3 +1,17 @@
+     <string name="label_default">ค่าเริ่มต้น</string>
+     <string name="error_sharing_cover">ผิดพลาดในการแบ่งปันปก</string>
+     <string name="action_start_downloading_now">เริ่มดาวน์โหลดเลย</string>
+     <string name="enhanced_services">ตัวติดตามขั้นสูง</string>
+     <string name="backup_info">ควรเก็บสำเนาของข้อมูลสำรองไว้ที่อื่นด้วยเช่นกัน การสำรองข้อมูลอาจมีข้อมูลที่ละเอียดอ่อนรวมถึงรหัสผ่านที่เก็บไว้ ควรระวังหากแบ่งปันสำเนา</string>
+     <string name="pref_verbose_logging_summary">บันทึกบันทึกอย่างละเอียดไปยังบันทึกของระบบ (ลดประสิทธิภาพของแอป)</string>
+-    <string name="help_translate">แปลเป็นภาษาไทยโดย altqx</string>
+     <string name="local_invalid_format">รูปแบบตอนไม่ถูกต้อง</string>
+     <string name="manga_cover">ปก</string>
+     <string name="unread">ยังไม่ได้อ่าน</string>
+@@ -551,7 +528,6 @@
+     <string name="action_show_manga">แสดงรายการ</string>
+     <string name="pref_update_only_started">ข้ามรายการที่ยังไม่ได้เริ่มอ่าน</string>
+     <string name="skipped_reason_completed">ถูกข้ามเนื่องจากเรื่องนี้จบแล้ว</string>
 -    <string name="learn_more">แตะเพื่อเรียนรู้เพิ่มเติม</string>
      <string name="rotation_reverse_portrait">แนวตั้งแบบกลับด้าน</string>
      <string name="action_move_to_top_all_for_series">ย้ายเรื่องไปด้านบน</string>
@@ -575,20 +589,3 @@ index 6cebac2f8..46df730fd 100644
      <string name="pref_landscape_zoom">Автоматичне масштабування широких зображень</string>
      <string name="action_close">Закрити</string>
 @@ -597,14 +569,12 @@
-     <string name="pref_reset_user_agent_string">Скинути типовий user agent</string>
-     <string name="multi_lang">Багатомовне</string>
-     <string name="updates_last_update_info">Останнє оновлення бібліотеки: %s</string>
--    <string name="missing_storage_permission">Доступ до файлової системи не надано</string>
-     <string name="download_ahead">Завантажувати наперед</string>
-     <string name="download_ahead_info">Працює, якщо поточний розділ + наступний вже завантажені.</string>
-     <string name="remove_manga">Ви збираєтесь видалити \"%s\" з вашої бібліотеки</string>
-     <string name="theme_tidalwave">Приливна Хвиля</string>
-     <string name="are_you_sure">Ви впевнені?</string>
-     <string name="update_already_running">Оновлення вже розпочато</string>
--    <string name="error_user_agent_string_blank">Рядок User agent не може бути пустим</string>
-     <string name="popular">Популярне</string>
-     <string name="auto_download_while_reading">Автоматичне завантаження під час читання</string>
-     <string name="crash_screen_description">%s зіткнулися з неочікуваною помилкою. Ми пропонуємо вам поділитися журналами збоїв у нашому каналі підтримки на Discord.</string>
-@@ -628,7 +598,6 @@
-     <string name="action_open_random_manga">Відкрити випадковий запис</string>
-     <string name="information_no_entries_found">В цій категорії немає записів</string>
