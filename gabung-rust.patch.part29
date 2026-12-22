@@ -1447,21 +1447,24 @@ index 2153dc6ad..c3d704417 100644
          val ret = bytes.substringBefore(' ').toDouble()
          return when (bytes.substringAfter(' ')) {
              "GB" -> ret * GB_FACTOR
+diff --git a/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt b/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
+index 434c8851a..00d5a1e2b 100644
+--- a/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
++++ b/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
+@@ -281,10 +281,13 @@ abstract class DelegatedHttpSource(val delegate: HttpSource) : HttpSource() {
+         } else {
+             null
+         }
++        // SY --> tachiyomix 1.7: SMangaUpdate.manga/chapters are suspend lambdas;
++        // only invoke the delegate's side that was actually requested.
+         SMangaUpdate(
+-            asyncManga?.await() ?: update?.manga ?: manga,
+-            asyncChapters?.await() ?: update?.chapters ?: chapters,
++            asyncManga?.await() ?: if (delegateDetails) update!!.manga() else manga,
++            asyncChapters?.await() ?: if (delegateChapters) update!!.chapters() else chapters,
+         )
++        // SY <--
+     }
+ 
+     /**
 diff --git a/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt b/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt
-index 07a015033..887824e29 100755
---- a/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt
-+++ b/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt
-@@ -19,7 +19,6 @@ import kotlinx.coroutines.CancellationException
- import kotlinx.coroutines.Dispatchers
- import kotlinx.coroutines.async
- import kotlinx.coroutines.awaitAll
--import kotlinx.coroutines.supervisorScope
- import kotlinx.coroutines.withContext
- import kotlinx.datetime.LocalDate
- import kotlinx.datetime.TimeZone
-@@ -42,8 +41,8 @@ import tachiyomi.core.metadata.comicinfo.ComicInfo
- import tachiyomi.core.metadata.comicinfo.ComicInfoPublishingStatus
- import tachiyomi.core.metadata.comicinfo.copyFromComicInfo
- import tachiyomi.core.metadata.comicinfo.getComicInfo
-+import tachiyomi.core.metadata.comicinfo.toScanlators
- import tachiyomi.core.metadata.tachiyomi.MangaDetails

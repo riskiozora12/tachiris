@@ -1,3 +1,20 @@
+index 07a015033..887824e29 100755
+--- a/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt
++++ b/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt
+@@ -19,7 +19,6 @@ import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.async
+ import kotlinx.coroutines.awaitAll
+-import kotlinx.coroutines.supervisorScope
+ import kotlinx.coroutines.withContext
+ import kotlinx.datetime.LocalDate
+ import kotlinx.datetime.TimeZone
+@@ -42,8 +41,8 @@ import tachiyomi.core.metadata.comicinfo.ComicInfo
+ import tachiyomi.core.metadata.comicinfo.ComicInfoPublishingStatus
+ import tachiyomi.core.metadata.comicinfo.copyFromComicInfo
+ import tachiyomi.core.metadata.comicinfo.getComicInfo
++import tachiyomi.core.metadata.comicinfo.toScanlators
+ import tachiyomi.core.metadata.tachiyomi.MangaDetails
 -import tachiyomi.domain.chapter.service.ChapterRecognition
  import tachiyomi.domain.manga.model.Manga
  import tachiyomi.i18n.MR
