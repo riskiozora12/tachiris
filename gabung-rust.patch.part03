@@ -1,2075 +1,1054 @@
-+                                }
-+                            }
-+                        },
-                         // SY -->
-                         onShareCombined = { viewModel.shareImages(viewer, it) },
-                         onSaveCombined = { viewModel.saveImages(viewer) },
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt
-index f7e63db10..348c5196a 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt
-@@ -800,7 +800,7 @@ class ReaderViewModel(
-      */
-     private fun updateChapterProgress(
-         readerChapter: ReaderChapter,
--        page: Page/* SY --> */,
-+        page: ReaderPage/* SY --> */,
-         hasExtraPage: Boolean, /* SY <-- */
-     ) {
-         val pageIndex = page.index
-@@ -1193,15 +1193,19 @@ class ReaderViewModel(
-      * Saves the image of the selected page on the pictures directory and notifies the UI of the result.
-      * There's also a notification to allow sharing the image somewhere else or deleting it.
-      */
-+    // SY -->
-     fun saveImage(useExtraPage: Boolean) {
--        // SY -->
-         val page = if (useExtraPage) {
-             (state.value.dialog as? Dialog.PageActions)?.extraPage
-         } else {
-             (state.value.dialog as? Dialog.PageActions)?.page
--        }
--        // SY <--
--        if (page?.status != Page.State.Ready) return
-+        } ?: return
-+        saveImage(page)
-+    }
-+    // SY <--
-+
-+    fun saveImage(page: ReaderPage) {
-+        if (page.status != Page.State.Ready) return
-         val manga = manga ?: return
- 
-         val notifier = SaveImageNotifier(context)
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
-index 99296bdab..66b451269 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
-@@ -1,7 +1,6 @@
- package eu.kanade.tachiyomi.ui.reader.loader
- 
- import android.content.Context
--import android.net.Uri
- import com.hippo.unifile.UniFile
- import eu.kanade.tachiyomi.data.download.DownloadManager
- import eu.kanade.tachiyomi.data.download.DownloadProvider
-@@ -61,11 +60,9 @@ internal class DownloadPageLoader(
-     }
- 
-     private suspend fun getPagesFromDirectory(): List<ReaderPage> {
--        val pages = downloadManager.buildPageList(source, manga, chapter.chapter)
--        return pages.map { page ->
--            ReaderPage(page.index, page.url, page.imageUrl) {
--                context.contentResolver.openInputStream(page.uri ?: Uri.EMPTY)!!
--            }.apply {
-+        val files = downloadManager.getPageFiles(source, manga, chapter.chapter)
-+        return files.mapIndexed { index, file ->
-+            ReaderPage(index) { file.openInputStream() }.apply {
-                 status = Page.State.Ready
-             }
-         }
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
-index c3a3d2f93..8748f5052 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
-@@ -68,7 +68,7 @@ internal class HttpPageLoader(
-             ?: source.getPageList(chapter.chapter.toSChapter())
-         return pages.mapIndexed { index, page ->
-             // Don't trust sources and use our own indexing
--            ReaderPage(index, page.url, page.imageUrl)
-+            ReaderPage(index, page.url, page.imageUrl, page.musicKey)
-         }
-             .also {
-                 // Nothing loads ahead until the chapter is read, so a preloaded one only loads what the viewer asks
-@@ -164,7 +164,7 @@ internal class HttpPageLoader(
-             appScope.launch(Dispatchers.IO) {
-                 try {
-                     // Convert to pages without reader information
--                    val pagesToSave = pages.map { Page(it.index, it.url, it.imageUrl) }
-+                    val pagesToSave = pages.map { Page(it.index, it.url, it.imageUrl, it.musicKey) }
-                     chapterCache.putPageList(chapter.chapter, pagesToSave)
-                 } catch (e: Throwable) {
-                     if (e is CancellationException) {
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
-index 53b6ea114..e80bcd579 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
-@@ -8,6 +8,8 @@ import java.io.InputStream
-  * closed, it stops keeping them; [append] never throws, so the download itself carries on.
-  */
- class DownloadStream {
-+    // wait() and notify() are only on java.lang.Object
-+    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-     private val lock = Object()
-     private var data = ByteArray(1 shl 16)
-     private var size = 0
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
-index 40bb702f1..69a318cd2 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
-@@ -1,6 +1,6 @@
- package eu.kanade.tachiyomi.ui.reader.model
- 
--class InsertPage(val parent: ReaderPage) : ReaderPage(parent.index, parent.url, parent.imageUrl) {
-+class InsertPage(val parent: ReaderPage) : ReaderPage(parent.index, parent.url, parent.imageUrl, parent.musicKey) {
- 
-     override var chapter: ReaderChapter = parent.chapter
- 
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
-index 879e0d678..7ab3e371d 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
-@@ -4,9 +4,11 @@ import eu.kanade.tachiyomi.source.model.Page
- import java.io.InputStream
- 
- open class ReaderPage(
--    index: Int,
-+    @Suppress("OVERRIDE_DEPRECATION")
-+    override val index: Int,
-     url: String = "",
-     imageUrl: String? = null,
-+    musicKey: String? = null,
-     // SY -->
-     /** Value to check if this page is used to as if it was too wide */
-     var shiftedPage: Boolean = false,
-@@ -14,8 +16,10 @@ open class ReaderPage(
-     var isolatedPage: Boolean = false,
-     // SY <--
-     var stream: (() -> InputStream)? = null,
-+) : Page(url, imageUrl, musicKey)/* SY --> */, ReaderItem/* SY <-- */ {
- 
--) : Page(index, url, imageUrl, null)/* SY --> */, ReaderItem/* SY <-- */ {
-+    val number: Int
-+        get() = index + 1
- 
-     open lateinit var chapter: ReaderChapter
- 
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
-index 898f98a45..f6a10a113 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
-@@ -128,6 +128,8 @@ open class WebGpuViewer(
-     private val animationDispatcher = Dispatchers.Default.limitedParallelism(2)
- 
-     // Guards pageCache, decodeQueue, deferredCleanup and chapterPreloadsInFlight.
-+    // wait() and notify() are only on java.lang.Object
-+    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-     private val lock = Object()
- 
-     /** Without it the worker parks in [lock].wait() after [destroy], keeping the activity alive. */
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
-index 5305fe308..fa72d849f 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
-@@ -35,8 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
- import androidx.compose.runtime.setValue
- import androidx.compose.ui.Alignment
- import androidx.compose.ui.Modifier
--import androidx.compose.ui.platform.LocalConfiguration
- import androidx.compose.ui.platform.LocalContext
-+import androidx.compose.ui.platform.LocalWindowInfo
- import androidx.compose.ui.semantics.Role
- import androidx.compose.ui.text.font.FontFamily
- import androidx.compose.ui.text.input.KeyboardType
-@@ -98,11 +98,11 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
-     val isPaged = resolved.type is ReadingMode.ViewerType.Pager
- 
-     val dualPageView by viewModel.preferences.dualPageView.collectAsState()
--    val configuration = LocalConfiguration.current
-+    val windowSize = LocalWindowInfo.current.containerSize
-     val isDual = isPaged && when (dualPageView) {
-         ReaderPreferences.DualPageView.NEVER -> false
-         ReaderPreferences.DualPageView.ALWAYS -> true
--        ReaderPreferences.DualPageView.WIDE -> configuration.screenWidthDp > configuration.screenHeightDp
-+        ReaderPreferences.DualPageView.WIDE -> windowSize.width > windowSize.height
-     }
-     val isSingle = isPaged && !isDual
- 
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
-index da8bd0fea..fc4f8de85 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
-@@ -14,7 +14,6 @@ import eu.kanade.presentation.more.stats.StatsScreenState
- import eu.kanade.presentation.more.stats.data.StatsData
- import eu.kanade.tachiyomi.data.download.DownloadManager
- import eu.kanade.tachiyomi.data.track.TrackerManager
--import eu.kanade.tachiyomi.source.model.SManga
- import kotlinx.coroutines.Dispatchers
- import kotlinx.coroutines.flow.MutableStateFlow
- import kotlinx.coroutines.flow.StateFlow
-@@ -31,6 +30,7 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_C
- import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_READ
- import tachiyomi.domain.manga.interactor.GetLibraryManga
- import tachiyomi.domain.manga.interactor.GetReadMangaNotInLibraryView
-+import tachiyomi.domain.manga.model.MangaStatus
- import tachiyomi.domain.track.interactor.GetTracksPerManga
- import tachiyomi.domain.track.model.Track
- import tachiyomi.source.local.isLocal
-@@ -81,7 +81,7 @@ class StatsViewModel(
-             val overviewStatData = StatsData.Overview(
-                 libraryMangaCount = distinctLibraryManga.size,
-                 completedMangaCount = distinctLibraryManga.count {
--                    it.manga.status.toInt() == SManga.COMPLETED && it.unreadCount == 0L
-+                    it.manga.status == MangaStatus.Completed && it.unreadCount == 0L
-                 },
-                 totalReadDuration = getTotalReadDuration.await(),
-             )
-@@ -130,7 +130,7 @@ class StatsViewModel(
-             included && !excluded
-         }
-             .fastCountNot {
--                (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status.toInt() == SManga.COMPLETED) ||
-+                (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status == MangaStatus.Completed) ||
-                     (MANGA_HAS_UNREAD in updateRestrictions && it.unreadCount != 0L) ||
-                     (MANGA_NON_READ in updateRestrictions && it.totalChapters > 0 && !it.hasStarted)
-             }
-diff --git a/app/src/main/java/exh/GalleryAdder.kt b/app/src/main/java/exh/GalleryAdder.kt
-index fe5e59767..1c1d9437c 100755
---- a/app/src/main/java/exh/GalleryAdder.kt
-+++ b/app/src/main/java/exh/GalleryAdder.kt
-@@ -167,8 +167,8 @@ class GalleryAdder(
-             manga = retry(retry) {
-                 updateMangaFromRemote(
-                     manga,
--                    fetchDetails = true,
--                    fetchChapters = true,
-+                    updateDetails = true,
-+                    updateChapters = true,
-                     manualFetch = false,
-                     throttleFunc = throttleFunc,
-                 ).getOrThrow().manga
-diff --git a/app/src/main/java/exh/debug/DebugFunctions.kt b/app/src/main/java/exh/debug/DebugFunctions.kt
-index 55a5a508c..a7b9451d1 100644
---- a/app/src/main/java/exh/debug/DebugFunctions.kt
-+++ b/app/src/main/java/exh/debug/DebugFunctions.kt
-@@ -108,8 +108,8 @@ class DebugFunctions(
-                         else -> return@forEach
-                     },
-                     manga,
--                    fetchDetails = true,
--                    fetchChapters = false,
-+                    updateDetails = true,
-+                    updateChapters = false,
-                 )
-             }
-         }
-diff --git a/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt b/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
-index d2591481d..ae7d77dc1 100644
---- a/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
-+++ b/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
-@@ -17,6 +17,8 @@ import tachiyomi.domain.category.interactor.SetMangaCategories
- import tachiyomi.domain.chapter.interactor.GetChapterByUrl
- import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
- import tachiyomi.domain.chapter.model.Chapter
-+import tachiyomi.domain.chapter.model.ContentAccess
-+import tachiyomi.domain.chapter.model.ChapterStats
- import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
- import tachiyomi.domain.chapter.repository.ChapterRepository
- import tachiyomi.domain.history.interactor.GetHistory
-@@ -253,8 +255,15 @@ class EHentaiUpdateHelper(
-                         },
-                         dateFetch = chapter.dateFetch,
-                         dateUpload = chapter.dateUpload,
--                        chapterNumber = -1.0,
--                        scanlator = null,
-+                        volume = null,
-+                        number = null,
-+                        scanlators = emptyList(),
-+                        language = null,
-+                        contentAccess = ContentAccess.Open,
-+                        note = null,
-+                        thumbnail = null,
-+                        stats = ChapterStats(),
-+                        hasMusic = false,
-                         sourceOrder = -1,
-                         lastModifiedAt = 0,
-                         version = 0,
-@@ -277,7 +286,7 @@ class EHentaiUpdateHelper(
-                 -1L -> newChapters.add(
-                     chapter.copy(
-                         name = name,
--                        chapterNumber = chapterNumber,
-+                        number = chapterNumber.toString(),
-                         sourceOrder = sourceOrder,
-                     ),
-                 )
-@@ -285,8 +294,15 @@ class EHentaiUpdateHelper(
-                     ChapterRemoteUpdate(
-                         id = chapter.id,
-                         name = name,
--                        scanlator = chapter.scanlator,
--                        chapterNumber = chapterNumber,
-+                        volume = chapter.volume,
-+                        number = chapterNumber.toString(),
-+                        scanlators = chapter.scanlators,
-+                        language = chapter.language,
-+                        contentAccess = chapter.contentAccess,
-+                        note = chapter.note,
-+                        thumbnail = chapter.thumbnail,
-+                        stats = chapter.stats,
-+                        hasMusic = chapter.hasMusic,
-                         dateUpload = chapter.dateUpload,
-                         sourceOrder = sourceOrder,
-                         memo = chapter.memo,
-diff --git a/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt b/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
-index 35dd4a966..608c5a05d 100644
---- a/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
-+++ b/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
-@@ -260,8 +260,8 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
-             val result = updateMangaFromRemote(
-                 source,
-                 manga,
--                fetchDetails = true,
--                fetchChapters = true,
-+                updateDetails = true,
-+                updateChapters = true,
-                 manualFetch = false,
-             ).getOrThrow()
-             return result.newChapters to getChaptersByMangaId.await(manga.id)
-diff --git a/app/src/main/java/mihon/app/di/AppGraph.kt b/app/src/main/java/mihon/app/di/AppGraph.kt
-index 3c5dd4161..0c5f4ac66 100644
---- a/app/src/main/java/mihon/app/di/AppGraph.kt
-+++ b/app/src/main/java/mihon/app/di/AppGraph.kt
-@@ -25,7 +25,6 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
- import eu.kanade.tachiyomi.data.download.DownloadManager
- import eu.kanade.tachiyomi.data.download.DownloadWorker
- import eu.kanade.tachiyomi.data.library.LibraryUpdateWorker
--import eu.kanade.tachiyomi.data.library.MetadataUpdateWorker
- import eu.kanade.tachiyomi.data.notification.NotificationReceiver
- import eu.kanade.tachiyomi.data.sync.SyncDataJob
- import eu.kanade.tachiyomi.data.sync.service.GoogleDriveService
-@@ -92,7 +91,6 @@ interface AppGraph : ViewModelGraph {
-     fun inject(readerActivity: ReaderActivity)
-     fun inject(baseOAuthLoginActivity: BaseOAuthLoginActivity)
-     fun inject(libraryUpdateWorker: LibraryUpdateWorker)
--    fun inject(metadataUpdateWorker: MetadataUpdateWorker)
-     fun inject(backupRestoreWorker: BackupRestoreWorker)
-     fun inject(backupCreateWorker: BackupCreateWorker)
-     fun inject(delayedTrackingUpdateWorker: DelayedTrackingUpdateWorker)
-diff --git a/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt b/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt
-index ca80625ca..de10e51f3 100644
---- a/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt
-+++ b/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt
-@@ -2,21 +2,19 @@ package mihon.core.designsystem.utils
- 
- import androidx.compose.runtime.Composable
- import androidx.compose.runtime.ReadOnlyComposable
--import androidx.compose.ui.platform.LocalConfiguration
-+import androidx.compose.ui.platform.LocalWindowInfo
- import androidx.compose.ui.unit.dp
- 
- @Composable
- @ReadOnlyComposable
- fun isMediumWidthWindow(): Boolean {
--    val configuration = LocalConfiguration.current
--    return configuration.screenWidthDp > MediumWidthWindowSize.value
-+    return LocalWindowInfo.current.containerDpSize.width > MediumWidthWindowSize
- }
- 
- @Composable
- @ReadOnlyComposable
- fun isExpandedWidthWindow(): Boolean {
--    val configuration = LocalConfiguration.current
--    return configuration.screenWidthDp > ExpandedWidthWindowSize.value
-+    return LocalWindowInfo.current.containerDpSize.width > ExpandedWidthWindowSize
- }
- 
- val MediumWidthWindowSize = 600.dp
-diff --git a/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt b/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt
-index 1d6b18b3b..4f26efc98 100644
---- a/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt
-+++ b/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt
-@@ -73,9 +73,9 @@ class MigrateMangaUseCase(
-         val flags = sourcePreferences.migrationFlags.get()
- 
-         try {
--            updateMangaFromRemote(
-+            val _ = updateMangaFromRemote(
-                 target,
--                fetchChapters = true,
-+                updateChapters = true,
-                 // SY -->
-                 throttleFunc = throttleFunc,
-                 // SY <--
-diff --git a/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt b/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt
-index d8156c131..0adb0e208 100644
---- a/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt
-+++ b/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt
-@@ -12,8 +12,11 @@ import eu.kanade.tachiyomi.source.model.SManga
- import eu.kanade.tachiyomi.source.online.all.EHentai
- import eu.kanade.tachiyomi.source.online.all.MergedSource
- import kotlinx.coroutines.Dispatchers
-+import kotlinx.coroutines.async
-+import kotlinx.coroutines.coroutineScope
- import kotlinx.coroutines.withContext
- import logcat.LogPriority
-+import mihon.domain.manga.model.toDomain
- import mihon.domain.source.models.RemoteMangaUpdate
- import tachiyomi.core.common.util.system.logcat
- import tachiyomi.domain.chapter.model.Chapter
-@@ -21,6 +24,7 @@ import tachiyomi.domain.chapter.repository.ChapterRepository
- import tachiyomi.domain.library.service.LibraryPreferences
- import tachiyomi.domain.manga.model.Manga
- import tachiyomi.domain.manga.model.MangaRemoteUpdate
-+import tachiyomi.domain.manga.model.MangaStatus
- import tachiyomi.domain.manga.repository.MangaRepository
- import tachiyomi.domain.source.service.SourceManager
- import tachiyomi.source.local.isLocal
-@@ -39,8 +43,8 @@ class UpdateMangaFromRemote(
+     @ProtoNumber(13) var memo: ByteArray = JsonObjectEmptyBytes,
++    @ProtoNumber(14) var volume: String? = null,
++    @ProtoNumber(15) var number: String? = null,
++    @ProtoNumber(16) var scanlators: List<String> = emptyList(),
++    @ProtoNumber(17) var language: String? = null,
++    @ProtoNumber(18) var contentAccess: Int = 0,
++    @ProtoNumber(19) var note: String? = null,
++    @ProtoNumber(20) var unlockAt: Long? = null,
++    @ProtoNumber(21) var thumbnailUrl: String? = null,
++    @ProtoNumber(22) var thumbnailAspectRatio: Double = 1.0,
++    @ProtoNumber(23) var views: Long? = null,
++    @ProtoNumber(24) var likes: Long? = null,
++    @ProtoNumber(25) var hasMusic: Boolean = false,
  ) {
-     suspend operator fun invoke(
-         manga: Manga,
--        fetchDetails: Boolean = false,
--        fetchChapters: Boolean = false,
-+        updateDetails: Boolean = false,
-+        updateChapters: Boolean = false,
-         manualFetch: Boolean = false,
-         fetchWindow: ClosedRange<Instant>? = null,
-         // SY -->
-@@ -51,9 +55,10 @@ class UpdateMangaFromRemote(
-         return invoke(
-             source = source,
-             manga = manga,
--            fetchDetails = fetchDetails,
--            fetchChapters = fetchChapters,
-+            updateDetails = updateDetails,
-+            updateChapters = updateChapters,
-             manualFetch = manualFetch,
-+            fetchWindow = fetchWindow,
-             // SY -->
-             throttleFunc = throttleFunc,
-             // SY <--
-@@ -63,8 +68,8 @@ class UpdateMangaFromRemote(
-     suspend operator fun invoke(
-         source: Source,
-         manga: Manga,
--        fetchDetails: Boolean = false,
--        fetchChapters: Boolean = false,
-+        updateDetails: Boolean = false,
-+        updateChapters: Boolean = false,
-         manualFetch: Boolean = false,
-         fetchWindow: ClosedRange<Instant>? = null,
-         // SY -->
-@@ -79,33 +84,45 @@ class UpdateMangaFromRemote(
-                 source.getMangaUpdate(
-                     manga = manga.toSManga(),
-                     chapters = chapters.map(Chapter::toSChapter),
--                    fetchDetails = fetchDetails,
--                    fetchChapters = fetchChapters,
-+                    fetchDetails = true,
-+                    fetchChapters = updateChapters,
-                     throttleFunc = throttleFunc,
-                 )
-             } else {
-                 source.getMangaUpdate(
-                     manga = manga.toSManga(),
-                     chapters = chapters.map(Chapter::toSChapter),
--                    fetchDetails = fetchDetails,
--                    fetchChapters = fetchChapters,
-+                    fetchDetails = true,
-+                    fetchChapters = updateChapters,
-                 )
-             }
-             // SY <--
--            awaitUpdateFromSource(manga, update.manga, manualFetch)
--            // SY -->
--            val newChapters = if (source is MergedSource) {
--                source.fetchChaptersAndSync(manga, downloadChapters = manualFetch)
--            } else {
--                syncChaptersWithSource.await(
--                    rawSourceChapters = update.chapters,
--                    manga = manga,
--                    source = source,
--                    manualFetch = manualFetch,
--                    fetchWindow = fetchWindow,
--                )
-+            val newChapters = coroutineScope {
-+                val sourceChapters = async { update.chapters() }
-+                val fetchedManga = update.manga()
-+                val remoteManga = if (updateDetails) {
-+                    fetchedManga
-+                } else {
-+                    manga.toSManga().apply { memo = fetchedManga.memo }
-+                }
-+                val language = (remoteManga.language?.takeIf { it.isNotEmpty() } ?: source.language).lowercase()
-+                awaitUpdateFromSource(manga, remoteManga, language, manualFetch)
-+                // SY -->
-+                if (source is MergedSource) {
-+                    source.fetchChaptersAndSync(manga.copy(language = language), downloadChapters = manualFetch)
-+                } else {
-+                    // SY <--
-+                    syncChaptersWithSource.await(
-+                        rawSourceChapters = sourceChapters.await(),
-+                        manga = manga.copy(language = language),
-+                        source = source,
-+                        manualFetch = manualFetch,
-+                        fetchWindow = fetchWindow,
-+                    )
-+                    // SY -->
-+                }
-+                // SY <--
-             }
--            // SY <--
-             val updatedManga = mangaRepository.getMangaById(manga.id)
- 
-             Result.success(RemoteMangaUpdate(manga = updatedManga, newChapters = newChapters))
-@@ -118,13 +135,10 @@ class UpdateMangaFromRemote(
-     private suspend fun awaitUpdateFromSource(
-         localManga: Manga,
-         remoteManga: SManga,
-+        language: String,
-         manualFetch: Boolean,
-     ): Boolean {
--        val remoteTitle = try {
--            remoteManga.title
--        } catch (_: UninitializedPropertyAccessException) {
--            ""
--        }
-+        val remoteTitle = remoteManga.title
- 
-         // if the manga isn't a favorite (or 'update titles' preference is enabled), set its title from source and update in db
-         val title =
-@@ -159,9 +173,20 @@ class UpdateMangaFromRemote(
-                 author = remoteManga.author,
-                 artist = remoteManga.artist,
-                 description = remoteManga.description,
--                genre = remoteManga.getGenres(),
-+                genre = remoteManga.genres.ifEmpty { null },
-                 thumbnailUrl = thumbnailUrl,
--                status = remoteManga.status.toLong(),
-+                altTitles = remoteManga.altTitles,
-+                banner = remoteManga.banner?.takeIf { it.isNotEmpty() },
-+                language = language,
-+                contentRating = remoteManga.contentRating?.toDomain(),
-+                rating = remoteManga.rating?.toDomain(),
-+                preferredReadingMode = remoteManga.readingMode?.toDomain(),
-+                originalLanguage = remoteManga.originalLanguage?.ifEmpty { null }?.lowercase(),
-+                externalLinks = remoteManga.externalLinks.toDomain(),
-+                extraInfo = remoteManga.extraInfo.toDomain(),
-+                trackers = remoteManga.trackers.toDomain(),
-+                stats = remoteManga.stats.toDomain(),
-+                status = MangaStatus.fromCode(remoteManga.status),
-                 updateStrategy = remoteManga.update_strategy,
-                 initialized = true,
-                 memo = remoteManga.memo,
-diff --git a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt
-index 2ef03a662..27de850f1 100644
---- a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt
-+++ b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt
-@@ -64,6 +64,7 @@ import sh.calvin.reorderable.ReorderableItem
- import sh.calvin.reorderable.ReorderableLazyListState
- import sh.calvin.reorderable.rememberReorderableLazyListState
- import tachiyomi.domain.source.model.Source
-+import tachiyomi.domain.source.model.legacyLang
- import tachiyomi.domain.source.service.SourceManager
- import tachiyomi.i18n.MR
- import tachiyomi.presentation.core.components.FastScrollLazyColumn
-@@ -360,11 +361,11 @@ class MigrationConfigViewModel(
-             // SY -->
-             .filterNot { it.id == MERGED_SOURCE_ID }
-             // SY <--
--            .filter { it.lang in languages }
-+            .filter { it.legacyLang in languages }
-             .map {
-                 val source = Source(
-                     id = it.id,
--                    lang = it.lang,
-+                    lang = it.legacyLang,
-                     name = it.name,
-                     supportsLatest = false,
-                     isStub = false,
-diff --git a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt
-index c7aaaa7a9..6e8f1aff2 100644
---- a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt
-+++ b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt
-@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
- import androidx.compose.foundation.layout.height
- import androidx.compose.foundation.layout.padding
- import androidx.compose.foundation.rememberScrollState
-+import androidx.compose.foundation.text.input.TextFieldLineLimits
-+import androidx.compose.foundation.text.input.rememberTextFieldState
- import androidx.compose.foundation.verticalScroll
- import androidx.compose.material3.FilterChip
- import androidx.compose.material3.HorizontalDivider
-@@ -21,9 +23,6 @@ import androidx.compose.material3.Switch
- import androidx.compose.material3.Text
- import androidx.compose.runtime.Composable
- import androidx.compose.runtime.getValue
--import androidx.compose.runtime.mutableStateOf
--import androidx.compose.runtime.saveable.rememberSaveable
--import androidx.compose.runtime.setValue
- import androidx.compose.ui.Modifier
- import androidx.compose.ui.graphics.Color
- import androidx.compose.ui.util.fastForEach
-@@ -52,7 +51,7 @@ fun MigrationConfigScreenSheet(
-     onDismissRequest: () -> Unit,
-     onStartMigration: (extraSearchQuery: String?) -> Unit,
- ) {
--    var extraSearchQuery by rememberSaveable { mutableStateOf("") }
-+    val extraSearchQueryState = rememberTextFieldState()
-     val migrationFlags by preferences.migrationFlags.collectAsState()
-     AdaptiveSheet(onDismissRequest = onDismissRequest) {
-         Column(modifier = Modifier.fillMaxWidth()) {
-@@ -123,13 +122,12 @@ fun MigrationConfigScreenSheet(
-                 )
-                 MigrationSheetDividerItem()
-                 OutlinedTextField(
--                    value = extraSearchQuery,
--                    onValueChange = { extraSearchQuery = it },
-+                    state = extraSearchQueryState,
-                     label = { Text(stringResource(MR.strings.migrationConfigScreen_additionalSearchQueryLabel)) },
-                     supportingText = {
-                         Text(stringResource(MR.strings.migrationConfigScreen_additionalSearchQuerySupportingText))
-                     },
--                    singleLine = true,
-+                    lineLimits = TextFieldLineLimits.SingleLine,
-                     modifier = Modifier
-                         .fillMaxWidth()
-                         .padding(
-@@ -163,7 +161,7 @@ fun MigrationConfigScreenSheet(
-             HorizontalDivider()
-             Button(
-                 onClick = {
--                    val cleanedExtraSearchQuery = extraSearchQuery.trim().ifBlank { null }
-+                    val cleanedExtraSearchQuery = extraSearchQueryState.text.toString().trim().ifBlank { null }
-                     onStartMigration(cleanedExtraSearchQuery)
-                 },
-                 modifier = Modifier
-diff --git a/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt b/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt
-index 9ba4ec769..a17f8e067 100644
---- a/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt
-+++ b/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt
-@@ -172,7 +172,7 @@ class MigrationListViewModel(
- 
-             if (result != null && result.first.thumbnailUrl == null) {
-                 try {
--                    updateMangaFromRemote(result.first, fetchDetails = true, manualFetch = true).getOrThrow().manga
-+                    val _ = updateMangaFromRemote(result.first, updateDetails = true, manualFetch = true).getOrThrow()
-                 } catch (e: CancellationException) {
-                     throw e
-                 } catch (_: Exception) {
-@@ -211,9 +211,9 @@ class MigrationListViewModel(
- 
-             val localManga = networkToLocalManga(searchResult)
-             try {
--                updateMangaFromRemote(
-+                val _ = updateMangaFromRemote(
-                     localManga,
--                    fetchChapters = true,
-+                    updateChapters = true,
-                     // SY -->
-                     throttleFunc = throttleManager::throttle,
-                     // SY <--
-@@ -255,7 +255,7 @@ class MigrationListViewModel(
-                     updateMangaFromRemote(
-                         source = source,
-                         manga = manga,
--                        fetchChapters = true,
-+                        updateChapters = true,
-                         // SY -->
-                         throttleFunc = throttleManager::throttle,
-                         // SY <--
-diff --git a/app/src/main/jniLibs/.gitignore b/app/src/main/jniLibs/.gitignore
+     fun toChapterImpl(): Chapter {
+         return Chapter.create().copy(
+             url = this@BackupChapter.url,
+             name = this@BackupChapter.name,
+-            chapterNumber = this@BackupChapter.chapterNumber.toDouble(),
+-            scanlator = this@BackupChapter.scanlator,
++            volume = this@BackupChapter.volume?.takeIf(Chapter.numberPattern::matches),
++            number = this@BackupChapter.number?.takeIf(Chapter.numberPattern::matches)
++                ?: ChapterRecognition.fromDouble(this@BackupChapter.chapterNumber.toDouble()),
++            scanlators = this@BackupChapter.scanlators.ifEmpty { listOfNotNull(this@BackupChapter.scanlator) }
++                .map { it.trim() }
++                .filter { it.isNotEmpty() }
++                .distinct(),
++            language = this@BackupChapter.language,
++            contentAccess = ContentAccess.of(
++                this@BackupChapter.contentAccess,
++                this@BackupChapter.unlockAt?.let(Instant::fromEpochMilliseconds),
++            ),
++            note = this@BackupChapter.note,
++            thumbnail = ChapterThumbnail.of(this@BackupChapter.thumbnailUrl, this@BackupChapter.thumbnailAspectRatio),
++            stats = ChapterStats(
++                views = this@BackupChapter.views?.takeIf { it >= 0 },
++                likes = this@BackupChapter.likes?.takeIf { it >= 0 },
++            ),
++            hasMusic = this@BackupChapter.hasMusic,
+             read = this@BackupChapter.read,
+             bookmark = this@BackupChapter.bookmark,
+             // Only untrusted source of this value, and a truncating narrow can land negative
+@@ -64,6 +97,18 @@ fun Chapter.toBackupChapter() = BackupChapter(
+     name = name,
+     chapterNumber = chapterNumber.toFloat(),
+     scanlator = scanlator,
++    volume = volume,
++    number = number,
++    scanlators = scanlators,
++    language = language,
++    contentAccess = contentAccess.code,
++    unlockAt = (contentAccess as? ContentAccess.Scheduled)?.unlockAt?.toEpochMilliseconds(),
++    note = note,
++    thumbnailUrl = thumbnail?.url,
++    thumbnailAspectRatio = thumbnail?.aspectRatio ?: 1.0,
++    views = stats.views,
++    likes = stats.likes,
++    hasMusic = hasMusic,
+     read = read,
+     bookmark = bookmark,
+     lastPageRead = lastPageRead.toLong(),
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExternalLink.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExternalLink.kt
 new file mode 100644
-index 000000000..140f8cf80
+index 000000000..774242b5a
 --- /dev/null
-+++ b/app/src/main/jniLibs/.gitignore
-@@ -0,0 +1 @@
-+*.so
-diff --git a/app/src/test/java/eu/kanade/tachiyomi/data/download/DownloadProviderTest.kt b/app/src/test/java/eu/kanade/tachiyomi/data/download/DownloadProviderTest.kt
-index a15aa2a7b..b05926a47 100644
---- a/app/src/test/java/eu/kanade/tachiyomi/data/download/DownloadProviderTest.kt
-+++ b/app/src/test/java/eu/kanade/tachiyomi/data/download/DownloadProviderTest.kt
-@@ -55,9 +55,23 @@ class DownloadProviderTest {
-             dirName0210(name, scanlator, URL, disallowNonAscii)
-     }
- 
-+    @ParameterizedTest
-+    @MethodSource("blankScanlators")
-+    fun `names chapters with a blank scanlator as ones without`(scanlator: String) {
-+        val provider = provider(disallowNonAscii = false)
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExternalLink.kt
+@@ -0,0 +1,11 @@
++package eu.kanade.tachiyomi.data.backup.models
 +
-+        provider.getChapterDirName("Chapter 1", scanlator, URL) shouldBe
-+            provider.getChapterDirName("Chapter 1", null, URL)
-+        provider.getValidChapterDirNames("Chapter 1", scanlator, URL) shouldBe
-+            provider.getValidChapterDirNames("Chapter 1", null, URL)
-+    }
++import kotlinx.serialization.Serializable
++import kotlinx.serialization.protobuf.ProtoNumber
 +
-     companion object {
-         private const val URL = "/chapter/1"
- 
-+        @JvmStatic
-+        fun blankScanlators() = listOf("", "  ")
-+
-         @JvmStatic
-         fun chapters() = listOf(
-             Arguments.of("Chapter 1", "Group", false),
-diff --git a/core-metadata/src/main/java/tachiyomi/core/metadata/comicinfo/ComicInfo.kt b/core-metadata/src/main/java/tachiyomi/core/metadata/comicinfo/ComicInfo.kt
-index d2581e85b..0b71be198 100644
---- a/core-metadata/src/main/java/tachiyomi/core/metadata/comicinfo/ComicInfo.kt
-+++ b/core-metadata/src/main/java/tachiyomi/core/metadata/comicinfo/ComicInfo.kt
-@@ -13,13 +13,16 @@ fun SManga.getComicInfo() = ComicInfo(
-     summary = description?.let { ComicInfo.Summary(it) },
-     writer = author?.let { ComicInfo.Writer(it) },
-     penciller = artist?.let { ComicInfo.Penciller(it) },
--    genre = genre?.let { ComicInfo.Genre(it) },
-+    genre = genres.joinToString().ifEmpty { null }?.let { ComicInfo.Genre(it) },
-     publishingStatus = ComicInfo.PublishingStatusTachiyomi(
-         ComicInfoPublishingStatus.toComicInfoValue(status.toLong()),
-     ),
-     title = null,
-     number = null,
-+    volume = null,
-     web = null,
-+    languageISO = language?.let { ComicInfo.LanguageISO(it) },
-+    manga = readingMode?.toComicInfoManga(),
-     translator = null,
-     inker = null,
-     colorist = null,
-@@ -46,10 +49,12 @@ fun SManga.copyFromComicInfo(comicInfo: ComicInfo) {
-         comicInfo.tags?.value,
-         comicInfo.categories?.value,
-     )
-+        .flatMap { it.split(", ") }
-+        .map { it.trim() }
-+        .filter { it.isNotEmpty() }
-         .distinct()
--        .joinToString(", ") { it.trim() }
-         .takeIf { it.isNotEmpty() }
--        ?.let { genre = it }
-+        ?.let { genres = it }
- 
-     listOfNotNull(
-         comicInfo.penciller?.value,
-@@ -64,9 +69,24 @@ fun SManga.copyFromComicInfo(comicInfo: ComicInfo) {
-         .takeIf { it.isNotEmpty() }
-         ?.let { artist = it }
- 
-+    comicInfo.languageISO?.value?.trim()?.takeIf { it.isNotEmpty() }?.let { language = it }
-+    comicInfo.manga?.toReadingMode()?.let { readingMode = it }
-+
-     status = ComicInfoPublishingStatus.toSMangaValue(comicInfo.publishingStatus?.value)
- }
- 
-+/** Only right to left has a value of its own; "Yes" says the entry is manga without telling its direction. */
-+fun ComicInfo.Manga.toReadingMode(): SManga.ReadingMode? =
-+    SManga.ReadingMode.RightToLeft.takeIf { value == COMIC_INFO_MANGA_RIGHT_TO_LEFT }
-+
-+fun SManga.ReadingMode.toComicInfoManga(): ComicInfo.Manga? =
-+    ComicInfo.Manga(COMIC_INFO_MANGA_RIGHT_TO_LEFT).takeIf { this == SManga.ReadingMode.RightToLeft }
-+
-+private const val COMIC_INFO_MANGA_RIGHT_TO_LEFT = "YesAndRightToLeft"
-+
-+fun ComicInfo.Translator.toScanlators(): List<String> =
-+    value.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-+
- // https://anansi-project.github.io/docs/comicinfo/schemas/v2.0
- @Suppress("UNUSED")
- @Serializable
-@@ -75,6 +95,7 @@ data class ComicInfo(
-     val title: Title?,
-     val series: Series?,
-     val number: Number?,
-+    val volume: Volume?,
-     val summary: Summary?,
-     val writer: Writer?,
-     val penciller: Penciller?,
-@@ -86,6 +107,8 @@ data class ComicInfo(
-     val genre: Genre?,
-     val tags: Tags?,
-     val web: Web?,
-+    val languageISO: LanguageISO?,
-+    val manga: Manga?,
-     val year: Year?,
-     val month: Month?,
-     val day: Day?,
-@@ -116,6 +139,11 @@ data class ComicInfo(
-     @XmlSerialName("Number", "", "")
-     data class Number(@XmlValue(true) val value: String = "")
- 
-+    // An integer in the spec, read as text so a volume like 1.5 doesn't fail the whole file
-+    @Serializable
-+    @XmlSerialName("Volume", "", "")
-+    data class Volume(@XmlValue(true) val value: String = "")
-+
-     @Serializable
-     @XmlSerialName("Summary", "", "")
-     data class Summary(@XmlValue(true) val value: String = "")
-@@ -160,6 +188,14 @@ data class ComicInfo(
-     @XmlSerialName("Web", "", "")
-     data class Web(@XmlValue(true) val value: String = "")
- 
-+    @Serializable
-+    @XmlSerialName("LanguageISO", "", "")
-+    data class LanguageISO(@XmlValue(true) val value: String = "")
-+
-+    @Serializable
-+    @XmlSerialName("Manga", "", "")
-+    data class Manga(@XmlValue(true) val value: String = "")
-+
-     @Serializable
-     @XmlSerialName("Year", "", "")
-     data class Year(@XmlValue(true) val value: Int = -1)
-@@ -202,6 +238,8 @@ enum class ComicInfoPublishingStatus(
-     PUBLISHING_FINISHED("Publishing finished", SManga.PUBLISHING_FINISHED),
-     CANCELLED("Cancelled", SManga.CANCELLED),
-     ON_HIATUS("On hiatus", SManga.ON_HIATUS),
-+    DROPPED("Dropped", SManga.DROPPED),
-+    UPCOMING("Upcoming", SManga.UPCOMING),
-     UNKNOWN("Unknown", SManga.UNKNOWN),
-     ;
- 
-diff --git a/core/archive/src/main/kotlin/mihon/core/archive/ArchiveInputStream.kt b/core/archive/src/main/kotlin/mihon/core/archive/ArchiveInputStream.kt
-index 44771edfe..57d127701 100644
---- a/core/archive/src/main/kotlin/mihon/core/archive/ArchiveInputStream.kt
-+++ b/core/archive/src/main/kotlin/mihon/core/archive/ArchiveInputStream.kt
-@@ -47,9 +47,11 @@ class ArchiveInputStream(
-     }
- 
-     override fun read(b: ByteArray, off: Int, len: Int): Int {
-+        if (len == 0) return 0
-         val buffer = ByteBuffer.wrap(b, off, len)
--        read(buffer)
--        return if (buffer.hasRemaining()) buffer.remaining() else -1
-+        Archive.readData(archive, buffer)
-+        val read = buffer.position() - off
-+        return if (read > 0) read else -1
-     }
- 
-     private fun read(buffer: ByteBuffer) {
-diff --git a/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt b/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt
-index cfaebc88f..c0da96901 100755
---- a/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt
-+++ b/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt
-@@ -128,7 +128,6 @@ class CloudflareInterceptor(
-         var challengeFound = false
-         var cloudflareBypassed = false
-         var challengeFailed = false
--        var isWebViewOutdated = false
-         var isRenderProcessGone = false
- 
-         val origRequestUrl = originalRequest.url.toString()
-@@ -175,7 +174,7 @@ class CloudflareInterceptor(
-                     object {
-                         @Suppress("unused")
-                         @JavascriptInterface
--                        fun postMessage(event: String) = onChallengeEvent(event)
-+                        fun postMessage(event: String) = executor.execute { onChallengeEvent(event) }
-                     },
-                     "mihon",
-                 )
-@@ -233,8 +232,9 @@ class CloudflareInterceptor(
- 
-         executor.execute {
-             // Only destroy can be called on a WebView whose renderer is gone
--            if (!cloudflareBypassed && !isRenderProcessGone) {
--                isWebViewOutdated = webview?.isOutdated() == true
-+            if (!cloudflareBypassed && !isRenderProcessGone && webview?.isOutdated() == true) {
-+                // Prompt user to update WebView if it seems too outdated
-+                context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
-             }
- 
-             webview?.run {
-@@ -259,11 +259,6 @@ class CloudflareInterceptor(
-         if (!cloudflareBypassed) {
-             // A clearance from a failed challenge would only be rejected again
-             cookieManager.remove(originalRequest.url, COOKIE_NAMES, 0)
--            // Prompt user to update WebView if it seems too outdated
--            if (isWebViewOutdated) {
--                context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
--            }
--
-             throw CloudflareBypassException()
-         }
-     }
-diff --git a/core/common/src/main/kotlin/eu/kanade/tachiyomi/util/ImageDecoder.kt b/core/common/src/main/kotlin/eu/kanade/tachiyomi/util/ImageDecoder.kt
++@Serializable
++class BackupExternalLink(
++    @ProtoNumber(1) var label: String,
++    @ProtoNumber(2) var url: String,
++    @ProtoNumber(3) var language: String? = null,
++)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExtraInfo.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExtraInfo.kt
 new file mode 100644
-index 000000000..07e26cde6
+index 000000000..70a2f061e
 --- /dev/null
-+++ b/core/common/src/main/kotlin/eu/kanade/tachiyomi/util/ImageDecoder.kt
-@@ -0,0 +1,53 @@
-+package eu.kanade.tachiyomi.util
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExtraInfo.kt
+@@ -0,0 +1,10 @@
++package eu.kanade.tachiyomi.data.backup.models
 +
-+import android.graphics.Bitmap
-+import android.graphics.Canvas
-+import android.graphics.ColorSpace
-+import androidx.core.graphics.createBitmap
-+import java.io.IOException
-+import java.io.InputStream
-+import ca.mpreg.imagedecoder.ImageDecoder as NativeImageDecoder
++import kotlinx.serialization.Serializable
++import kotlinx.serialization.protobuf.ProtoNumber
 +
-+/**
-+ * Decodes images with the app's own image decoder, for formats Android can't decode on every
-+ * version (AVIF, JPEG XL, HEIF).
-+ */
-+@Suppress("UNUSED")
-+object ImageDecoder {
-+
-+    /**
-+     * Decode an image, or the first frame of an animated one. Blocking; safe to call from
-+     * several threads.
-+     *
-+     * @since tachiyomix 1.7
-+     * @param stream the encoded image, read to the end. The caller closes it.
-+     * @return a new sRGB [Bitmap.Config.ARGB_8888] bitmap, recycled by the caller.
-+     * @throws IOException if the image can't be decoded.
-+     */
-+    fun decode(stream: InputStream): Bitmap = try {
-+        NativeImageDecoder.open(stream).use { decoder ->
-+            decoder.decodeNext().use { frame -> frame.toBitmap(decoder.isHdr) }
-+        }
-+    } catch (e: IOException) {
-+        throw e
-+    } catch (e: Exception) {
-+        throw IOException(e)
-+    }
-+
-+    private fun NativeImageDecoder.Frame.toBitmap(hdr: Boolean): Bitmap {
-+        val decoded = createBitmap(width, height, if (hdr) Bitmap.Config.RGBA_F16 else Bitmap.Config.ARGB_8888)
-+        try {
-+            decoded.copyPixelsFromBuffer(image)
-+        } catch (e: Exception) {
-+            decoded.recycle()
-+            throw e
-+        }
-+        if (!hdr) return decoded
-+        return try {
-+            createBitmap(width, height, Bitmap.Config.ARGB_8888, colorSpace = ColorSpace.get(ColorSpace.Named.SRGB))
-+                .also { Canvas(it).drawBitmap(decoded, 0f, 0f, null) }
-+        } finally {
-+            decoded.recycle()
-+        }
-+    }
-+}
-diff --git a/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt b/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt
-index fec10930c..bb9a04e4f 100644
---- a/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt
-+++ b/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt
-@@ -219,7 +219,7 @@ class TtlDiskCacheTest {
-     fun `deletes writes left unfinished`() = runTest {
-         directory.mkdirs()
-         File(directory, "abc.tmp-1").writeText("partial")
--        index.parentFile.mkdirs()
-+        index.parentFile!!.mkdirs()
-         val unfinished = File(index.parentFile, "cache.index.tmp-1").apply { writeText("partial") }
- 
-         cache().totalSize() shouldBe 0
-diff --git a/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt b/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt
-index f1a87a350..5037285d8 100644
---- a/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt
-+++ b/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt
-@@ -73,7 +73,7 @@ class Navigator internal constructor(internal val backStack: NavBackStack<NavKey
-     }
- 
-     fun popToRoot() {
--        while (pop()) Unit
-+        while (pop()) continue
-     }
- 
-     /**
-diff --git a/core/navigation/src/main/kotlin/mihon/core/navigation/PredictiveBackNavEntryDecorator.kt b/core/navigation/src/main/kotlin/mihon/core/navigation/PredictiveBackNavEntryDecorator.kt
-new file mode 100644
-index 000000000..b3ad13ae9
---- /dev/null
-+++ b/core/navigation/src/main/kotlin/mihon/core/navigation/PredictiveBackNavEntryDecorator.kt
-@@ -0,0 +1,277 @@
-+/*
-+ * Copyright (C) 2007-2023 The Android Open Source Project
-+ *
-+ * Licensed under the Apache License, Version 2.0 (the "License");
-+ * you may not use this file except in compliance with the License.
-+ * You may obtain a copy of the License at
-+ *
-+ *      http://www.apache.org/licenses/LICENSE-2.0
-+ *
-+ * Unless required by applicable law or agreed to in writing, software
-+ * distributed under the License is distributed on an "AS IS" BASIS,
-+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-+ * See the License for the specific language governing permissions and
-+ * limitations under the License.
-+ *
-+ * Adapted from AOSP:
-+ * - https://android.googlesource.com/platform/packages/apps/Launcher3 at 2663cf0a414bd603d6a833cb691cea76eb1897b7
-+ *   quickstep/src/com/android/quickstep/LauncherBackAnimationController.java
-+ *   quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
-+ *   quickstep/res/values/dimens.xml
-+ * - https://android.googlesource.com/platform/frameworks/libs/systemui at 89da99e2435efec403883849efac27a137ae56f3
-+ *   animationlib/src/com/android/app/animation/Interpolators.java
-+ * - https://android.googlesource.com/platform/frameworks/base at 1cdfff555f4a21f71ccc978290e2e212e2f8b168
-+ *   core/java/android/view/animation/AccelerateDecelerateInterpolator.java
-+ */
-+
-+package mihon.core.navigation
-+
-+import android.os.Build
-+import android.view.RoundedCorner
-+import android.view.View
-+import androidx.compose.animation.ContentTransform
-+import androidx.compose.animation.EnterExitState
-+import androidx.compose.animation.core.Animatable
-+import androidx.compose.animation.core.CubicBezierEasing
-+import androidx.compose.animation.core.Easing
-+import androidx.compose.animation.core.LinearEasing
-+import androidx.compose.animation.core.Transition
-+import androidx.compose.animation.core.animate
-+import androidx.compose.animation.core.tween
-+import androidx.compose.animation.fadeIn
-+import androidx.compose.animation.fadeOut
-+import androidx.compose.animation.togetherWith
-+import androidx.compose.foundation.layout.Box
-+import androidx.compose.foundation.shape.RoundedCornerShape
-+import androidx.compose.material3.MaterialTheme
-+import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.LaunchedEffect
-+import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableFloatStateOf
-+import androidx.compose.runtime.mutableStateOf
-+import androidx.compose.runtime.remember
-+import androidx.compose.runtime.setValue
-+import androidx.compose.runtime.snapshotFlow
-+import androidx.compose.ui.Modifier
-+import androidx.compose.ui.draw.drawWithContent
-+import androidx.compose.ui.graphics.Color
-+import androidx.compose.ui.graphics.CompositingStrategy
-+import androidx.compose.ui.graphics.GraphicsLayerScope
-+import androidx.compose.ui.graphics.drawscope.DrawScope
-+import androidx.compose.ui.graphics.graphicsLayer
-+import androidx.compose.ui.graphics.luminance
-+import androidx.compose.ui.platform.LocalView
-+import androidx.compose.ui.unit.dp
-+import androidx.compose.ui.util.lerp
-+import androidx.navigation3.runtime.NavEntryDecorator
-+import androidx.navigation3.runtime.NavKey
-+import androidx.navigation3.ui.LocalNavAnimatedContentScope
-+import androidx.navigationevent.NavigationEvent
-+import androidx.navigationevent.NavigationEventTransitionState
-+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-+import kotlinx.coroutines.Job
-+import kotlinx.coroutines.coroutineScope
-+import kotlinx.coroutines.flow.StateFlow
-+import kotlinx.coroutines.flow.first
-+import kotlinx.coroutines.launch
-+import kotlin.math.PI
-+import kotlin.math.abs
-+import kotlin.math.cos
-+import kotlin.math.max
-+import kotlin.math.min
-+import kotlin.math.pow
-+import kotlin.math.sign
-+
-+private const val MIN_SCALE = 0.85f
-+private const val SCRIM_FADE_DURATION_MILLIS = 233
-+private const val MAX_SCRIM_ALPHA_DARK = 0.8f
-+private const val MAX_SCRIM_ALPHA_LIGHT = 0.2f
-+
-+private const val CLOSING_DURATION_MILLIS = 250
-+private const val CLOSING_FADE_START_MILLIS = 25
-+private const val CLOSING_FADE_END_MILLIS = 125
-+private val ClosingTranslationY = 115.dp
-+
-+// Matches the emulator, as the launcher resource holding it isn't in AOSP
-+private val WindowMargin = 8.dp
-+
-+private val GestureEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
-+private val ClosingEasing = Easing { 1f - (1f - it).pow(3.4f) }
-+private val ScrimEasing = Easing { (cos((it + 1) * PI) / 2 + 0.5).toFloat() }
-+
-+// NavDisplay settles a released gesture over this long times the progress left, and the leaving screen needs it to
-+// outlast its fade out
-+private const val SETTLE_DURATION_MILLIS = 1000
-+
-+/**
-+ * Keeps both screens of a back gesture as they are, for [rememberPredictiveBackNavEntryDecorator] to move them.
-+ */
-+fun predictiveBackPop(): ContentTransform {
-+    val enter = fadeIn(tween(SETTLE_DURATION_MILLIS), initialAlpha = 1f)
-+    val exit = fadeOut(tween(SETTLE_DURATION_MILLIS), targetAlpha = 1f)
-+    return enter togetherWith exit
-+}
-+
-+/**
-+ * Moves the screens of a back gesture like the system does when going back to the home screen: the leaving one
-+ * shrinks toward the side and follows the finger over the dimmed previous one, then drops away once the gesture
-+ * finishes. Needs [predictiveBackPop] as the predictive pop transition of the [NavigatorDisplay] showing [navigator].
-+ */
-+@Composable
-+fun <T : Any> rememberPredictiveBackNavEntryDecorator(navigator: Navigator): NavEntryDecorator<T> {
-+    val gestures = LocalNavigationEventDispatcherOwner.current!!.navigationEventDispatcher.transitionState
-+    return remember(gestures, navigator) {
-+        NavEntryDecorator { entry ->
-+            PredictiveBack(gestures, navigator) { entry.Content() }
-+        }
-+    }
-+}
-+
-+private class GestureMotion {
-+    var closing by mutableStateOf(false)
-+    var startY = Float.NaN
-+    var startRoute: NavKey? = null
-+    var event: NavigationEvent? by mutableStateOf(null)
-+    var progress by mutableFloatStateOf(0f)
-+    val commit = Animatable(0f)
-+
-+    suspend fun reset() {
-+        event = null
-+        progress = 0f
-+        commit.snapTo(0f)
-+    }
-+}
-+
-+/**
-+ * Follows the settle animation of NavDisplay back to the start, ending with the transition in case NavDisplay settles
-+ * sooner than this expects.
-+ */
-+private suspend fun settle(motion: GestureMotion, transition: Transition<EnterExitState>) = coroutineScope {
-+    val settleMillis = (motion.progress * SETTLE_DURATION_MILLIS).toInt()
-+    val follow = launch {
-+        animate(motion.progress, 0f, animationSpec = tween(settleMillis)) { value, _ ->
-+            motion.progress = value
-+        }
-+    }
-+    snapshotFlow { transition.currentState == transition.targetState }.first { it }
-+    follow.cancel()
-+}
-+
-+@Composable
-+private fun PredictiveBack(
-+    gestures: StateFlow<NavigationEventTransitionState>,
-+    navigator: Navigator,
-+    content: @Composable () -> Unit,
-+) {
-+    val transition = LocalNavAnimatedContentScope.current.transition
-+    val motion = remember { GestureMotion() }
-+
-+    LaunchedEffect(motion) {
-+        // Runs apart from the collector so the next gesture takes over right away instead of waiting for it
-+        var ending: Job? = null
-+        gestures.collect { gesture ->
-+            if (gesture is NavigationEventTransitionState.InProgress) {
-+                ending?.takeIf { it.isActive }?.let {
-+                    it.cancel()
-+                    motion.reset()
-+                }
-+                if (motion.event == null) {
-+                    val closing = transition.targetState == EnterExitState.PostExit
-+                    val entering = transition.currentState == EnterExitState.PreEnter &&
-+                        transition.targetState == EnterExitState.Visible
-+                    // Only the screens the gesture seeks between take part, once the seek has started
-+                    if (!closing && !entering) return@collect
-+                    motion.closing = closing
-+                    motion.startY = gesture.latestEvent.touchY
-+                    motion.startRoute = navigator.current
-+                }
-+                motion.event = gesture.latestEvent
-+                motion.progress = gesture.latestEvent.progress
-+                return@collect
-+            }
-+            if (motion.event == null || ending?.isActive == true) return@collect
-+            ending = launch {
-+                // The state only says that the gesture ended, but a finished one has popped the back stack by now
-+                if (navigator.current != motion.startRoute) {
-+                    motion.commit.animateTo(1f, tween(CLOSING_DURATION_MILLIS, easing = LinearEasing))
-+                    // Stays faded out until the transition removes it
-+                    if (motion.closing) return@launch
-+                } else {
-+                    settle(motion, transition)
-+                }
-+                motion.reset()
-+            }
-+        }
-+    }
-+
-+    val view = LocalView.current
-+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-+    val maxScrimAlpha = if (dark) MAX_SCRIM_ALPHA_DARK else MAX_SCRIM_ALPHA_LIGHT
-+
-+    Box(
-+        modifier = Modifier
-+            .drawWithContent {
-+                drawContent()
-+                if (!motion.closing && motion.event != null) drawScrim(motion, maxScrimAlpha)
-+            }
-+            .graphicsLayer {
-+                val event = motion.event ?: return@graphicsLayer
-+                if (motion.closing) applyClosingMotion(motion, event, view)
-+            },
-+        propagateMinConstraints = true,
-+    ) {
-+        content()
-+    }
-+}
-+
-+private fun DrawScope.drawScrim(motion: GestureMotion, maxScrimAlpha: Float) {
-+    val closingMillis = motion.commit.value * CLOSING_DURATION_MILLIS
-+    val scrimFade = min(closingMillis / SCRIM_FADE_DURATION_MILLIS, 1f)
-+    drawRect(Color.Black, alpha = maxScrimAlpha * (1f - ScrimEasing.transform(scrimFade)))
-+}
-+
-+private fun GraphicsLayerScope.applyClosingMotion(motion: GestureMotion, event: NavigationEvent, view: View) {
-+    val width = size.width
-+    val height = size.height
-+    val margin = WindowMargin.toPx()
-+    val progress = GestureEasing.transform(motion.progress)
-+    val scale = lerp(1f, MIN_SCALE, progress)
-+    val scaledWidth = width * scale
-+    val scaledHeight = height * scale
-+
-+    val halfHeight = height / 2
-+    val deltaY = event.touchY - motion.startY
-+    val deltaYRatio = min(halfHeight, abs(deltaY)) / halfHeight
-+    val easedYRatio = 1f - (1f - deltaYRatio).pow(2)
-+    val gestureTranslationY = sign(deltaY) * easedYRatio * max(0f, (height - scaledHeight) / 2 - margin)
-+
-+    val left = when (event.swipeEdge) {
-+        NavigationEvent.EDGE_RIGHT -> progress * margin
-+        NavigationEvent.EDGE_LEFT -> width - progress * margin - scaledWidth
-+        else -> (width - scaledWidth) / 2
-+    }
-+
-+    val closingMillis = motion.commit.value * CLOSING_DURATION_MILLIS
-+    val fadeFraction =
-+        (closingMillis - CLOSING_FADE_START_MILLIS) / (CLOSING_FADE_END_MILLIS - CLOSING_FADE_START_MILLIS)
-+    val closingTranslationY = ClosingEasing.transform(motion.commit.value) * ClosingTranslationY.toPx()
-+
-+    // Starts square, as the screen fills the window, and the shape is drawn before the scale shrinks it
-+    val cornerRadius = progress * displayCornerRadius(view) / scale
-+
-+    scaleX = scale
-+    scaleY = scale
-+    translationX = left - (width - scaledWidth) / 2
-+    translationY = gestureTranslationY + closingTranslationY
-+    alpha = 1f - fadeFraction.coerceIn(0f, 1f)
-+    shape = RoundedCornerShape(cornerRadius)
-+    clip = true
-+    // Moves the drawn screen as one image, like the system moves a window, so its parts can't snap to pixels apart
-+    compositingStrategy = CompositingStrategy.Offscreen
-+}
-+
-+private fun displayCornerRadius(view: View): Float {
-+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 0f
-+    val corner = view.rootWindowInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT) ?: return 0f
-+    return corner.radius.toFloat()
-+}
-diff --git a/data/build.gradle.kts b/data/build.gradle.kts
-index b5ed25983..105940bb8 100644
---- a/data/build.gradle.kts
-+++ b/data/build.gradle.kts
-@@ -15,6 +15,7 @@ android {
-             create("Database") {
-                 packageName.set("tachiyomi.data")
-                 dialect(libs.sqldelight.sqliteDialect338)
-+                module(libs.sqldelight.sqliteJsonModule)
-                 schemaOutputDirectory.set(project.file("./src/main/sqldelight"))
-                 generateAsync.set(true)
-             }
-diff --git a/data/src/main/java/mihon/data/extension/model/NetworkExtensionStore.kt b/data/src/main/java/mihon/data/extension/model/NetworkExtensionStore.kt
-index 186273a80..dedf0691b 100644
---- a/data/src/main/java/mihon/data/extension/model/NetworkExtensionStore.kt
-+++ b/data/src/main/java/mihon/data/extension/model/NetworkExtensionStore.kt
-@@ -7,6 +7,7 @@ import kotlinx.serialization.protobuf.ProtoNumber
- import mihon.data.extension.model.NetworkExtensionStore.ContentWarning
- import mihon.data.extension.model.NetworkExtensionStore.ExtensionList
- import mihon.domain.extension.model.ExtensionStore
-+import tachiyomi.domain.source.model.legacyLangOf
- import eu.kanade.tachiyomi.extension.model.Extension as TachiyomiExtension
- import mihon.domain.extension.model.ContentWarning as DomainContentWarning
- 
-@@ -97,7 +98,7 @@ data class NetworkExtensionStore(
- 
- fun ExtensionList.toAvailableExtensions(store: ExtensionStore): List<TachiyomiExtension.Available> {
-     return extensions.map { extension ->
--        val lang = extension.sources.map { it.language }.toSet()
-+        val lang = extension.sources.map { legacyLangOf(it.language) }.toSet()
-         TachiyomiExtension.Available(
-             name = extension.name,
-             pkgName = extension.packageName,
-@@ -117,7 +118,7 @@ fun ExtensionList.toAvailableExtensions(store: ExtensionStore): List<TachiyomiEx
-                 TachiyomiExtension.Available.Source(
-                     id = source.id,
-                     name = source.name,
--                    lang = source.language,
-+                    lang = legacyLangOf(source.language),
-                     baseUrl = source.homeUrl,
-                 )
-             },
-diff --git a/data/src/main/java/tachiyomi/data/DatabaseAdapter.kt b/data/src/main/java/tachiyomi/data/DatabaseAdapter.kt
-index 807099e6b..ae29c40bc 100644
---- a/data/src/main/java/tachiyomi/data/DatabaseAdapter.kt
-+++ b/data/src/main/java/tachiyomi/data/DatabaseAdapter.kt
-@@ -2,26 +2,35 @@ package tachiyomi.data
- 
- import app.cash.sqldelight.ColumnAdapter
- import eu.kanade.tachiyomi.source.model.UpdateStrategy
-+import kotlinx.serialization.json.Json
- import kotlinx.serialization.json.JsonObject
- import mihon.core.common.extensions.toByteArray
++@Serializable
++class BackupExtraInfo(
++    @ProtoNumber(1) var label: String,
++    @ProtoNumber(2) var value: String,
++)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupManga.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupManga.kt
+index 59a452a43..7abfc816e 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupManga.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupManga.kt
+@@ -7,7 +7,15 @@ import kotlinx.serialization.protobuf.ProtoNumber
+ import mihon.core.common.extensions.JsonObjectEmptyBytes
+ import mihon.core.common.extensions.toInstantOrNull
  import mihon.core.common.extensions.toJsonObject
-+import tachiyomi.domain.chapter.model.ChapterStats
-+import tachiyomi.domain.chapter.model.ChapterThumbnail
 +import tachiyomi.domain.manga.model.ContentRating
 +import tachiyomi.domain.manga.model.ExternalLink
 +import tachiyomi.domain.manga.model.ExtraInfo
+ import tachiyomi.domain.manga.model.Manga
 +import tachiyomi.domain.manga.model.MangaRating
 +import tachiyomi.domain.manga.model.MangaStats
 +import tachiyomi.domain.manga.model.MangaStatus
 +import tachiyomi.domain.manga.model.MangaTracker
- import kotlin.time.Instant
++import tachiyomi.domain.manga.model.PreferredReadingMode
  
-+private val json = Json { ignoreUnknownKeys = true }
-+
- object InstantColumnAdapter : ColumnAdapter<Instant, Long> {
-     override fun decode(databaseValue: Long): Instant = Instant.fromEpochMilliseconds(databaseValue)
-     override fun encode(value: Instant): Long = value.toEpochMilliseconds()
- }
+ @Suppress("DEPRECATION")
+ @Serializable
+@@ -57,6 +65,20 @@ class BackupManga(
+     @ProtoNumber(111) var initialized: Boolean = false,
+     @ProtoNumber(112) var memo: ByteArray = JsonObjectEmptyBytes,
+     @ProtoNumber(113) var nextUpdate: Long = 0,
++    @ProtoNumber(114) var altTitles: List<String> = emptyList(),
++    @ProtoNumber(115) var banner: String? = null,
++    @ProtoNumber(116) var language: String? = null,
++    @ProtoNumber(117) var contentRating: Int? = null,
++    @ProtoNumber(118) var score: Int? = null,
++    @ProtoNumber(119) var readingMode: Int? = null,
++    @ProtoNumber(120) var votes: Int? = null,
++    @ProtoNumber(121) var originalLanguage: String? = null,
++    @ProtoNumber(122) var externalLinks: List<BackupExternalLink> = emptyList(),
++    @ProtoNumber(123) var trackers: Map<String, String> = emptyMap(),
++    @ProtoNumber(124) var views: Long? = null,
++    @ProtoNumber(125) var likes: Long? = null,
++    @ProtoNumber(126) var followers: Long? = null,
++    @ProtoNumber(127) var extraInfo: List<BackupExtraInfo> = emptyList(),
  
--private const val LIST_OF_STRINGS_SEPARATOR = ", "
- object StringListColumnAdapter : ColumnAdapter<List<String>, String> {
--    override fun decode(databaseValue: String) = if (databaseValue.isEmpty()) {
-+    override fun decode(databaseValue: String): List<String> = if (databaseValue.isEmpty()) {
-         emptyList()
-     } else {
--        databaseValue.split(LIST_OF_STRINGS_SEPARATOR)
-+        json.decodeFromString(databaseValue)
-     }
--    override fun encode(value: List<String>) = value.joinToString(
--        separator = LIST_OF_STRINGS_SEPARATOR,
--    )
-+    override fun encode(value: List<String>): String = json.encodeToString(value)
- }
- 
- object UpdateStrategyColumnAdapter : ColumnAdapter<UpdateStrategy, Long> {
-@@ -31,6 +40,57 @@ object UpdateStrategyColumnAdapter : ColumnAdapter<UpdateStrategy, Long> {
-     override fun encode(value: UpdateStrategy): Long = value.ordinal.toLong()
- }
- 
-+object ContentRatingColumnAdapter : ColumnAdapter<ContentRating, Long> {
-+    override fun decode(databaseValue: Long): ContentRating =
-+        ContentRating.fromCode(databaseValue.toInt()) ?: ContentRating.Everyone
-+
-+    override fun encode(value: ContentRating): Long = value.code.toLong()
-+}
-+
-+object MangaStatusColumnAdapter : ColumnAdapter<MangaStatus, Long> {
-+    override fun decode(databaseValue: Long): MangaStatus = MangaStatus.fromCode(databaseValue.toInt())
-+    override fun encode(value: MangaStatus): Long = value.code.toLong()
-+}
-+
-+object ExternalLinksColumnAdapter : ColumnAdapter<List<ExternalLink>, String> {
-+    override fun decode(databaseValue: String): List<ExternalLink> = json.decodeFromString(databaseValue)
-+    override fun encode(value: List<ExternalLink>): String = json.encodeToString(value)
-+}
-+
-+object ExtraInfoColumnAdapter : ColumnAdapter<List<ExtraInfo>, String> {
-+    override fun decode(databaseValue: String): List<ExtraInfo> = json.decodeFromString(databaseValue)
-+    override fun encode(value: List<ExtraInfo>): String = json.encodeToString(value)
-+}
-+
-+object MangaTrackersColumnAdapter : ColumnAdapter<Map<MangaTracker, String>, String> {
-+    override fun decode(databaseValue: String): Map<MangaTracker, String> =
-+        json.decodeFromString<Map<String, String>>(databaseValue)
-+            .mapNotNull { (key, id) -> MangaTracker.fromKey(key)?.let { it to id } }
-+            .toMap()
-+
-+    override fun encode(value: Map<MangaTracker, String>): String = json.encodeToString(value.mapKeys { it.key.key })
-+}
-+
-+object MangaStatsColumnAdapter : ColumnAdapter<MangaStats, String> {
-+    override fun decode(databaseValue: String): MangaStats = json.decodeFromString(databaseValue)
-+    override fun encode(value: MangaStats): String = json.encodeToString(value)
-+}
-+
-+object ChapterStatsColumnAdapter : ColumnAdapter<ChapterStats, String> {
-+    override fun decode(databaseValue: String): ChapterStats = json.decodeFromString(databaseValue)
-+    override fun encode(value: ChapterStats): String = json.encodeToString(value)
-+}
-+
-+object MangaRatingColumnAdapter : ColumnAdapter<MangaRating, String> {
-+    override fun decode(databaseValue: String): MangaRating = json.decodeFromString(databaseValue)
-+    override fun encode(value: MangaRating): String = json.encodeToString(value)
-+}
-+
-+object ChapterThumbnailColumnAdapter : ColumnAdapter<ChapterThumbnail, String> {
-+    override fun decode(databaseValue: String): ChapterThumbnail = json.decodeFromString(databaseValue)
-+    override fun encode(value: ChapterThumbnail): String = json.encodeToString(value)
-+}
-+
- object MemoColumnAdapter : ColumnAdapter<JsonObject, ByteArray> {
-     override fun decode(databaseValue: ByteArray): JsonObject = databaseValue.toJsonObject()
-     override fun encode(value: JsonObject): ByteArray = value.toByteArray()
-diff --git a/data/src/main/java/tachiyomi/data/DatabaseBindings.kt b/data/src/main/java/tachiyomi/data/DatabaseBindings.kt
-index 0e5c16415..d52693c6a 100644
---- a/data/src/main/java/tachiyomi/data/DatabaseBindings.kt
-+++ b/data/src/main/java/tachiyomi/data/DatabaseBindings.kt
-@@ -101,8 +101,16 @@ object DatabaseBindings {
-             ),
-             mangaAdapter = Manga.Adapter(
-                 remote_genreAdapter = StringListColumnAdapter,
-+                remote_statusAdapter = MangaStatusColumnAdapter,
-                 remote_update_strategyAdapter = UpdateStrategyColumnAdapter,
-                 remote_memoAdapter = MemoColumnAdapter,
-+                remote_alt_titlesAdapter = StringListColumnAdapter,
-+                remote_content_ratingAdapter = ContentRatingColumnAdapter,
-+                remote_ratingAdapter = MangaRatingColumnAdapter,
-+                remote_external_linksAdapter = ExternalLinksColumnAdapter,
-+                remote_extra_infoAdapter = ExtraInfoColumnAdapter,
-+                remote_trackersAdapter = MangaTrackersColumnAdapter,
-+                remote_statsAdapter = MangaStatsColumnAdapter,
-                 user_favorite_atAdapter = InstantColumnAdapter,
-                 // SY -->
-                 user_genreAdapter = StringListColumnAdapter,
-@@ -112,6 +120,10 @@ object DatabaseBindings {
-                 state_cover_last_modifiedAdapter = InstantColumnAdapter,
-             ),
-             chapterAdapter = Chapter.Adapter(
-+                remote_scanlatorsAdapter = StringListColumnAdapter,
-+                remote_unlock_atAdapter = InstantColumnAdapter,
-+                remote_thumbnailAdapter = ChapterThumbnailColumnAdapter,
-+                remote_statsAdapter = ChapterStatsColumnAdapter,
-                 remote_date_uploadAdapter = InstantColumnAdapter,
-                 remote_memoAdapter = MemoColumnAdapter,
-                 user_last_page_readAdapter = IntColumnAdapter,
-diff --git a/data/src/main/java/tachiyomi/data/LibraryQuery.kt b/data/src/main/java/tachiyomi/data/LibraryQuery.kt
-index 4e9c08b6a..f50083fd8 100644
---- a/data/src/main/java/tachiyomi/data/LibraryQuery.kt
-+++ b/data/src/main/java/tachiyomi/data/LibraryQuery.kt
-@@ -20,37 +20,48 @@ private val mapper = { cursor: SqlCursor ->
-         remote_artist = cursor.getString(5),
-         remote_description = cursor.getString(6),
-         remote_genre = cursor.getString(7)?.let(StringListColumnAdapter::decode),
--        remote_status = cursor.getLong(8)!!,
-+        remote_status = MangaStatusColumnAdapter.decode(cursor.getLong(8)!!),
-         remote_cover = cursor.getString(9),
-         remote_update_strategy = UpdateStrategyColumnAdapter.decode(cursor.getLong(10)!!),
-         remote_memo = MemoColumnAdapter.decode(cursor.getBytes(11)!!),
-+        remote_alt_titles = StringListColumnAdapter.decode(cursor.getString(12)!!),
-+        remote_banner = cursor.getString(13),
-+        remote_language = cursor.getString(14),
-+        remote_original_language = cursor.getString(15),
-+        remote_content_rating = cursor.getLong(16)?.let(ContentRatingColumnAdapter::decode),
-+        remote_rating = cursor.getString(17)?.let(MangaRatingColumnAdapter::decode),
-+        remote_reading_mode = cursor.getLong(18),
-+        remote_external_links = ExternalLinksColumnAdapter.decode(cursor.getString(19)!!),
-+        remote_extra_info = ExtraInfoColumnAdapter.decode(cursor.getString(20)!!),
-+        remote_trackers = MangaTrackersColumnAdapter.decode(cursor.getString(21)!!),
-+        remote_stats = MangaStatsColumnAdapter.decode(cursor.getString(22)!!),
-         // Entries read outside the library have no favorite time, which the view's type cannot hold
--        user_favorite_at = InstantColumnAdapter.decode(cursor.getLong(12) ?: 0L),
--        user_notes = cursor.getString(13)!!,
--        user_reader_flags = cursor.getLong(14)!!,
--        user_chapter_flags = cursor.getLong(15)!!,
--        state_chapter_last_update = cursor.getLong(16)?.let(InstantColumnAdapter::decode),
--        state_chapter_next_update = cursor.getLong(17)?.let(InstantColumnAdapter::decode),
--        state_chapter_fetch_interval = cursor.getLong(18)!!,
--        state_cover_last_modified = cursor.getLong(19)?.let(InstantColumnAdapter::decode),
--        state_initialized = cursor.getLong(20)!! == 1L,
--        state_last_modified_at = cursor.getLong(21)!!,
--        state_version = cursor.getLong(22)!!,
--        state_is_syncing = cursor.getLong(23)!!,
--        user_title = cursor.getString(24),
--        user_author = cursor.getString(25),
--        user_artist = cursor.getString(26),
--        user_thumbnail_url = cursor.getString(27),
--        user_description = cursor.getString(28),
--        user_genre = cursor.getString(29)?.let(StringListColumnAdapter::decode),
--        user_status = cursor.getLong(30),
--        totalCount = cursor.getLong(31)!!,
--        readCount = cursor.getDouble(32)!!,
--        latestUpload = cursor.getLong(33)?.let(InstantColumnAdapter::decode),
--        chapterFetchedAt = cursor.getLong(34)?.let(InstantColumnAdapter::decode),
--        lastRead = cursor.getLong(35)?.let(InstantColumnAdapter::decode),
--        bookmarkCount = cursor.getDouble(36)!!,
--        categories = cursor.getString(37)!!,
-+        user_favorite_at = InstantColumnAdapter.decode(cursor.getLong(23) ?: 0L),
-+        user_notes = cursor.getString(24)!!,
-+        user_reader_flags = cursor.getLong(25)!!,
-+        user_chapter_flags = cursor.getLong(26)!!,
-+        state_chapter_last_update = cursor.getLong(27)?.let(InstantColumnAdapter::decode),
-+        state_chapter_next_update = cursor.getLong(28)?.let(InstantColumnAdapter::decode),
-+        state_chapter_fetch_interval = cursor.getLong(29)!!,
-+        state_cover_last_modified = cursor.getLong(30)?.let(InstantColumnAdapter::decode),
-+        state_initialized = cursor.getLong(31)!! == 1L,
-+        state_last_modified_at = cursor.getLong(32)!!,
-+        state_version = cursor.getLong(33)!!,
-+        state_is_syncing = cursor.getLong(34)!!,
-+        user_title = cursor.getString(35),
-+        user_author = cursor.getString(36),
-+        user_artist = cursor.getString(37),
-+        user_thumbnail_url = cursor.getString(38),
-+        user_description = cursor.getString(39),
-+        user_genre = cursor.getString(40)?.let(StringListColumnAdapter::decode),
-+        user_status = cursor.getLong(41),
-+        totalCount = cursor.getLong(42)!!,
-+        readCount = cursor.getDouble(43)!!,
-+        latestUpload = cursor.getLong(44)?.let(InstantColumnAdapter::decode),
-+        chapterFetchedAt = cursor.getLong(45)?.let(InstantColumnAdapter::decode),
-+        lastRead = cursor.getLong(46)?.let(InstantColumnAdapter::decode),
-+        bookmarkCount = cursor.getDouble(47)!!,
-+        categories = cursor.getString(48)!!,
-     )
- }
- 
-@@ -74,7 +85,7 @@ class LibraryQuery(
-                 SELECT
-                     chapter.id,
-                     chapter.manga_id,
--                    chapter.remote_chapter_number,
-+                    (CASE WHEN chapter.remote_number IS NULL OR chapter.remote_number IN ('', 'nan') THEN -1 ELSE CAST(chapter.remote_number AS REAL) END) AS remote_chapter_number,
-                     chapter.remote_date_upload,
-                     chapter.state_date_fetch,
-                     chapter.user_read,
-@@ -83,14 +94,15 @@ class LibraryQuery(
-                     ME.chapter_priority,
-                     MG.chapter_sort_mode AS sort_mode
-                 FROM chapter
--                LEFT JOIN excluded_scanlator
--                ON chapter.manga_id = excluded_scanlator.manga_id
--                AND chapter.remote_scanlator = excluded_scanlator.scanlator
-                 JOIN merged_entry AS ME
-                 ON ME.manga_id = chapter.manga_id
-                 JOIN merge AS MG
-                 ON MG.manga_id = ME.merge_id
--                WHERE excluded_scanlator.scanlator IS NULL
-+                WHERE                 EXISTS (
-+                    SELECT 1
-+                    FROM json_each(iif(json_array_length(chapter.remote_scanlators) = 0, '[""]', chapter.remote_scanlators)) S
-+                    WHERE S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = chapter.manga_id)
-+                )
-             )
-             SELECT
-                 M.*,
-@@ -107,10 +119,10 @@ class LibraryQuery(
-                     JOIN chapter
-                     ON chapter.id = history.chapter_id
-                     WHERE history.manga_id = M.id
--                    AND NOT EXISTS (
--                        SELECT 0 FROM excluded_scanlator
--                        WHERE excluded_scanlator.manga_id = M.id
--                        AND excluded_scanlator.scanlator = chapter.remote_scanlator
-+                    AND                     EXISTS (
-+                        SELECT 1
-+                        FROM json_each(iif(json_array_length(chapter.remote_scanlators) = 0, '[""]', chapter.remote_scanlators)) S
-+                        WHERE S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = chapter.manga_id)
-                     )
-                 )
-                 ELSE (SELECT max(history.read_at) FROM history WHERE history.manga_id = M.id)
-@@ -127,10 +139,11 @@ class LibraryQuery(
-                     max(chapter.state_date_fetch) AS fetchedAt,
-                     sum(chapter.user_bookmark) AS bookmarkCount
-                 FROM chapter
--                LEFT JOIN excluded_scanlator
--                ON chapter.manga_id = excluded_scanlator.manga_id
--                AND chapter.remote_scanlator = excluded_scanlator.scanlator
--                WHERE excluded_scanlator.scanlator IS NULL
-+                WHERE                 EXISTS (
-+                    SELECT 1
-+                    FROM json_each(iif(json_array_length(chapter.remote_scanlators) = 0, '[""]', chapter.remote_scanlators)) S
-+                    WHERE S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = chapter.manga_id)
-+                )
-                 GROUP BY chapter.manga_id
-             ) AS C
-             ON M.id = C.manga_id
-@@ -155,10 +168,10 @@ class LibraryQuery(
-                     JOIN chapter
-                     ON chapter.id = history.chapter_id
-                     WHERE history.manga_id IN (SELECT merged_entry.manga_id FROM merged_entry WHERE merged_entry.merge_id = M.id)
--                    AND NOT EXISTS (
--                        SELECT 0 FROM excluded_scanlator
--                        WHERE excluded_scanlator.manga_id = chapter.manga_id
--                        AND excluded_scanlator.scanlator = chapter.remote_scanlator
-+                    AND                     EXISTS (
-+                        SELECT 1
-+                        FROM json_each(iif(json_array_length(chapter.remote_scanlators) = 0, '[""]', chapter.remote_scanlators)) S
-+                        WHERE S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = chapter.manga_id)
-                     )
-                 ) AS lastRead,
-                 coalesce(C.bookmarkCount, 0) AS bookmarkCount,
-diff --git a/data/src/main/java/tachiyomi/data/UpdatesQuery.kt b/data/src/main/java/tachiyomi/data/UpdatesQuery.kt
-index 0c0e38c67..4222a6512 100644
---- a/data/src/main/java/tachiyomi/data/UpdatesQuery.kt
-+++ b/data/src/main/java/tachiyomi/data/UpdatesQuery.kt
-@@ -17,7 +17,7 @@ private val mapper = { cursor: SqlCursor ->
-         cursor.getString(1)!!,
-         cursor.getLong(2)!!,
-         cursor.getString(3)!!,
--        cursor.getString(4),
-+        StringListColumnAdapter.decode(cursor.getString(4)!!),
-         cursor.getString(5)!!,
-         cursor.getLong(6)!! == 1L,
-         cursor.getLong(7)!! == 1L,
-@@ -98,7 +98,7 @@ class UpdatesQuery(
-                     SELECT
-                         chapter.id,
-                         chapter.manga_id,
--                        chapter.remote_chapter_number,
-+                        (CASE WHEN chapter.remote_number IS NULL OR chapter.remote_number IN ('', 'nan') THEN -1 ELSE CAST(chapter.remote_number AS REAL) END) AS remote_chapter_number,
-                         chapter.remote_date_upload,
-                         chapter.state_date_fetch,
-                         chapter.user_read,
-@@ -121,7 +121,7 @@ class UpdatesQuery(
-                         manga.remote_title AS mangaTitle,
-                         chapter.id AS chapterId,
-                         chapter.remote_name AS chapterName,
--                        chapter.remote_scanlator AS scanlator,
-+                        chapter.remote_scanlators AS scanlator,
-                         chapter.remote_url AS chapterUrl,
-                         chapter.user_read AS read,
-                         chapter.user_bookmark AS bookmark,
-@@ -132,15 +132,19 @@ class UpdatesQuery(
-                         manga.state_cover_last_modified AS coverLastModified,
-                         chapter.remote_date_upload AS dateUpload,
-                         chapter.state_date_fetch AS datefetch,
--                        excluded_scanlator.scanlator AS excludedScanlator,
-+                        (
-+                            SELECT min(ES.scanlator)
-+                            FROM chapter EC
-+                            JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
-+                            JOIN excluded_scanlator ES ON ES.manga_id = EC.manga_id AND ES.scanlator = S.value
-+                            WHERE EC.id = chapter.id
-+                            HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
-+                        ) AS excludedScanlator,
-                         manga.user_title AS userTitle,
-                         manga.user_thumbnail_url AS userThumbnailUrl
-                     FROM manga
-                     JOIN chapter
-                         ON manga.id = chapter.manga_id
--                    LEFT JOIN excluded_scanlator
--                        ON manga.id = excluded_scanlator.manga_id
--                        AND chapter.remote_scanlator = excluded_scanlator.scanlator
-                     WHERE manga.source_id <> $MERGED_SOURCE_ID
-                     AND chapter.state_date_fetch > manga.user_favorite_at
- 
-@@ -152,7 +156,7 @@ class UpdatesQuery(
-                         manga.remote_title AS mangaTitle,
-                         chapter.id AS chapterId,
-                         chapter.remote_name AS chapterName,
--                        chapter.remote_scanlator AS scanlator,
-+                        chapter.remote_scanlators AS scanlator,
-                         chapter.remote_url AS chapterUrl,
-                         chapter.user_read AS read,
-                         chapter.user_bookmark AS bookmark,
-@@ -163,7 +167,14 @@ class UpdatesQuery(
-                         manga.state_cover_last_modified AS coverLastModified,
-                         chapter.remote_date_upload AS dateUpload,
-                         chapter.state_date_fetch AS datefetch,
--                        excluded_scanlator.scanlator AS excludedScanlator,
-+                        (
-+                            SELECT min(ES.scanlator)
-+                            FROM chapter EC
-+                            JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
-+                            JOIN excluded_scanlator ES ON ES.manga_id = EC.manga_id AND ES.scanlator = S.value
-+                            WHERE EC.id = chapter.id
-+                            HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
-+                        ) AS excludedScanlator,
-                         manga.user_title AS userTitle,
-                         manga.user_thumbnail_url AS userThumbnailUrl
-                     FROM merged_base AS base
-@@ -171,9 +182,6 @@ class UpdatesQuery(
-                         ON chapter.id = base.id
-                     JOIN manga
-                         ON manga.id = base.merge_id
--                    LEFT JOIN excluded_scanlator
--                        ON base.merge_id = excluded_scanlator.manga_id
--                        AND chapter.remote_scanlator = excluded_scanlator.scanlator
-                     WHERE manga.source_id = $MERGED_SOURCE_ID
-                     AND chapter.state_date_fetch > manga.user_favorite_at
-                     AND (
-diff --git a/data/src/main/java/tachiyomi/data/backup/RestoreRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/backup/RestoreRepositoryImpl.kt
-index 386d553ec..de602ea97 100644
---- a/data/src/main/java/tachiyomi/data/backup/RestoreRepositoryImpl.kt
-+++ b/data/src/main/java/tachiyomi/data/backup/RestoreRepositoryImpl.kt
-@@ -17,12 +17,14 @@ import tachiyomi.domain.backup.model.RestoredMergeSettings
- import tachiyomi.domain.backup.model.RestoredMergedEntry
- import tachiyomi.domain.backup.repository.RestoreRepository
- import tachiyomi.domain.chapter.model.Chapter
-+import tachiyomi.domain.chapter.model.ContentAccess
- import tachiyomi.domain.chapter.repository.ChapterRepository
- import tachiyomi.domain.manga.model.Manga
- import tachiyomi.domain.manga.model.MangaUpdate
- import tachiyomi.domain.manga.model.MergedEntry
- import tachiyomi.domain.manga.repository.MangaMergeRepository
- import tachiyomi.domain.manga.repository.MangaRepository
-+import tachiyomi.domain.manga.model.MangaStatus
- import tachiyomi.domain.track.model.Track
- import tachiyomi.domain.track.repository.TrackRepository
- import kotlin.math.max
-@@ -114,6 +116,17 @@ class RestoreRepositoryImpl(
-             ogStatus = details.ogStatus,
-             ogThumbnailUrl = details.ogThumbnailUrl,
+     // SY -->
+     // SY specific values
+@@ -88,6 +110,27 @@ class BackupManga(
+             ogGenre = this@BackupManga.genre,
+             ogStatus = this@BackupManga.status.toLong(),
              // SY <--
-+            altTitles = details.altTitles,
-+            banner = details.banner,
-+            language = details.language,
-+            contentRating = details.contentRating,
-+            rating = details.rating,
-+            preferredReadingMode = details.preferredReadingMode,
-+            originalLanguage = details.originalLanguage,
-+            externalLinks = details.externalLinks,
-+            extraInfo = details.extraInfo,
-+            trackers = details.trackers,
-+            stats = details.stats,
-             updateStrategy = details.updateStrategy,
-             initialized = dbManga.initialized || manga.initialized,
-             // Merge both backup and local data with local winning
-@@ -142,7 +155,7 @@ class RestoreRepositoryImpl(
-             remoteDescription = manga.ogDescription,
-             remoteGenre = manga.ogGenre,
-             remoteTitle = manga.ogTitle,
--            remoteStatus = manga.ogStatus,
-+            remoteStatus = MangaStatus.fromCode(manga.ogStatus.toInt()),
-             remoteCover = manga.ogThumbnailUrl,
-             // SY <--
-             stateChapterLastUpdate = manga.lastUpdate,
-@@ -166,6 +179,17 @@ class RestoreRepositoryImpl(
-             userGenre = manga.userGenre,
-             userStatus = manga.userStatus,
-             // SY <--
-+            remoteAltTitles = manga.altTitles,
-+            remoteBanner = manga.banner,
-+            remoteLanguage = manga.language,
-+            remoteContentRating = manga.contentRating,
-+            remoteRating = manga.rating,
-+            remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
-+            remoteOriginalLanguage = manga.originalLanguage,
-+            remoteExternalLinks = manga.externalLinks,
-+            remoteExtraInfo = manga.extraInfo,
-+            remoteTrackers = manga.trackers,
-+            remoteStats = manga.stats,
-         )
-         return manga
-     }
-@@ -181,7 +205,7 @@ class RestoreRepositoryImpl(
-             remoteDescription = manga.ogDescription,
-             remoteGenre = manga.ogGenre,
-             remoteTitle = manga.ogTitle,
--            remoteStatus = manga.ogStatus,
-+            remoteStatus = MangaStatus.fromCode(manga.ogStatus.toInt()),
-             remoteCover = manga.ogThumbnailUrl,
-             // SY <--
-             stateChapterLastUpdate = manga.lastUpdate,
-@@ -206,6 +230,17 @@ class RestoreRepositoryImpl(
-             userGenre = manga.userGenre,
-             userStatus = manga.userStatus,
-             // SY <--
-+            remoteAltTitles = manga.altTitles,
-+            remoteBanner = manga.banner,
-+            remoteLanguage = manga.language,
-+            remoteContentRating = manga.contentRating,
-+            remoteRating = manga.rating,
-+            remoteReadingMode = manga.preferredReadingMode?.code?.toLong(),
-+            remoteOriginalLanguage = manga.originalLanguage,
-+            remoteExternalLinks = manga.externalLinks,
-+            remoteExtraInfo = manga.extraInfo,
-+            remoteTrackers = manga.trackers,
-+            remoteStats = manga.stats,
-         )
-             .awaitAsOne()
-     }
-@@ -265,11 +300,19 @@ class RestoreRepositoryImpl(
-                 mangaId = chapter.mangaId,
-                 remoteUrl = chapter.url,
-                 remoteName = chapter.name,
--                remoteScanlator = chapter.scanlator,
-+                remoteScanlators = chapter.scanlators,
-+                remoteVolume = chapter.volume,
-+                remoteNumber = chapter.number,
-+                remoteLanguage = chapter.language,
-+                remoteContentAccess = chapter.contentAccess.code.toLong(),
-+                remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
-+                remoteNote = chapter.note,
-+                remoteThumbnail = chapter.thumbnail,
-+                remoteStats = chapter.stats,
-+                remoteHasMusic = chapter.hasMusic,
-                 userRead = chapter.read,
-                 userBookmark = chapter.bookmark,
-                 userLastPageRead = chapter.lastPageRead,
--                remoteChapterNumber = chapter.chapterNumber,
-                 remoteOrder = chapter.sourceOrder,
-                 stateDateFetch = chapter.dateFetch,
-                 remoteDateUpload = chapter.dateUpload,
-diff --git a/data/src/main/java/tachiyomi/data/chapter/ChapterMapper.kt b/data/src/main/java/tachiyomi/data/chapter/ChapterMapper.kt
-deleted file mode 100644
-index ed0b2cfbb..000000000
---- a/data/src/main/java/tachiyomi/data/chapter/ChapterMapper.kt
-+++ /dev/null
-@@ -1,50 +0,0 @@
--package tachiyomi.data.chapter
--
--import kotlinx.serialization.json.JsonObject
--import tachiyomi.domain.chapter.model.Chapter
--import kotlin.time.Instant
--
--/**
-- * SY-specific file
-- */
--object ChapterMapper {
--    fun mapChapter(
--        id: Long,
--        mangaId: Long,
--        remoteUrl: String,
--        remoteName: String,
--        remoteScanlator: String?,
--        remoteChapterNumber: Double,
--        remoteDateUpload: Instant?,
--        remoteOrder: Long,
--        remoteMemo: JsonObject,
--        userRead: Boolean,
--        userBookmark: Boolean,
--        userLastPageRead: Int,
--        stateDateFetch: Instant,
--        // SY -->
--        stateLastModifiedAt: Long,
--        stateVersion: Long,
--        @Suppress("UNUSED_PARAMETER")
--        stateIsSyncing: Long,
--        // SY <--
--    ): Chapter = Chapter(
--        id = id,
--        mangaId = mangaId,
--        read = userRead,
--        bookmark = userBookmark,
--        lastPageRead = userLastPageRead,
--        dateFetch = stateDateFetch,
--        sourceOrder = remoteOrder,
--        url = remoteUrl,
--        name = remoteName,
--        dateUpload = remoteDateUpload,
--        chapterNumber = remoteChapterNumber,
--        scanlator = remoteScanlator,
--        // SY -->
--        lastModifiedAt = stateLastModifiedAt,
--        version = stateVersion,
--        // SY <--
--        memo = remoteMemo,
--    )
--}
-diff --git a/data/src/main/java/tachiyomi/data/chapter/ChapterRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/chapter/ChapterRepositoryImpl.kt
-index 62ba22a39..1e9eb416a 100644
---- a/data/src/main/java/tachiyomi/data/chapter/ChapterRepositoryImpl.kt
-+++ b/data/src/main/java/tachiyomi/data/chapter/ChapterRepositoryImpl.kt
-@@ -8,17 +8,24 @@ import dev.zacsweers.metro.ContributesBinding
- import dev.zacsweers.metro.Inject
- import dev.zacsweers.metro.SingleIn
- import kotlinx.coroutines.flow.Flow
-+import kotlinx.coroutines.flow.map
-+import kotlinx.serialization.json.JsonObject
-+// SY -->
- import logcat.LogPriority
-+// SY <--
- import tachiyomi.core.common.util.lang.toLong
- import tachiyomi.core.common.util.system.logcat
- import tachiyomi.data.Database
--import tachiyomi.data.chapter.ChapterMapper.mapChapter
- import tachiyomi.data.subscribeToList
- import tachiyomi.domain.chapter.model.Chapter
- import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
-+import tachiyomi.domain.chapter.model.ChapterStats
- import tachiyomi.domain.chapter.model.ChapterSummary
-+import tachiyomi.domain.chapter.model.ChapterThumbnail
- import tachiyomi.domain.chapter.model.ChapterUpdate
-+import tachiyomi.domain.chapter.model.ContentAccess
- import tachiyomi.domain.chapter.repository.ChapterRepository
-+import kotlin.time.Instant
- 
- @Inject
- @SingleIn(AppScope::class)
-@@ -36,11 +43,19 @@ class ChapterRepositoryImpl(
-                         mangaId = chapter.mangaId,
-                         remoteUrl = chapter.url,
-                         remoteName = chapter.name,
--                        remoteScanlator = chapter.scanlator,
-+                        remoteScanlators = chapter.scanlators,
-+                        remoteVolume = chapter.volume,
-+                        remoteNumber = chapter.number,
-+                        remoteLanguage = chapter.language,
-+                        remoteContentAccess = chapter.contentAccess.code.toLong(),
-+                        remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
-+                        remoteNote = chapter.note,
-+                        remoteThumbnail = chapter.thumbnail,
-+                        remoteStats = chapter.stats,
-+                        remoteHasMusic = chapter.hasMusic,
-                         userRead = chapter.read,
-                         userBookmark = chapter.bookmark,
-                         userLastPageRead = chapter.lastPageRead,
--                        remoteChapterNumber = chapter.chapterNumber,
-                         remoteOrder = chapter.sourceOrder,
-                         stateDateFetch = chapter.dateFetch,
-                         remoteDateUpload = chapter.dateUpload,
-@@ -101,11 +116,19 @@ class ChapterRepositoryImpl(
-                     mangaId = chapter.mangaId,
-                     remoteUrl = chapter.url,
-                     remoteName = chapter.name,
--                    remoteScanlator = chapter.scanlator,
-+                    remoteScanlators = chapter.scanlators,
-+                    remoteVolume = chapter.volume,
-+                    remoteNumber = chapter.number,
-+                    remoteLanguage = chapter.language,
-+                    remoteContentAccess = chapter.contentAccess.code.toLong(),
-+                    remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
-+                    remoteNote = chapter.note,
-+                    remoteThumbnail = chapter.thumbnail,
-+                    remoteStats = chapter.stats,
-+                    remoteHasMusic = chapter.hasMusic,
-                     userRead = chapter.read,
-                     userBookmark = chapter.bookmark,
-                     userLastPageRead = chapter.lastPageRead,
--                    remoteChapterNumber = chapter.chapterNumber,
-                     remoteOrder = chapter.sourceOrder,
-                     stateDateFetch = chapter.dateFetch,
-                     remoteDateUpload = chapter.dateUpload,
-@@ -122,8 +145,16 @@ class ChapterRepositoryImpl(
-             updated.forEach { chapterUpdate ->
-                 database.chapterQueries.updateRemote(
-                     remoteName = chapterUpdate.name,
--                    remoteScanlator = chapterUpdate.scanlator,
--                    remoteChapterNumber = chapterUpdate.chapterNumber,
-+                    remoteScanlators = chapterUpdate.scanlators,
-+                    remoteVolume = chapterUpdate.volume,
-+                    remoteNumber = chapterUpdate.number,
-+                    remoteLanguage = chapterUpdate.language,
-+                    remoteContentAccess = chapterUpdate.contentAccess.code.toLong(),
-+                    remoteUnlockAt = (chapterUpdate.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
-+                    remoteNote = chapterUpdate.note,
-+                    remoteThumbnail = chapterUpdate.thumbnail,
-+                    remoteStats = chapterUpdate.stats,
-+                    remoteHasMusic = chapterUpdate.hasMusic,
-                     remoteOrder = chapterUpdate.sourceOrder,
-                     remoteDateUpload = chapterUpdate.dateUpload,
-                     id = chapterUpdate.id,
-@@ -176,14 +207,17 @@ class ChapterRepositoryImpl(
- 
-     override suspend fun getScanlatorsByMangaId(mangaId: Long): List<String> {
-         return database.chapterQueries
--            .getScanlatorsByMangaId(mangaId) { it.orEmpty() }
-+            .getScanlatorsByMangaId(mangaId)
-             .awaitAsList()
-+            .flatMap { it.ifEmpty { listOf("") } }
-+            .distinct()
-     }
- 
-     override fun getScanlatorsByMangaIdAsFlow(mangaId: Long): Flow<List<String>> {
-         return database.chapterQueries
--            .getScanlatorsByMangaId(mangaId) { it.orEmpty() }
-+            .getScanlatorsByMangaId(mangaId)
-             .subscribeToList()
-+            .map { scanlators -> scanlators.flatMap { it.ifEmpty { listOf("") } }.distinct() }
-     }
- 
-     override suspend fun getBookmarkedChaptersByMangaId(mangaId: Long): List<Chapter> {
-@@ -253,18 +287,76 @@ class ChapterRepositoryImpl(
- 
-     override suspend fun getScanlatorsByMergeId(mangaId: Long): List<String> {
-         return database.chapterQueries
--            .getScanlatorsByMergeId(mergeId = mangaId) { it.orEmpty() }
-+            .getScanlatorsByMergeId(mergeId = mangaId)
-             .awaitAsList()
-+            .flatMap { it.ifEmpty { listOf("") } }
-+            .distinct()
-     }
- 
-     override fun getScanlatorsByMergeIdAsFlow(mangaId: Long): Flow<List<String>> {
-         return database.chapterQueries
--            .getScanlatorsByMergeId(mergeId = mangaId) { it.orEmpty() }
-+            .getScanlatorsByMergeId(mergeId = mangaId)
-             .subscribeToList()
-+            .map { scanlators -> scanlators.flatMap { it.ifEmpty { listOf("") } }.distinct() }
-     }
- 
-     override suspend fun resetIsSyncing() {
-         database.chapterQueries.resetIsSyncing()
-     }
++            altTitles = this@BackupManga.altTitles,
++            banner = this@BackupManga.banner,
++            language = this@BackupManga.language,
++            contentRating = this@BackupManga.contentRating?.let(ContentRating::fromCode),
++            rating = this@BackupManga.score?.let {
++                MangaRating(it.coerceIn(0, 100), this@BackupManga.votes?.takeIf { votes -> votes >= 0 })
++            },
++            preferredReadingMode = this@BackupManga.readingMode?.let(PreferredReadingMode::fromCode),
++            originalLanguage = this@BackupManga.originalLanguage?.lowercase(),
++            externalLinks = this@BackupManga.externalLinks.map {
++                ExternalLink(it.label, it.url, it.language?.lowercase())
++            },
++            extraInfo = this@BackupManga.extraInfo.map { ExtraInfo(it.label, it.value) },
++            trackers = this@BackupManga.trackers
++                .mapNotNull { (key, id) -> MangaTracker.fromKey(key)?.let { it to id } }
++                .toMap(),
++            stats = MangaStats(
++                views = this@BackupManga.views?.takeIf { it >= 0 },
++                likes = this@BackupManga.likes?.takeIf { it >= 0 },
++                followers = this@BackupManga.followers?.takeIf { it >= 0 },
++            ),
+             source = this@BackupManga.source,
+             // For libraries older than dateAdded, the favorite timestamp is the only record of when
+             // an entry was added. It was written by a trigger in seconds, unlike dateAdded.
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt
+index 1e2e236a6..448a86366 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt
+@@ -11,4 +11,5 @@ data class BackupSource(
+     @EncodeDefault
+     @ProtoNumber(2) var sourceId: Long = 0,
      // SY <--
-+
-+    private fun mapChapter(
-+        id: Long,
-+        mangaId: Long,
-+        remoteUrl: String,
-+        remoteName: String,
-+        remoteScanlators: List<String>,
-+        remoteVolume: String?,
-+        remoteNumber: String?,
-+        remoteDateUpload: Instant?,
-+        remoteOrder: Long,
-+        remoteMemo: JsonObject,
-+        remoteLanguage: String?,
-+        remoteContentAccess: Long,
-+        remoteUnlockAt: Instant?,
-+        remoteNote: String?,
-+        remoteThumbnail: ChapterThumbnail?,
-+        remoteStats: ChapterStats,
-+        remoteHasMusic: Boolean,
-+        userRead: Boolean,
-+        userBookmark: Boolean,
-+        userLastPageRead: Int,
-+        stateDateFetch: Instant,
-+        // SY -->
-+        stateLastModifiedAt: Long,
-+        stateVersion: Long,
-+        @Suppress("UNUSED_PARAMETER")
-+        stateIsSyncing: Long,
-+        // SY <--
-+    ): Chapter = Chapter(
-+        id = id,
-+        mangaId = mangaId,
-+        read = userRead,
-+        bookmark = userBookmark,
-+        lastPageRead = userLastPageRead,
-+        dateFetch = stateDateFetch,
-+        sourceOrder = remoteOrder,
-+        url = remoteUrl,
-+        name = remoteName,
-+        dateUpload = remoteDateUpload,
-+        volume = remoteVolume,
-+        number = remoteNumber,
-+        scanlators = remoteScanlators,
-+        language = remoteLanguage,
-+        contentAccess = ContentAccess.of(remoteContentAccess.toInt(), remoteUnlockAt),
-+        note = remoteNote,
-+        thumbnail = remoteThumbnail,
-+        stats = remoteStats,
-+        hasMusic = remoteHasMusic,
-+        // SY -->
-+        lastModifiedAt = stateLastModifiedAt,
-+        version = stateVersion,
-+        // SY <--
-+        memo = remoteMemo,
-+    )
- }
-diff --git a/data/src/main/java/tachiyomi/data/history/HistoryMapper.kt b/data/src/main/java/tachiyomi/data/history/HistoryMapper.kt
-index c26feff3b..9becbbbb1 100644
---- a/data/src/main/java/tachiyomi/data/history/HistoryMapper.kt
-+++ b/data/src/main/java/tachiyomi/data/history/HistoryMapper.kt
-@@ -1,5 +1,6 @@
- package tachiyomi.data.history
++    @ProtoNumber(3) var language: String = "",
+ )
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt
+index 887ac49f0..2ba6d7b0d 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt
+@@ -207,7 +207,7 @@ class BackupRestorer(
+             .filter {
+                 sourceManager.get(it.sourceId) == null && stubSourceRepository.getStubSource(it.sourceId) == null
+             }
+-            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, lang = "", name = it.name) }
++            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, language = it.language, name = it.name) }
+     }
  
-+import tachiyomi.domain.chapter.model.toChapterNumber
- import tachiyomi.domain.history.model.History
- import tachiyomi.domain.history.model.HistoryWithRelations
- import tachiyomi.domain.manga.model.MangaCover
-@@ -28,7 +29,7 @@ object HistoryMapper {
-         sourceId: Long,
-         isFavorite: Boolean,
-         coverLastModified: Instant?,
--        chapterNumber: Double,
-+        chapterNumber: String?,
-         readAt: Instant?,
-         readDuration: Long,
-         // SY -->
-@@ -44,7 +45,7 @@ object HistoryMapper {
-             ogTitle = title,
-             userTitle = userTitle,
-             // SY <--
--            chapterNumber = chapterNumber,
-+            chapterNumber = chapterNumber.toChapterNumber(),
-             readAt = readAt,
-             readDuration = readDuration,
-             coverData = MangaCover(
-diff --git a/data/src/main/java/tachiyomi/data/manga/MangaMapper.kt b/data/src/main/java/tachiyomi/data/manga/MangaMapper.kt
-index 32a5a1b5b..5c8adf3e4 100644
---- a/data/src/main/java/tachiyomi/data/manga/MangaMapper.kt
-+++ b/data/src/main/java/tachiyomi/data/manga/MangaMapper.kt
-@@ -3,9 +3,19 @@ package tachiyomi.data.manga
+     private fun CoroutineScope.restoreCategories(backupCategories: List<BackupCategory>) = launch {
+@@ -282,7 +282,7 @@ class BackupRestorer(
+         // SY <--
+ 
+         backupMangas
+-            .chunked(100)
++            .chunked(250)
+             .collect { chunk ->
+                 val restoredAsBatch = try {
+                     ensureActive()
+@@ -379,7 +379,7 @@ class BackupRestorer(
+     private fun writeErrorLog(): File {
+         try {
+             if (errors.isNotEmpty()) {
+-                val file = context.createFileInCacheDir("mihon_restore_error.txt")
++                val file = context.createFileInCacheDir("tachiris_restore_error.txt")
+                 val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
+ 
+                 file.bufferedWriter().use { out ->
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt
+index cd0171369..4fa380bc9 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt
+@@ -19,6 +19,7 @@ import tachiyomi.domain.category.interactor.GetCategories
+ import tachiyomi.domain.chapter.repository.ChapterRepository
+ import tachiyomi.domain.manga.interactor.FetchInterval
+ import tachiyomi.domain.manga.repository.MangaRepository
++import tachiyomi.domain.source.service.SourceManager
+ import kotlin.time.Clock
+ 
+ @AssistedInject
+@@ -34,6 +35,7 @@ class MangaRestorer(
+     private val mangaRepository: MangaRepository,
+     private val chapterRepository: ChapterRepository,
+     // SY <--
++    private val sourceManager: SourceManager,
+ ) {
+     // SY -->
+     @AssistedFactory
+@@ -60,20 +62,26 @@ class MangaRestorer(
+         val backupCategoriesByOrder = backupCategories.associateBy { it.order }
+ 
+         val entries = backupMangas.map { backupManga ->
++            // SY -->
++            val manga = EXHMigrations.migrateBackupEntry(backupManga.getMangaImpl()).let { manga ->
++                // Old backups carry metadata in flatMetadata; fold it into the memo if not already there
++                backupManga.flatMetadata?.let { flat ->
++                    if (manga.memo.syMetadata() == null) {
++                        manga.copy(memo = manga.memo.withSyMetadata(flat.toMemoMetadata()))
++                    } else {
++                        manga
++                    }
++                } ?: manga
++            }
++            // SY <--
++            val language = (manga.language ?: sourceManager.getOrStub(manga.source).language)
++                .lowercase()
+             RestoredManga(
+-                // SY -->
+-                manga = EXHMigrations.migrateBackupEntry(backupManga.getMangaImpl()).let { manga ->
+-                    // Old backups carry metadata in flatMetadata; fold it into the memo if not already there
+-                    backupManga.flatMetadata?.let { flat ->
+-                        if (manga.memo.syMetadata() == null) {
+-                            manga.copy(memo = manga.memo.withSyMetadata(flat.toMemoMetadata()))
+-                        } else {
+-                            manga
+-                        }
+-                    } ?: manga
++                manga = manga.copy(language = language),
++                chapters = backupManga.chapters.map { backupChapter ->
++                    val chapter = backupChapter.toChapterImpl()
++                    chapter.copy(language = chapter.language?.lowercase() ?: language)
+                 },
+-                // SY <--
+-                chapters = backupManga.chapters.map { it.toChapterImpl() },
+                 categoryIds = backupManga.categories.mapNotNull { backupCategoryOrder ->
+                     backupCategoriesByOrder[backupCategoryOrder]?.let { backupCategory ->
+                         dbCategoriesByName[backupCategory.name]?.id
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/coil/ExtensionIconFetcher.kt b/app/src/main/java/eu/kanade/tachiyomi/data/coil/ExtensionIconFetcher.kt
+index fd66eb7c9..711f0b1d6 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/coil/ExtensionIconFetcher.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/coil/ExtensionIconFetcher.kt
+@@ -32,6 +32,7 @@ class ExtensionIconFetcher(
+     private val context: Context,
+     private val getPkgName: suspend () -> String?,
+     private val density: Int?,
++    private val targetSizePx: Int = 192,
+ ) : Fetcher {
+ 
+     override suspend fun fetch(): FetchResult {
+@@ -47,7 +48,7 @@ class ExtensionIconFetcher(
+         }
+         // Adaptive icons aren't bitmaps, and only bitmaps are kept in the memory cache
+         return ImageFetchResult(
+-            image = drawable.toBitmap().asImage(),
++            image = drawable.toBitmap(targetSizePx, targetSizePx).asImage(),
+             isSampled = false,
+             dataSource = DataSource.DISK,
+         )
+@@ -55,7 +56,7 @@ class ExtensionIconFetcher(
+ 
+     class ExtensionFactory(private val context: Context) : Fetcher.Factory<InstalledExtensionIcon> {
+         override fun create(data: InstalledExtensionIcon, options: Options, imageLoader: ImageLoader): Fetcher {
+-            return ExtensionIconFetcher(context, { data.pkgName }, data.density)
++            return ExtensionIconFetcher(context, { data.pkgName }, data.density, options.iconTargetSizePx())
+         }
+     }
+ 
+@@ -68,6 +69,7 @@ class ExtensionIconFetcher(
+                 context = context,
+                 getPkgName = { extensionManager.value.getExtensionPackage(data.sourceId) },
+                 density = null,
++                targetSizePx = options.iconTargetSizePx(),
+             )
+         }
+     }
+@@ -84,3 +86,9 @@ class InstalledSourceIconKeyer : Keyer<InstalledSourceIcon> {
+         return "source;${data.sourceId}"
+     }
+ }
++
++/** Icons are shown small; decoding at full adaptive-icon size wastes memory while scrolling. */
++private fun Options.iconTargetSizePx(): Int {
++    val px = size.widthPx(scale) { 192 }
++    return px.coerceIn(48, 192)
++}
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/coil/MangaCoverFetcher.kt b/app/src/main/java/eu/kanade/tachiyomi/data/coil/MangaCoverFetcher.kt
+index ae6eac218..a23c35a89 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/coil/MangaCoverFetcher.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/coil/MangaCoverFetcher.kt
+@@ -49,8 +49,8 @@ class MangaCoverFetcher(
+     private val url: String?,
+     private val isLibraryManga: Boolean,
+     private val options: Options,
+-    private val coverFileLazy: Lazy<File?>,
+-    private val customCoverFileLazy: Lazy<File>,
++    private val coverFileLazy: Lazy<File?> = lazy { null },
++    private val customCoverFileLazy: Lazy<File?> = lazy { null },
+     private val diskCacheKeyLazy: Lazy<String>,
+     private val getSource: suspend () -> HttpSource?,
+     private val callFactoryLazy: Lazy<Call.Factory>,
+@@ -65,7 +65,7 @@ class MangaCoverFetcher(
+         val useCustomCover = options.extras.getOrDefault(USE_CUSTOM_COVER_KEY)
+         if (useCustomCover && isLibraryManga) {
+             val customCoverFile = customCoverFileLazy.value
+-            if (customCoverFile.exists()) {
++            if (customCoverFile?.exists() == true) {
+                 return fileLoader(customCoverFile)
+             }
+         }
+@@ -345,6 +345,24 @@ class MangaCoverFetcher(
+         }
+     }
+ 
++    class ChapterThumbnailFactory(
++        private val callFactoryLazy: Lazy<Call.Factory>,
++        private val sourceManager: SourceManager,
++    ) : Fetcher.Factory<ChapterThumbnailImage> {
++
++        override fun create(data: ChapterThumbnailImage, options: Options, imageLoader: ImageLoader): Fetcher {
++            return MangaCoverFetcher(
++                url = data.url,
++                isLibraryManga = false,
++                options = options,
++                diskCacheKeyLazy = lazy { imageLoader.components.key(data, options)!! },
++                getSource = { sourceManager.get(data.sourceId) as? HttpSource },
++                callFactoryLazy = callFactoryLazy,
++                imageLoader = imageLoader,
++            )
++        }
++    }
++
+     companion object {
+         val USE_CUSTOM_COVER_KEY = Extras.Key(true)
+ 
+@@ -371,3 +389,4 @@ private suspend fun resolveCoverSource(
+     }
+ }
+ // SY <--
++data class ChapterThumbnailImage(val sourceId: Long, val url: String)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadManager.kt b/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadManager.kt
+index f79acd6df..a04a06766 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadManager.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadManager.kt
+@@ -7,7 +7,6 @@ import dev.zacsweers.metro.Inject
+ import dev.zacsweers.metro.SingleIn
+ import eu.kanade.tachiyomi.data.download.model.Download
+ import eu.kanade.tachiyomi.source.Source
+-import eu.kanade.tachiyomi.source.model.Page
+ import eu.kanade.tachiyomi.source.online.HttpSource
+ import exh.log.xLogE
+ import kotlinx.coroutines.Dispatchers
+@@ -161,14 +160,13 @@ class DownloadManager(
+     }
+ 
+     /**
+-     * Builds the page list of a downloaded chapter.
++     * Returns the page images of a downloaded chapter, in reading order.
+      *
+      * @param source the source of the chapter.
+      * @param manga the manga of the chapter.
+      * @param chapter the downloaded chapter.
+-     * @return the list of pages from the chapter.
+      */
+-    suspend fun buildPageList(source: Source, manga: Manga, chapter: Chapter): List<Page> {
++    suspend fun getPageFiles(source: Source, manga: Manga, chapter: Chapter): List<UniFile> {
+         val chapterDir = provider.findChapterDir(
+             chapter.name,
+             chapter.scanlator,
+@@ -186,9 +184,6 @@ class DownloadManager(
+         }
+ 
+         return files.sortedBy { it.name }
+-            .mapIndexed { i, file ->
+-                Page(i, uri = file.uri).apply { status = Page.State.Ready }
+-            }
+     }
+ 
+     /**
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadPendingDeleter.kt b/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadPendingDeleter.kt
+index fc340a814..ebfaa1b83 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadPendingDeleter.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadPendingDeleter.kt
+@@ -152,7 +152,7 @@ class DownloadPendingDeleter(
+         id = id,
+         url = url,
+         name = name,
+-        scanlator = scanlator,
++        scanlators = listOfNotNull(scanlator),
+     )
+ 
+     /**
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadProvider.kt b/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadProvider.kt
+index 203001aba..1d73ca062 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadProvider.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadProvider.kt
+@@ -362,11 +362,14 @@ private val chapterDirLookupDispatcher = Dispatchers.IO.limitedParallelism(CHAPT
+ /**
+  * The parts of a chapter's directory name, each computed once however many name variations are built from them.
+  */
+-private class ChapterDirNameParts(chapterName: String, val chapterScanlator: String?, private val chapterUrl: String) {
++private class ChapterDirNameParts(chapterName: String, chapterScanlator: String?, private val chapterUrl: String) {
+ 
+     /** The chapter name, or a placeholder when it's blank. */
+     val chapterName = chapterName.ifBlank { "Chapter" }
+ 
++    /** Chapters without a scanlator store it as empty, while downloaded folders were named from a missing one. */
++    val chapterScanlator = chapterScanlator?.ifBlank { null }
++
+     private val hashSuffix by lazy(LazyThreadSafetyMode.NONE) { "_${md5(chapterUrl).take(6)}" }
+ 
+     private val sanitizedScanlator by lazy(LazyThreadSafetyMode.NONE) {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/download/Downloader.kt b/app/src/main/java/eu/kanade/tachiyomi/data/download/Downloader.kt
+index 7af36ee9a..ee1254342 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/download/Downloader.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/download/Downloader.kt
+@@ -466,7 +466,9 @@ class Downloader(
+                     throw Exception(context.stringResource(MR.strings.page_list_empty_error))
+                 }
+                 // Don't trust index from source
+-                val reIndexedPages = pages.mapIndexed { index, page -> Page(index, page.url, page.imageUrl, page.uri) }
++                val reIndexedPages = pages.mapIndexed { index, page ->
++                    Page(index, page.url, page.imageUrl, page.musicKey)
++                }
+                 download.pages = reIndexedPages
+                 reIndexedPages
+             }
+@@ -483,7 +485,7 @@ class Downloader(
+ 
+             // Start downloading images, consider we can have downloaded images already
+             coroutineScope {
+-                pageList.forEach { page ->
++                pageList.forEachIndexed { index, page ->
+                     slots.acquire()
+                     // Released on completion, since a page canceled before it starts never runs its body
+                     launch(Dispatchers.IO) {
+@@ -497,7 +499,7 @@ class Downloader(
+                             }
+                         }
+ 
+-                        getOrDownloadImage(page, download, tmpDir, /* SY --> */ dataSaver /* SY <-- */)
++                        getOrDownloadImage(page, index + 1, download, tmpDir, /* SY --> */ dataSaver /* SY <-- */)
+                         notifier.onProgressChange(download)
+                     }.invokeOnCompletion { slots.release() }
+                 }
+@@ -542,17 +544,24 @@ class Downloader(
+      * Gets the image from the filesystem if it exists or downloads it otherwise.
+      *
+      * @param page the page to download.
++     * @param pageNumber the position of the page in the chapter, from 1.
+      * @param download the download of the page.
+      * @param tmpDir the temporary directory of the download.
+      */
+-    private suspend fun getOrDownloadImage(page: Page, download: Download, tmpDir: UniFile, /* SY --> */ dataSaver: DataSaver /* SY <-- */) {
++    private suspend fun getOrDownloadImage(
++        page: Page,
++        pageNumber: Int,
++        download: Download,
++        tmpDir: UniFile,
++        /* SY --> */ dataSaver: DataSaver, /* SY <-- */
++    ) {
+         // If the image URL is empty, do nothing
+         if (page.imageUrl == null) {
+             return
+         }
+ 
+         val digitCount = (download.pages?.size ?: 0).toString().length.coerceAtLeast(3)
+-        val filename = "%0${digitCount}d".format(Locale.ENGLISH, page.number)
++        val filename = "%0${digitCount}d".format(Locale.ENGLISH, pageNumber)
+ 
+         // Try to find the image file
+         val imageFile = tmpDir.listFiles()?.firstOrNull {
+@@ -561,14 +570,12 @@ class Downloader(
+ 
+         try {
+             // If the image is already downloaded, do nothing. Otherwise download from network
+-            val file = when {
+-                imageFile != null -> imageFile
+-                else -> copyImageFromCache(page.imageUrl!!, tmpDir, filename)
++            if (imageFile == null) {
++                val _ = copyImageFromCache(page.imageUrl!!, tmpDir, filename)
+                     ?: downloadImage(page, download.source, tmpDir, filename, /* SY --> */ dataSaver /* SY <-- */)
+             }
+ 
+-            // When the page is ready, set page path, progress (just in case) and status
+-            page.uri = file.uri
++            // When the page is ready, set progress (just in case) and status
+             page.progress = 100
+             page.status = Page.State.Ready
+         } catch (e: Throwable) {
+@@ -741,7 +748,8 @@ class Downloader(
+         }
+         // SY <--
+ 
+-        val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")!!
++        val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")
++            ?: throw Exception(context.stringResource(MR.strings.download_cbz_create_error))
+         ZipWriter(context, zip, /* SY --> */ encryptInfo /* SY <-- */).use { writer ->
+             tmpDir.listFiles()?.forEach { file ->
+                 writer.write(file)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt b/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt
+index f83906f5e..8f37c47c7 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt
+@@ -340,8 +340,9 @@ class LibraryUpdateNotifier(
+                     )
+                 } else {
+                     // "Chapter 2.5 and 10 more"
+-                    context.stringResource(
+-                        MR.strings.notification_chapters_single_and_more,
++                    context.pluralStringResource(
++                        MR.plurals.notification_chapters_single_and_more,
++                        remaining,
+                         displayableChapterNumbers.first(),
+                         remaining,
+                     )
+@@ -390,7 +391,7 @@ class LibraryUpdateNotifier(
+     }
+ 
+     companion object {
+-        const val HELP_WARNING_URL = "https://mihon.app/docs/faq/library#why-am-i-warned-about-large-bulk-updates-and-downloads"
++        const val HELP_WARNING_URL = "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug"
+     }
+ }
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateWorker.kt b/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateWorker.kt
+index eda811c3f..e9c42591c 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateWorker.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateWorker.kt
+@@ -30,7 +30,6 @@ import eu.kanade.tachiyomi.data.notification.Notifications
+ import eu.kanade.tachiyomi.data.sync.SyncDataJob
+ import eu.kanade.tachiyomi.data.track.TrackStatus
+ import eu.kanade.tachiyomi.data.track.TrackerManager
+-import eu.kanade.tachiyomi.source.model.SManga
  import eu.kanade.tachiyomi.source.model.UpdateStrategy
- import kotlinx.serialization.json.JsonObject
- import tachiyomi.domain.library.model.LibraryManga
-+import tachiyomi.domain.manga.model.ContentRating
-+import tachiyomi.domain.manga.model.ExternalLink
+ import eu.kanade.tachiyomi.util.storage.getUriCompat
+ import eu.kanade.tachiyomi.util.system.createFileInCacheDir
+@@ -90,6 +89,7 @@ import tachiyomi.domain.manga.interactor.GetManga
+ import tachiyomi.domain.manga.interactor.GetMergedMangaForDownloading
+ import tachiyomi.domain.manga.interactor.NetworkToLocalManga
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.manga.model.MangaUpdate
+ import tachiyomi.domain.manga.repository.MangaRepository
+ import tachiyomi.domain.source.model.SourceNotInstalledException
+@@ -287,7 +287,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
+                 LibraryGroup.BY_STATUS -> {
+                     val statusExtra = groupExtra?.toLongOrNull() ?: -1
+                     libraryManga.filter {
+-                        it.manga.status == statusExtra
++                        it.manga.status.code.toLong() == statusExtra
+                     }
+                 }
+ 
+@@ -318,7 +318,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
+                         false
+                     }
+ 
+-                    MANGA_NON_COMPLETED in restrictions && it.manga.status.toInt() == SManga.COMPLETED -> {
++                    MANGA_NON_COMPLETED in restrictions && it.manga.status == MangaStatus.Completed -> {
+                         skippedUpdates.add(it.manga to context.stringResource(MR.strings.skipped_reason_completed))
+                         false
+                     }
+@@ -376,6 +376,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
+         val hasDownloads = AtomicBoolean(false)
+         val timeZone = TimeZone.currentSystemDefault()
+         val fetchWindow = fetchInterval.getWindow(Clock.System.now().toLocalDateTime(timeZone).date, timeZone)
++        val updateDetails = libraryPreferences.autoUpdateMetadata.get()
+         // SY -->
+         val mdlistLogged = mdList.isLoggedIn
+         // SY <--
+@@ -429,7 +430,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
+                                     manga,
+                                 ) {
+                                     try {
+-                                        val newChapters = updateManga(manga, fetchWindow)
++                                        val newChapters = updateManga(manga, updateDetails, fetchWindow)
+                                             .sortedByDescending { it.sourceOrder }
+ 
+                                         if (newChapters.isNotEmpty()) {
+@@ -515,14 +516,18 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
+      * @param manga the manga to update.
+      * @return a pair of the inserted and removed chapters.
+      */
+-    private suspend fun updateManga(manga: Manga, fetchWindow: ClosedRange<Instant>): List<Chapter> {
++    private suspend fun updateManga(
++        manga: Manga,
++        updateDetails: Boolean,
++        fetchWindow: ClosedRange<Instant>,
++    ): List<Chapter> {
+         val source = sourceManager.getOrStub(manga.source)
+ 
+         val update = updateMangaFromRemote(
+             source = source,
+             manga = manga,
+-            fetchDetails = libraryPreferences.autoUpdateMetadata.get(),
+-            fetchChapters = true,
++            updateDetails = updateDetails,
++            updateChapters = true,
+             fetchWindow = fetchWindow,
+         )
+             .getOrThrow()
+@@ -574,8 +579,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
+ 
+                 updateMangaFromRemote(
+                     dbManga,
+-                    fetchDetails = false,
+-                    fetchChapters = false,
++                    updateDetails = false,
++                    updateChapters = false,
+                 )
+ 
+                 mangaRepository.update(
+@@ -700,7 +705,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
+         private const val WORK_NAME_AUTO = "LibraryUpdate-auto"
+         private const val WORK_NAME_MANUAL = "LibraryUpdate-manual"
+ 
+-        private const val ERROR_LOG_HELP_URL = "https://mihon.app/docs/guides/troubleshooting/"
++        private const val ERROR_LOG_HELP_URL = "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug"
+ 
+         /**
+          * Key for category to update.
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/library/MetadataUpdateWorker.kt b/app/src/main/java/eu/kanade/tachiyomi/data/library/MetadataUpdateWorker.kt
+deleted file mode 100644
+index 9df1017cc..000000000
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/library/MetadataUpdateWorker.kt
++++ /dev/null
+@@ -1,190 +0,0 @@
+-package eu.kanade.tachiyomi.data.library
+-
+-import android.content.Context
+-import android.content.pm.ServiceInfo
+-import android.os.Build
+-import androidx.work.CoroutineWorker
+-import androidx.work.ExistingWorkPolicy
+-import androidx.work.ForegroundInfo
+-import androidx.work.OneTimeWorkRequestBuilder
+-import androidx.work.WorkManager
+-import androidx.work.WorkerParameters
+-import dev.zacsweers.metro.Inject
+-import eu.kanade.tachiyomi.data.notification.Notifications
+-import eu.kanade.tachiyomi.util.system.isRunning
+-import eu.kanade.tachiyomi.util.system.setForegroundSafely
+-import kotlinx.coroutines.CancellationException
+-import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.async
+-import kotlinx.coroutines.awaitAll
+-import kotlinx.coroutines.coroutineScope
+-import kotlinx.coroutines.ensureActive
+-import kotlinx.coroutines.sync.Semaphore
+-import kotlinx.coroutines.sync.withPermit
+-import kotlinx.coroutines.withContext
+-import logcat.LogPriority
+-import mihon.app.di.AppGraph
+-import mihon.core.metro.metroGraph
+-import mihon.domain.source.interactor.UpdateMangaFromRemote
+-import tachiyomi.core.common.util.system.logcat
+-import tachiyomi.domain.library.model.LibraryManga
+-import tachiyomi.domain.manga.interactor.GetLibraryManga
+-import tachiyomi.domain.manga.model.Manga
+-import tachiyomi.domain.source.service.SourceManager
+-import java.util.concurrent.CopyOnWriteArrayList
+-import kotlin.concurrent.atomics.AtomicInt
+-import kotlin.concurrent.atomics.ExperimentalAtomicApi
+-import kotlin.concurrent.atomics.fetchAndIncrement
+-
+-@OptIn(ExperimentalAtomicApi::class)
+-class MetadataUpdateWorker(context: Context, workerParams: WorkerParameters) :
+-    CoroutineWorker(context, workerParams) {
+-
+-    private val graph: AppGraph = context.metroGraph()
+-
+-    @Inject private lateinit var sourceManager: SourceManager
+-
+-    @Inject private lateinit var getLibraryManga: GetLibraryManga
+-
+-    @Inject private lateinit var updateMangaFromRemote: UpdateMangaFromRemote
+-
+-    @Inject private lateinit var notifier: LibraryUpdateNotifier
+-
+-    private var mangaToUpdate: List<LibraryManga> = mutableListOf()
+-
+-    override suspend fun doWork(): Result {
+-        graph.inject(this)
+-
+-        setForegroundSafely()
+-
+-        addMangaToQueue()
+-
+-        return withContext(Dispatchers.IO) {
+-            try {
+-                updateMetadata()
+-                Result.success()
+-            } catch (e: Exception) {
+-                if (e is CancellationException) {
+-                    // Assume success although cancelled
+-                    Result.success()
+-                } else {
+-                    logcat(LogPriority.ERROR, e)
+-                    Result.failure()
+-                }
+-            } finally {
+-                notifier.cancelProgressNotification()
+-            }
+-        }
+-    }
+-
+-    override suspend fun getForegroundInfo(): ForegroundInfo {
+-        return ForegroundInfo(
+-            Notifications.ID_LIBRARY_PROGRESS,
+-            notifier.progressNotificationBuilder.build(),
+-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+-            } else {
+-                0
+-            },
+-        )
+-    }
+-
+-    /**
+-     * Adds list of manga to be updated.
+-     */
+-    private suspend fun addMangaToQueue() {
+-        mangaToUpdate = getLibraryManga.await()
+-        notifier.showQueueSizeWarningNotificationIfNeeded(mangaToUpdate)
+-    }
+-
+-    private suspend fun updateMetadata() {
+-        val semaphore = Semaphore(5)
+-        val progressCount = AtomicInt(0)
+-        val currentlyUpdatingManga = CopyOnWriteArrayList<Manga>()
+-
+-        coroutineScope {
+-            mangaToUpdate.groupBy { it.manga.source }
+-                .values
+-                .map { mangaInSource ->
+-                    async {
+-                        semaphore.withPermit {
+-                            mangaInSource.forEach { libraryManga ->
+-                                val manga = libraryManga.manga
+-                                ensureActive()
+-
+-                                withUpdateNotification(
+-                                    currentlyUpdatingManga,
+-                                    progressCount,
+-                                    manga,
+-                                ) {
+-                                    val source = sourceManager.get(manga.source) ?: return@withUpdateNotification
+-                                    try {
+-                                        updateMangaFromRemote(
+-                                            source = source,
+-                                            manga = manga,
+-                                            fetchDetails = true,
+-                                        ).getOrThrow()
+-                                    } catch (e: Throwable) {
+-                                        // Ignore errors and continue
+-                                        logcat(LogPriority.ERROR, e)
+-                                    }
+-                                }
+-                            }
+-                        }
+-                    }
+-                }
+-                .awaitAll()
+-        }
+-
+-        notifier.cancelProgressNotification()
+-    }
+-
+-    private suspend fun withUpdateNotification(
+-        updatingManga: CopyOnWriteArrayList<Manga>,
+-        completed: AtomicInt,
+-        manga: Manga,
+-        block: suspend () -> Unit,
+-    ) = coroutineScope {
+-        ensureActive()
+-
+-        updatingManga.add(manga)
+-        notifier.showProgressNotification(
+-            updatingManga,
+-            completed.load(),
+-            mangaToUpdate.size,
+-        )
+-
+-        block()
+-
+-        ensureActive()
+-
+-        updatingManga.remove(manga)
+-        completed.fetchAndIncrement()
+-        notifier.showProgressNotification(
+-            updatingManga,
+-            completed.load(),
+-            mangaToUpdate.size,
+-        )
+-    }
+-
+-    companion object {
+-        private const val TAG = "MetadataUpdate"
+-        private const val WORK_NAME_MANUAL = "MetadataUpdate"
+-
+-        private const val MANGA_PER_SOURCE_QUEUE_WARNING_THRESHOLD = 60
+-
+-        suspend fun startNow(workManager: WorkManager): Boolean {
+-            if (workManager.isRunning(TAG)) {
+-                // Already running either as a scheduled or manual job
+-                return false
+-            }
+-            val request = OneTimeWorkRequestBuilder<MetadataUpdateWorker>()
+-                .addTag(TAG)
+-                .addTag(WORK_NAME_MANUAL)
+-                .build()
+-            workManager.enqueueUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, request)
+-
+-            return true
+-        }
+-    }
+-}
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/sync/service/SyncYomiApi.kt b/app/src/main/java/eu/kanade/tachiyomi/data/sync/service/SyncYomiApi.kt
+index 82e4b5fed..845460ba6 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/sync/service/SyncYomiApi.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/sync/service/SyncYomiApi.kt
+@@ -47,7 +47,7 @@ private val CLIENT_HEADER_NAMES = setOf(
+ )
+ private const val CLIENT_HEADER_PREFIX = "X-Sync-"
+ 
+-private const val APP_NAME = "TachiyomiSY"
++private const val APP_NAME = "TachiRis"
+ 
+ internal fun syncAppVersion(versionName: String, previewRevision: String?): String =
+     previewRevision?.let { "r$it" } ?: versionName
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/bangumi/BangumiInterceptor.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/bangumi/BangumiInterceptor.kt
+index aac40d0b6..b3e9d43f4 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/track/bangumi/BangumiInterceptor.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/bangumi/BangumiInterceptor.kt
+@@ -30,7 +30,7 @@ class BangumiInterceptor(
+         return originalRequest.newBuilder()
+             .header(
+                 "User-Agent",
+-                /* SY --> */ "jobobby04/TachiyomiSY/v${BuildConfig.VERSION_NAME} (Android) (http://github.com/jobobby04/tachiyomisy)", /* SY <-- */
++                /* SY --> */ "riskiozora12/TachiRis/v${BuildConfig.VERSION_NAME} (Android) (https://github.com/riskiozora12/makefun-git-forge-01)", /* SY <-- */
+             )
+             .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
+             .build()
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/comick/ComickApi.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/comick/ComickApi.kt
+index e4256f371..3e6ddfdc8 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/track/comick/ComickApi.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/comick/ComickApi.kt
+@@ -54,7 +54,7 @@ class ComickApi(
+                 .header(
+                     "User-Agent",
+                     buildString {
+-                        append(/* SY --> */"TachiyomiSY/v${BuildConfig.VERSION_NAME} " /* SY <-- */)
++                        append(/* SY --> */"TachiRis/v${BuildConfig.VERSION_NAME} " /* SY <-- */)
+                         append("(${BuildConfig.APPLICATION_ID}) ${BuildConfig.COMMIT_SHA}) ")
+                         append("(Android) (https://github.com/mihonapp/mihon)")
+                     },
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/comick/dto/ComickLibraryEntry.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/comick/dto/ComickLibraryEntry.kt
+index d9ca49791..fd35eb4ca 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/track/comick/dto/ComickLibraryEntry.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/comick/dto/ComickLibraryEntry.kt
+@@ -15,7 +15,7 @@ data class ComickLibraryEntry(
+             title = data.title
+             status = data.status.fromApiListStatus()
+             last_chapter_read = data.progress?.number?.toDouble() ?: 0.0
+-            score = data.rating?.toDouble() ?: 0.0
++            score = data.rating ?: 0.0
+         }
+     }
+ }
+@@ -26,7 +26,7 @@ data class ComickLibraryEntryItem(
+     val title: String,
+     val status: Long,
+     val progress: ComickLibraryEntryProgress?,
+-    val rating: Int?,
++    val rating: Double?,
+ )
+ 
+ @Serializable
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/kavita/Kavita.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/kavita/Kavita.kt
+index 906cbd82e..b420006cf 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/track/kavita/Kavita.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/kavita/Kavita.kt
+@@ -123,8 +123,8 @@ class Kavita(
+             null
+         }
+ 
+-    fun loadOAuth() {
+-        val oauth = OAuth()
++    fun loadOAuth(apiUrl: String) {
++        val oauth = authentications ?: OAuth()
+         for (id in 1..3) {
+             val authentication = oauth.authentications[id - 1]
+             val sourceId by lazy {
+@@ -133,8 +133,8 @@ class Kavita(
+                 (0..7).map { bytes[it].toLong() and 0xff shl 8 * (7 - it) }
+                     .reduce(Long::or) and Long.MAX_VALUE
+             }
+-            val preferences = runBlocking { sourceManager.value.get(sourceId) as ConfigurableSource }
+-                .sourcePreferences()
++            val source = runBlocking { sourceManager.value.get(sourceId) } as? ConfigurableSource ?: continue
++            val preferences = source.sourcePreferences()
+ 
+             val prefApiUrl = preferences.getString("APIURL", "")
+             val prefApiKey = preferences.getString("APIKEY", "")
+@@ -142,6 +142,7 @@ class Kavita(
+                 // Source not configured. Skip
+                 continue
+             }
++            if (prefApiUrl != apiUrl) continue
+ 
+             val token = api.getNewToken(apiUrl = prefApiUrl, apiKey = prefApiKey)
+             if (token.isNullOrEmpty()) {
+@@ -149,8 +150,8 @@ class Kavita(
+                 continue
+             }
+ 
+-            authentication.apiUrl = prefApiUrl
+             authentication.jwtToken = token
++            authentication.apiUrl = prefApiUrl
+         }
+         authentications = oauth
+     }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/kavita/KavitaInterceptor.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/kavita/KavitaInterceptor.kt
+index e695a3ea8..83bae87f3 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/track/kavita/KavitaInterceptor.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/kavita/KavitaInterceptor.kt
+@@ -3,22 +3,23 @@ package eu.kanade.tachiyomi.data.track.kavita
+ import eu.kanade.tachiyomi.BuildConfig
+ import okhttp3.Interceptor
+ import okhttp3.Response
++import java.io.IOException
+ 
+ class KavitaInterceptor(private val kavita: Kavita) : Interceptor {
+ 
+     override fun intercept(chain: Interceptor.Chain): Response {
+         val originalRequest = chain.request()
+-        if (kavita.authentications == null) {
+-            kavita.loadOAuth()
++        val apiUrl = kavita.api.getApiFromUrl(originalRequest.url.toString())
++        if (kavita.authentications?.getToken(apiUrl) == null) {
++            kavita.loadOAuth(apiUrl)
+         }
+-        val jwtToken = kavita.authentications?.getToken(
+-            kavita.api.getApiFromUrl(originalRequest.url.toString()),
+-        )
++        val jwtToken = kavita.authentications?.getToken(apiUrl)
++            ?: throw IOException("Could not log in to the Kavita server at $apiUrl")
+ 
+         // Add the authorization header to the original request.
+         val authRequest = originalRequest.newBuilder()
+             .addHeader("Authorization", "Bearer $jwtToken")
+-            .header("User-Agent", /* SY --> */ "TachiyomiSY v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})" /* SY <-- */)
++            .header("User-Agent", /* SY --> */ "TachiRis v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})" /* SY <-- */)
+             .build()
+ 
+         return chain.proceed(authRequest)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/kitsu/KitsuApi.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/kitsu/KitsuApi.kt
+index 19a3fcacd..6b2f424f1 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/track/kitsu/KitsuApi.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/kitsu/KitsuApi.kt
+@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.network.HttpException
+ import eu.kanade.tachiyomi.network.POST
+ import eu.kanade.tachiyomi.network.awaitSuccess
+ import eu.kanade.tachiyomi.network.dataOrElse
++import eu.kanade.tachiyomi.network.interceptor.rateLimit
+ import eu.kanade.tachiyomi.network.parseAs
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.withContext
+@@ -30,6 +31,7 @@ import okhttp3.FormBody
+ import okhttp3.OkHttpClient
+ import okhttp3.RequestBody
+ import tachiyomi.core.common.util.system.logcat
++import kotlin.time.Duration.Companion.seconds
+ import kotlin.time.Instant
+ import tachiyomi.domain.track.model.Track as DomainTrack
+ 
+@@ -40,7 +42,10 @@ class KitsuApi(
+     private val json: Json,
+ ) {
+ 
+-    private val authClient = client.newBuilder().addInterceptor(interceptor).build()
++    private val authClient = client.newBuilder()
++        .addInterceptor(interceptor)
++        .rateLimit(permits = 8, period = 15.seconds)
++        .build()
+ 
+     private val graphQlClient by lazy {
+         ApolloClient.Builder()
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/kitsu/KitsuInterceptor.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/kitsu/KitsuInterceptor.kt
+index f62adea77..c5c0f6865 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/track/kitsu/KitsuInterceptor.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/kitsu/KitsuInterceptor.kt
+@@ -42,7 +42,7 @@ class KitsuInterceptor(
+         // Add the authorization header to the original request.
+         val authRequest = originalRequest.newBuilder()
+             .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
+-            .header("User-Agent", /* SY --> */ "TachiyomiSY v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})" /* SY <-- */)
++            .header("User-Agent", /* SY --> */ "TachiRis v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})" /* SY <-- */)
+             .header("Accept", "application/vnd.api+json")
+             .header("Content-Type", "application/vnd.api+json")
+             .build()
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/komga/Komga.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/komga/Komga.kt
+index 813fc1151..c6ce26251 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/track/komga/Komga.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/komga/Komga.kt
+@@ -11,10 +11,11 @@ import eu.kanade.tachiyomi.data.track.EnhancedTracker
+ import eu.kanade.tachiyomi.data.track.TrackerDependencies
+ import eu.kanade.tachiyomi.data.track.model.TrackSearch
+ import eu.kanade.tachiyomi.source.Source
++import eu.kanade.tachiyomi.source.online.HttpSource
+ import kotlinx.serialization.json.Json
+-import okhttp3.Dns
+-import okhttp3.OkHttpClient
++import tachiyomi.domain.manga.interactor.GetManga
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.source.service.SourceManager
+ import tachiyomi.i18n.MR
+ import tachiyomi.domain.track.model.Track as DomainTrack
+ 
+@@ -23,6 +24,8 @@ import tachiyomi.domain.track.model.Track as DomainTrack
+ class Komga(
+     dependencies: TrackerDependencies,
+     private val json: Json,
++    private val getManga: Lazy<GetManga>,
++    private val sourceManager: Lazy<SourceManager>,
+ ) : BaseTracker(6L, "Komga", dependencies),
+     EnhancedTracker {
+ 
