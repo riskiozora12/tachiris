@@ -1,3 +1,36 @@
++    ),
++    '[]',
++    '[]',
++    '{}',
++    '{}',
++    -- SY -->
++    state_last_modified_at, state_version, state_is_syncing,
++    user_title, user_author, user_artist, user_thumbnail_url, user_description, user_genre, user_status
++    -- SY <--
++FROM manga_temp;
++
++DROP TABLE manga_temp;
++
++CREATE INDEX manga_user_favorite_at_index ON manga(user_favorite_at) WHERE user_favorite_at IS NOT NULL;
++
++-- SY -->
++-- The rebuild dropped the triggers that were on the old manga table
++CREATE TRIGGER update_last_modified_at_manga
++AFTER UPDATE ON manga
++FOR EACH ROW
++WHEN new.state_is_syncing = 0 AND old.state_is_syncing = 0
++BEGIN
++  UPDATE manga
++  SET state_last_modified_at = strftime('%s', 'now')
++  WHERE id = new.id;
++END;
++
++CREATE TRIGGER update_manga_version AFTER UPDATE ON manga
++BEGIN
++    UPDATE manga SET state_version = state_version + 1
++    WHERE id = new.id AND new.state_is_syncing = 0 AND (
++        new.remote_url IS NOT old.remote_url OR
++        new.remote_description IS NOT old.remote_description OR
 +        new.user_favorite_at IS NOT old.user_favorite_at
 +    );
 +END;
@@ -860,6 +893,19 @@ index cca8e62f1..1ea77eba0 100644
      /**
       * Whether the source gave a number: -1 and below mean it didn't, except -2 which some sources use on purpose.
       */
+diff --git a/domain/src/main/java/tachiyomi/domain/download/service/DownloadPreferences.kt b/domain/src/main/java/tachiyomi/domain/download/service/DownloadPreferences.kt
+index d2fb65a67..f5dcdc691 100644
+--- a/domain/src/main/java/tachiyomi/domain/download/service/DownloadPreferences.kt
++++ b/domain/src/main/java/tachiyomi/domain/download/service/DownloadPreferences.kt
+@@ -54,7 +54,7 @@ class DownloadPreferences(
+ 
+     val parallelSourceLimit: Preference<Int> = preferenceStore.getInt("download_parallel_source_limit", 5)
+ 
+-    val parallelPageLimit: Preference<Int> = preferenceStore.getInt("download_parallel_page_limit", 5)
++    val parallelPageLimit: Preference<Int> = preferenceStore.getInt("download_parallel_page_limit", 3)
+ 
+     companion object {
+         private const val REMOVE_EXCLUDE_CATEGORIES_PREF_KEY = "remove_exclude_categories"
 diff --git a/domain/src/main/java/tachiyomi/domain/library/service/LibraryPreferences.kt b/domain/src/main/java/tachiyomi/domain/library/service/LibraryPreferences.kt
 index 03a83a778..77e67d01e 100644
 --- a/domain/src/main/java/tachiyomi/domain/library/service/LibraryPreferences.kt
@@ -1162,45 +1208,3 @@ index 000000000..347b8dbb9
 +
 +/** The reading mode a source suggests for an entry, apart from the reader's own reading mode in the viewer flags. */
 +enum class PreferredReadingMode(val code: Int) {
-+    RightToLeft(0),
-+    LeftToRight(1),
-+    LongStrip(2),
-+    ;
-+
-+    companion object {
-+        fun fromCode(code: Int): PreferredReadingMode? = entries.find { it.code == code }
-+    }
-+}
-diff --git a/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt b/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
-index 52b03e23f..45b2399a7 100644
---- a/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
-+++ b/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
-@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
- import tachiyomi.domain.library.model.LibraryManga
- import tachiyomi.domain.manga.model.Manga
- import tachiyomi.domain.manga.model.MangaRemoteUpdate
-+import tachiyomi.domain.manga.model.MangaStatus
- import tachiyomi.domain.manga.model.MangaUpdate
- import tachiyomi.domain.manga.model.MangaUserInfoUpdate
- import tachiyomi.domain.manga.model.MangaWithChapterCount
-@@ -32,7 +33,7 @@ interface MangaRepository {
-     suspend fun getDuplicateLibraryManga(id: Long, title: String): List<MangaWithChapterCount>
- 
-     suspend fun getUpcomingManga(
--        statuses: Set<Long>,
-+        statuses: Set<MangaStatus>,
-         excludedCategories: List<Long>,
-         includedCategories: List<Long>,
-     ): Flow<List<Manga>>
-diff --git a/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt b/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt
-new file mode 100644
-index 000000000..c30eb5660
---- /dev/null
-+++ b/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt
-@@ -0,0 +1,23 @@
-+package tachiyomi.domain.source.model
-+
-+import eu.kanade.tachiyomi.source.Source
-+
-+/**
-+ * The source's language in the form the app filters and groups by: [Source.lang], or for a source that only gives
