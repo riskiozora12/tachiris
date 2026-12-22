@@ -1,3 +1,17 @@
++    <path android:fillColor="#EAECF0" android:fillType="evenOdd" android:pathData="M540,290 L725,290 A127.5,127.5 0 0 1 725,545 L640,545 L640,700 L590,755 L540,700 Z M640,385 L695,385 A65,32.5 0 0 1 695,450 L640,450 Z"/>
++    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M630,505 L740,505 L860,770 L725,770 Z"/>
++    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M492,640 L532,640 L532,775 L512,742 L492,775 Z"/>
++  </group>
+ </vector>
+diff --git a/app/src/main/res/drawable/ic_tachi_monochrome_launcher.xml b/app/src/main/res/drawable/ic_tachi_monochrome_launcher.xml
+index 732b8e963..61b13ec6c 100644
+--- a/app/src/main/res/drawable/ic_tachi_monochrome_launcher.xml
++++ b/app/src/main/res/drawable/ic_tachi_monochrome_launcher.xml
+@@ -1,24 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="108dp"
+-    android:height="108dp"
 -    android:viewportWidth="108"
 -    android:viewportHeight="108">
 -  <path
@@ -743,18 +757,3 @@ zqvn<r03gLlcz-~ax!=+WC+noT&U+i`th&0oA{);P8qAOk`FLqR&ni4wi;gGECi<;U
 zqz2$`b^`#D9N*HK4gd@S<ykklR`oKAF8ph#E2guoJT)sn&-7s%3QJ2zG)da$R+yc=
 zdj`f3b@7&@SxXCmS2LiX<B0%(aW~dKL&0{%>tRn%gt+N<gG)-rpsw<I<oTqzf4H);
 z5`WMjFucKgEf|?|Sx;Ao+i1|F-Si{Yl5(OG1s!mB4;g*nlF9&B@c`{D#b*j-l6&e=
-z!cEf7Ro2wqggRon%KFn23(L#P>(D{<G==U(OYc_Ml6FBX-9a;_=q)vaxAN0W0AM?S
-zwkl!)$fY)v4&FB);^lsbx?wtU<$2QiES-vdEsBQ=?PW%}op+;nA8s}8W*j?%M2(h=
-z060bgh~}c$PF>ChKer!s!gN#W<}Yo~-XT_63wwj&F$96NUAWdkfgKS0`w;**SJUW%
-z@|!{@K^GCGlZssY!p5LHW)DD`y&?IO+aO@4^L?uB=<XQ2Kj87~Kl>+%@*|{?6W+&$
-z5~>TAcs~^t4F;~O#pin90K6gbT^k*>yR{4M){L|d{=@qL9sr=+x*>zjt)1TU8w`B_
-zb03L1V7kcZPhREQjB*ep26Xgh+%ThO;6iV{3UXtLC#>M^*q|EjJbM)Ve5=PF=ICkS
-zk#?}nJZLkzIsb(vyx@?svN9~S;jhp|JzQ`fdIYwos=KlhXK4}gvdt!7rW7CkD!8P4
-zE9Su{x53|p1{WVWz_Ymz>C2zDq9Ej%TM&0bxWU_WUz4Pt<vV&JUD*v&=u;4N@&W*H
-zsT;~?g(%*-$5+zM)_MczYKG}t%{lj}@)H}nhBFZK>YDoHK3@JDxzf$u5C*Ov;l?hr
-zt$Lh;mzRE9Wd>O~o8$1lqMhzQs4OlnM#HR@lnfnT9|#?2f^ExNX<D|L`tk1pSQ*WB
-zbJgpl-XA<zTwIP-EtSn}SbtN#9Rzg4%1TN~{P0&q|G1{nyWYo3pI~=Dyi-h#wDbMw
-zhaaeGX*v$pBgSyme_GSv*}!~!k<F>h_UyNQ`@%q^I1dd}Q4wYZwZf8;(RKdd!~T$Z
-z+VYfW%eIR)!YRkI?uB><n?IzSuJd!daLhP%ItSC(7UvD1-=()GX(+6m0NV}WvWkis
-z4FT>cnB*UDmGK>lKNqwDIXA&DmHti8{==Q-Z@{49|Ipy)o-VDZxP%#6k&S(5f2AC!
-zl!Pm%7Wfm5myBDwtg>=?y^s5mFC_gMZG=_mu_%f@XU(Lk_Bbe+0K<;wtsiry^wL2w
