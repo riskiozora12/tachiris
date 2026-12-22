@@ -1,3 +1,23 @@
+-    <string name="no_pinned_sources">আপোনাৰ কোনো পিন কৰা উৎস নাই</string>
+     <string name="chapter_not_found">অধ্যায় পোৱা নগ\'ল</string>
+     <string name="local_invalid_format">অবৈধ অধ্যায় বিন্যাস</string>
+     <string name="local_filter_order_by">অনুসৰি সজাওক</string>
+-    <string name="unknown_status">অজ্ঞাত স্থিতি</string>
+     <string name="licensed">লাইচেন্সপ্ৰাপ্ত</string>
+     <string name="publishing_finished">প্ৰকাশ সমাপ্ত</string>
+     <string name="cancelled">বাতিল কৰা হৈছে</string>
+@@ -574,21 +547,16 @@
+     <string name="unknown_author">অজ্ঞাত লেখক</string>
+     <string name="on_hiatus">বিৰতিৰ মাজত</string>
+     <string name="add_to_library">পুথিভঁৰাললৈ যোগ কৰক</string>
+-    <string name="remove_from_library">পুথিভঁৰালৰ পৰা আঁতৰাওক</string>
+-    <string name="manga_removed_library">পুথিভঁৰালৰ পৰা আঁতৰোৱা হৈছে</string>
+     <string name="unknown_title">অজ্ঞাত শিৰোনাম</string>
+     <string name="manga_info_expand">অধিক</string>
+     <string name="manga_info_collapse">সংক্ষেপ</string>
+     <string name="delete_downloads_for_manga">ডাউনলোড কৰা অধ্যায় মচিব নেকি?</string>
+-    <string name="copied_to_clipboard_plain">ক্লিপব\'ৰ্ডলৈ কপি কৰা হৈছে</string>
+     <string name="copied_to_clipboard">ক্লিপব\'ৰ্ডলৈ কপি কৰা হৈছে:\n%1$s</string>
      <string name="clipboard_copy_error">ক্লিপব\'ৰ্ডলৈ কপি কৰিবলৈ বিফল</string>
      <string name="source_not_installed">উৎস ইন্সটল কৰা নাই: %1$s</string>
      <string name="snack_add_to_library">পুথিভঁৰাললৈ যোগ কৰিব নেকি?</string>
@@ -542,23 +562,3 @@ index aaff56d1c..6b8024561 100644
 -    <string name="manga_removed_library">Премахната от библиотеката</string>
      <string name="copied_to_clipboard">Копирано към клипборда: \n%1$s</string>
      <string name="migration_dialog_what_to_include">Изберете кои данни ще мигрирате</string>
-     <string name="migrate">Мигрирай</string>
-@@ -368,7 +351,6 @@
-     <string name="requires_app_restart">Изисква рестартиране, за да влезе в сила</string>
-     <string name="label_network">Мрежа</string>
-     <string name="backup_restore_missing_sources">Липсващи източници:</string>
--    <string name="invalid_backup_file_missing_manga">Резервното копие не съдържа манга.</string>
-     <string name="invalid_backup_file">Невалиден резервен файл</string>
-     <string name="pref_show_reading_mode_summary">Накратко показване на текущия режим при отваряне на четеца</string>
-     <string name="pref_show_reading_mode">Покажи режим на четене</string>
-@@ -388,9 +370,7 @@
-     <string name="channel_complete">Готово</string>
-     <string name="channel_progress">Прогрес</string>
-     <string name="download_insufficient_space">Главите не можаха да бъдат изтеглени поради недостатъчно място</string>
--    <string name="unknown_status">Неизвестен статус</string>
-     <string name="unknown_author">Неизвестен автор</string>
--    <string name="no_pinned_sources">Нямате отметнати източници</string>
-     <string name="action_global_search_query">Търси „%1$s“ глобално</string>
-     <string name="whats_new">Какво е новото</string>
-     <string name="backup_restore_missing_trackers">Не сте влезли като потребител в:</string>
-@@ -490,7 +470,6 @@
