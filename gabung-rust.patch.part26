@@ -1,663 +1,624 @@
-     <string name="file_picker_error">Застосунок вибору файлів не знайдено</string>
--    <string name="myanimelist_relogin">Будь ласка, увійдіть в MAL знову</string>
-     <string name="track_finished_reading_date">Дата закінчення</string>
-     <string name="track_started_reading_date">Дата початку</string>
-     <string name="pref_dump_crash_logs_summary">Зберігає логи помилок до файлу для надсилання розробникам</string>
-@@ -467,7 +446,6 @@
-     <string name="automatic_background">Авто</string>
-     <string name="cancel_all_for_series">Скасувати для усієї серії</string>
-     <string name="error_no_match">Збігів не знайдено</string>
--    <string name="source_unsupported">Джерело не підтримується</string>
-     <string name="unread">Не прочитане</string>
-     <string name="error_sharing_cover">Помилка відправлення обкладинки</string>
-     <string name="error_saving_cover">Помилка при збереженні обкладинки</string>
-@@ -513,7 +491,6 @@
-     <string name="action_track">Стежити</string>
-     <string name="getting_started_guide">Посібник з початку роботи</string>
-     <string name="pref_tablet_ui_mode">Планшетний інтерфейс</string>
--    <string name="help_translate">Допомогти з перекладом</string>
-     <string name="ext_installer_pref">Встановлювач</string>
-     <string name="ext_installer_shizuku_stopped">Shizuku не запущений</string>
-     <string name="pref_remove_exclude_categories">Виключені категорії</string>
-@@ -552,8 +529,6 @@
-     <string name="skipped_reason_not_caught_up">Пропущено через те, що є непрочитані розділи</string>
-     <string name="skipped_reason_not_started">Пропущено, оскільки серія не почата</string>
-     <string name="empty_backup_error">Немає елементів у бібліотеці для резервування</string>
--    <string name="download_notifier_split_page_not_found">Сторінку %d не знайдено, при розділенні</string>
--    <string name="split_tall_images_summary">Покращує продуктивність читалки</string>
-     <string name="webview_data_deleted">Дані WebView очищені</string>
-     <string name="pref_clear_webview_data">Очистити дані WebView</string>
-     <string name="reading_list">Читаю</string>
-@@ -577,12 +552,9 @@
-     <string name="source_filter_empty_screen">Встановлених джерел не знайдено</string>
-     <string name="source_empty_screen">Джерел не знайдено</string>
-     <string name="disabled_nav">Вимкнено</string>
--    <string name="learn_more">Тицьніть задля подробиць</string>
--    <string name="cant_open_last_read_chapter">Не вдається відкрити останній прочитаний розділ</string>
-     <string name="pref_app_language">Мова застосунку</string>
-     <string name="ext_info_version">Версія</string>
-     <string name="ext_info_language">Мова</string>
--    <string name="download_notifier_split_page_path_not_found">Не вдалось знайти шлях сторінки %d</string>
-     <string name="pref_navigate_pan">Панорамування широких зображень</string>
-     <string name="pref_landscape_zoom">Автоматичне масштабування широких зображень</string>
-     <string name="action_close">Закрити</string>
-@@ -597,14 +569,12 @@
-     <string name="pref_reset_user_agent_string">Скинути типовий user agent</string>
-     <string name="multi_lang">Багатомовне</string>
-     <string name="updates_last_update_info">Останнє оновлення бібліотеки: %s</string>
--    <string name="missing_storage_permission">Доступ до файлової системи не надано</string>
-     <string name="download_ahead">Завантажувати наперед</string>
-     <string name="download_ahead_info">Працює, якщо поточний розділ + наступний вже завантажені.</string>
-     <string name="remove_manga">Ви збираєтесь видалити \"%s\" з вашої бібліотеки</string>
-     <string name="theme_tidalwave">Приливна Хвиля</string>
-     <string name="are_you_sure">Ви впевнені?</string>
-     <string name="update_already_running">Оновлення вже розпочато</string>
--    <string name="error_user_agent_string_blank">Рядок User agent не може бути пустим</string>
-     <string name="popular">Популярне</string>
-     <string name="auto_download_while_reading">Автоматичне завантаження під час читання</string>
-     <string name="crash_screen_description">%s зіткнулися з неочікуваною помилкою. Ми пропонуємо вам поділитися журналами збоїв у нашому каналі підтримки на Discord.</string>
-@@ -628,7 +598,6 @@
-     <string name="action_open_random_manga">Відкрити випадковий запис</string>
-     <string name="information_no_entries_found">В цій категорії немає записів</string>
-     <string name="download_notifier_cache_renewal">Перевірка завантажень</string>
--    <string name="fdroid_warning">Збірки F-Droid офіційно не підтримуються. \nТицьніть для того, щоб дізнатись більше.</string>
-     <string name="pref_invalidate_download_cache_summary">Змусити застосунок повторно перевірити завантажені розділи</string>
-     <string name="action_display_show_continue_reading_button">Кнопка \"Продовжити читання\"</string>
-     <string name="track_remove_date_conf_title">Видалити дату?</string>
-@@ -658,7 +627,6 @@
-     <string name="action_not_now">Не зараз</string>
-     <string name="pref_library_update_show_tab_badge">Відображення кількості непрочитаних на значку \"Нове\"</string>
-     <string name="information_no_manga_category">Категорія порожня</string>
--    <string name="copied_to_clipboard_plain">Скопійовано в буфер обміну</string>
-     <string name="enhanced_services_not_installed">Доступно, але джерело не встановлене: %s</string>
-     <string name="pref_skip_dupe_chapters">Пропуск повторюваних розділів</string>
-     <string name="track_error">%1$s помилка: %2$s</string>
-@@ -666,7 +634,6 @@
-     <string name="pref_hide_in_library_items">Приховати записи, які вже є в бібліотеці</string>
-     <string name="action_copy_to_clipboard">Копіювати в буфер обміну</string>
-     <string name="action_update_category">Оновити категорію</string>
--    <string name="split_tall_images">Розділяти довгі зображення</string>
-     <string name="overlay_header">Оверлей</string>
-     <string name="pref_page_rotate">Повернути широкі сторінки за розміром</string>
-     <string name="pref_page_rotate_invert">Перевернути орієнтацію обернутих широких сторінок</string>
-@@ -674,13 +641,8 @@
-     <string name="pref_chapter_swipe_end">Розділ при проведені пальцем вправоруч</string>
-     <string name="pref_chapter_swipe_start">Розділ при проведені пальцем ліворуч</string>
-     <string name="pref_double_tap_zoom">Двічі торкніться, щоб збільшити</string>
--    <string name="action_set_interval">Встановити інтервал</string>
--    <string name="manga_display_interval_title">Оцініть кожну</string>
-     <string name="action_filter_interval_custom">Налаштувати інтервал оновленнь</string>
-     <string name="pref_update_only_in_release_period">Передбачити наступний випуск</string>
--    <string name="action_sort_next_updated">Наступне очікуване оновлення</string>
--    <string name="intervals_header">Інтервали</string>
--    <string name="manga_display_modified_interval_title">Налаштовано на оновлення кожної</string>
-     <string name="skipped_reason_not_in_release_period">Пропущено, оскільки сьогодні не очікується жодного релізу</string>
-     <string name="action_ok">ОК</string>
-     <string name="track_delete_remote_text">Також видалити з %s</string>
-@@ -726,7 +688,6 @@
-     <string name="private_settings">Включати конфіденційні налаштування (наприклад, токени для входу в трекери)</string>
-     <string name="available_disk_space_info">Доступні: %1$s / Усього: %2$s</string>
-     <string name="onboarding_permission_ignore_battery_opts">Використання батареї на фоні</string>
--    <string name="onboarding_storage_selection_required">Потрібно обрати папку</string>
-     <string name="onboarding_permission_notifications">Дозвіл на сповіщення</string>
-     <string name="onboarding_permission_notifications_description">Отримувати сповіщення про оновлення бібліотек та інше.</string>
-     <string name="pref_library_update_smart_update">Розумні оновлення</string>
-@@ -750,7 +711,6 @@
-     <string name="onboarding_storage_action_select">Оберіть папку</string>
-     <string name="onboarding_heading">Вітаємо!</string>
-     <string name="onboarding_action_next">Далі</string>
--    <string name="onboarding_action_skip">Пропустити</string>
-     <string name="onboarding_storage_info">Оберіть папку де %1$s буде зберігати збережені розділи, бекапи, та інше. \n \nРекомендуємо обрати окрему папку. \n \nОбрана папка: %2$s</string>
-     <string name="onboarding_action_finish">Почнемо</string>
-     <string name="onboarding_description">Давайте для початку налаштуємо дещо. Ви завжди зможете змінити ці налаштування потім.</string>
-@@ -758,7 +718,6 @@
-     <string name="action_add_anyway">Додати у будь-якому разі</string>
-     <string name="action_view_upcoming">Переглянути майбутні оновлення</string>
-     <string name="upcoming_calendar_prev">Попередній місяць</string>
--    <string name="pref_display_profile">Власний профіль відображення</string>
-     <string name="pref_webtoon_disable_zoom_out">Вимкнути зменшення масштабу</string>
-     <string name="label_upcoming">Незабаром</string>
-     <string name="upcoming_calendar_next">Наступний місяць</string>
-@@ -774,9 +733,6 @@
-     <string name="onboarding_permission_analytics_description">Надсилати анонімну інформацію про використання для покращення застосунку.</string>
-     <string name="pref_security">Безпека</string>
-     <string name="firebase_summary">Надсилання звітів про помилки та аналітику дозволить нам ідентифікувати та виправити недоліки, покращити працездатність та зробити майбутні оновлення більш актуальними для ваших потреб</string>
--    <string name="ext_confirm_remove">Видалити Розширення?</string>
--    <string name="ext_remove">Видалити</string>
--    <string name="remove_private_extension_message">Дійсно видалити \"%s\"?</string>
-     <string name="pref_download_new_unread_chapters_only">Пропустити завантаження копій прочитаних розділів</string>
-     <string name="label_auto">Автоматичний</string>
-     <string name="theme_monochrome">Монохромний режим</string>
-diff --git a/i18n/src/commonMain/moko-resources/uz/strings.xml b/i18n/src/commonMain/moko-resources/uz/strings.xml
-index df99456df..859dea062 100644
---- a/i18n/src/commonMain/moko-resources/uz/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/uz/strings.xml
-@@ -29,7 +29,6 @@
-     <string name="action_sort_last_read">Oxirgi õqilgan</string>
-     <string name="action_sort_total">Umumiy bõlimlar</string>
-     <string name="action_sort_alpha">Alifbo ko\'rinishida</string>
--    <string name="action_filter_empty">Filtrni o\'chirish</string>
-     <string name="action_filter_unread">O\'qilmagan</string>
-     <string name="action_filter_bookmarked">Xatchopda</string>
-     <string name="action_filter">Filtr</string>
-@@ -158,14 +157,12 @@
-     <string name="action_move_to_bottom">Oxiriga</string>
-     <string name="action_share">Ulashish</string>
-     <string name="action_reset">Tashlash</string>
--    <string name="action_undo">Bekor qilish</string>
-     <string name="pref_category_security">Xavfsizlik</string>
-     <string name="pref_dark_theme_pure_black">Qop-qora qorong\'u rejim</string>
-     <string name="action_open_random_manga">Tasodifiy qismni ochish</string>
-     <string name="action_display_list">Ro\'yhat</string>
-     <string name="action_display_cover_only_grid">Nomsiz ko\'rinish</string>
-     <string name="action_display_download_badge">Yuklab olingan boblar</string>
--    <string name="action_open_log">Logni ochish</string>
-     <string name="action_show_errors">Tafsilotlarni ko\'rish uchun bosing</string>
-     <string name="theme_tako">Tako</string>
-     <string name="pref_category_advanced">Qo\'shimcha</string>
-@@ -242,7 +239,6 @@
-     <string name="pref_inverted_colors">Teskari ranglar</string>
-     <string name="connected_to_wifi">Faqat Wi-Fi orqali</string>
-     <string name="ext_info_language">Til</string>
--    <string name="portrait">Portret</string>
-     <string name="update_24hour">Har kun</string>
-     <string name="pref_library_update_interval">Avtomatik yangilanish</string>
-     <string name="update_never">O\'chiq</string>
-diff --git a/i18n/src/commonMain/moko-resources/vi/strings.xml b/i18n/src/commonMain/moko-resources/vi/strings.xml
-index 6f7f214da..8fa2c8f03 100644
---- a/i18n/src/commonMain/moko-resources/vi/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/vi/strings.xml
-@@ -11,7 +11,6 @@
-     <string name="action_filter">Bộ lọc</string>
-     <string name="action_filter_bookmarked">Đã đánh dấu</string>
-     <string name="action_filter_unread">Chưa đọc</string>
--    <string name="action_filter_empty">Bỏ bộ lọc</string>
-     <string name="action_sort_alpha">Theo bảng chữ cái</string>
-     <string name="action_sort_last_read">Đã đọc gần nhất</string>
-     <string name="action_search">Tìm kiếm</string>
-@@ -48,7 +47,6 @@
-     <string name="action_share">Chia sẻ</string>
-     <string name="action_save">Lưu</string>
-     <string name="action_reset">Làm mới</string>
--    <string name="action_undo">Hoàn tác</string>
-     <string name="loading">Đang tải…</string>
-     <string name="pref_category_general">Chung</string>
-     <string name="pref_category_reader">Trình đọc</string>
-@@ -57,7 +55,6 @@
-     <string name="pref_category_advanced">Nâng cao</string>
-     <string name="pref_category_about">Giới thiệu</string>
-     <string name="pref_library_columns">Số mục trên mỗi hàng ngang</string>
--    <string name="portrait">Dọc</string>
-     <string name="landscape">Ngang</string>
-     <string name="pref_library_update_interval">Cập nhật tự động</string>
-     <string name="update_never">Tắt</string>
-@@ -126,8 +123,6 @@
-     <string name="pref_clear_database_summary">Xóa lịch sử đọc truyện và các chương không nằm trong thư viện</string>
-     <string name="clear_database_completed">Các truyện đã bị xóa</string>
-     <string name="version">Phiên bản</string>
--    <string name="pref_enable_acra">Gửi báo cáo lỗi</string>
--    <string name="pref_acra_summary">Giúp đỡ sửa lỗi. Sẽ không có thông tin nhạy cảm nào được gửi đi</string>
-     <string name="login_title">Đăng nhập vào %1$s</string>
-     <string name="username">Tên đăng nhập</string>
-     <string name="password">Mật khẩu</string>
-@@ -135,11 +130,9 @@
-     <string name="login_success">Đăng nhập thành công</string>
-     <string name="unknown_error">Lỗi không xác định</string>
-     <string name="updating_category">Cập nhật danh mục</string>
--    <string name="no_more_results">Không có thêm kết quả nào</string>
-     <string name="ongoing">Đang phát hành</string>
-     <string name="unknown">Không rõ</string>
-     <string name="licensed">Đã được mua bản quyền</string>
--    <string name="remove_from_library">Gỡ bỏ khỏi thư viện</string>
-     <string name="display_mode_chapter">Chương %1$s</string>
-     <string name="chapter_downloading_progress">Đang tải xuống (%1$d/%2$d)</string>
-     <string name="chapter_error">Lỗi</string>
-@@ -162,7 +155,6 @@
-     <string name="status">Trạng thái</string>
-     <string name="chapters">Các chương</string>
-     <string name="error_category_exists">Tên danh mục này đã tồn tại!</string>
--    <string name="snack_categories_deleted">Danh mục đã bị xóa</string>
-     <string name="dialog_with_checkbox_remove_description">Việc này sẽ xóa ngày đọc khỏi chương này. Bạn chắc chứ?</string>
-     <string name="dialog_with_checkbox_reset">Đặt lại mọi chương của truyện này</string>
-     <string name="snack_add_to_library">Thêm vào thư viện?</string>
-@@ -174,12 +166,9 @@
-     <string name="no_next_chapter">Không tìm thấy chương kế tiếp</string>
-     <string name="decode_image_error">Hình ảnh không thể hiển thị được</string>
-     <string name="confirm_set_image_as_cover">Dùng hình ảnh này làm ảnh bìa?</string>
--    <string name="download_queue_error">Có lỗi đã xảy ra khi đang tải các chương. Bạn có thể thử lại trong phần Tải xuống</string>
-     <string name="notification_new_chapters">Đã tìm thấy chương mới</string>
-     <string name="notification_cover_update_failed">Cập nhật ảnh bìa thất bại</string>
-     <string name="notification_first_add_to_library">Hãy thêm truyện vào thư viện trước khi thực hiện</string>
--    <string name="file_select_cover">Chọn ảnh bìa</string>
--    <string name="file_select_backup">Chọn file sao lưu</string>
-     <string name="update_check_confirm">Tải xuống</string>
-     <string name="update_check_no_new_updates">Không có cập nhật mới</string>
-     <string name="update_check_notification_update_available">Có cập nhật mới!</string>
-@@ -203,7 +192,6 @@
-     <string name="action_sort_total">Tổng số chương</string>
-     <string name="action_global_search">Tìm kiếm toàn bộ</string>
-     <string name="action_display_download_badge">Các chương đã tải</string>
--    <string name="action_open_log">Mở ghi chép quá trình</string>
-     <string name="action_restore">Khôi phục</string>
-     <string name="app_not_available">Ứng dụng không có sẵn</string>
-     <string name="update_weekly">Mỗi tuần</string>
-@@ -228,13 +216,10 @@
-     <string name="double_tap_anim_speed_normal">Bình thường</string>
-     <string name="double_tap_anim_speed_fast">Nhanh</string>
-     <string name="pref_create_backup">Tạo bản sao lưu</string>
--    <string name="pref_create_backup_summ">Có thể được sử dụng để khôi phục thư viện hiện tại</string>
-     <string name="pref_restore_backup">Khôi phục sao lưu</string>
--    <string name="pref_restore_backup_summ">Khôi phục thư viện từ tập tin sao lưu</string>
-     <string name="pref_backup_interval">Tần suất sao lưu tự động</string>
-     <string name="backup_created">Sao lưu đã được tạo</string>
-     <string name="restore_completed">Khôi phục hoàn tất</string>
--    <string name="backup_choice">Bạn có muốn sao lưu không?</string>
-     <string name="restoring_backup">Đang khôi phục sao lưu</string>
-     <string name="creating_backup">Đang tạo bản sao lưu</string>
-     <string name="local_source">Nguồn cục bộ</string>
-@@ -242,8 +227,6 @@
-     <string name="action_global_search_hint">Tìm kiếm toàn bộ…</string>
-     <string name="latest">Mới nhất</string>
-     <string name="browse">Duyệt</string>
--    <string name="manga_added_library">Đã thêm vào thư viện</string>
--    <string name="manga_removed_library">Đã xóa khỏi thư viện</string>
-     <string name="delete_downloads_for_manga">Muốn xóa các chương đã tải?</string>
-     <string name="copied_to_clipboard">Đã sao chép vào bảng tạm: \n%1$s</string>
-     <string name="source_not_installed">Nguồn truyện chưa được cài đặt: %1$s</string>
-@@ -339,7 +322,6 @@
-     <string name="action_disable_all">Tắt tất cả</string>
-     <string name="action_enable_all">Bật tất cả</string>
-     <string name="action_sort_date_added">Ngày thêm</string>
--    <string name="invalid_backup_file_missing_manga">Bản sao lưu không chứa truyện nào.</string>
-     <string name="invalid_backup_file">Tệp sao lưu không hợp lệ:</string>
-     <string name="add_to_library">Thêm vào thư viện</string>
-     <string name="pref_library_update_refresh_metadata">Tự động làm mới chi tiết truyện</string>
-@@ -361,7 +343,6 @@
-     <string name="pref_viewer_nav">Khu vực nhấn</string>
-     <string name="clear_history_completed">Lịch sử đã được xoá</string>
-     <string name="pref_clear_history">Xoá lịch sử</string>
--    <string name="myanimelist_relogin">Xin hãy đăng nhập lại vào MAL</string>
-     <string name="track_started_reading_date">Ngày bắt đầu</string>
-     <string name="pref_incognito_mode">Chế độ ẩn danh</string>
-     <string name="pref_refresh_library_covers">Làm mới ảnh bìa trong thư viện</string>
-@@ -398,11 +379,9 @@
-     <string name="manga_info_collapse">Bớt</string>
-     <string name="manga_info_expand">Thêm</string>
-     <string name="in_library">Trong thư viện</string>
--    <string name="unknown_status">Trạng thái không rõ</string>
-     <string name="unknown_author">Không rõ tác giả</string>
-     <string name="pinned_sources">Đã ghim</string>
-     <string name="last_used_source">Sử dụng lần cuối</string>
--    <string name="no_pinned_sources">Bạn không có nguồn được đánh dấu</string>
-     <string name="local_source_help_guide">Hướng dẫn nguồn cục bộ</string>
-     <string name="action_global_search_query">Tìm kiếm \"%1$s\" toàn bộ</string>
-     <string name="tabs_header">Mục</string>
-@@ -467,7 +446,6 @@
-     <string name="cancel_all_for_series">Hủy bỏ tất cả cho phần truyền này</string>
-     <string name="action_display_local_badge">Truyện cục bộ</string>
-     <string name="error_no_match">Không tìm thấy</string>
--    <string name="source_unsupported">Nguồn không được hỗ trợ</string>
-     <string name="unread">Chưa đọc</string>
-     <string name="error_sharing_cover">Lỗi khi chia sẻ ảnh bìa</string>
-     <string name="error_saving_cover">Lỗi khi lưu ảnh bìa</string>
-@@ -513,7 +491,6 @@
-     <string name="pref_highest">Cao nhất</string>
-     <string name="pref_inverted_colors">Đảo màu</string>
-     <string name="relative_time_today">Hôm nay</string>
--    <string name="help_translate">Hỗ trợ dịch thuật</string>
-     <string name="ext_app_info">Thông tin ứng dụng</string>
-     <string name="ext_installer_shizuku_unavailable_dialog">Cài và chạy Shizuku để sử dụng Shizuku như một trình cài đặt tiện ích mở rộng.</string>
-     <string name="action_sort_count">Tổng số truyện</string>
-@@ -543,7 +520,6 @@
-     <string name="library_errors_help">Để được trợ giúp về cách sửa lỗi cập nhật thư viện, hãy xem %1$s</string>
-     <string name="save_chapter_as_cbz">Lưu dưới dạng lưu trữ CBZ</string>
-     <string name="pref_update_only_started">Bỏ qua chuyện chưa bắt đầu đọc</string>
--    <string name="learn_more">Nhấn để tìm hiểu thêm</string>
-     <string name="pref_landscape_zoom">Tự động phóng ảnh rộng</string>
-     <string name="action_show_manga">Hiển thị truyện</string>
-     <string name="pref_navigate_pan">Xoay ảnh rộng</string>
-@@ -565,12 +541,10 @@
-     <string name="network_not_metered">Chỉ trên mạng lưới không hạn định</string>
-     <string name="action_sort_last_manga_update">Truyện cập nhật gần đây</string>
-     <string name="action_sort_unread_count">Số lượng chưa đọc</string>
--    <string name="split_tall_images_summary">Cải thiện hiệu xuất trình đọc bằng việc cắt nhỏ các ảnh quá dài</string>
-     <string name="pref_reset_viewer_flags_success">Tất cả cài đặt trình đọc đã được đặt lại</string>
-     <string name="pref_reset_viewer_flags_error">Không thể đặt lại cài đặt trình đọc</string>
-     <string name="pref_user_agent_string">Chuỗi đại diện người dùng mặc định</string>
-     <string name="unfinished_list">Danh sách chưa hoàn thành</string>
--    <string name="cant_open_last_read_chapter">Không thể mở chương truyện đã đọc gần nhất</string>
-     <string name="delete_category">Xóa danh mục</string>
-     <string name="internal_error">Lỗi nội bộ: Kiểm tra ghi chép sự cố để biết thêm thông tin</string>
-     <string name="theme_lavender">Oải Hương</string>
-@@ -585,8 +559,6 @@
-     <string name="complete_list">Danh sách hoàn thành</string>
-     <string name="on_hold_list">Danh sách đang chờ</string>
-     <string name="wish_list">Danh sách muốn đọc</string>
--    <string name="download_notifier_split_page_not_found">Trang %d không thể được tìm thấy khi chia cắt</string>
--    <string name="download_notifier_split_page_path_not_found">Không thể tìm thấy đường dẫn của trang %d</string>
-     <string name="pref_reset_user_agent_string">Đặt lại chuỗi đại diện người dùng mặc định</string>
-     <string name="description_placeholder">Không có mô tả</string>
-     <string name="delete_category_confirmation">Bạn có muốn xóa danh mục \"%s\"?</string>
-@@ -596,9 +568,7 @@
-     <string name="action_remove_everything">Loại bỏ tất cả</string>
-     <string name="update_already_running">Có một cập nhật đang chạy sẵn</string>
-     <string name="theme_tidalwave">Sóng Thủy Triều</string>
--    <string name="error_user_agent_string_blank">Chuỗi đại diện người dùng không thể bỏ trống</string>
-     <string name="auto_download_while_reading">Tự động tải khi đang đọc</string>
--    <string name="missing_storage_permission">Chưa được cho phép quyền truy cập lưu trữ</string>
-     <string name="popular">Đang nổi</string>
-     <string name="are_you_sure">Bạn chắc chứ?</string>
-     <string name="remove_manga">Bạn sẽ xóa bỏ \"%s\" này ra khỏi thư viện của bạn</string>
-@@ -648,17 +618,14 @@
-     <string name="information_no_manga_category">Danh mục trống</string>
-     <string name="pref_invalidate_download_cache">Lập chỉ mục tải xuống</string>
-     <string name="action_not_now">Lúc khác</string>
--    <string name="fdroid_warning">Phiên bản trên F-Droid không được hỗ trợ chính thức. \nNhấn để tìm hiểu thêm.</string>
-     <string name="pref_skip_dupe_chapters">Bỏ qua chương lặp lại</string>
-     <string name="enhanced_services_not_installed">Có sẵn nhưng nguồn chưa được cài đặt: %s</string>
-     <string name="day_short">Ngày %d</string>
--    <string name="split_tall_images">Tách ra những hình ảnh dài</string>
-     <string name="pref_hide_in_library_items">Ẩn những truyện đã có trong thư viện</string>
-     <string name="minute_short">%d phút</string>
-     <string name="download_notifier_cache_renewal">Đang kiểm tra những truyện đã tải xuống</string>
-     <string name="crash_screen_description">%s đã có lỗi. Bạn nên chia sẻ ghi chép sự cố vào trong kênh hỗ trợ của chúng tôi trên Discord.</string>
-     <string name="action_update_category">Cập nhật danh mục</string>
--    <string name="copied_to_clipboard_plain">Đã sao chép vào bảng tạm</string>
-     <string name="action_copy_to_clipboard">Sao chép vào bảng tạm</string>
-     <string name="seconds_short">%d giây</string>
-     <string name="hour_short">%d giờ</string>
-@@ -674,13 +641,11 @@
-     <string name="pref_chapter_swipe_start">Chương khi vuốt sang trái</string>
-     <string name="pref_debug_info">Thông tin gỡ lỗi</string>
-     <string name="create_backup_file_error">Không thể tạo tệp sao lưu</string>
--    <string name="action_set_interval">Đặt khoảng thời gian</string>
-     <string name="action_ok">OK</string>
-     <string name="syncing_library">Đồng bộ thư viện</string>
-     <string name="library_sync_complete">Hoàn tất đồng bộ hóa thư viện</string>
-     <string name="delete_downloaded">Xóa các chương đã tải xuống</string>
-     <string name="action_filter_interval_custom">Khoảng thời gian cập nhật tùy chỉnh</string>
--    <string name="action_sort_next_updated">Cập nhật dự kiến tiếp theo</string>
-     <string name="information_cloudflare_help">Nhấn vào đây để được trợ giúp về Cloudflare</string>
-     <string name="pref_update_only_in_release_period">Dự đoán thời gian phát hành tiếp theo</string>
-     <string name="unlock_app_title">Mở khoá %s</string>
-@@ -696,10 +661,7 @@
-     <string name="onboarding_guides_new_user">Mới với %s sao? Chúng tôi khuyên bạn nên xem hướng dẫn bắt đầu.</string>
-     <string name="onboarding_action_finish">Bắt đầu</string>
-     <string name="action_apply">Áp dụng</string>
--    <string name="manga_display_modified_interval_title">Đặt để cập nhật mỗi</string>
--    <string name="onboarding_storage_selection_required">Phải chọn một thư mục</string>
-     <string name="onboarding_permission_notifications">Quyền thông báo</string>
--    <string name="intervals_header">Đoạn thời gian</string>
-     <string name="action_revert_to_default">Đặt về mặc định</string>
-     <string name="onboarding_permission_install_apps">Cài đặt quyền ứng dụng</string>
-     <string name="onboarding_heading">Xin chào!</string>
-@@ -711,7 +673,6 @@
-     <string name="not_selected">Chưa chọn</string>
-     <string name="action_move_to_bottom_all_for_series">Di chuyển bộ truyện xuống cuối</string>
-     <string name="scanlator">Nhóm dịch</string>
--    <string name="onboarding_action_skip">Bỏ qua</string>
-     <string name="pref_flash_page">Làm mới màn hình khi đổi trang</string>
-     <string name="onboarding_permission_ignore_battery_opts_description">Tránh gián đoạn quá trình cập nhật thư viện, tải xuống và khôi phục bản sao lưu trong thời gian dài.</string>
-     <string name="exception_offline">Mất kết nối mạng</string>
-@@ -732,7 +693,6 @@
-     <string name="track_delete_title">Xóa bộ theo dõi %s?</string>
-     <string name="track_delete_remote_text">Đồng thời xóa khỏi %s</string>
-     <string name="has_results">Có kết quả</string>
--    <string name="manga_display_interval_title">Ước tính mỗi</string>
-     <string name="track_delete_text">Điều này sẽ loại bỏ bộ theo dõi cục bộ.</string>
-     <string name="track_activity_name">Đăng nhập bộ theo dõi</string>
-     <string name="onboarding_permission_action_grant">Cho phép</string>
-@@ -756,7 +716,6 @@
-     <string name="onboarding_storage_help_action">Hướng dẫn lưu trữ</string>
-     <string name="manga_interval_expected_update_soon">Sớm</string>
-     <string name="manga_interval_custom_amount">Tần suất cập nhật tùy chỉnh:</string>
--    <string name="pref_display_profile">Tùy chỉnh hồ sơ màn hình</string>
-     <string name="pref_webtoon_disable_zoom_out">Tắt thu nhỏ</string>
-     <string name="action_view_upcoming">Xem các cập nhật sắp tới</string>
-     <string name="upcoming_guide">Hướng dẫn sắp tới</string>
-@@ -784,10 +743,7 @@
-     <string name="pref_firebase">Phân tích và Ghi chép sự cố</string>
-     <string name="firebase_summary">Gửi ghi chép sự cố và dữ liệu phân tích sẽ giúp chúng tôi xác định và khắc phục vấn đề, cải thiện hiệu suất và phát triển các bản cập nhật trong tương lai phù hợp hơn với nhu cầu của bạn</string>
-     <string name="onboarding_permission_crashlytics_description">Gửi ghi chép sự cố ẩn danh tới nhà phát triển.</string>
--    <string name="ext_confirm_remove">Gỡ bỏ tiện ích mở rộng?</string>
-     <string name="non_library_settings">Tất cả truyện đã đọc</string>
--    <string name="ext_remove">Gỡ bỏ</string>
--    <string name="remove_private_extension_message">Bạn có thật sự muốn gỡ tiện ích mở rộng \"%s\"?</string>
-     <string name="pref_auto_update_manga_on_mark_read">Cập nhật tiến trình khi được đánh dấu là đã đọc</string>
-     <string name="trackers_updated_summary">Trình theo dõi được cập nhật đến chương %d</string>
-     <string name="pref_incognito_mode_extension_summary">Tạm dừng lịch sử đọc của phần mở rộng</string>
-diff --git a/i18n/src/commonMain/moko-resources/zh-rCN/strings.xml b/i18n/src/commonMain/moko-resources/zh-rCN/strings.xml
-index 215084759..3212f9052 100644
---- a/i18n/src/commonMain/moko-resources/zh-rCN/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/zh-rCN/strings.xml
-@@ -17,7 +17,6 @@
-     <string name="action_filter">筛选</string>
-     <string name="action_filter_bookmarked">已添加书签</string>
-     <string name="action_filter_unread">未读</string>
--    <string name="action_filter_empty">取消筛选</string>
-     <string name="action_sort_alpha">名称</string>
-     <string name="action_sort_total">章节数</string>
-     <string name="action_sort_last_read">最近阅读</string>
-@@ -55,11 +54,9 @@
-     <string name="action_share">分享</string>
-     <string name="action_save">保存</string>
-     <string name="action_reset">重置</string>
--    <string name="action_undo">撤销</string>
-     <string name="track">进度记录</string>
-     <string name="label_migration">迁移</string>
-     <string name="action_mark_previous_as_read">标记之前章节为已读</string>
--    <string name="action_open_log">打开日志</string>
-     <string name="action_restore">还原</string>
-     <string name="loading">正在加载…</string>
-     <string name="action_display_download_badge">已下载的章节数</string>
-@@ -71,7 +68,6 @@
-     <string name="pref_category_advanced">高级</string>
-     <string name="pref_category_about">关于</string>
-     <string name="pref_library_columns">每行数目</string>
--    <string name="portrait">竖屏</string>
-     <string name="landscape">横屏</string>
-     <string name="pref_library_update_interval">自动更新</string>
-     <string name="update_never">关闭</string>
-@@ -152,13 +148,10 @@
-     <string name="pref_download_new">自动下载新章节</string>
-     <string name="services">平台</string>
-     <string name="pref_create_backup">创建备份</string>
--    <string name="pref_create_backup_summ">可以用来还原当前书架内容</string>
-     <string name="pref_restore_backup">还原备份</string>
--    <string name="pref_restore_backup_summ">从备份文件中还原书架内容</string>
-     <string name="pref_backup_interval">自动备份频率</string>
-     <string name="backup_created">已创建备份</string>
-     <string name="restore_completed">还原完毕</string>
--    <string name="backup_choice">想要备份什么？</string>
-     <string name="restoring_backup">正在还原备份</string>
-     <string name="creating_backup">正在创建备份</string>
-     <string name="pref_clear_chapter_cache">清除章节缓存</string>
-@@ -171,8 +164,6 @@
-     <string name="pref_clear_database_summary">删除未添加到书架的作品记录</string>
-     <string name="clear_database_completed">数据已删除</string>
-     <string name="version">版本</string>
--    <string name="pref_enable_acra">发送错误报告</string>
--    <string name="pref_acra_summary">协助我们修复错误；不会发送敏感数据</string>
-     <string name="login_title">登录 %1$s</string>
-     <string name="username">用户名</string>
-     <string name="password">密码</string>
-@@ -180,7 +171,6 @@
-     <string name="login_success">已登录</string>
-     <string name="unknown_error">未知错误</string>
-     <string name="updating_category">正在更新分类</string>
--    <string name="no_more_results">没有更多结果</string>
-     <string name="local_source">本地图源</string>
-     <string name="other_source">其他</string>
-     <string name="action_global_search_hint">全局搜索…</string>
-@@ -189,9 +179,6 @@
-     <string name="ongoing">连载中</string>
-     <string name="unknown">未知</string>
-     <string name="licensed">版权屏蔽</string>
--    <string name="remove_from_library">移出书架</string>
--    <string name="manga_added_library">已添加到书架</string>
--    <string name="manga_removed_library">已移出书架</string>
-     <string name="delete_downloads_for_manga">要删除已下载的章节吗？</string>
-     <string name="copied_to_clipboard">已复制到剪贴板： \n「%1$s」</string>
-     <string name="source_not_installed">未安装图源：%1$s</string>
-@@ -219,7 +206,6 @@
-     <string name="track_status">状态</string>
-     <string name="track_type">类型</string>
-     <string name="error_category_exists">已存在同名分类！</string>
--    <string name="snack_categories_deleted">分类已删除</string>
-     <string name="dialog_with_checkbox_remove_description">将会清除此章节的阅读日期，你确定吗？</string>
-     <string name="dialog_with_checkbox_reset">重置此作品的所有章节</string>
-     <string name="snack_add_to_library">要添加到书架吗？</string>
-@@ -242,12 +228,9 @@
-     <string name="migration_dialog_what_to_include">选择需要迁移的数据</string>
-     <string name="migrate">迁移</string>
-     <string name="copy">共存</string>
--    <string name="download_queue_error">下载章节失败，可以在下载页面中重试</string>
-     <string name="notification_new_chapters">发现新章节</string>
-     <string name="notification_cover_update_failed">封面更新失败</string>
-     <string name="notification_first_add_to_library">请先将作品添加到书架</string>
--    <string name="file_select_cover">选择封面图片</string>
--    <string name="file_select_backup">选择备份文件</string>
-     <string name="update_check_confirm">下载</string>
-     <string name="update_check_no_new_updates">没有新版本</string>
-     <string name="update_check_notification_update_available">有新版本！</string>
+     <string name="action_filter_bookmarked">Ditanda</string>
+     <string name="action_filter_unread">Belum dibaca</string>
+-    <string name="action_filter_empty">Kosongkan tapisan</string>
+     <string name="action_sort_alpha">Abjad</string>
+     <string name="action_sort_total">Jumlah bab</string>
+     <string name="action_sort_last_read">Bacaan terakhir</string>
+@@ -55,8 +54,6 @@
+     <string name="action_share">Kongsi</string>
+     <string name="action_save">Simpan</string>
+     <string name="action_reset">Set semula</string>
+-    <string name="action_undo">Batal</string>
+-    <string name="action_open_log">Buka log</string>
+     <string name="action_restore">Kembalikan ke asal</string>
+     <string name="loading">Muat…</string>
+     <string name="app_not_available">Aplikasi tidak tersedia</string>
+@@ -67,7 +64,6 @@
+     <string name="pref_category_advanced">Lanjutan</string>
+     <string name="pref_category_about">Tentang</string>
+     <string name="pref_library_columns">Item setiap baris</string>
+-    <string name="portrait">Potret</string>
+     <string name="landscape">Landskap</string>
+     <string name="pref_library_update_interval">Kemas kini automatik</string>
+     <string name="update_never">Mati</string>
+@@ -132,13 +128,10 @@
+     <string name="pref_download_new">Muat turun bab baharu</string>
+     <string name="services">Penjejak</string>
+     <string name="pref_create_backup">Buat sandaran</string>
+-    <string name="pref_create_backup_summ">Boleh digunakan untuk memulihkan pustaka semasa</string>
+     <string name="pref_restore_backup">Pulihkan sandaran</string>
+-    <string name="pref_restore_backup_summ">Pulihkan pustaka daripada fail sandaran</string>
+     <string name="pref_backup_interval">Kekerapan sandaran automatik</string>
+     <string name="backup_created">Sandaran dicipta</string>
+     <string name="restore_completed">Pemulihan selesai</string>
+-    <string name="backup_choice">Apakah yang ingin anda sandarkan?</string>
+     <string name="restoring_backup">Pemulihan sandaran sedang dijalankan</string>
+     <string name="creating_backup">Dalam proses membuat sandaran</string>
+     <string name="pref_clear_chapter_cache">Hapus cache bab</string>
+@@ -151,8 +144,6 @@
+     <string name="pref_clear_database_summary">Hapus sejarah entri yang tidak disimpan di dalam pustaka</string>
+     <string name="clear_database_completed">Entri dihapuskan</string>
+     <string name="version">Versi</string>
+-    <string name="pref_enable_acra">Hantar laporan kerosakan</string>
+-    <string name="pref_acra_summary">Bantu membaiki aplikasi. Tiada data sensitif dihantar</string>
+     <string name="login_title">Log masuk ke %1$s</string>
+     <string name="username">Nama pengguna</string>
+     <string name="password">Kata laluan</string>
+@@ -160,7 +151,6 @@
+     <string name="login_success">Log masuk berjaya</string>
+     <string name="unknown_error">Ralat tidak diketahui</string>
+     <string name="updating_category">mengemaskinikan kategori</string>
+-    <string name="no_more_results">Tiada lagi hasil</string>
+     <string name="local_source">Sumber lokal</string>
+     <string name="other_source">Lain</string>
+     <string name="action_global_search_hint">Carian keseluruhan…</string>
+@@ -169,7 +159,6 @@
+     <string name="ongoing">Berterusan</string>
+     <string name="unknown">Tidak diketahui</string>
+     <string name="licensed">Berlesen</string>
+-    <string name="remove_from_library">Keluarkan daripada pustaka</string>
+     <string name="delete_downloads_for_manga">Padam bab-bab yang dimuat turun?</string>
+     <string name="display_mode_chapter">Bab %1$s</string>
+     <string name="chapter_downloading_progress">Memuat turun (%1$d/%2$d)</string>
+@@ -192,7 +181,6 @@
+     <string name="title">Tajuk</string>
+     <string name="status">Status</string>
+     <string name="error_category_exists">Kategori dengan nama ini sudah wujud!</string>
+-    <string name="snack_categories_deleted">Kategori dipadam</string>
+     <string name="dialog_with_checkbox_remove_description">Tarikh bacaan bab ini akan dipadam. Adakah anda pasti?</string>
+     <string name="dialog_with_checkbox_reset">Set semula semua bab bagi entri ini</string>
+     <string name="snack_add_to_library">Tambah ke pustaka?</string>
+@@ -205,12 +193,9 @@
+     <string name="no_next_chapter">Bab seterusnya tidak dijumpai</string>
+     <string name="decode_image_error">Imej tidak dapat dimuatkan</string>
+     <string name="confirm_set_image_as_cover">Guna imej ini sebagai muka hadapan?</string>
+-    <string name="download_queue_error">Tidak dapat memuat turun bab. Anda boleh mencuba semula di bahagian muat turun</string>
+     <string name="notification_new_chapters">Bab baharu dijumpai</string>
+     <string name="notification_cover_update_failed">Gagal untuk kemas kini muka hadapan</string>
+     <string name="notification_first_add_to_library">Sila tambahkan entri ke pustaka sebelum melakukan ini</string>
+-    <string name="file_select_cover">Pilih imej muka hadapan</string>
+-    <string name="file_select_backup">Pilih fail sandaran</string>
+     <string name="update_check_confirm">Muat turun</string>
+     <string name="update_check_no_new_updates">Tiada versi baharu tersedia</string>
+     <string name="update_check_notification_update_available">Versi baharu tersedia!</string>
+@@ -247,8 +232,6 @@
+     <string name="double_tap_anim_speed_0">Tiada animasi</string>
+     <string name="double_tap_anim_speed_normal">Biasa</string>
+     <string name="double_tap_anim_speed_fast">Laju</string>
+-    <string name="manga_added_library">Ditambah ke pustaka</string>
+-    <string name="manga_removed_library">Dibuang dari pustaka</string>
+     <string name="copied_to_clipboard">Disalin ke papan keratan: \n%1$s</string>
+     <string name="source_not_installed">Sumber tidak dipasang: %1$s</string>
+     <string name="repeating">Membaca semula</string>
 @@ -362,7 +345,6 @@
-     <string name="sort_by_upload_date">按上传日期</string>
-     <string name="label_data">数据</string>
-     <string name="backup_restore_missing_sources">图源缺失：</string>
--    <string name="invalid_backup_file_missing_manga">备份未包含任何作品。</string>
-     <string name="invalid_backup_file">备份文件无效：</string>
-     <string name="pref_library_update_refresh_metadata_summary">更新书架时一并检查封面和简介的变动</string>
-     <string name="pref_library_update_refresh_metadata">自动刷新作品信息</string>
-@@ -384,7 +366,6 @@
-     <string name="tapping_inverted_vertical">上下</string>
-     <string name="tapping_inverted_horizontal">左右</string>
-     <string name="tapping_inverted_none">无</string>
--    <string name="unknown_status">未知状态</string>
-     <string name="unknown_author">未知作者</string>
-     <string name="whats_new">更新日志</string>
-     <string name="download_insufficient_space">存储空间不足，无法下载章节</string>
+     <string name="sort_by_upload_date">Mengikut tarikh muat naik</string>
+     <string name="label_data">Data</string>
+     <string name="backup_restore_missing_sources">Tiada sumber:</string>
+-    <string name="invalid_backup_file_missing_manga">Sandaran tidak mengandungi apa-apa entri pustaka.</string>
+     <string name="invalid_backup_file">Fail sandaran tidak sah:</string>
+     <string name="pref_library_update_refresh_metadata_summary">Semak muka hadapan dan butiran baharu semasa mengemaskini pustaka</string>
+     <string name="pref_library_update_refresh_metadata">Segar semula metadata secara automatik</string>
+@@ -385,7 +367,6 @@
+     <string name="tapping_inverted_horizontal">Mod kanan kiri</string>
+     <string name="tapping_inverted_none">Tidak aktif</string>
+     <string name="pref_read_with_tapping_inverted">Songsangkan zon ketik</string>
+-    <string name="unknown_status">Status tidak diketahui</string>
+     <string name="unknown_author">Pengarang tidak diketahui</string>
+     <string name="whats_new">Apa yang terbaharu</string>
+     <string name="action_sort_date_added">Tarikh ditambah</string>
 @@ -393,7 +374,6 @@
-     <string name="pref_category_theme">主题</string>
-     <string name="action_sort_date_added">收藏日期</string>
-     <string name="pref_read_with_tapping_inverted">反转点按区域</string>
--    <string name="no_pinned_sources">没有置顶图源</string>
-     <string name="channel_complete">完成</string>
-     <string name="channel_progress">进度</string>
-     <string name="channel_errors">错误</string>
+     <string name="action_global_search_query">Cari untuk \"%1$s\" menggunakan carian keseluruhan</string>
+     <string name="pref_category_reading_mode">Mod membaca</string>
+     <string name="pref_category_theme">Tema</string>
+-    <string name="no_pinned_sources">Tiada sumber yang disematkan</string>
+     <string name="channel_progress">Kemajuan</string>
+     <string name="channel_complete">Selesai</string>
+     <string name="channel_errors">Ralat</string>
 @@ -419,7 +399,6 @@
-     <string name="spen_previous_page">上一页</string>
-     <string name="migration_help_guide">图源迁移指南</string>
-     <string name="file_picker_error">没有文件管理器</string>
--    <string name="myanimelist_relogin">请重新登录 MAL</string>
-     <string name="pref_viewer_nav">点按区域</string>
-     <string name="edge_nav">两侧</string>
-     <string name="kindlish_nav">Kindle</string>
+     <string name="spen_previous_page">Muka surat terdahulu</string>
+     <string name="migration_help_guide">Panduan memindahkan sumber</string>
+     <string name="file_picker_error">Tiada aplikasi memilih fail</string>
+-    <string name="myanimelist_relogin">Sila log masuk ke MAL sekali lagi</string>
+     <string name="pref_viewer_nav">Zon ketik</string>
+     <string name="edge_nav">Sisi</string>
+     <string name="kindlish_nav">Serupa Kindle</string>
 @@ -467,7 +446,6 @@
-     <string name="automatic_background">自动</string>
-     <string name="cancel_all_for_series">取消此作品</string>
-     <string name="error_no_match">没有匹配项</string>
--    <string name="source_unsupported">图源不受支持</string>
-     <string name="unread">未读</string>
-     <string name="date">日期</string>
-     <string name="local_filter_order_by">排序依据</string>
+     <string name="automatic_background">Auto</string>
+     <string name="cancel_all_for_series">Batalkan semua untuk siri ini</string>
+     <string name="error_no_match">Tiada padanan dijumpai</string>
+-    <string name="source_unsupported">Sumber tidak disokong</string>
+     <string name="unread">Belum dibaca</string>
+     <string name="date">Tarikh</string>
+     <string name="local_filter_order_by">Susun mengikut</string>
 @@ -514,7 +492,6 @@
-     <string name="getting_started_guide">入门指南</string>
-     <string name="pref_tablet_ui_mode">平板界面</string>
-     <string name="pref_remove_exclude_categories">排除的分类</string>
--    <string name="help_translate">协助翻译</string>
-     <string name="ext_app_info">应用信息</string>
-     <string name="ext_installer_legacy">旧式安装程序</string>
-     <string name="ext_installer_pref">安装程序</string>
+     <string name="getting_started_guide">Panduan penggunaan</string>
+     <string name="pref_tablet_ui_mode">UI tablet</string>
+     <string name="pref_remove_exclude_categories">Kategori dikecualikan</string>
+-    <string name="help_translate">Bantu menterjemah</string>
+     <string name="ext_app_info">Maklumat aplikasi</string>
+     <string name="ext_installer_legacy">Legasi</string>
+     <string name="ext_installer_shizuku_unavailable_dialog">Pasang dan mulakan Shizuku untuk guna Shizuku sebagai pemasang sambungan.</string>
 @@ -551,7 +528,6 @@
-     <string name="skipped_reason_completed">已跳过，因为作品已完结</string>
-     <string name="skipped_reason_not_caught_up">已跳过，因为有未读章节</string>
-     <string name="skipped_reason_not_started">已跳过，因为尚未开始阅读</string>
--    <string name="learn_more">点击了解详情</string>
-     <string name="rotation_reverse_portrait">反向竖屏</string>
-     <string name="action_move_to_top_all_for_series">将作品移到顶部</string>
-     <string name="disabled_nav">关闭</string>
+     <string name="skipped_reason_not_started">Dilangkau kerana tiada bab yang dibaca</string>
+     <string name="pref_landscape_zoom">Zum secara automatik pada imej lebar</string>
+     <string name="pref_navigate_pan">Panorama imej lebar</string>
+-    <string name="learn_more">Ketik untuk ketahui selebihnya</string>
+     <string name="rotation_reverse_portrait">Potret terbalik</string>
+     <string name="action_move_to_top_all_for_series">Alih siri ke atas</string>
+     <string name="disabled_nav">Dilumpuhkan</string>
 @@ -565,9 +541,6 @@
-     <string name="source_empty_screen">没有图源</string>
-     <string name="action_sort_last_manga_update">检查更新时间</string>
-     <string name="action_sort_unread_count">未读章数</string>
--    <string name="split_tall_images_summary">可以改善阅读器的性能</string>
--    <string name="download_notifier_split_page_not_found">分割时未找到第 %d 页</string>
--    <string name="download_notifier_split_page_path_not_found">未找到第 %d 页的文件路径</string>
-     <string name="pref_reset_viewer_flags">重置各作品阅读器独立设置</string>
-     <string name="pref_reset_viewer_flags_summary">重置所有作品的阅读模式和屏幕方向</string>
-     <string name="pref_reset_viewer_flags_success">已重置所有阅读器设置</string>
+     <string name="source_empty_screen">Tiada sumber ditemui</string>
+     <string name="action_sort_unread_count">Bilangan belum dibaca</string>
+     <string name="action_sort_last_manga_update">Semakan kemas kini terakhir</string>
+-    <string name="split_tall_images_summary">Meningkatkan prestasi pembaca</string>
+-    <string name="download_notifier_split_page_not_found">Muka surat %d tidak dijumpai ketika memisah</string>
+-    <string name="download_notifier_split_page_path_not_found">Lokasi fail muka surat %d tidak ditemui</string>
+     <string name="pref_reset_viewer_flags_summary">Menetapkan semula mod bacaan dan orientasi semua siri</string>
+     <string name="pref_reset_viewer_flags_success">Tetapan pembaca diset semula</string>
+     <string name="pref_reset_viewer_flags">Set semula tetapan pembaca setiap siri</string>
 @@ -581,7 +554,6 @@
-     <string name="unfinished_list">抛弃</string>
-     <string name="on_hold_list">搁置</string>
-     <string name="network_not_metered">仅通过不按流量计费的网络</string>
--    <string name="cant_open_last_read_chapter">无法打开上次阅读的章节</string>
-     <string name="custom_cover">自定义封面</string>
-     <string name="not_installed">未安装</string>
-     <string name="pref_app_language">应用语言</string>
+     <string name="unfinished_list">Senarai Belum Selesai</string>
+     <string name="reading_list">Senarai Bacaan</string>
+     <string name="network_not_metered">Hanya pada rangkaian tidak bermeter</string>
+-    <string name="cant_open_last_read_chapter">Tidak dapat membuka bab yang terakhir dibaca</string>
+     <string name="custom_cover">Muka hadapan tersuai</string>
+     <string name="not_installed">Tidak dipasang</string>
+     <string name="pref_app_language">Bahasa aplikasi</string>
 @@ -596,7 +568,6 @@
-     <string name="appwidget_unavailable_locked">应用锁开启时，小部件不能使用</string>
-     <string name="appwidget_updates_description">查看最近更新的作品</string>
-     <string name="update_already_running">有其他更新尚未完成</string>
--    <string name="error_user_agent_string_blank">User Agent 字符串不能为空</string>
-     <string name="theme_tidalwave">浪潮</string>
-     <string name="download_ahead">预先下载</string>
-     <string name="auto_download_while_reading">阅读时自动下载</string>
+     <string name="appwidget_unavailable_locked">Widget tidak tersedia apabila kekunci aplikasi digunakan</string>
+     <string name="appwidget_updates_description">Lihat kemas kini terkini entri pustaka anda</string>
+     <string name="update_already_running">Kemas kini sedang berjalan</string>
+-    <string name="error_user_agent_string_blank">Untaian agen pengguna tidak boleh kosong</string>
+     <string name="auto_download_while_reading">Muat turun automatik semasa membaca</string>
+     <string name="theme_tidalwave">Tidal Wave</string>
+     <string name="download_ahead">Muat turun maju</string>
 @@ -606,7 +577,6 @@
-     <string name="updates_last_update_info">书架更新时间：%s</string>
-     <string name="remove_manga">即将从书架中删除 \"%s\"</string>
-     <string name="popular">热门</string>
--    <string name="missing_storage_permission">未授予存储权限</string>
-     <string name="skipped_reason_not_always_update">已跳过，因为作品无需更新</string>
-     <string name="action_search_hint">搜索…</string>
-     <string name="crash_screen_title">哦豁！</string>
+     <string name="updates_last_update_info">Terakhir pustaka dikemas kini: %s</string>
+     <string name="remove_manga">Anda akan membuang \"%s\" ini daripada pustaka anda</string>
+     <string name="popular">Popular</string>
+-    <string name="missing_storage_permission">Kebenaran storan tidak diberikan</string>
+     <string name="skipped_reason_not_always_update">Dilangkau kerana siri tidak memerlukan kemas kini</string>
+     <string name="action_search_hint">Cari…</string>
+     <string name="pref_appearance_summary">Tema, format tarikh &amp; masa</string>
 @@ -628,7 +598,6 @@
-     <string name="download_notifier_cache_renewal">正在扫描已下载章节</string>
-     <string name="action_open_random_manga">随机打开作品</string>
-     <string name="information_no_entries_found">此分类没有作品</string>
--    <string name="fdroid_warning">F-Droid 渠道不受官方支持。 \n点击了解详情。</string>
-     <string name="action_display_show_continue_reading_button">继续阅读按钮</string>
-     <string name="pref_invalidate_download_cache">重建下载索引</string>
-     <string name="track_remove_date_conf_title">要删除日期吗？</string>
+     <string name="action_open_random_manga">Buka entri rawak</string>
+     <string name="information_no_entries_found">Tiada entri dijumpai di kategori ini</string>
+     <string name="download_notifier_cache_renewal">Menyemak muat turun</string>
+-    <string name="fdroid_warning">Binaan F-Droid tidak disokong secara rasmi. \nKetik untuk mengetahui lebih lanjut.</string>
+     <string name="action_display_show_continue_reading_button">Butang sambung membaca</string>
+     <string name="pref_invalidate_download_cache">Indeks semula muat turun</string>
+     <string name="track_remove_date_conf_title">Buang tarikh?</string>
+@@ -660,13 +629,11 @@
+     <string name="pref_library_update_show_tab_badge">Tunjuk bilangan belum dibaca pada ikon Kemas kini</string>
+     <string name="pref_skip_dupe_chapters">Langkau bab pendua</string>
+     <string name="enhanced_services_not_installed">Tersedia tetapi sumber tidak dipasang: %s</string>
+-    <string name="copied_to_clipboard_plain">Disalin ke papan keratan</string>
+     <string name="track_error">%1$s ralat: %2$s</string>
+     <string name="information_required_plain">*diperlukan</string>
+     <string name="pref_hide_in_library_items">Sembunyikan entri yang sudah ada di dalam pustaka</string>
+     <string name="action_copy_to_clipboard">Salin ke papan keratan</string>
+     <string name="action_update_category">Kemas kini kategori</string>
+-    <string name="split_tall_images">Memisah imej yang tinggi</string>
+     <string name="overlay_header">Tindanan</string>
+     <string name="pref_page_rotate_invert">Terbalikkan orientasi muka surat lebar yang diputarkan</string>
+     <string name="pref_page_rotate">Putar muka surat lebar agar muat</string>
+@@ -674,14 +641,9 @@
+     <string name="pref_chapter_swipe_end">Bab mengenai leret ke kanan</string>
+     <string name="pref_double_tap_zoom">Ketik dua kali untuk zum</string>
+     <string name="pref_chapter_swipe_start">Bab mengenai leret ke kiri</string>
+-    <string name="action_set_interval">Tetapkan jarak masa</string>
+     <string name="action_filter_interval_custom">Kekerapan kemaskini tersuai</string>
+-    <string name="action_sort_next_updated">Kemas kini seterusnya dijangka</string>
+-    <string name="manga_display_modified_interval_title">Tetapkan untuk kemas kini setiap</string>
+     <string name="skipped_reason_not_in_release_period">Dilangkau kerana tiada keluaran yang dijangkakan hari ini</string>
+-    <string name="intervals_header">Jarak masa</string>
+     <string name="pref_update_only_in_release_period">Jangka masa keluaran seterusnya</string>
+-    <string name="manga_display_interval_title">Anggaran setiap</string>
+     <string name="track_delete_title">Buang penjejakan %s?</string>
+     <string name="track_delete_text">Ini akan membuang penjejakan secara lokal.</string>
+     <string name="action_ok">OK</string>
+@@ -712,9 +674,7 @@
+     <string name="onboarding_description">Mari menetapkan sesuai terdahulu. Anda juga boleh menukar perkara ini di tetapan kemudian.</string>
+     <string name="onboarding_action_next">Seterusnya</string>
+     <string name="onboarding_action_finish">Mari memulakan</string>
+-    <string name="onboarding_action_skip">Langkau</string>
+     <string name="onboarding_storage_info">Pilih folder dimana %1$s akan menyimpan bab yang dimuat turun, sandaran, dan banyak lagi. \n \nFolder khas amat digalakkan. \n \nFolder yang dipilih: %2$s</string>
+-    <string name="onboarding_storage_selection_required">Folder mestilah dipilih</string>
+     <string name="pref_relative_format">Cap masa relatif</string>
+     <string name="pref_relative_format_summary">\"%1$s bukannya %2$s\"</string>
+     <string name="onboarding_guides_new_user">Baru menggunakan %s? Kami mengesyorkan anda membaca panduan permulaan.</string>
+@@ -773,7 +733,6 @@
+     <string name="onboarding_permission_analytics_description">Hantar data penggunaan tanpa nama untuk meningkatkan ciri aplikasi.</string>
+     <string name="theme_catppuccin">Catppuccin</string>
+     <string name="action_add_anyway">Tambah sahaja</string>
+-    <string name="pref_display_profile">Paparan profil tersuai</string>
+     <string name="theme_monochrome">Monokrom</string>
+     <string name="pref_display_images_description">Memaparkan imej dalam huraian manga</string>
+     <string name="pref_security">Keselamatan</string>
+@@ -784,9 +743,6 @@
+     <string name="pref_mark_duplicate_read_chapter_read_existing">Selepas membaca satu bab</string>
+     <string name="pref_mark_duplicate_read_chapter_read_new">Selepas mengambil bab baru</string>
+     <string name="pref_hide_missing_chapter_indicators">Sembunyikan penunjuk bab yang hilang</string>
+-    <string name="ext_remove">Alih keluar</string>
+-    <string name="ext_confirm_remove">Alih keluar Sambungan?</string>
+-    <string name="remove_private_extension_message">Adakah anda benar mahu membuang sambungan \"%s\"?</string>
+     <string name="pref_flash_duration">Tempoh kilat</string>
+     <string name="pref_flash_duration_summary">%1$s ms</string>
+     <string name="pref_flash_page_interval">Kilat setiap</string>
+diff --git a/i18n/src/commonMain/moko-resources/my/strings.xml b/i18n/src/commonMain/moko-resources/my/strings.xml
+index 7b0c77890..3e0543f34 100644
+--- a/i18n/src/commonMain/moko-resources/my/strings.xml
++++ b/i18n/src/commonMain/moko-resources/my/strings.xml
+@@ -39,7 +39,6 @@
+     <string name="action_settings">ဆက်တင်များ</string>
+     <string name="action_menu">မီနူး</string>
+     <string name="action_filter">စစ်ထုတ်မှု</string>
+-    <string name="action_set_interval">အချိန်ကြားကို သတ်မှတ်ပါ။</string>
+     <string name="action_filter_bookmarked">မှတ်သားထားသည်။</string>
+     <string name="action_sort_last_read">နောက်ဆုံး ဖတ်ခဲ့သည်အားဖြင့် စီပါ</string>
+     <string name="action_sort_last_manga_update">နောက်ဆုံး အပ်ဒိတ်အားဖြင့် စီပါ</string>
+@@ -66,13 +65,11 @@
+     <string name="pref_library_summary">စာကြည့်တိုက်အနှစ်ချုပ်</string>
+     <string name="pref_tracking_summary">လမ်းညွှန်စက်များအနှစ်ချုပ်</string>
+     <string name="theme_dark">အမှောင်</string>
+-    <string name="action_filter_empty">စစ်ထုတ်မှု ဖယ်သည်။</string>
+     <string name="action_filter_tracked">ခြေရာခံထားသည်။</string>
+     <string name="action_filter_unread">မဖတ်ရသေးသော</string>
+     <string name="action_filter_interval_custom">စိတ်ကြိုက် အပ်ဒိတ် အကြိမ်ရေ</string>
+     <string name="action_sort_alpha">အက္ခရာစဉ်အားဖြင့် စီပါ</string>
+     <string name="action_sort_count">စာအုပ်စင်တွင်ရှိသော အရေအတွက်စုစုပေါင်း</string>
+-    <string name="action_sort_next_updated">နောက်တစ်ခု အပ်ဒိတ်မည်အားဖြင့် စီပါ</string>
+     <string name="action_sort_latest_chapter">နောက်ဆုံး အပိုင်းအားဖြင့် စီပါ</string>
+     <string name="action_sort_total">အပိုင်းစုစုပေါင်း</string>
+     <string name="action_sort_unread_count">မဖတ်ရသေးသော အရေအတွက်အားဖြင့် စီပါ</string>
+@@ -152,11 +149,9 @@
+     <string name="action_save">သိမ်းမည်</string>
+     <string name="action_reset">ပြန်လည်သတ်မှတ်မည်</string>
+     <string name="action_revert_to_default">ပုံမှန်ပြန်အလွဲမပြင်</string>
+-    <string name="action_undo">မလုပ်တော့</string>
+     <string name="action_close">ပိတ်မည်</string>
+     <string name="action_webview_forward">ရှေ့သို့</string>
+     <string name="action_webview_refresh">Refresh</string>
+-    <string name="action_open_log">မှတ်တမ်းဖွင့်မည်</string>
+     <string name="action_show_errors">အသေးစိတ် ကြည့်ရန် နှိပ်ပါ</string>
+     <string name="action_restore">ပြန်ထားမည်</string>
+     <string name="action_webview_back">နောက်သို့</string>
+@@ -169,13 +164,11 @@
+     <string name="onboarding_heading">ကြိုဆိုပါတယ်။</string>
+     <string name="onboarding_description">လိုအပ်တာတွေကို အရင်ဆုံး လုပ်ဆောင်ပါ။ နောက်မှ ဆက်တင်များကို ပြန်လည်သတ်မှတ်လို့ရပါတယ်။</string>
+     <string name="onboarding_action_next">နောက်တစ်ဆင့်</string>
+-    <string name="onboarding_action_skip">ကျော်မည်။</string>
+     <string name="pref_onboarding_guide">လမ်းညွှန်အကြောင်း</string>
+     <string name="onboarding_storage_info">အခန်းဒေါင်းလုဒ်များ၊ ဘက်အပ်များနှင့် အခြားသော ဖိုင်များကို %1$s သိမ်းဆည်းမည့် ဖိုလ်ဒါကို ရွေးချယ်ပါ။\n\nသီးခြားဖိုင်တစ်ခု သတ်မှတ်ရန် အကြံပြုပါသည်။\n\nရွေးချယ်ထားသော ဖိုင် - %2$s</string>
+     <string name="onboarding_storage_action_select">ဖိုင် ရွေးချယ်ပါ</string>
+     <string name="onboarding_permission_install_apps">အက်ပလီကေးရှင်းများတပ်ဆင်ခွင့်</string>
+     <string name="onboarding_permission_install_apps_description">အက်ပလီကေးရှင်းတပ်ဆင်ရန်ခွင့်ပြုပါ</string>
+-    <string name="onboarding_storage_selection_required">ဖိုင်တစ်ခုကို ရွေးချယ်ရပါမည်</string>
+     <string name="onboarding_permission_notifications">သတိပေးချက်များခွင့်ပြုမည်</string>
+     <string name="onboarding_storage_help_info">ဗားရှင်းဟောင်းမှ တင်မြှင့်မှု ပြုလုပ်နေပြီး ရွေးချယ်ရန် သေချာမသိပါက သိုလှောင်မှုလမ်းညွှန်ကို ဖတ်ပါ။</string>
+     <string name="onboarding_permission_notifications_description">စာအုပ်စင် အပ်ဒေ့များနှင့် အခြားသော အကြောင်းအရာများအတွက် အကြောင်းကြားမှုများ ရယူပါ။</string>
+@@ -204,7 +197,6 @@
+     <string name="secure_screen">ကာကွယ်ထားသော စခရင်</string>
+     <string name="secure_screen_summary">လုံခြုံသော စခရင်သည် အက်ပ်များကို ပြောင်းလဲသည့်အခါ အက်ပ်အကြောင်းအရာများကို ဖုံးကွယ်ပေးပြီး စခရင်ရှော့များကို ပိတ်ဆို့ပါမည်။</string>
+     <string name="firebase_summary">ခရပ်စ်လော့ဂ်များနှင့် ခွဲခြမ်းစိတ်ဖြာမှုဒေတာများကို ပေးပို့ခြင်းဖြင့် ပြဿနာများကို ဖော်ထုတ်ပြီး ပြင်ဆင်နိုင်မည်ဖြစ်ပြီး စွမ်းဆောင်ရည်ကို တိုးတက်စေကာ သုံးစွဲသူများ၏ လိုအပ်ချက်များနှင့် ပိုမိုသက်ဆိုင်သော အနာဂတ် အပ်ဒိတ်များကို ပြုလုပ်နိုင်မည်ဖြစ်သည်။\"</string>
+-    <string name="ext_confirm_remove">ဖယ်ရှားမည်လား</string>
+     <string name="pref_chapter_swipe_start">ဘယ်ဘက်သို့ ပွတ်ဆွဲရန်</string>
+     <string name="ext_update_all">အကုန် အပ်ဒိတ်လုပ်မည်။</string>
+     <string name="ext_pending">စောင့်ဆိုင်းဆဲ</string>
+@@ -243,9 +235,7 @@
+     <string name="ext_install">ထည့်သွင်းမည်</string>
+     <string name="ext_downloading">ဒေါင်းလုပ် လုပ်နေသည်</string>
+     <string name="ext_installing">ထည့်သွင်းနေသည်</string>
+-    <string name="ext_remove">ဖယ်ရှားသည်</string>
+     <string name="ext_app_info">အက်ပ် အချက်အလက်</string>
+-    <string name="remove_private_extension_message">\"%s\" ကို တကယ်ဖယ်ရှားလိုပါသလား။</string>
+     <string name="extension_api_error">ရယူခြင်း ကျရှုံးသွားသည်</string>
+     <string name="ext_info_version">ဗာရှင်း</string>
+     <string name="ext_info_language">ဘာသာစကား</string>
+@@ -258,7 +248,6 @@
+     <string name="pref_show_page_number">စာမျက်နှာနံပါတ် ပြပါ။</string>
+     <string name="pref_library_update_interval">အလိုအလျောက် အပ်ဒိတ်များ</string>
+     <string name="landscape">ရှုခင်း</string>
+-    <string name="portrait">ပုံတူ</string>
+     <string name="pref_library_columns">အတန်းအလိုက် ပစ္စည်းများ</string>
+     <string name="pref_category_display">ဖုန်းမျက်နှာပြင်</string>
+     <string name="pref_category_library_update">ကမ္ဘာလုံးဆိုင်ရာ အပ်ဒိတ်</string>
+diff --git a/i18n/src/commonMain/moko-resources/nb-rNO/strings.xml b/i18n/src/commonMain/moko-resources/nb-rNO/strings.xml
+index ad5a3060c..9b718b872 100644
+--- a/i18n/src/commonMain/moko-resources/nb-rNO/strings.xml
++++ b/i18n/src/commonMain/moko-resources/nb-rNO/strings.xml
+@@ -18,7 +18,6 @@
+     <string name="action_filter">Filter</string>
+     <string name="action_filter_bookmarked">Bokmerket</string>
+     <string name="action_filter_unread">Ulest</string>
+-    <string name="action_filter_empty">Fjern filter</string>
+     <string name="action_sort_alpha">Alfabetisk</string>
+     <string name="action_sort_total">Totale kapitler</string>
+     <string name="action_sort_last_read">Sist lest</string>
+@@ -56,8 +55,6 @@
+     <string name="action_share">Del</string>
+     <string name="action_save">Lagre</string>
+     <string name="action_reset">Tilbakestill</string>
+-    <string name="action_undo">Angre</string>
+-    <string name="action_open_log">Åpne logg</string>
+     <string name="action_restore">Gjenopprett</string>
+     <string name="loading">Laster…</string>
+     <string name="app_not_available">Program ikke tilgjengelig</string>
+@@ -95,7 +92,6 @@
+     <string name="action_global_search">Globalt søk</string>
+     <string name="action_open_in_web_view">Åpne i WebView</string>
+     <string name="pref_category_tracking">Sporing</string>
+-    <string name="portrait">Stående</string>
+     <string name="landscape">Liggende</string>
+     <string name="pref_library_update_interval">Automatiske oppdateringer</string>
+     <string name="pref_library_update_restriction">Enhetsbegrensninger for automatiske oppdateringer</string>
+@@ -150,13 +146,10 @@
+     <string name="pref_download_new">Last ned nye kapitler</string>
+     <string name="services">Sporere</string>
+     <string name="pref_create_backup">Opprett sikkerhetskopi</string>
+-    <string name="pref_create_backup_summ">Kan brukes til å gjenopprette nåværende bibliotek</string>
+     <string name="pref_restore_backup">Gjenopprett sikkerhetskopi</string>
+-    <string name="pref_restore_backup_summ">Gjenopprett bibliotek fra sikkerhetskopifil</string>
+     <string name="pref_backup_interval">Sikkerhetskopieringsfrekvens</string>
+     <string name="backup_created">Sikkerhetskopi opprettet</string>
+     <string name="restore_completed">Gjenoppretting fullført</string>
+-    <string name="backup_choice">Hva ønsker du å sikkerhetskopiere?</string>
+     <string name="restoring_backup">Gjenoppretter sikkerhetskopi</string>
+     <string name="creating_backup">Oppretter sikkerhetskopi</string>
+     <string name="pref_clear_chapter_cache">Tøm kapittelhurtigbuffer</string>
+@@ -169,8 +162,6 @@
+     <string name="pref_clear_database_summary">Slett historikk for oppføringer som ikke er lagret i biblioteket ditt</string>
+     <string name="clear_database_completed">Oppføringer slettet</string>
+     <string name="version">Versjon</string>
+-    <string name="pref_enable_acra">Send krasjrapporter</string>
+-    <string name="pref_acra_summary">Hjelper til med fiksing av feil. Ingen sensitiv data vil bli sendt</string>
+     <string name="login_title">Logg på %1$s</string>
+     <string name="username">Brukernavn</string>
+     <string name="password">Passord</string>
+@@ -178,7 +169,6 @@
+     <string name="login_success">Innlogget</string>
+     <string name="unknown_error">Ukjent feil</string>
+     <string name="updating_category">Oppdaterer kategori</string>
+-    <string name="no_more_results">Ingen flere resultater</string>
+     <string name="local_source">Lokal kilde</string>
+     <string name="other_source">Andre</string>
+     <string name="action_global_search_hint">Globalt søk…</string>
+@@ -187,9 +177,6 @@
+     <string name="ongoing">Pågående</string>
+     <string name="unknown">Ukjent</string>
+     <string name="licensed">Lisensiert</string>
+-    <string name="remove_from_library">Fjern fra bibliotek</string>
+-    <string name="manga_added_library">Lagt til i biblioteket</string>
+-    <string name="manga_removed_library">Fjernet fra bibliotek</string>
+     <string name="delete_downloads_for_manga">Slett nedlastede kapitler?</string>
+     <string name="copied_to_clipboard">Kopiert til utklippstavle: \n%1$s</string>
+     <string name="source_not_installed">Kilde ikke installert: %1$s</string>
+@@ -217,7 +204,6 @@
+     <string name="track_status">Status</string>
+     <string name="track_type">Type</string>
+     <string name="error_category_exists">En kategori ved dette navnet finnes allerede!</string>
+-    <string name="snack_categories_deleted">Kategorier slettet</string>
+     <string name="dialog_with_checkbox_remove_description">Lesningsdato for dette kapittelet vil bli fjernet. Er du sikker?</string>
+     <string name="dialog_with_checkbox_reset">Tilbakestill alle kapitler for denne oppføringen</string>
+     <string name="snack_add_to_library">Legg til i bibliotek?</string>
+@@ -251,10 +237,7 @@
+     <string name="pref_double_tap_anim_speed">Animasjonshastighet ved dobbelklikk</string>
+     <string name="pager_viewer">Sider</string>
+     <string name="confirm_set_image_as_cover">Bruk dette bildet som omslag?</string>
+-    <string name="download_queue_error">Kunne ikke laste ned kapitler. Du kan prøve igjen i nedlastingsdelen</string>
+     <string name="notification_first_add_to_library">Legg til oppføringen i biblioteket ditt før du gjør dette</string>
+-    <string name="file_select_cover">Velg omslagsbilde</string>
+-    <string name="file_select_backup">Velg sikkerhetskopifil</string>
+     <string name="update_check_no_new_updates">Ingen nye oppdateringer tilgjengelige</string>
+     <string name="update_check_notification_update_available">Ny versjon tilgjengelig!</string>
+     <string name="information_no_downloads">Ingen nedlastinger</string>
+@@ -349,7 +332,6 @@
+     <string name="tapping_inverted_none">Ingen</string>
+     <string name="loader_not_implemented_error">Kilden ikke funnet</string>
+     <string name="pref_category_for_this_series">For denne serien</string>
+-    <string name="unknown_status">Ukjent status</string>
+     <string name="unknown_author">Ukjent forfatter</string>
+     <string name="local_source_help_guide">Lokal kildeguide</string>
+     <string name="downloaded_only_summary">Filtrerer alle oppføringer i biblioteket ditt</string>
+@@ -383,7 +365,6 @@
+     <string name="channel_errors">Feil</string>
+     <string name="channel_complete">Fullført</string>
+     <string name="notification_chapters_single_and_more">Kapittel %1$s og %2$d til</string>
+-    <string name="no_pinned_sources">Du har ingen festede kilder</string>
+     <string name="channel_progress">Framdrift</string>
+     <string name="pref_remove_bookmarked_chapters">Tillat sletting av bokmerkede kapitler</string>
+     <string name="pref_category_delete_chapters">Slett kapitler</string>
+@@ -405,7 +386,6 @@
+     <string name="pref_disable_battery_optimization_summary">Hjelper med oppdatering og sikkerhetskopiering av biblioteket</string>
+     <string name="pref_refresh_library_covers">Gjenoppfrisk mangaomslag i biblioteket</string>
+     <string name="backup_restore_missing_trackers">Sporingstjenester ikke logget inn i:</string>
+-    <string name="invalid_backup_file_missing_manga">Sikkerhetskopi inneholder ingen bibliotekoppføringer.</string>
+     <string name="tracking_info">Enveissynkronisering for å oppdatere kapittelfremdrift i eksterne sporetjenester. Sett opp sporing for individuelle oppføringer med sporingsknappen.</string>
+     <string name="pref_webtoon_side_padding">Sidepolstring</string>
+     <string name="spen_next_page">Neste side</string>
+@@ -415,7 +395,6 @@
+     <string name="clear_history_confirmation">Er du sikker? All historikk vil gå tapt.</string>
+     <string name="clear_history_completed">Historikken er slettet</string>
+     <string name="pref_clear_history">Slett historikk</string>
+-    <string name="myanimelist_relogin">Vennligst logg på MAL igjen</string>
+     <string name="track_finished_reading_date">Sluttdato</string>
+     <string name="track_started_reading_date">Startdato</string>
+     <string name="downloaded_chapters">Nedlastede kapitler</string>
+@@ -465,7 +444,6 @@
+     <string name="pref_dark_theme_pure_black">Helt svart</string>
+     <string name="getting_started_guide">Oppstartsveiledning</string>
+     <string name="information_empty_category_dialog">Du har ingen kategorier enda.</string>
+-    <string name="source_unsupported">Kilde støttes ikke</string>
+     <string name="unread">Ulest</string>
+     <string name="error_sharing_cover">Klarte ikke å dele omslag</string>
+     <string name="error_saving_cover">Klarte ikke å lagre omslag</string>
+@@ -513,7 +491,6 @@
+     <string name="action_display_local_badge">Lokal kilde</string>
+     <string name="error_no_match">Ingen treff funnet</string>
+     <string name="notification_incognito_text">Skru av inkognito-modus</string>
+-    <string name="help_translate">Bistå oversettelsen</string>
+     <string name="theme_yotsuba">Yotsuba</string>
+     <string name="ext_installer_shizuku_unavailable_dialog">Installer og start Shizuku for å bruke det som utvidelsesinstallatør.</string>
+     <string name="ext_installer_shizuku_stopped">Shizuku kjører ikke</string>
+@@ -552,7 +529,6 @@
+     <string name="extension_api_error">Klarte ikke å hente tilgjengelige utvidelser</string>
+     <string name="rotation_reverse_portrait">Omvendt portrett</string>
+     <string name="pref_auto_clear_chapter_cache">Tøm kapittel hurtigbufferen ved oppstart av appen</string>
+-    <string name="learn_more">Trykk for å finne ut mer</string>
+     <string name="skipped_reason_not_started">Hoppet over fordi ingen kapitler er lest</string>
+     <string name="disabled_nav">Deaktivert</string>
+     <string name="empty_backup_error">Ingen bibliotekoppføringer å sikkerhetskopiere</string>
+@@ -573,17 +549,13 @@
+     <string name="invalid_location">Ugyldig plassering: %s</string>
+     <string name="download_ahead_info">Fungerer kun hvis det nåværende kapittelet + det neste allerede er lastet ned.</string>
+     <string name="crash_screen_restart_application">Start applikasjonen på nytt</string>
+-    <string name="download_notifier_split_page_path_not_found">Kunne ikke finne filbanen til side %d</string>
+     <string name="pref_security_summary">Applås, sikker skjerm</string>
+     <string name="pref_advanced_summary">Dump krasjlogger, batterioptimaliseringer</string>
+-    <string name="missing_storage_permission">Lagringstilgang er ikke gitt</string>
+     <string name="error_user_agent_string_invalid">Ugyldig streng for brukeragent</string>
+     <string name="wish_list">Ønskeliste</string>
+     <string name="skipped_reason_not_always_update">Hoppet over fordi seriene ikke krever oppdateringer</string>
+-    <string name="download_notifier_split_page_not_found">Side %d ble ikke funnet under deling</string>
+     <string name="pref_reset_viewer_flags">Tilbakestill leserinnstillinger per serie</string>
+     <string name="theme_tidalwave">Tidevannsbølge</string>
+-    <string name="error_user_agent_string_blank">Strengen for brukeragent kan ikke være tom</string>
+     <string name="complete_list">Komplett liste</string>
+     <string name="on_hold_list">På vent liste</string>
+     <string name="are_you_sure">Er du sikker?</string>
+@@ -596,7 +568,6 @@
+     <string name="pref_reset_viewer_flags_error">Kunne ikke tilbakestille leserinnstillingene</string>
+     <string name="multi_lang">Multi</string>
+     <string name="auto_download_while_reading">Last ned automatisk mens du leser</string>
+-    <string name="split_tall_images_summary">Forbedrer leserytelsen</string>
+     <string name="pref_reset_viewer_flags_summary">Tilbakestiller lesemodus og orientering for alle serier</string>
+     <string name="action_sort_unread_count">Antall uleste</string>
+     <string name="delete_category_confirmation">Ønsker du å slette kategorien \"%s\"?</string>
+@@ -619,14 +590,12 @@
+     <string name="pref_downloads_summary">Automatisk nedlasting, last ned i forkant</string>
+     <string name="pref_reader_summary">Lesemodus, skjerm, navigasjon</string>
+     <string name="update_already_running">En oppdatering kjører allerede</string>
+-    <string name="cant_open_last_read_chapter">Kan ikke åpne siste leste kapittel</string>
+     <string name="updates_last_update_info">Bibliotek sist oppdatert: %s</string>
+     <string name="source_empty_screen">Ingen kilde funnet</string>
+     <string name="source_filter_empty_screen">Ingen installert kilde funnet</string>
+     <string name="not_installed">Ikke installert</string>
+     <string name="updates_last_update_info_just_now">Akkurat nå</string>
+     <string name="download_notifier_cache_renewal">Sjekker nedlastinger</string>
+-    <string name="fdroid_warning">F-Droid-bygg er ikke offisielt støttet. \nTrykk for å finne ut mer.</string>
+     <string name="information_no_entries_found">Fant ingen oppføringer i denne kategorien</string>
+     <string name="action_open_random_manga">Åpne tilfeldig oppføring</string>
+     <string name="action_display_show_continue_reading_button">Fortsett å lese-knapp</string>
 @@ -658,7 +627,6 @@
-     <string name="hour_short">%d 时</string>
-     <string name="pref_library_update_show_tab_badge">在“更新”图标上显示未读章数</string>
-     <string name="information_no_manga_category">分类为空</string>
--    <string name="copied_to_clipboard_plain">已复制到剪贴板</string>
-     <string name="enhanced_services_not_installed">支持以下平台但图源尚未安装：%s</string>
-     <string name="pref_skip_dupe_chapters">跳过重复章节</string>
-     <string name="track_error">%1$s 发生错误：%2$s</string>
-@@ -666,7 +634,6 @@
-     <string name="pref_hide_in_library_items">隐藏已添加到书架的作品</string>
-     <string name="action_copy_to_clipboard">复制到剪贴板</string>
-     <string name="action_update_category">更新分类</string>
--    <string name="split_tall_images">分割长图</string>
-     <string name="overlay_header">标记和按钮</string>
-     <string name="pref_page_rotate">旋转横向图片</string>
-     <string name="pref_page_rotate_invert">旋转横向图片时反转方向</string>
-@@ -681,11 +648,6 @@
-     <string name="track_delete_text">将会在本地删除进度记录的关联。</string>
-     <string name="delete_downloaded">删除已下载章节</string>
-     <string name="action_filter_interval_custom">自定义更新频率</string>
--    <string name="action_set_interval">设置间隔</string>
--    <string name="action_sort_next_updated">预计更新时间</string>
--    <string name="intervals_header">间隔</string>
--    <string name="manga_display_interval_title">估计每个</string>
--    <string name="manga_display_modified_interval_title">设定更新为每</string>
-     <string name="skipped_reason_not_in_release_period">已跳过，因为预计今天没有更新</string>
-     <string name="has_results">有结果</string>
-     <string name="syncing_library">正在同步书架</string>
-@@ -724,7 +686,6 @@
-     <string name="pref_onboarding_guide">首次启动引导</string>
-     <string name="onboarding_action_finish">开始使用</string>
-     <string name="onboarding_heading">欢迎！</string>
--    <string name="onboarding_action_skip">跳过</string>
-     <string name="onboarding_action_next">下一步</string>
-     <string name="action_bar_up_description">返回</string>
-     <string name="onboarding_description">首先调整一些设置。稍后也可以在设置中修改。</string>
-@@ -750,14 +711,12 @@
-     <string name="pref_storage_location">存储位置</string>
-     <string name="onboarding_storage_action_select">选择文件夹</string>
-     <string name="onboarding_storage_info">选择一个文件夹供 %1$s 存放下载章节、备份文件等。 \n \n推荐使用一个专门的文件夹。 \n \n已选文件夹：%2$s</string>
--    <string name="onboarding_storage_selection_required">必须选择一个文件夹</string>
-     <string name="available_disk_space_info">%1$s / %2$s</string>
-     <string name="theme_nord">Nord</string>
+     <string name="action_not_now">Ikke nå</string>
+     <string name="information_no_manga_category">Kategorien er tom</string>
+     <string name="pref_library_update_show_tab_badge">Vis antall uleste på oppdateringsikonet</string>
+-    <string name="copied_to_clipboard_plain">Kopiert til utklippstavlen</string>
+     <string name="enhanced_services_not_installed">Tilgjengelig, men kilden er ikke installert: %s</string>
+     <string name="pref_skip_dupe_chapters">Hopp over dupliserte kapitler</string>
+     <string name="track_error">%1$s feil: %2$s</string>
+@@ -666,19 +634,13 @@
+     <string name="pref_hide_in_library_items">Skjul oppføringer som allerede er i biblioteket</string>
+     <string name="action_copy_to_clipboard">Kopier til utklippstavle</string>
+     <string name="action_update_category">Oppdater kategori</string>
+-    <string name="split_tall_images">Del opp høye bilder</string>
+     <string name="overlay_header">Elementer</string>
+     <string name="pref_page_rotate_invert">Vend orienteringen av roterte brede sider</string>
+     <string name="pref_page_rotate">Roter brede sider slik at de passer</string>
+     <string name="pref_debug_info">Debug info</string>
+-    <string name="manga_display_modified_interval_title">Sett til å oppdatere hver</string>
+     <string name="skipped_reason_not_in_release_period">Hoppet over fordi ingen utgivelse var forventet i dag</string>
+-    <string name="action_set_interval">Sett intervall</string>
+     <string name="action_filter_interval_custom">Egendefinert oppdateringsintervall</string>
+-    <string name="action_sort_next_updated">Neste forventede oppdatering</string>
+     <string name="pref_chapter_swipe_end">Sveip til høyre handling</string>
+-    <string name="intervals_header">Intervaller</string>
+-    <string name="manga_display_interval_title">Anslå hver</string>
+     <string name="delete_downloaded">Slett nedlastede</string>
+     <string name="pref_update_only_in_release_period">Forutsi neste utgivelsestidspunkt</string>
+     <string name="pref_double_tap_zoom">Dobbelttrykk for å zoome</string>
+@@ -728,10 +690,8 @@
+     <string name="pref_onboarding_guide">Introduksjonsguide</string>
+     <string name="onboarding_guides_new_user">Ny til %s? Vi anbefaler å sjekke ut startveiledningen.</string>
+     <string name="onboarding_action_finish">Kom i gang</string>
+-    <string name="onboarding_storage_selection_required">En mappe må velges</string>
+     <string name="onboarding_heading">Velkommen!</string>
+     <string name="onboarding_guides_returning_user">Reinstallerer du %s?</string>
+-    <string name="onboarding_action_skip">Hopp over</string>
+     <string name="onboarding_action_next">Neste</string>
+     <string name="onboarding_description">La oss sette opp noen ting først. Du kan alltid endre disse i innstillingene senere også.</string>
+     <string name="no_location_set">Ingen lagringsplassering angitt</string>
+diff --git a/i18n/src/commonMain/moko-resources/ne/strings.xml b/i18n/src/commonMain/moko-resources/ne/strings.xml
+index 001587015..4962f08a2 100644
+--- a/i18n/src/commonMain/moko-resources/ne/strings.xml
++++ b/i18n/src/commonMain/moko-resources/ne/strings.xml
+@@ -16,8 +16,6 @@
+     <string name="action_webview_forward">अगाडि</string>
+     <string name="action_webview_back">पछाडि</string>
+     <string name="action_restore">रिस्टोर गर्नुहोस्</string>
+-    <string name="action_open_log">लग खोल्नुहोस्</string>
+-    <string name="action_undo">अन्डु गर्नुहोस्</string>
+     <string name="action_reset">रिसेट गर्नुहोस्</string>
+     <string name="action_save">सेभ गर्नुहोस्</string>
+     <string name="action_share">साझा गर्नुहोस्</string>
+@@ -76,7 +74,6 @@
+     <string name="action_sort_last_read">अन्तिम पढिएको</string>
+     <string name="action_sort_total">कुल अध्यायहरू</string>
+     <string name="action_sort_alpha">वर्णमाला अनुसार</string>
+-    <string name="action_filter_empty">फिल्टर हटाउनुहोस्</string>
+     <string name="action_filter_unread">नपढिएको</string>
+     <string name="action_filter_tracked">ट्र्याक गरिएको</string>
+     <string name="action_filter_bookmarked">पुस्तकचिनो लगाइएको</string>
+@@ -165,14 +162,10 @@
+     <string name="pref_incognito_mode_summary">पढिएको इतिहास रोक्छ</string>
+     <string name="pref_incognito_mode">गुप्त मोड</string>
+     <string name="label_downloaded_only">डाउनलोड गरिएको मात्र</string>
+-    <string name="pref_acra_summary">कुनै पनि बगहरू ठीक गर्न मद्दत गर्दछ। कुनै संवेदनशील डेटा पठाइने छैन</string>
+-    <string name="pref_enable_acra">Crash रिपोर्ट पठाउनुहोस्</string>
+     <string name="check_for_updates">अपडेटका लागि जाँच गर्नुहोस्</string>
+     <string name="decode_image_error">छवि लोड गर्न सकिएन</string>
+-    <string name="download_queue_error">अध्यायहरू डाउनलोड गर्न सकिएन। तपाईं डाउनलोड सूचीमा फेरि प्रयास गर्न सक्नुहुन्छ</string>
+     <string name="ext_uninstall">अनइन्स्टल गर्नुहोस्</string>
+     <string name="third_to_last">अन्तिम पढिएको अध्याय भन्दा २ अध्याय अघि</string>
+-    <string name="portrait">पोर्ट्रेट</string>
+     <string name="pref_color_filter_mode">रङ फिल्टर मिश्रण मोड</string>
+     <string name="default_category_summary">सधैं सोध्नुहोस्</string>
+     <string name="all">सबै</string>
+@@ -290,7 +283,6 @@
+     <string name="action_track">ट्र्याक</string>
+     <string name="restore_completed">रिस्टोर सम्पन्न भयो</string>
+     <string name="pref_clear_cookies">कुकीहरू खाली गर्नुहोस्</string>
+-    <string name="backup_choice">तपाई के ब्याकअप गर्न चाहनुहुन्छ?</string>
+     <string name="creating_backup_error">ब्याकअप असफल भयो</string>
+     <string name="pref_dns_over_https">HTTPS (DoH) माथि DNS</string>
+     <string name="requires_app_restart">प्रभाव पार्न एप फेरि सुरु गर्न आवश्यक छ</string>
+@@ -347,7 +339,6 @@
+     <string name="fifth_to_last">अन्तिम पढिएको अध्याय भन्दा ४ अध्याय अघि</string>
+     <string name="pref_download_new_categories_details">बहिष्कृत गरिएका वर्गको इन्ट्री समावेश गरिएका वर्गमा भए पनि डाउनलोड गरिने छैन।</string>
+     <string name="pref_create_backup">ब्याकअप सिर्जना गर्नुहोस्</string>
+-    <string name="pref_create_backup_summ">हालको पुस्तकालय रिस्टोर गर्न प्रयोग गर्न सकिन्छ</string>
+     <string name="cookies_cleared">कुकीहरू खाली गरियो</string>
+     <string name="label_data">डेटा</string>
+     <string name="cache_delete_error">खाली गर्दा त्रुटि भयो</string>
+@@ -369,8 +360,6 @@
+     <string name="extension_api_error">एक्सटेन्शनहरूको सूची प्राप्त गर्न असफल भयो</string>
+     <string name="zoom_start_right">दायाँ</string>
+     <string name="pref_restore_backup">ब्याकअप रिस्टोर गर्नुहोस्</string>
+-    <string name="pref_restore_backup_summ">ब्याकअप फाइलबाट पुस्तकालय रिस्टोर गर्नुहोस्</string>
+-    <string name="invalid_backup_file_missing_manga">ब्याकअपमा कुनै पनि पुस्तकालयका इन्ट्री समावेश छैन।</string>
+     <string name="pref_backup_interval">स्वचालित ब्याकअप फ्रिक्वेन्सी</string>
+     <string name="used_cache">प्रयोग गरिएको: %1$s</string>
+     <string name="cache_deleted">Cache खाली गरियो। %1$d फाइलहरू हटाएका छन्</string>
+@@ -387,7 +376,6 @@
+     <string name="pref_verbose_logging_summary">सिस्टम log मा verbose logs प्रिन्ट गर्नुहोस् (एपको कार्यसम्पादन घटाउँछ)</string>
+     <string name="privacy_policy">गोपनीयता नीति</string>
+     <string name="email">इमेल ठेगाना</string>
+-    <string name="no_more_results">थप परिणामहरू छैनन्</string>
+     <string name="local_source">लोकल स्रोत</string>
+     <string name="other_source">अन्य</string>
+     <string name="manga_from_library">पुस्तकालयबाट</string>
+@@ -401,7 +389,6 @@
+     <string name="unknown_error">अज्ञात त्रुटि</string>
+     <string name="downloaded_chapters">डाउनलोड गरिएका अध्यायहरू</string>
+     <string name="chapter_not_found">अध्याय फेला परेन</string>
+-    <string name="no_pinned_sources">तपाईंसँग पिन गरिएको स्रोतहरू छैनन्</string>
