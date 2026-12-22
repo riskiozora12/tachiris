@@ -1,4 +1,218 @@
-data/LibraryQuery.kt b/data/src/main/java/tachiyomi/data/LibraryQuery.kt
+edCorner(RoundedCorner.POSITION_TOP_LEFT) ?: return 0f
++    return corner.radius.toFloat()
++}
+diff --git a/data/build.gradle.kts b/data/build.gradle.kts
+index b5ed25983..105940bb8 100644
+--- a/data/build.gradle.kts
++++ b/data/build.gradle.kts
+@@ -15,6 +15,7 @@ android {
+             create("Database") {
+                 packageName.set("tachiyomi.data")
+                 dialect(libs.sqldelight.sqliteDialect338)
++                module(libs.sqldelight.sqliteJsonModule)
+                 schemaOutputDirectory.set(project.file("./src/main/sqldelight"))
+                 generateAsync.set(true)
+             }
+diff --git a/data/src/main/java/mihon/data/extension/model/NetworkExtensionStore.kt b/data/src/main/java/mihon/data/extension/model/NetworkExtensionStore.kt
+index 186273a80..dedf0691b 100644
+--- a/data/src/main/java/mihon/data/extension/model/NetworkExtensionStore.kt
++++ b/data/src/main/java/mihon/data/extension/model/NetworkExtensionStore.kt
+@@ -7,6 +7,7 @@ import kotlinx.serialization.protobuf.ProtoNumber
+ import mihon.data.extension.model.NetworkExtensionStore.ContentWarning
+ import mihon.data.extension.model.NetworkExtensionStore.ExtensionList
+ import mihon.domain.extension.model.ExtensionStore
++import tachiyomi.domain.source.model.legacyLangOf
+ import eu.kanade.tachiyomi.extension.model.Extension as TachiyomiExtension
+ import mihon.domain.extension.model.ContentWarning as DomainContentWarning
+ 
+@@ -97,7 +98,7 @@ data class NetworkExtensionStore(
+ 
+ fun ExtensionList.toAvailableExtensions(store: ExtensionStore): List<TachiyomiExtension.Available> {
+     return extensions.map { extension ->
+-        val lang = extension.sources.map { it.language }.toSet()
++        val lang = extension.sources.map { legacyLangOf(it.language) }.toSet()
+         TachiyomiExtension.Available(
+             name = extension.name,
+             pkgName = extension.packageName,
+@@ -117,7 +118,7 @@ fun ExtensionList.toAvailableExtensions(store: ExtensionStore): List<TachiyomiEx
+                 TachiyomiExtension.Available.Source(
+                     id = source.id,
+                     name = source.name,
+-                    lang = source.language,
++                    lang = legacyLangOf(source.language),
+                     baseUrl = source.homeUrl,
+                 )
+             },
+diff --git a/data/src/main/java/mihon/data/extension/repository/ExtensionStoreRepositoryImpl.kt b/data/src/main/java/mihon/data/extension/repository/ExtensionStoreRepositoryImpl.kt
+index c4262cb30..41a160181 100644
+--- a/data/src/main/java/mihon/data/extension/repository/ExtensionStoreRepositoryImpl.kt
++++ b/data/src/main/java/mihon/data/extension/repository/ExtensionStoreRepositoryImpl.kt
+@@ -71,9 +71,11 @@ class ExtensionStoreRepositoryImpl(
+         )
+     }
+ 
+-    override suspend fun refreshAll() {
++    override suspend fun refreshAll(disabledIndexUrls: Set<String>) {
+         try {
+-            val refreshed = stores.first().mapNotNull { store ->
++            val refreshed = stores.first()
++                .filterNot { it.indexUrl in disabledIndexUrls }
++                .mapNotNull { store ->
+                 service.fetch(store.indexUrl)
+                     .onFailure {
+                         logcat(LogPriority.ERROR, it) {
+@@ -113,10 +115,12 @@ class ExtensionStoreRepositoryImpl(
+         )
+     }
+ 
+-    override suspend fun fetchExtensions(): List<Extension.Available> {
++    override suspend fun fetchExtensions(disabledIndexUrls: Set<String>): List<Extension.Available> {
+         return try {
+             supervisorScope {
+-                database.extension_storeQueries.getAll(::extensionStoreMapper).awaitAsList().map { store ->
++                database.extension_storeQueries.getAll(::extensionStoreMapper).awaitAsList()
++                    .filterNot { it.indexUrl in disabledIndexUrls }
++                    .map { store ->
+                     async {
+                         service.getExtensions(store).onFailure {
+                             this@ExtensionStoreRepositoryImpl.logcat(LogPriority.ERROR, it) {
+diff --git a/data/src/main/java/tachiyomi/data/DatabaseAdapter.kt b/data/src/main/java/tachiyomi/data/DatabaseAdapter.kt
+index 807099e6b..ae29c40bc 100644
+--- a/data/src/main/java/tachiyomi/data/DatabaseAdapter.kt
++++ b/data/src/main/java/tachiyomi/data/DatabaseAdapter.kt
+@@ -2,26 +2,35 @@ package tachiyomi.data
+ 
+ import app.cash.sqldelight.ColumnAdapter
+ import eu.kanade.tachiyomi.source.model.UpdateStrategy
++import kotlinx.serialization.json.Json
+ import kotlinx.serialization.json.JsonObject
+ import mihon.core.common.extensions.toByteArray
+ import mihon.core.common.extensions.toJsonObject
++import tachiyomi.domain.chapter.model.ChapterStats
++import tachiyomi.domain.chapter.model.ChapterThumbnail
++import tachiyomi.domain.manga.model.ContentRating
++import tachiyomi.domain.manga.model.ExternalLink
++import tachiyomi.domain.manga.model.ExtraInfo
++import tachiyomi.domain.manga.model.MangaRating
++import tachiyomi.domain.manga.model.MangaStats
++import tachiyomi.domain.manga.model.MangaStatus
++import tachiyomi.domain.manga.model.MangaTracker
+ import kotlin.time.Instant
+ 
++private val json = Json { ignoreUnknownKeys = true }
++
+ object InstantColumnAdapter : ColumnAdapter<Instant, Long> {
+     override fun decode(databaseValue: Long): Instant = Instant.fromEpochMilliseconds(databaseValue)
+     override fun encode(value: Instant): Long = value.toEpochMilliseconds()
+ }
+ 
+-private const val LIST_OF_STRINGS_SEPARATOR = ", "
+ object StringListColumnAdapter : ColumnAdapter<List<String>, String> {
+-    override fun decode(databaseValue: String) = if (databaseValue.isEmpty()) {
++    override fun decode(databaseValue: String): List<String> = if (databaseValue.isEmpty()) {
+         emptyList()
+     } else {
+-        databaseValue.split(LIST_OF_STRINGS_SEPARATOR)
++        json.decodeFromString(databaseValue)
+     }
+-    override fun encode(value: List<String>) = value.joinToString(
+-        separator = LIST_OF_STRINGS_SEPARATOR,
+-    )
++    override fun encode(value: List<String>): String = json.encodeToString(value)
+ }
+ 
+ object UpdateStrategyColumnAdapter : ColumnAdapter<UpdateStrategy, Long> {
+@@ -31,6 +40,57 @@ object UpdateStrategyColumnAdapter : ColumnAdapter<UpdateStrategy, Long> {
+     override fun encode(value: UpdateStrategy): Long = value.ordinal.toLong()
+ }
+ 
++object ContentRatingColumnAdapter : ColumnAdapter<ContentRating, Long> {
++    override fun decode(databaseValue: Long): ContentRating =
++        ContentRating.fromCode(databaseValue.toInt()) ?: ContentRating.Everyone
++
++    override fun encode(value: ContentRating): Long = value.code.toLong()
++}
++
++object MangaStatusColumnAdapter : ColumnAdapter<MangaStatus, Long> {
++    override fun decode(databaseValue: Long): MangaStatus = MangaStatus.fromCode(databaseValue.toInt())
++    override fun encode(value: MangaStatus): Long = value.code.toLong()
++}
++
++object ExternalLinksColumnAdapter : ColumnAdapter<List<ExternalLink>, String> {
++    override fun decode(databaseValue: String): List<ExternalLink> = json.decodeFromString(databaseValue)
++    override fun encode(value: List<ExternalLink>): String = json.encodeToString(value)
++}
++
++object ExtraInfoColumnAdapter : ColumnAdapter<List<ExtraInfo>, String> {
++    override fun decode(databaseValue: String): List<ExtraInfo> = json.decodeFromString(databaseValue)
++    override fun encode(value: List<ExtraInfo>): String = json.encodeToString(value)
++}
++
++object MangaTrackersColumnAdapter : ColumnAdapter<Map<MangaTracker, String>, String> {
++    override fun decode(databaseValue: String): Map<MangaTracker, String> =
++        json.decodeFromString<Map<String, String>>(databaseValue)
++            .mapNotNull { (key, id) -> MangaTracker.fromKey(key)?.let { it to id } }
++            .toMap()
++
++    override fun encode(value: Map<MangaTracker, String>): String = json.encodeToString(value.mapKeys { it.key.key })
++}
++
++object MangaStatsColumnAdapter : ColumnAdapter<MangaStats, String> {
++    override fun decode(databaseValue: String): MangaStats = json.decodeFromString(databaseValue)
++    override fun encode(value: MangaStats): String = json.encodeToString(value)
++}
++
++object ChapterStatsColumnAdapter : ColumnAdapter<ChapterStats, String> {
++    override fun decode(databaseValue: String): ChapterStats = json.decodeFromString(databaseValue)
++    override fun encode(value: ChapterStats): String = json.encodeToString(value)
++}
++
++object MangaRatingColumnAdapter : ColumnAdapter<MangaRating, String> {
++    override fun decode(databaseValue: String): MangaRating = json.decodeFromString(databaseValue)
++    override fun encode(value: MangaRating): String = json.encodeToString(value)
++}
++
++object ChapterThumbnailColumnAdapter : ColumnAdapter<ChapterThumbnail, String> {
++    override fun decode(databaseValue: String): ChapterThumbnail = json.decodeFromString(databaseValue)
++    override fun encode(value: ChapterThumbnail): String = json.encodeToString(value)
++}
++
+ object MemoColumnAdapter : ColumnAdapter<JsonObject, ByteArray> {
+     override fun decode(databaseValue: ByteArray): JsonObject = databaseValue.toJsonObject()
+     override fun encode(value: JsonObject): ByteArray = value.toByteArray()
+diff --git a/data/src/main/java/tachiyomi/data/DatabaseBindings.kt b/data/src/main/java/tachiyomi/data/DatabaseBindings.kt
+index 0e5c16415..d52693c6a 100644
+--- a/data/src/main/java/tachiyomi/data/DatabaseBindings.kt
++++ b/data/src/main/java/tachiyomi/data/DatabaseBindings.kt
+@@ -101,8 +101,16 @@ object DatabaseBindings {
+             ),
+             mangaAdapter = Manga.Adapter(
+                 remote_genreAdapter = StringListColumnAdapter,
++                remote_statusAdapter = MangaStatusColumnAdapter,
+                 remote_update_strategyAdapter = UpdateStrategyColumnAdapter,
+                 remote_memoAdapter = MemoColumnAdapter,
++                remote_alt_titlesAdapter = StringListColumnAdapter,
++                remote_content_ratingAdapter = ContentRatingColumnAdapter,
++                remote_ratingAdapter = MangaRatingColumnAdapter,
++                remote_external_linksAdapter = ExternalLinksColumnAdapter,
++                remote_extra_infoAdapter = ExtraInfoColumnAdapter,
++                remote_trackersAdapter = MangaTrackersColumnAdapter,
++                remote_statsAdapter = MangaStatsColumnAdapter,
+                 user_favorite_atAdapter = InstantColumnAdapter,
+                 // SY -->
+                 user_genreAdapter = StringListColumnAdapter,
+@@ -112,6 +120,10 @@ object DatabaseBindings {
+                 state_cover_last_modifiedAdapter = InstantColumnAdapter,
+             ),
+             chapterAdapter = Chapter.Adapter(
++                remote_scanlatorsAdapter = StringListColumnAdapter,
++                remote_unlock_atAdapter = InstantColumnAdapter,
++                remote_thumbnailAdapter = ChapterThumbnailColumnAdapter,
++                remote_statsAdapter = ChapterStatsColumnAdapter,
+                 remote_date_uploadAdapter = InstantColumnAdapter,
+                 remote_memoAdapter = MemoColumnAdapter,
+                 user_last_page_readAdapter = IntColumnAdapter,
+diff --git a/data/src/main/java/tachiyomi/data/LibraryQuery.kt b/data/src/main/java/tachiyomi/data/LibraryQuery.kt
 index 4e9c08b6a..f50083fd8 100644
 --- a/data/src/main/java/tachiyomi/data/LibraryQuery.kt
 +++ b/data/src/main/java/tachiyomi/data/LibraryQuery.kt
@@ -824,223 +1038,4 @@ index 32a5a1b5b..5c8adf3e4 100644
 +            remoteAltTitles = remoteAltTitles,
 +            remoteBanner = remoteBanner,
 +            remoteLanguage = remoteLanguage,
-+            remoteContentRating = remoteContentRating,
-+            remoteRating = remoteRating,
-+            remoteReadingMode = remoteReadingMode,
-+            remoteOriginalLanguage = remoteOriginalLanguage,
-+            remoteExternalLinks = remoteExternalLinks,
-+            remoteExtraInfo = remoteExtraInfo,
-+            remoteTrackers = remoteTrackers,
-+            remoteStats = remoteStats,
-             userFavoriteAt = userFavoriteAt,
-             userNotes = userNotes,
-             userReaderFlags = userReaderFlags,
-@@ -177,10 +316,21 @@ object MangaMapper {
-         remoteArtist: String?,
-         remoteDescription: String?,
-         remoteGenre: List<String>?,
--        remoteStatus: Long,
-+        remoteStatus: MangaStatus,
-         remoteCover: String?,
-         remoteUpdateStrategy: UpdateStrategy,
-         remoteMemo: JsonObject,
-+        remoteAltTitles: List<String>,
-+        remoteBanner: String?,
-+        remoteLanguage: String?,
-+        remoteOriginalLanguage: String?,
-+        remoteContentRating: ContentRating?,
-+        remoteRating: MangaRating?,
-+        remoteReadingMode: Long?,
-+        remoteExternalLinks: List<ExternalLink>,
-+        remoteExtraInfo: List<ExtraInfo>,
-+        remoteTrackers: Map<MangaTracker, String>,
-+        remoteStats: MangaStats,
-         userFavoriteAt: Instant?,
-         userNotes: String,
-         userReaderFlags: Long,
-@@ -217,6 +367,17 @@ object MangaMapper {
-             remoteCover = remoteCover,
-             remoteUpdateStrategy = remoteUpdateStrategy,
-             remoteMemo = remoteMemo,
-+            remoteAltTitles = remoteAltTitles,
-+            remoteBanner = remoteBanner,
-+            remoteLanguage = remoteLanguage,
-+            remoteContentRating = remoteContentRating,
-+            remoteRating = remoteRating,
-+            remoteReadingMode = remoteReadingMode,
-+            remoteOriginalLanguage = remoteOriginalLanguage,
-+            remoteExternalLinks = remoteExternalLinks,
-+            remoteExtraInfo = remoteExtraInfo,
-+            remoteTrackers = remoteTrackers,
-+            remoteStats = remoteStats,
-             userFavoriteAt = userFavoriteAt,
-             userNotes = userNotes,
-             userReaderFlags = userReaderFlags,
-@@ -260,8 +421,20 @@ object MangaMapper {
-                 ogAuthor = libraryView.remote_author,
-                 ogDescription = libraryView.remote_description,
-                 ogGenre = libraryView.remote_genre,
--                ogStatus = libraryView.remote_status,
-+                ogStatus = libraryView.remote_status.code.toLong(),
-                 ogThumbnailUrl = libraryView.remote_cover,
-+                altTitles = libraryView.remote_alt_titles,
-+                banner = libraryView.remote_banner,
-+                language = libraryView.remote_language,
-+                originalLanguage = libraryView.remote_original_language,
-+                contentRating = libraryView.remote_content_rating,
-+                rating = libraryView.remote_rating,
-+                preferredReadingMode = libraryView.remote_reading_mode?.toInt()
-+                    ?.let(PreferredReadingMode::fromCode),
-+                externalLinks = libraryView.remote_external_links,
-+                extraInfo = libraryView.remote_extra_info,
-+                trackers = libraryView.remote_trackers,
-+                stats = libraryView.remote_stats,
-                 updateStrategy = libraryView.remote_update_strategy,
-                 initialized = libraryView.state_initialized,
-                 fetchInterval = libraryView.state_chapter_fetch_interval.toInt(),
-diff --git a/data/src/main/java/tachiyomi/data/manga/MangaMergeRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/manga/MangaMergeRepositoryImpl.kt
-index 770d5766b..c9613abda 100644
---- a/data/src/main/java/tachiyomi/data/manga/MangaMergeRepositoryImpl.kt
-+++ b/data/src/main/java/tachiyomi/data/manga/MangaMergeRepositoryImpl.kt
-@@ -14,6 +14,7 @@ import tachiyomi.domain.manga.model.MergeReadState
- import tachiyomi.domain.manga.model.MergeSettings
- import tachiyomi.domain.manga.model.MergedEntry
- import tachiyomi.domain.manga.repository.MangaMergeRepository
-+import tachiyomi.domain.manga.model.MangaStatus
- 
- /**
-  * SY-specific file
-@@ -207,7 +208,7 @@ class MangaMergeRepositoryImpl(
-                 remoteDescription = mergedManga.ogDescription,
-                 remoteGenre = mergedManga.ogGenre,
-                 remoteTitle = mergedManga.ogTitle,
--                remoteStatus = mergedManga.ogStatus,
-+                remoteStatus = MangaStatus.fromCode(mergedManga.ogStatus.toInt()),
-                 remoteCover = mergedManga.ogThumbnailUrl,
-                 userFavoriteAt = mergedManga.favoriteAt,
-                 stateChapterLastUpdate = mergedManga.lastUpdate,
-@@ -219,6 +220,17 @@ class MangaMergeRepositoryImpl(
-                 stateCoverLastModified = mergedManga.coverLastModified,
-                 remoteUpdateStrategy = mergedManga.updateStrategy,
-                 remoteMemo = mergedManga.memo,
-+                remoteAltTitles = mergedManga.altTitles,
-+                remoteBanner = mergedManga.banner,
-+                remoteLanguage = mergedManga.language,
-+                remoteOriginalLanguage = mergedManga.originalLanguage,
-+                remoteContentRating = mergedManga.contentRating,
-+                remoteRating = mergedManga.rating,
-+                remoteReadingMode = mergedManga.preferredReadingMode?.code?.toLong(),
-+                remoteExternalLinks = mergedManga.externalLinks,
-+                remoteExtraInfo = mergedManga.extraInfo,
-+                remoteTrackers = mergedManga.trackers,
-+                remoteStats = mergedManga.stats,
-                 stateVersion = mergedManga.version,
-                 updateTitle = mergedManga.ogTitle.isNotBlank(),
-                 updateCover = !mergedManga.ogThumbnailUrl.isNullOrBlank(),
-diff --git a/data/src/main/java/tachiyomi/data/manga/MangaRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/manga/MangaRepositoryImpl.kt
-index 95479f2f1..686cfb214 100644
---- a/data/src/main/java/tachiyomi/data/manga/MangaRepositoryImpl.kt
-+++ b/data/src/main/java/tachiyomi/data/manga/MangaRepositoryImpl.kt
-@@ -27,7 +27,10 @@ import tachiyomi.data.subscribeToOneOrNull
- import tachiyomi.domain.library.model.LibraryManga
- import tachiyomi.domain.manga.model.Manga
- import tachiyomi.domain.manga.model.MangaRemoteUpdate
-+import tachiyomi.domain.manga.model.MangaStatus
-+// SY -->
- import tachiyomi.domain.manga.model.MangaTombstoneKey
-+// SY <--
- import tachiyomi.domain.manga.model.MangaUpdate
- import tachiyomi.domain.manga.model.MangaUserInfoUpdate
- import tachiyomi.domain.manga.model.MangaWithChapterCount
-@@ -114,7 +117,7 @@ class MangaRepositoryImpl(
-     }
- 
-     override suspend fun getUpcomingManga(
--        statuses: Set<Long>,
-+        statuses: Set<MangaStatus>,
-         excludedCategories: List<Long>,
-         includedCategories: List<Long>,
-     ): Flow<List<Manga>> {
-@@ -235,7 +238,7 @@ class MangaRepositoryImpl(
-                     remoteDescription = it.ogDescription,
-                     remoteGenre = it.ogGenre,
-                     remoteTitle = it.ogTitle,
--                    remoteStatus = it.ogStatus,
-+                    remoteStatus = MangaStatus.fromCode(it.ogStatus.toInt()),
-                     remoteCover = it.ogThumbnailUrl,
-                     // SY <--
-                     userFavoriteAt = it.favoriteAt,
-@@ -248,6 +251,17 @@ class MangaRepositoryImpl(
-                     stateCoverLastModified = it.coverLastModified,
-                     remoteUpdateStrategy = it.updateStrategy,
-                     remoteMemo = it.memo,
-+                    remoteAltTitles = it.altTitles,
-+                    remoteBanner = it.banner,
-+                    remoteLanguage = it.language,
-+                    remoteContentRating = it.contentRating,
-+                    remoteRating = it.rating,
-+                    remoteReadingMode = it.preferredReadingMode?.code?.toLong(),
-+                    remoteOriginalLanguage = it.originalLanguage,
-+                    remoteExternalLinks = it.externalLinks,
-+                    remoteExtraInfo = it.extraInfo,
-+                    remoteTrackers = it.trackers,
-+                    remoteStats = it.stats,
-                     // SY -->
-                     stateVersion = it.version,
-                     updateTitle = it.ogTitle.isNotBlank(),
-@@ -275,6 +289,17 @@ class MangaRepositoryImpl(
-                 stateCoverLastModified = update.coverLastModified,
-                 remoteUpdateStrategy = update.updateStrategy,
-                 remoteMemo = update.memo,
-+                remoteAltTitles = update.altTitles,
-+                remoteBanner = update.banner,
-+                remoteLanguage = update.language,
-+                remoteContentRating = update.contentRating,
-+                remoteRating = update.rating,
-+                remoteReadingMode = update.preferredReadingMode?.code?.toLong(),
-+                remoteOriginalLanguage = update.originalLanguage,
-+                remoteExternalLinks = update.externalLinks,
-+                remoteExtraInfo = update.extraInfo,
-+                remoteTrackers = update.trackers,
-+                remoteStats = update.stats,
-                 id = update.id,
-             )
-             true
-diff --git a/data/src/main/java/tachiyomi/data/source/SourceRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/source/SourceRepositoryImpl.kt
-index 91b0895f8..3159abf9a 100644
---- a/data/src/main/java/tachiyomi/data/source/SourceRepositoryImpl.kt
-+++ b/data/src/main/java/tachiyomi/data/source/SourceRepositoryImpl.kt
-@@ -17,6 +17,7 @@ import tachiyomi.data.subscribeToList
- import tachiyomi.domain.manga.interactor.NetworkToLocalManga
- import tachiyomi.domain.source.model.SourceWithCount
- import tachiyomi.domain.source.model.StubSource
-+import tachiyomi.domain.source.model.legacyLang
- import tachiyomi.domain.source.repository.SourcePagingSource
- import tachiyomi.domain.source.repository.SourceRepository
- import tachiyomi.domain.source.service.SourceManager
-@@ -110,7 +111,7 @@ class SourceRepositoryImpl(
- 
-     private fun mapSourceToDomainSource(source: Source): DomainSource = DomainSource(
-         id = source.id,
--        lang = source.lang,
-+        lang = source.legacyLang,
-         name = source.name,
-         supportsLatest = false,
-         isStub = false,
-diff --git a/data/src/main/java/tachiyomi/data/source/StubSourceRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/source/StubSourceRepositoryImpl.kt
-index f5701c7bb..fd9e943b5 100644
---- a/data/src/main/java/tachiyomi/data/source/StubSourceRepositoryImpl.kt
-+++ b/data/src/main/java/tachiyomi/data/source/StubSourceRepositoryImpl.kt
-@@ -30,13 +30,13 @@ class StubSourceRepositoryImpl(
-             .awaitAsOneOrNull()
-     }
- 
--    override suspend fun upsertStubSource(id: Long, lang: String, name: String) {
--        database.sourceQueries.upsert(id = id, name = name, language = lang)
-+    override suspend fun upsertStubSource(id: Long, language: String, name: String) {
-+        database.sourceQueries.upsert(id = id, name = name, language = language)
-     }
- 
-     private fun mapStubSource(
-         id: Long,
-         na
++            remoteContentRating = remoteContentRati

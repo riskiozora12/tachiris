@@ -1,4 +1,223 @@
-me: String,
+ng,
++            remoteRating = remoteRating,
++            remoteReadingMode = remoteReadingMode,
++            remoteOriginalLanguage = remoteOriginalLanguage,
++            remoteExternalLinks = remoteExternalLinks,
++            remoteExtraInfo = remoteExtraInfo,
++            remoteTrackers = remoteTrackers,
++            remoteStats = remoteStats,
+             userFavoriteAt = userFavoriteAt,
+             userNotes = userNotes,
+             userReaderFlags = userReaderFlags,
+@@ -177,10 +316,21 @@ object MangaMapper {
+         remoteArtist: String?,
+         remoteDescription: String?,
+         remoteGenre: List<String>?,
+-        remoteStatus: Long,
++        remoteStatus: MangaStatus,
+         remoteCover: String?,
+         remoteUpdateStrategy: UpdateStrategy,
+         remoteMemo: JsonObject,
++        remoteAltTitles: List<String>,
++        remoteBanner: String?,
++        remoteLanguage: String?,
++        remoteOriginalLanguage: String?,
++        remoteContentRating: ContentRating?,
++        remoteRating: MangaRating?,
++        remoteReadingMode: Long?,
++        remoteExternalLinks: List<ExternalLink>,
++        remoteExtraInfo: List<ExtraInfo>,
++        remoteTrackers: Map<MangaTracker, String>,
++        remoteStats: MangaStats,
+         userFavoriteAt: Instant?,
+         userNotes: String,
+         userReaderFlags: Long,
+@@ -217,6 +367,17 @@ object MangaMapper {
+             remoteCover = remoteCover,
+             remoteUpdateStrategy = remoteUpdateStrategy,
+             remoteMemo = remoteMemo,
++            remoteAltTitles = remoteAltTitles,
++            remoteBanner = remoteBanner,
++            remoteLanguage = remoteLanguage,
++            remoteContentRating = remoteContentRating,
++            remoteRating = remoteRating,
++            remoteReadingMode = remoteReadingMode,
++            remoteOriginalLanguage = remoteOriginalLanguage,
++            remoteExternalLinks = remoteExternalLinks,
++            remoteExtraInfo = remoteExtraInfo,
++            remoteTrackers = remoteTrackers,
++            remoteStats = remoteStats,
+             userFavoriteAt = userFavoriteAt,
+             userNotes = userNotes,
+             userReaderFlags = userReaderFlags,
+@@ -260,8 +421,20 @@ object MangaMapper {
+                 ogAuthor = libraryView.remote_author,
+                 ogDescription = libraryView.remote_description,
+                 ogGenre = libraryView.remote_genre,
+-                ogStatus = libraryView.remote_status,
++                ogStatus = libraryView.remote_status.code.toLong(),
+                 ogThumbnailUrl = libraryView.remote_cover,
++                altTitles = libraryView.remote_alt_titles,
++                banner = libraryView.remote_banner,
++                language = libraryView.remote_language,
++                originalLanguage = libraryView.remote_original_language,
++                contentRating = libraryView.remote_content_rating,
++                rating = libraryView.remote_rating,
++                preferredReadingMode = libraryView.remote_reading_mode?.toInt()
++                    ?.let(PreferredReadingMode::fromCode),
++                externalLinks = libraryView.remote_external_links,
++                extraInfo = libraryView.remote_extra_info,
++                trackers = libraryView.remote_trackers,
++                stats = libraryView.remote_stats,
+                 updateStrategy = libraryView.remote_update_strategy,
+                 initialized = libraryView.state_initialized,
+                 fetchInterval = libraryView.state_chapter_fetch_interval.toInt(),
+diff --git a/data/src/main/java/tachiyomi/data/manga/MangaMergeRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/manga/MangaMergeRepositoryImpl.kt
+index 770d5766b..c9613abda 100644
+--- a/data/src/main/java/tachiyomi/data/manga/MangaMergeRepositoryImpl.kt
++++ b/data/src/main/java/tachiyomi/data/manga/MangaMergeRepositoryImpl.kt
+@@ -14,6 +14,7 @@ import tachiyomi.domain.manga.model.MergeReadState
+ import tachiyomi.domain.manga.model.MergeSettings
+ import tachiyomi.domain.manga.model.MergedEntry
+ import tachiyomi.domain.manga.repository.MangaMergeRepository
++import tachiyomi.domain.manga.model.MangaStatus
+ 
+ /**
+  * SY-specific file
+@@ -207,7 +208,7 @@ class MangaMergeRepositoryImpl(
+                 remoteDescription = mergedManga.ogDescription,
+                 remoteGenre = mergedManga.ogGenre,
+                 remoteTitle = mergedManga.ogTitle,
+-                remoteStatus = mergedManga.ogStatus,
++                remoteStatus = MangaStatus.fromCode(mergedManga.ogStatus.toInt()),
+                 remoteCover = mergedManga.ogThumbnailUrl,
+                 userFavoriteAt = mergedManga.favoriteAt,
+                 stateChapterLastUpdate = mergedManga.lastUpdate,
+@@ -219,6 +220,17 @@ class MangaMergeRepositoryImpl(
+                 stateCoverLastModified = mergedManga.coverLastModified,
+                 remoteUpdateStrategy = mergedManga.updateStrategy,
+                 remoteMemo = mergedManga.memo,
++                remoteAltTitles = mergedManga.altTitles,
++                remoteBanner = mergedManga.banner,
++                remoteLanguage = mergedManga.language,
++                remoteOriginalLanguage = mergedManga.originalLanguage,
++                remoteContentRating = mergedManga.contentRating,
++                remoteRating = mergedManga.rating,
++                remoteReadingMode = mergedManga.preferredReadingMode?.code?.toLong(),
++                remoteExternalLinks = mergedManga.externalLinks,
++                remoteExtraInfo = mergedManga.extraInfo,
++                remoteTrackers = mergedManga.trackers,
++                remoteStats = mergedManga.stats,
+                 stateVersion = mergedManga.version,
+                 updateTitle = mergedManga.ogTitle.isNotBlank(),
+                 updateCover = !mergedManga.ogThumbnailUrl.isNullOrBlank(),
+diff --git a/data/src/main/java/tachiyomi/data/manga/MangaRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/manga/MangaRepositoryImpl.kt
+index 95479f2f1..686cfb214 100644
+--- a/data/src/main/java/tachiyomi/data/manga/MangaRepositoryImpl.kt
++++ b/data/src/main/java/tachiyomi/data/manga/MangaRepositoryImpl.kt
+@@ -27,7 +27,10 @@ import tachiyomi.data.subscribeToOneOrNull
+ import tachiyomi.domain.library.model.LibraryManga
+ import tachiyomi.domain.manga.model.Manga
+ import tachiyomi.domain.manga.model.MangaRemoteUpdate
++import tachiyomi.domain.manga.model.MangaStatus
++// SY -->
+ import tachiyomi.domain.manga.model.MangaTombstoneKey
++// SY <--
+ import tachiyomi.domain.manga.model.MangaUpdate
+ import tachiyomi.domain.manga.model.MangaUserInfoUpdate
+ import tachiyomi.domain.manga.model.MangaWithChapterCount
+@@ -114,7 +117,7 @@ class MangaRepositoryImpl(
+     }
+ 
+     override suspend fun getUpcomingManga(
+-        statuses: Set<Long>,
++        statuses: Set<MangaStatus>,
+         excludedCategories: List<Long>,
+         includedCategories: List<Long>,
+     ): Flow<List<Manga>> {
+@@ -235,7 +238,7 @@ class MangaRepositoryImpl(
+                     remoteDescription = it.ogDescription,
+                     remoteGenre = it.ogGenre,
+                     remoteTitle = it.ogTitle,
+-                    remoteStatus = it.ogStatus,
++                    remoteStatus = MangaStatus.fromCode(it.ogStatus.toInt()),
+                     remoteCover = it.ogThumbnailUrl,
+                     // SY <--
+                     userFavoriteAt = it.favoriteAt,
+@@ -248,6 +251,17 @@ class MangaRepositoryImpl(
+                     stateCoverLastModified = it.coverLastModified,
+                     remoteUpdateStrategy = it.updateStrategy,
+                     remoteMemo = it.memo,
++                    remoteAltTitles = it.altTitles,
++                    remoteBanner = it.banner,
++                    remoteLanguage = it.language,
++                    remoteContentRating = it.contentRating,
++                    remoteRating = it.rating,
++                    remoteReadingMode = it.preferredReadingMode?.code?.toLong(),
++                    remoteOriginalLanguage = it.originalLanguage,
++                    remoteExternalLinks = it.externalLinks,
++                    remoteExtraInfo = it.extraInfo,
++                    remoteTrackers = it.trackers,
++                    remoteStats = it.stats,
+                     // SY -->
+                     stateVersion = it.version,
+                     updateTitle = it.ogTitle.isNotBlank(),
+@@ -275,6 +289,17 @@ class MangaRepositoryImpl(
+                 stateCoverLastModified = update.coverLastModified,
+                 remoteUpdateStrategy = update.updateStrategy,
+                 remoteMemo = update.memo,
++                remoteAltTitles = update.altTitles,
++                remoteBanner = update.banner,
++                remoteLanguage = update.language,
++                remoteContentRating = update.contentRating,
++                remoteRating = update.rating,
++                remoteReadingMode = update.preferredReadingMode?.code?.toLong(),
++                remoteOriginalLanguage = update.originalLanguage,
++                remoteExternalLinks = update.externalLinks,
++                remoteExtraInfo = update.extraInfo,
++                remoteTrackers = update.trackers,
++                remoteStats = update.stats,
+                 id = update.id,
+             )
+             true
+diff --git a/data/src/main/java/tachiyomi/data/source/SourceRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/source/SourceRepositoryImpl.kt
+index 91b0895f8..3159abf9a 100644
+--- a/data/src/main/java/tachiyomi/data/source/SourceRepositoryImpl.kt
++++ b/data/src/main/java/tachiyomi/data/source/SourceRepositoryImpl.kt
+@@ -17,6 +17,7 @@ import tachiyomi.data.subscribeToList
+ import tachiyomi.domain.manga.interactor.NetworkToLocalManga
+ import tachiyomi.domain.source.model.SourceWithCount
+ import tachiyomi.domain.source.model.StubSource
++import tachiyomi.domain.source.model.legacyLang
+ import tachiyomi.domain.source.repository.SourcePagingSource
+ import tachiyomi.domain.source.repository.SourceRepository
+ import tachiyomi.domain.source.service.SourceManager
+@@ -110,7 +111,7 @@ class SourceRepositoryImpl(
+ 
+     private fun mapSourceToDomainSource(source: Source): DomainSource = DomainSource(
+         id = source.id,
+-        lang = source.lang,
++        lang = source.legacyLang,
+         name = source.name,
+         supportsLatest = false,
+         isStub = false,
+diff --git a/data/src/main/java/tachiyomi/data/source/StubSourceRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/source/StubSourceRepositoryImpl.kt
+index f5701c7bb..fd9e943b5 100644
+--- a/data/src/main/java/tachiyomi/data/source/StubSourceRepositoryImpl.kt
++++ b/data/src/main/java/tachiyomi/data/source/StubSourceRepositoryImpl.kt
+@@ -30,13 +30,13 @@ class StubSourceRepositoryImpl(
+             .awaitAsOneOrNull()
+     }
+ 
+-    override suspend fun upsertStubSource(id: Long, lang: String, name: String) {
+-        database.sourceQueries.upsert(id = id, name = name, language = lang)
++    override suspend fun upsertStubSource(id: Long, language: String, name: String) {
++        database.sourceQueries.upsert(id = id, name = name, language = language)
+     }
+ 
+     private fun mapStubSource(
+         id: Long,
+         name: String,
 -        lang: String,
 -    ): StubSource = StubSource(id = id, lang = lang, name = name)
 +        language: String,
@@ -784,307 +1003,4 @@ index 000000000..de3a71ba1
 +                WHEN 'other' THEN 'und'
 +                ELSE lower(source.language)
 +            END
-+            FROM source
-+            WHERE source.id = manga_temp.source_id
-+        ),
-+        'und'
-+    ),
-+    '[]',
-+    '[]',
-+    '{}',
-+    '{}',
-+    -- SY -->
-+    state_last_modified_at, state_version, state_is_syncing,
-+    user_title, user_author, user_artist, user_thumbnail_url, user_description, user_genre, user_status
-+    -- SY <--
-+FROM manga_temp;
-+
-+DROP TABLE manga_temp;
-+
-+CREATE INDEX manga_user_favorite_at_index ON manga(user_favorite_at) WHERE user_favorite_at IS NOT NULL;
-+
-+-- SY -->
-+-- The rebuild dropped the triggers that were on the old manga table
-+CREATE TRIGGER update_last_modified_at_manga
-+AFTER UPDATE ON manga
-+FOR EACH ROW
-+WHEN new.state_is_syncing = 0 AND old.state_is_syncing = 0
-+BEGIN
-+  UPDATE manga
-+  SET state_last_modified_at = strftime('%s', 'now')
-+  WHERE id = new.id;
-+END;
-+
-+CREATE TRIGGER update_manga_version AFTER UPDATE ON manga
-+BEGIN
-+    UPDATE manga SET state_version = state_version + 1
-+    WHERE id = new.id AND new.state_is_syncing = 0 AND (
-+        new.remote_url IS NOT old.remote_url OR
-+        new.remote_description IS NOT old.remote_description OR
-+        new.user_favorite_at IS NOT old.user_favorite_at
-+    );
-+END;
-+
-+CREATE TRIGGER record_library_removal
-+AFTER UPDATE OF user_favorite_at ON manga
-+WHEN new.state_is_syncing = 0 AND old.user_favorite_at IS NOT NULL AND new.user_favorite_at IS NULL
-+BEGIN
-+    INSERT OR REPLACE INTO library_removal (manga_id, removed_at) VALUES (new.id, strftime('%s', 'now'));
-+END;
-+
-+CREATE TRIGGER clear_library_removal
-+AFTER UPDATE OF user_favorite_at ON manga
-+WHEN new.user_favorite_at IS NOT NULL
-+BEGIN
-+    DELETE FROM library_removal WHERE manga_id = new.id;
-+END;
-+-- SY <--
-+
-+ALTER TABLE chapter RENAME TO chapter_temp;
-+
-+CREATE TABLE chapter(
-+    id INTEGER NOT NULL PRIMARY KEY,
-+    manga_id INTEGER NOT NULL,
-+    remote_url TEXT NOT NULL,
-+    remote_name TEXT NOT NULL,
-+    remote_scanlators TEXT NOT NULL,
-+    remote_volume TEXT,
-+    remote_number TEXT,
-+    remote_date_upload INTEGER,
-+    remote_order INTEGER NOT NULL,
-+    remote_memo BLOB NOT NULL,
-+    remote_language TEXT,
-+    remote_content_access INTEGER NOT NULL,
-+    remote_unlock_at INTEGER,
-+    remote_note TEXT,
-+    remote_thumbnail TEXT,
-+    remote_stats TEXT NOT NULL,
-+    remote_has_music INTEGER NOT NULL,
-+    user_read INTEGER NOT NULL,
-+    user_bookmark INTEGER NOT NULL,
-+    user_last_page_read INTEGER NOT NULL,
-+    state_date_fetch INTEGER NOT NULL,
-+    -- SY -->
-+    state_last_modified_at INTEGER NOT NULL DEFAULT 0,
-+    state_version INTEGER NOT NULL DEFAULT 0,
-+    state_is_syncing INTEGER NOT NULL DEFAULT 0,
-+    -- SY <--
-+    UNIQUE(manga_id, remote_url),
-+    FOREIGN KEY(manga_id) REFERENCES manga (id)
-+    ON DELETE CASCADE
-+);
-+
-+-- A scanlator becomes the one trimmed element of the list, so a joint credit like "A, B" stays one name. The number is
-+-- written as a source would, a whole number without its ".0" and others rounded to 3 decimals like the app does,
-+-- and unknown (-1 and below, except the -2 some sources use on purpose) as NULL. The language is the manga's.
-+INSERT INTO chapter(
-+    id, manga_id, remote_url, remote_name, remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
-+    user_last_page_read, state_date_fetch, remote_scanlators, remote_number, remote_language, remote_content_access,
-+    remote_stats, remote_has_music,
-+    -- SY -->
-+    state_last_modified_at, state_version, state_is_syncing
-+    -- SY <--
-+)
-+SELECT
-+    id, manga_id, remote_url, remote_name, remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
-+    user_last_page_read, state_date_fetch,
-+    CASE WHEN trim(remote_scanlator) != '' THEN json_array(trim(remote_scanlator)) ELSE '[]' END,
-+    nullif(
-+        CASE
-+            WHEN remote_chapter_number <= -1 AND remote_chapter_number != -2 THEN ''
-+            WHEN round(remote_chapter_number, 3) = CAST(round(remote_chapter_number, 3) AS INTEGER)
-+            THEN CAST(CAST(round(remote_chapter_number, 3) AS INTEGER) AS TEXT)
-+            ELSE CAST(round(remote_chapter_number, 3) AS TEXT)
-+        END,
-+        ''
-+    ),
-+    (SELECT manga.remote_language FROM manga WHERE manga.id = chapter_temp.manga_id),
-+    0,
-+    '{}',
-+    0,
-+    -- SY -->
-+    state_last_modified_at, state_version, state_is_syncing
-+    -- SY <--
-+FROM chapter_temp;
-+
-+DROP TABLE chapter_temp;
-+
-+CREATE INDEX chapter_state_date_fetch_index ON chapter(state_date_fetch);
-+CREATE INDEX chapter_unread_state_date_fetch_index ON chapter(state_date_fetch) WHERE user_read = 0;
-+
-+-- SY -->
-+CREATE INDEX chapter_remote_url_index ON chapter(remote_url);
-+CREATE INDEX chapter_manga_id_state_last_modified_at_index ON chapter(manga_id, state_last_modified_at);
-+
-+-- The rebuild dropped the triggers that were on the old chapter table
-+CREATE TRIGGER update_last_modified_at_chapter
-+AFTER UPDATE ON chapter
-+FOR EACH ROW
-+WHEN new.state_is_syncing = 0 AND old.state_is_syncing = 0
-+BEGIN
-+  UPDATE chapter
-+  SET state_last_modified_at = strftime('%s', 'now')
-+  WHERE id = new.id;
-+END;
-+
-+CREATE TRIGGER update_chapter_version AFTER UPDATE ON chapter
-+WHEN new.state_is_syncing = 0 AND (
-+    new.user_read != old.user_read OR
-+    new.user_bookmark != old.user_bookmark OR
-+    new.user_last_page_read != old.user_last_page_read
-+)
-+BEGIN
-+    UPDATE chapter SET state_version = state_version + 1
-+    WHERE id = new.id;
-+END;
-+-- SY <--
-+
-+PRAGMA legacy_alter_table = 0;
-+
-+CREATE VIEW historyView AS
-+SELECT
-+    history.id AS id,
-+    manga.id AS mangaId,
-+    chapter.id AS chapterId,
-+    manga.remote_title AS title,
-+    manga.remote_cover AS thumbnailUrl,
-+    manga.source_id AS sourceId,
-+    manga.user_favorite_at IS NOT NULL AS favorite,
-+    manga.state_cover_last_modified AS coverLastModified,
-+    chapter.remote_number AS chapterNumber,
-+    history.read_at AS readAt,
-+    history.read_duration AS readDuration,
-+    max_read.read_at AS maxReadAt,
-+    max_read.chapter_id AS maxReadAtChapterId,
-+    -- SY -->
-+    manga.user_title AS userTitle,
-+    manga.user_thumbnail_url AS userThumbnailUrl
-+    -- SY <--
-+FROM manga
-+JOIN chapter
-+ON manga.id = chapter.manga_id
-+JOIN history
-+ON chapter.id = history.chapter_id
-+JOIN (
-+    SELECT manga_id, chapter_id, MAX(read_at) AS read_at
-+    FROM history
-+    GROUP BY manga_id
-+) AS max_read
-+ON chapter.manga_id = max_read.manga_id;
-+
-+CREATE VIEW libraryView AS
-+SELECT
-+    M.*,
-+    coalesce(C.total, 0) AS totalCount,
-+    coalesce(C.readCount, 0) AS readCount,
-+    C.latestUpload AS latestUpload,
-+    C.fetchedAt AS chapterFetchedAt,
-+    -- Joining history to every chapter is the slowest part of the query, and only entries with excluded
-+    -- scanlators need the chapters to leave theirs out
-+    CASE WHEN EXISTS (SELECT 0 FROM excluded_scanlator WHERE excluded_scanlator.manga_id = M.id)
-+    THEN (
-+        SELECT max(history.read_at)
-+        FROM history
-+        JOIN chapter
-+        ON chapter.id = history.chapter_id
-+        WHERE history.manga_id = M.id
-+        AND EXISTS (
-+            SELECT 1
-+            FROM chapter EC
-+            JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
-+            WHERE EC.id = chapter.id
-+            AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
-+        )
-+    )
-+    ELSE (SELECT max(history.read_at) FROM history WHERE history.manga_id = M.id)
-+    END AS lastRead,
-+    coalesce(C.bookmarkCount, 0) AS bookmarkCount,
-+    coalesce(MC.categories, '0') AS categories
-+FROM manga M
-+LEFT JOIN (
-+    SELECT
-+        chapter.manga_id,
-+        count(*) AS total,
-+        sum(user_read) AS readCount,
-+        max(chapter.remote_date_upload) AS latestUpload,
-+        max(chapter.state_date_fetch) AS fetchedAt,
-+        sum(chapter.user_bookmark) AS bookmarkCount
-+    FROM chapter
-+    WHERE EXISTS (
-+        SELECT 1
-+        FROM chapter EC
-+        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
-+        WHERE EC.id = chapter.id
-+        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
-+    )
-+    AND chapter.manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
-+    GROUP BY chapter.manga_id
-+) AS C
-+ON M.id = C.manga_id
-+LEFT JOIN (
-+    SELECT manga_id, group_concat(category_id) AS categories
-+    FROM manga_category
-+    WHERE manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
-+    GROUP BY manga_id
-+) AS MC
-+ON MC.manga_id = M.id
-+WHERE M.user_favorite_at IS NOT NULL;
-+
-+CREATE VIEW updatesView AS
-+SELECT
-+    manga.id AS mangaId,
-+    manga.remote_title AS mangaTitle,
-+    chapter.id AS chapterId,
-+    chapter.remote_name AS chapterName,
-+    chapter.remote_scanlators AS scanlators,
-+    chapter.remote_url AS chapterUrl,
-+    chapter.user_read AS read,
-+    chapter.user_bookmark AS bookmark,
-+    chapter.user_last_page_read AS lastPageRead,
-+    manga.source_id AS sourceId,
-+    manga.user_favorite_at IS NOT NULL AS favorite,
-+    manga.remote_cover AS thumbnailUrl,
-+    manga.state_cover_last_modified AS coverLastModified,
-+    chapter.remote_date_upload AS dateUpload,
-+    chapter.state_date_fetch AS dateFetch,
-+    -- Set when every scanlator the chapter names is excluded
-+    (
-+        SELECT min(ES.scanlator)
-+        FROM chapter EC
-+        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
-+        JOIN excluded_scanlator ES ON ES.manga_id = EC.manga_id AND ES.scanlator = S.value
-+        WHERE EC.id = chapter.id
-+        HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
-+    ) AS excludedScanlator,
-+    -- SY -->
-+    manga.user_title AS userTitle,
-+    manga.user_thumbnail_url AS userThumbnailUrl
-+    -- SY <--
-+FROM manga JOIN chapter
-+ON manga.id = chapter.manga_id
-+WHERE user_favorite_at IS NOT NULL
-+AND state_date_fetch > user_favorite_at
-+ORDER BY state_date_fetch DESC;
-diff --git a/data/src/main/sqldelight/tachiyomi/view/historyView.sq b/data/src/main/sqldelight/tachiyomi/view/historyView.sq
-index 52830c6f9..823fa1c35 100644
---- a/data/src/main/sqldelight/tachiyomi/view/historyView.sq
-+++ b/data/src/main/sqldelight/tachiyomi/view/historyView.sq
-@@ -8,7 +8,7 @@ SELECT
-     manga.source_id AS sourceId,
-     manga.user_favorite_at IS NOT NULL AS favorite,
-     manga.state_cover_last_modified AS coverLastModified,
--    chapter.remote_chapter_number AS chapterNumber,
-+    chapter.remote_number AS chapterNumber,
-     history.read_at AS readAt,
-     history.read_duration AS readDuration,
-     max_read.read_at AS maxReadAt,
-@@ -62,7 +62,7 @@ manga.remote_cover AS thumbnailUrl,
- manga.source_id AS sourceId,
- manga.user_favorite_at IS NOT NULL AS favorite,
- manga.state_cover_last_modified AS coverLastModified,
--chapter.remote_chapter_number AS chapterNumber,
-+chapter.remote_number AS chapterNumber,
- history.read_at AS readAt,
- history.read_duration AS readDuration,
- -- SY -->
-diff --git a/data/src/main/sqldelight/tachiyomi/view/libraryView.sq b/data/src/main/s
++     

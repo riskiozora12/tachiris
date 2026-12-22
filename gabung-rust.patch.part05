@@ -1,4 +1,4 @@
-workManager.cancelUniqueWork(TAG)
+   context.workManager.cancelUniqueWork(TAG)
 +                return
 +            }
 +            val constraints = Constraints(
@@ -24,10 +24,18 @@ workManager.cancelUniqueWork(TAG)
 +    }
 +}
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt
-index 3c3966ec9..877191e2c 100644
+index 3c3966ec9..e2a9cdf5b 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt
 +++ b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt
-@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.collectLatest
+@@ -6,6 +6,7 @@ import androidx.core.content.ContextCompat
+ import dev.zacsweers.metro.AppScope
+ import dev.zacsweers.metro.Inject
+ import dev.zacsweers.metro.SingleIn
++import eu.kanade.domain.base.BasePreferences
+ import eu.kanade.domain.extension.interactor.TrustExtension
+ import eu.kanade.domain.source.service.SourcePreferences
+ import eu.kanade.tachiyomi.R
+@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.collectLatest
  import kotlinx.coroutines.flow.distinctUntilChanged
  import kotlinx.coroutines.flow.drop
  import kotlinx.coroutines.flow.emptyFlow
@@ -35,7 +43,23 @@ index 3c3966ec9..877191e2c 100644
  import kotlinx.coroutines.flow.map
  import kotlinx.coroutines.flow.merge
  import kotlinx.coroutines.flow.onStart
-@@ -110,6 +111,11 @@ class ExtensionManager(
+@@ -41,6 +43,7 @@ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.sync.Mutex
+ import kotlinx.coroutines.sync.withLock
+ import kotlinx.coroutines.withContext
++import kotlinx.coroutines.withTimeoutOrNull
+ import logcat.LogPriority
+ import mihon.core.metro.AppCoroutineScope
+ import mihon.domain.extension.interactor.UpdateExtensionStores
+@@ -51,6 +54,7 @@ import tachiyomi.domain.source.model.StubSource
+ import tachiyomi.i18n.MR
+ import java.util.Locale
+ import java.util.concurrent.ConcurrentHashMap
++import kotlin.time.Duration.Companion.minutes
+ 
+ /**
+  * The manager of extensions installed as another apk which extend the available sources. It handles
+@@ -110,6 +114,11 @@ class ExtensionManager(
      val notLoadedExtensionsFlow = notLoadedExtensionMapFlow.mapExtensionsWhenInitialized()
  
      init {
@@ -47,7 +71,7 @@ index 3c3966ec9..877191e2c 100644
          scope.launch(Dispatchers.IO) {
              loadExtensions()
              ExtensionInstallReceiver(InstallationListener(), scope).register(context)
-@@ -119,6 +125,9 @@ class ExtensionManager(
+@@ -119,6 +128,9 @@ class ExtensionManager(
                  trustExtension.changes(),
                  preferences.enabledContentWarnings.changes().distinctUntilChanged().drop(1).map {},
                  preferences.applyContentWarningsToInstalled.changes().distinctUntilChanged().drop(1).map {},
@@ -57,7 +81,7 @@ index 3c3966ec9..877191e2c 100644
              )
                  .collectLatest { loadExtensions() }
          }
-@@ -239,7 +248,26 @@ class ExtensionManager(
+@@ -239,7 +251,26 @@ class ExtensionManager(
      /**
       * Finds the available extensions in the stores and updates [availableExtensionListFlow].
       */
@@ -85,7 +109,7 @@ index 3c3966ec9..877191e2c 100644
          val extensions: List<Extension.Available> = try {
              fetchExtensions()
          } catch (e: Exception) {
-@@ -249,6 +277,9 @@ class ExtensionManager(
+@@ -249,6 +280,9 @@ class ExtensionManager(
          }
  
          setAvailableExtensions(extensions)
@@ -95,7 +119,7 @@ index 3c3966ec9..877191e2c 100644
      }
  
      /**
-@@ -256,8 +287,17 @@ class ExtensionManager(
+@@ -256,8 +290,17 @@ class ExtensionManager(
       * installed extensions that have an update. Stays silent when the stores can't be reached.
       */
      suspend fun checkForUpdates() {
@@ -114,7 +138,7 @@ index 3c3966ec9..877191e2c 100644
              fetchExtensions()
          } catch (e: Exception) {
              logcat(LogPriority.ERROR, e)
-@@ -278,9 +318,77 @@ class ExtensionManager(
+@@ -278,9 +321,101 @@ class ExtensionManager(
      }
  
      private suspend fun fetchExtensions(): List<Extension.Available> {
@@ -159,10 +183,11 @@ index 3c3966ec9..877191e2c 100644
  
 +    /**
 +     * Checks enabled stores for newer versions of installed extensions and
-+     * notifies the user. Nothing is installed here: extensions stay
-+     * system-installed (so they survive deleting the app) and updating goes
-+     * through the system installer from the "Update all" button, which asks
-+     * per extension. Returns how many updates are waiting.
++     * notifies the user. Extensions stay system-installed (so they survive
++     * deleting the app): with the Shizuku installer chosen and ready they
++     * update silently in the background, otherwise updating goes through
++     * the system installer from the "Update all" button, which asks per
++     * extension. Returns how many updates are still waiting.
 +     */
 +    suspend fun checkExtensionUpdatesInBackground(): Int {
 +        if (!preferences.autoUpdateExtensions.get()) return 0
@@ -176,24 +201,47 @@ index 3c3966ec9..877191e2c 100644
 +        initialized.await()
 +        setAvailableExtensions(available)
 +
-+        val names = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
++        val updates = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
 +            .filter { installed ->
 +                installed.hasUpdate && !installed.isBlacklisted() &&
 +                    installed.findUpdate(available)?.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS
 +            }
 +            .distinctBy { it.pkgName }
-+            .map { it.name }
-+        if (names.isNotEmpty()) {
-+            extensionUpdateNotifier.promptUpdates(names)
++
++        // With Shizuku chosen and ready, updates install silently but stay
++        // system-installed. Otherwise nothing installs in the background:
++        // the user is notified and updates via "Update all".
++        val waiting = if (
++            installer.installerMode() == BasePreferences.ExtensionInstaller.SHIZUKU &&
++            installer.isShizukuReady()
++        ) {
++            val failed = mutableListOf<String>()
++            for (installed in updates.take(MAX_AUTO_UPDATES_PER_RUN)) {
++                val step = withTimeoutOrNull(5.minutes) {
++                    updateExtension(installed).first {
++                        it == InstallStep.Installed || it == InstallStep.Error || it == InstallStep.Idle
++                    }
++                }
++                if (step != InstallStep.Installed) {
++                    logcat(LogPriority.WARN) { "Shizuku auto-update failed for ${installed.pkgName}: $step" }
++                    failed += installed.name
++                }
++            }
++            failed + updates.drop(MAX_AUTO_UPDATES_PER_RUN).map { it.name }
++        } else {
++            updates.map { it.name }
 +        }
-+        return names.size
++        if (waiting.isNotEmpty()) {
++            extensionUpdateNotifier.promptUpdates(waiting)
++        }
++        return waiting.size
 +    }
 +    // SY <--
 +
      private fun setAvailableExtensions(extensions: List<Extension.Available>) {
          enableAdditionalSubLanguages(extensions)
  
-@@ -383,6 +491,16 @@ class ExtensionManager(
+@@ -383,6 +518,16 @@ class ExtensionManager(
          trustExtension.trust(extension.pkgName, extension.versionCode, reason.signatureHash)
      }
  
@@ -210,13 +258,14 @@ index 3c3966ec9..877191e2c 100644
      /**
       * Registers the given extension in this and the source managers.
       *
-@@ -505,4 +623,25 @@ class ExtensionManager(
+@@ -505,4 +650,26 @@ class ExtensionManager(
      private fun <T : Extension> StateFlow<Map<String, T>>.mapExtensionsWhenInitialized(): Flow<List<T>> {
          return onStart { initialized.await() }.map { it.values.toList() }
      }
 +
 +    // SY -->
 +    companion object {
++        private const val MAX_AUTO_UPDATES_PER_RUN = 25
 +        private const val CATALOG_FRESH_MS = 15 * 60 * 1000L
 +        private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
 +
@@ -236,6 +285,36 @@ index 3c3966ec9..877191e2c 100644
 +    }
 +    // SY <--
  }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/installer/Installer.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/installer/Installer.kt
+index 18f9e7fa7..72890552b 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/extension/installer/Installer.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/extension/installer/Installer.kt
+@@ -115,11 +115,24 @@ abstract class Installer(private val service: Service) {
+             logcat(LogPriority.INFO) { "The installer stopped before installing ${it.downloadId}" }
+             extensionManager.updateInstallStep(it.downloadId, InstallStep.Error)
+         }
+-        waitingInstall.store(null)
++        // SY -->
++        waitingInstall.exchange(null)?.let {
++            extensionManager.updateInstallStep(it.downloadId, InstallStep.Error)
++        }
++        // SY <--
+     }
+ 
+     protected fun getActiveEntry(): Entry? = waitingInstall.load()
+ 
++    // SY -->
++    /** Removes and returns every queued and in-flight entry. */
++    protected fun drainEntries(): List<Entry> {
++        val waiting = waitingInstall.exchange(null)
++        val queued = synchronized(queue) { queue.toList().also { queue.clear() } }
++        return listOfNotNull(waiting) + queued
++    }
++    // SY <--
++
+     /**
+      * Cancels queue for the provided download ID if exists.
+      *
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/installer/PackageInstallerInstaller.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/installer/PackageInstallerInstaller.kt
 index 5b8322b13..c21fe2a57 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/extension/installer/PackageInstallerInstaller.kt
@@ -259,6 +338,165 @@ index 5b8322b13..c21fe2a57 100644
                          continueQueue(InstallStep.Error)
                          return
                      }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/installer/ShizukuInstaller.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/installer/ShizukuInstaller.kt
+index 7d01b26c3..f82e89ec8 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/extension/installer/ShizukuInstaller.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/extension/installer/ShizukuInstaller.kt
+@@ -14,6 +14,8 @@ import android.os.IBinder
+ import androidx.core.content.ContextCompat
+ import eu.kanade.tachiyomi.BuildConfig
+ import eu.kanade.tachiyomi.extension.model.InstallStep
++import eu.kanade.tachiyomi.extension.util.ExtensionInstallActivity
++import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
+ import eu.kanade.tachiyomi.util.system.toast
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+@@ -80,7 +82,9 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
+ 
+     private val shizukuDeadListener = Shizuku.OnBinderDeadListener {
+         logcat { "Shizuku was killed prematurely" }
+-        service.stopSelf()
++        // SY -->
++        fallbackToSystemInstaller()
++        // SY <--
+     }
+ 
+     private val shizukuPermissionListener = object : Shizuku.OnRequestPermissionResultListener {
+@@ -90,7 +94,10 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
+                     checkQueue()
+                     Shizuku.bindUserService(shizukuArgs, connection)
+                 } else {
+-                    service.stopSelf()
++                    // SY -->
++                    // Permission denied: use the system installer prompt
++                    fallbackToSystemInstaller()
++                    // SY <--
+                 }
+                 Shizuku.removeRequestPermissionResultListener(this)
+             }
+@@ -102,7 +109,9 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
+         if (!Shizuku.pingBinder()) {
+             logcat(LogPriority.ERROR) { "Shizuku is not ready to use" }
+             service.toast(MR.strings.ext_installer_shizuku_stopped)
+-            service.stopSelf()
++            // SY -->
++            fallbackToSystemInstaller()
++            // SY <--
+             return
+         }
+ 
+@@ -116,6 +125,34 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
+ 
+     override var ready = false
+ 
++    // SY -->
++    /**
++     * Shizuku is unavailable or permission was denied: hand queued entries
++     * to the system installer (with its Android prompt) instead of failing.
++     * Extensions still end up system-installed either way.
++     */
++    private fun fallbackToSystemInstaller() {
++        val entries = drainEntries()
++        if (entries.isEmpty()) {
++            service.stopSelf()
++            return
++        }
++        logcat(LogPriority.WARN) { "Falling back to system installer for ${entries.size} extension(s)" }
++        for (entry in entries) {
++            val intent = Intent(service, ExtensionInstallActivity::class.java)
++                .setDataAndType(entry.uri, ExtensionInstaller.APK_MIME)
++                .putExtra(ExtensionInstaller.EXTRA_DOWNLOAD_ID, entry.downloadId)
++                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
++            try {
++                service.startActivity(intent)
++            } catch (e: Exception) {
++                logcat(LogPriority.ERROR, e) { "System installer fallback failed" }
++            }
++        }
++        service.stopSelf()
++    }
++    // SY <--
++
+     override fun processEntry(entry: Entry) {
+         super.processEntry(entry)
+         scope.launch {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionInstaller.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionInstaller.kt
+index 3ff2f7625..c380c955b 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionInstaller.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionInstaller.kt
+@@ -13,7 +13,9 @@ import eu.kanade.tachiyomi.extension.model.InstallStep
+ import eu.kanade.tachiyomi.network.NetworkHelper
+ import eu.kanade.tachiyomi.network.await
+ import eu.kanade.tachiyomi.util.storage.getUriCompat
++import eu.kanade.tachiyomi.util.system.hasMiuiPackageInstaller
+ import eu.kanade.tachiyomi.util.system.isPackageInstalled
++import eu.kanade.tachiyomi.util.system.isShizukuInstalled
+ import eu.kanade.tachiyomi.util.system.startActivityOrToast
+ import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.CoroutineScope
+@@ -29,6 +31,7 @@ import logcat.LogPriority
+ import mihon.core.metro.AppCoroutineScope
+ import okhttp3.OkHttpClient
+ import okhttp3.Request
++import rikka.shizuku.Shizuku
+ import tachiyomi.core.common.util.system.logcat
+ import java.io.File
+ import java.util.concurrent.ConcurrentHashMap
+@@ -52,6 +55,26 @@ class ExtensionInstaller(
+ 
+     private val httpClient: OkHttpClient by lazy { networkHelper.client }
+ 
++    // SY -->
++    fun installerMode(): BasePreferences.ExtensionInstaller = extensionInstaller.get()
++
++    /** Shizuku can install silently as a system app only while its binder
++     *  is alive and permission was granted. */
++    fun isShizukuReady(): Boolean = try {
++        context.isShizukuInstalled && Shizuku.pingBinder() &&
++            Shizuku.checkSelfPermission() == android.content.pm.PackageManager.PERMISSION_GRANTED
++    } catch (e: Exception) {
++        logcat(LogPriority.INFO, e) { "Shizuku readiness check failed" }
++        false
++    }
++
++    private fun isShizukuAlive(): Boolean = try {
++        context.isShizukuInstalled && Shizuku.pingBinder()
++    } catch (e: Exception) {
++        false
++    }
++    // SY <--
++
+     /**
+      * Adds the given extension to the downloads queue and returns an observable containing its
+      * step in the installation process.
+@@ -134,7 +157,26 @@ class ExtensionInstaller(
+             return
+         }
+ 
+-        when (val installer = extensionInstaller.get()) {
++        // SY -->
++        // Shizuku chosen but not running: fall back to the system installer
++        // with its prompt instead of failing. If Shizuku is alive but
++        // permission is missing, its own permission request runs first and
++        // a denial falls back inside ShizukuInstaller.
++        val chosen = extensionInstaller.get()
++        val installer = if (
++            chosen == BasePreferences.ExtensionInstaller.SHIZUKU && !isShizukuAlive()
++        ) {
++            logcat(LogPriority.WARN) { "Shizuku not available, using system installer" }
++            if (context.hasMiuiPackageInstaller) {
++                BasePreferences.ExtensionInstaller.LEGACY
++            } else {
++                BasePreferences.ExtensionInstaller.PACKAGEINSTALLER
++            }
++        } else {
++            chosen
++        }
++        // SY <--
++        when (installer) {
+             BasePreferences.ExtensionInstaller.LEGACY -> {
+                 val intent = Intent(context, ExtensionInstallActivity::class.java)
+                     .setDataAndType(tempFile.getUriCompat(context), APK_MIME)
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionLoader.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionLoader.kt
 index bae59273f..2f220d84e 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionLoader.kt
@@ -561,7 +799,7 @@ index 92e9a3a18..fbb18304e 100644
      )
  }
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt
-index 3ef63645e..93450fe92 100644
+index 3ef63645e..b8ae8c7a2 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt
 +++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt
 @@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
@@ -676,7 +914,7 @@ index 3ef63645e..93450fe92 100644
 +                withTimeoutOrNull(5.minutes) {
 +                    extensionManager.updateExtension(extension)
 +                        .onEach { addDownloadState(extension, it) }
-+                        .first { it == InstallStep.Installed || it == InstallStep.Error }
++                        .first { it == InstallStep.Installed || it == InstallStep.Error || it == InstallStep.Idle }
 +                }
 +                removeDownloadState(extension)
 +            }
@@ -841,232 +1079,4 @@ diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceF
 index ad61f814c..09911ca10 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
 +++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
-@@ -143,6 +143,43 @@ open class SourceFeedViewModel(
-         mutableState.update { it.copy(filters = filters) }
-     }
- 
-+    // SY -->
-+    /** Reloads the filter list from the source, e.g. after the extension
-+     *  asked the user to tap Reset to load its filters. */
-+    fun resetFilters() {
-+        val source = mutableState.value.source ?: return
-+        viewModelScope.launch(Dispatchers.IO) {
-+            setFilters(source.getFilterList())
-+        }
-+    }
-+
-+    fun onSaveSearch() {
-+        val names = mutableState.value.savedSearches.map { it.name }
-+        mutableState.update { it.copy(dialog = Dialog.CreateSavedSearch(names)) }
-+    }
-+
-+    fun saveSearch(name: String, onToast: (StringResource) -> Unit) {
-+        appScope.launch {
-+            val query = mutableState.value.searchQuery?.takeIf { it.isNotBlank() }?.trim()
-+            val filtersJson = try {
-+                SavedSearchFilters.serialize(mutableState.value.filters)
-+            } catch (_: Exception) {
-+                withContext(Dispatchers.Main) {
-+                    onToast(SYMR.strings.save_search_invalid)
-+                }
-+                return@launch
-+            }
-+            upsertSavedSearch.await(
-+                source = sourceId,
-+                name = name,
-+                query = query,
-+                filtersJson = filtersJson,
-+            )
-+            dismissDialog()
-+        }
-+    }
-+    // SY <--
-+
-     private suspend fun hasTooManyFeeds(): Boolean {
-         return countFeedSavedSearchBySourceId.await(sourceId) > 10
-     }
-@@ -400,6 +437,9 @@ open class SourceFeedViewModel(
- 
-     sealed class Dialog {
-         data object Filter : Dialog()
-+        // SY -->
-+        data class CreateSavedSearch(val currentSavedSearches: List<String>) : Dialog()
-+        // SY <--
-         data class DeleteFeed(val feed: FeedSavedSearch) : Dialog()
-         data class AddFeed(val feedId: Long, val name: String) : Dialog()
-         data class RenameSavedSearch(val id: Long, val name: String) : Dialog()
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt
-index 46580bffd..55246c269 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt
-@@ -26,6 +26,7 @@ import tachiyomi.domain.manga.interactor.GetManga
- import tachiyomi.domain.manga.interactor.NetworkToLocalManga
- import tachiyomi.domain.manga.model.Manga
- import tachiyomi.domain.source.model.SourceCategory
-+import tachiyomi.domain.source.model.legacyLang
- import tachiyomi.domain.source.repository.SourceCategoryRepository
- import tachiyomi.domain.source.service.SourceManager
- import tachiyomi.source.local.isLocal
-@@ -72,7 +73,7 @@ abstract class SearchViewModel(
-         compareBy<Source>(
-             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
-             { "${it.id}" !in pinnedSources },
--            { "${it.name.lowercase()} (${it.lang})" },
-+            { "${it.name.lowercase()} (${it.legacyLang})" },
-         )
-     }
- 
-@@ -104,11 +105,11 @@ abstract class SearchViewModel(
- 
-     open suspend fun getEnabledSources(): List<Source> {
-         return sourceManager./* SY --> */getVisibleSources()/* SY <-- */
--            .filter { (it.lang in enabledLanguages || it.isLocal()) && "${it.id}" !in disabledSources }
-+            .filter { (it.legacyLang in enabledLanguages || it.isLocal()) && "${it.id}" !in disabledSources }
-             .sortedWith(
-                 compareBy(
-                     { "${it.id}" !in pinnedSources },
--                    { "${it.name.lowercase()} (${it.lang})" },
-+                    { "${it.name.lowercase()} (${it.legacyLang})" },
-                 ),
-             )
-     }
-@@ -240,8 +241,7 @@ abstract class SearchViewModel(
-     private fun updateItems(items: Map<Source, SearchItemResult>) {
-         state.update {
-             it.copy(
--                items = items
--                    .toSortedMap(sortComparator(items)),
-+                items = items.sorted(),
-             )
-         }
-     }
-@@ -251,11 +251,17 @@ abstract class SearchViewModel(
-             val key = currentState.items.keys.find { it.id == source.id } ?: return@update currentState
-             val newItems = currentState.items + (key to result)
-             currentState.copy(
--                items = newItems.toSortedMap(sortComparator(newItems)),
-+                items = newItems.sorted(),
-             )
-         }
-     }
- 
-+    private fun Map<Source, SearchItemResult>.sorted(): Map<Source, SearchItemResult> {
-+        return toList()
-+            .sortedWith(compareBy(sortComparator(this)) { it.first })
-+            .toMap()
-+    }
-+
-     fun setMigrateDialog(currentId: Long, target: Manga) {
-         viewModelScope.launch(Dispatchers.IO) {
-             val current = getManga.await(currentId) ?: return@launch
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/DeepLinkViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/DeepLinkViewModel.kt
-index 0f0a166f6..9bfc54c77 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/DeepLinkViewModel.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/DeepLinkViewModel.kt
-@@ -10,10 +10,9 @@ import dev.zacsweers.metro.AssistedInject
- import dev.zacsweers.metro.ContributesIntoMap
- import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
- import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
-+import eu.kanade.tachiyomi.source.ResolvableSource
- import eu.kanade.tachiyomi.source.Source
- import eu.kanade.tachiyomi.source.model.SChapter
--import eu.kanade.tachiyomi.source.online.ResolvableSource
--import eu.kanade.tachiyomi.source.online.UriType
- import kotlinx.coroutines.Dispatchers
- import kotlinx.coroutines.flow.MutableStateFlow
- import kotlinx.coroutines.flow.StateFlow
-@@ -49,30 +48,16 @@ class DeepLinkViewModel(
-     init {
-         viewModelScope.launch(Dispatchers.IO) {
-             val source = sourceManager.getAll()
--                .filterIsInstance<ResolvableSource>()
--                .firstOrNull { it.getUriType(query) != UriType.Unknown }
--
--            val manga = source?.getManga(query)?.let {
--                networkToLocalManga(it.toDomainManga(source.id))
--            }
--
--            val chapter = if (source?.getUriType(query) == UriType.Chapter && manga != null) {
--                source.getChapter(query)?.let { getChapterFromSChapter(it, manga, source) }
--            } else {
--                null
-+                .firstOrNull { it is ResolvableSource && it.isResolvable(query) }
-+            val resource = (source as? ResolvableSource)?.let { runCatching { it.resolve(query) }.getOrNull() }
-+            if (source == null || resource !is ResolvableSource.Resource.Manga) {
-+                state.update { State.NoResults }
-+                return@launch
-             }
- 
--            state.update {
--                if (manga == null) {
--                    State.NoResults
--                } else {
--                    if (chapter == null) {
--                        State.Result(manga)
--                    } else {
--                        State.Result(manga, chapter.id)
--                    }
--                }
--            }
-+            val manga = networkToLocalManga(resource.manga.toDomainManga(source.id))
-+            val chapter = resource.chapter?.let { getChapterFromSChapter(it, manga, source) }
-+            state.update { State.Result(manga, chapter?.id) }
-         }
-     }
- 
-@@ -80,7 +65,7 @@ class DeepLinkViewModel(
-         val localChapter = getChapterByUrlAndMangaId.await(sChapter.url, manga.id)
- 
-         if (localChapter != null) return localChapter
--        updateMangaFromRemote(manga, fetchChapters = true).getOrElse { return null }
-+        val _ = updateMangaFromRemote(manga, updateChapters = true).getOrElse { return null }
-         return getChapterByUrlAndMangaId.await(sChapter.url, manga.id)
-     }
- 
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
-index 08bd19a86..77b8bd90e 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
-@@ -59,7 +59,9 @@ import mihon.core.navigation.LocalNavigator
- import mihon.core.navigation.MangaRoute
- import mihon.core.navigation.Navigator
- import mihon.core.navigation.NavigatorDisplay
-+import mihon.core.navigation.predictiveBackPop
- import mihon.core.navigation.rememberNavigator
-+import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
- import mihon.presentation.core.util.isTabletUi
- import soup.compose.material.motion.animation.materialFadeThroughIn
- import soup.compose.material.motion.animation.materialFadeThroughOut
-@@ -200,10 +202,11 @@ fun HomeScreen() {
-                         tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
-                     }
-                 },
-+                rememberPredictiveBackNavEntryDecorator(tabNavigator),
-             ),
-             transitionSpec = { spec },
-             popTransitionSpec = { spec },
--            predictivePopTransitionSpec = { spec },
-+            predictivePopTransitionSpec = { predictiveBackPop() },
-             entryProvider = entryProvider {
-                 entry<TopLevelRoute.Library> {
-                     LibraryTab()
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/library/LibraryViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/library/LibraryViewModel.kt
-index 4db1dba8b..6fed0d3f5 100755
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/library/LibraryViewModel.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/library/LibraryViewModel.kt
-@@ -29,7 +29,6 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
- import eu.kanade.tachiyomi.data.download.DownloadManager
- import eu.kanade.tachiyomi.data.track.TrackStatus
- import eu.kanade.tachiyomi.data.track.TrackerManager
--import eu.kanade.tachiyomi.source.model.SManga
- import eu.kanade.tachiyomi.source.online.HttpSource
- import eu.kanade.tachiyomi.source.online.all.MergedSource
- import eu.kanade.tachiyomi.util.chapter.getNextUnread
-@@ -106,9 +105,11 @@ import tachiyomi.domain.manga.interactor.GetMergedManga
- import tachiyomi.domain.manga.interactor.GetMergedMangaById
- import tachiyomi.domain.manga.interactor.SetMangaUserInfo
- import tachiyomi.domain.manga.model.Manga
-+import tachiyomi.domain.manga.model.MangaStatus
- import tachiyomi.domain.manga.model.MangaUpdate
- import tachiyomi.domain.manga.model.MangaUserInfoUpdate
- import tachiyomi.domain.manga.mo
+@@ -143,6 +143,43 @@ o

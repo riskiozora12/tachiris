@@ -1,4 +1,232 @@
-del.applyFilter
+pen class SourceFeedViewModel(
+         mutableState.update { it.copy(filters = filters) }
+     }
+ 
++    // SY -->
++    /** Reloads the filter list from the source, e.g. after the extension
++     *  asked the user to tap Reset to load its filters. */
++    fun resetFilters() {
++        val source = mutableState.value.source ?: return
++        viewModelScope.launch(Dispatchers.IO) {
++            setFilters(source.getFilterList())
++        }
++    }
++
++    fun onSaveSearch() {
++        val names = mutableState.value.savedSearches.map { it.name }
++        mutableState.update { it.copy(dialog = Dialog.CreateSavedSearch(names)) }
++    }
++
++    fun saveSearch(name: String, onToast: (StringResource) -> Unit) {
++        appScope.launch {
++            val query = mutableState.value.searchQuery?.takeIf { it.isNotBlank() }?.trim()
++            val filtersJson = try {
++                SavedSearchFilters.serialize(mutableState.value.filters)
++            } catch (_: Exception) {
++                withContext(Dispatchers.Main) {
++                    onToast(SYMR.strings.save_search_invalid)
++                }
++                return@launch
++            }
++            upsertSavedSearch.await(
++                source = sourceId,
++                name = name,
++                query = query,
++                filtersJson = filtersJson,
++            )
++            dismissDialog()
++        }
++    }
++    // SY <--
++
+     private suspend fun hasTooManyFeeds(): Boolean {
+         return countFeedSavedSearchBySourceId.await(sourceId) > 10
+     }
+@@ -400,6 +437,9 @@ open class SourceFeedViewModel(
+ 
+     sealed class Dialog {
+         data object Filter : Dialog()
++        // SY -->
++        data class CreateSavedSearch(val currentSavedSearches: List<String>) : Dialog()
++        // SY <--
+         data class DeleteFeed(val feed: FeedSavedSearch) : Dialog()
+         data class AddFeed(val feedId: Long, val name: String) : Dialog()
+         data class RenameSavedSearch(val id: Long, val name: String) : Dialog()
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt
+index 46580bffd..55246c269 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt
+@@ -26,6 +26,7 @@ import tachiyomi.domain.manga.interactor.GetManga
+ import tachiyomi.domain.manga.interactor.NetworkToLocalManga
+ import tachiyomi.domain.manga.model.Manga
+ import tachiyomi.domain.source.model.SourceCategory
++import tachiyomi.domain.source.model.legacyLang
+ import tachiyomi.domain.source.repository.SourceCategoryRepository
+ import tachiyomi.domain.source.service.SourceManager
+ import tachiyomi.source.local.isLocal
+@@ -72,7 +73,7 @@ abstract class SearchViewModel(
+         compareBy<Source>(
+             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
+             { "${it.id}" !in pinnedSources },
+-            { "${it.name.lowercase()} (${it.lang})" },
++            { "${it.name.lowercase()} (${it.legacyLang})" },
+         )
+     }
+ 
+@@ -104,11 +105,11 @@ abstract class SearchViewModel(
+ 
+     open suspend fun getEnabledSources(): List<Source> {
+         return sourceManager./* SY --> */getVisibleSources()/* SY <-- */
+-            .filter { (it.lang in enabledLanguages || it.isLocal()) && "${it.id}" !in disabledSources }
++            .filter { (it.legacyLang in enabledLanguages || it.isLocal()) && "${it.id}" !in disabledSources }
+             .sortedWith(
+                 compareBy(
+                     { "${it.id}" !in pinnedSources },
+-                    { "${it.name.lowercase()} (${it.lang})" },
++                    { "${it.name.lowercase()} (${it.legacyLang})" },
+                 ),
+             )
+     }
+@@ -240,8 +241,7 @@ abstract class SearchViewModel(
+     private fun updateItems(items: Map<Source, SearchItemResult>) {
+         state.update {
+             it.copy(
+-                items = items
+-                    .toSortedMap(sortComparator(items)),
++                items = items.sorted(),
+             )
+         }
+     }
+@@ -251,11 +251,17 @@ abstract class SearchViewModel(
+             val key = currentState.items.keys.find { it.id == source.id } ?: return@update currentState
+             val newItems = currentState.items + (key to result)
+             currentState.copy(
+-                items = newItems.toSortedMap(sortComparator(newItems)),
++                items = newItems.sorted(),
+             )
+         }
+     }
+ 
++    private fun Map<Source, SearchItemResult>.sorted(): Map<Source, SearchItemResult> {
++        return toList()
++            .sortedWith(compareBy(sortComparator(this)) { it.first })
++            .toMap()
++    }
++
+     fun setMigrateDialog(currentId: Long, target: Manga) {
+         viewModelScope.launch(Dispatchers.IO) {
+             val current = getManga.await(currentId) ?: return@launch
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/DeepLinkViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/DeepLinkViewModel.kt
+index 0f0a166f6..9bfc54c77 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/DeepLinkViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/DeepLinkViewModel.kt
+@@ -10,10 +10,9 @@ import dev.zacsweers.metro.AssistedInject
+ import dev.zacsweers.metro.ContributesIntoMap
+ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
++import eu.kanade.tachiyomi.source.ResolvableSource
+ import eu.kanade.tachiyomi.source.Source
+ import eu.kanade.tachiyomi.source.model.SChapter
+-import eu.kanade.tachiyomi.source.online.ResolvableSource
+-import eu.kanade.tachiyomi.source.online.UriType
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.StateFlow
+@@ -49,30 +48,16 @@ class DeepLinkViewModel(
+     init {
+         viewModelScope.launch(Dispatchers.IO) {
+             val source = sourceManager.getAll()
+-                .filterIsInstance<ResolvableSource>()
+-                .firstOrNull { it.getUriType(query) != UriType.Unknown }
+-
+-            val manga = source?.getManga(query)?.let {
+-                networkToLocalManga(it.toDomainManga(source.id))
+-            }
+-
+-            val chapter = if (source?.getUriType(query) == UriType.Chapter && manga != null) {
+-                source.getChapter(query)?.let { getChapterFromSChapter(it, manga, source) }
+-            } else {
+-                null
++                .firstOrNull { it is ResolvableSource && it.isResolvable(query) }
++            val resource = (source as? ResolvableSource)?.let { runCatching { it.resolve(query) }.getOrNull() }
++            if (source == null || resource !is ResolvableSource.Resource.Manga) {
++                state.update { State.NoResults }
++                return@launch
+             }
+ 
+-            state.update {
+-                if (manga == null) {
+-                    State.NoResults
+-                } else {
+-                    if (chapter == null) {
+-                        State.Result(manga)
+-                    } else {
+-                        State.Result(manga, chapter.id)
+-                    }
+-                }
+-            }
++            val manga = networkToLocalManga(resource.manga.toDomainManga(source.id))
++            val chapter = resource.chapter?.let { getChapterFromSChapter(it, manga, source) }
++            state.update { State.Result(manga, chapter?.id) }
+         }
+     }
+ 
+@@ -80,7 +65,7 @@ class DeepLinkViewModel(
+         val localChapter = getChapterByUrlAndMangaId.await(sChapter.url, manga.id)
+ 
+         if (localChapter != null) return localChapter
+-        updateMangaFromRemote(manga, fetchChapters = true).getOrElse { return null }
++        val _ = updateMangaFromRemote(manga, updateChapters = true).getOrElse { return null }
+         return getChapterByUrlAndMangaId.await(sChapter.url, manga.id)
+     }
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
+index 08bd19a86..77b8bd90e 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
+@@ -59,7 +59,9 @@ import mihon.core.navigation.LocalNavigator
+ import mihon.core.navigation.MangaRoute
+ import mihon.core.navigation.Navigator
+ import mihon.core.navigation.NavigatorDisplay
++import mihon.core.navigation.predictiveBackPop
+ import mihon.core.navigation.rememberNavigator
++import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
+ import mihon.presentation.core.util.isTabletUi
+ import soup.compose.material.motion.animation.materialFadeThroughIn
+ import soup.compose.material.motion.animation.materialFadeThroughOut
+@@ -200,10 +202,11 @@ fun HomeScreen() {
+                         tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
+                     }
+                 },
++                rememberPredictiveBackNavEntryDecorator(tabNavigator),
+             ),
+             transitionSpec = { spec },
+             popTransitionSpec = { spec },
+-            predictivePopTransitionSpec = { spec },
++            predictivePopTransitionSpec = { predictiveBackPop() },
+             entryProvider = entryProvider {
+                 entry<TopLevelRoute.Library> {
+                     LibraryTab()
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/library/LibraryViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/library/LibraryViewModel.kt
+index 4db1dba8b..6fed0d3f5 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/library/LibraryViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/library/LibraryViewModel.kt
+@@ -29,7 +29,6 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
+ import eu.kanade.tachiyomi.data.download.DownloadManager
+ import eu.kanade.tachiyomi.data.track.TrackStatus
+ import eu.kanade.tachiyomi.data.track.TrackerManager
+-import eu.kanade.tachiyomi.source.model.SManga
+ import eu.kanade.tachiyomi.source.online.HttpSource
+ import eu.kanade.tachiyomi.source.online.all.MergedSource
+ import eu.kanade.tachiyomi.util.chapter.getNextUnread
+@@ -106,9 +105,11 @@ import tachiyomi.domain.manga.interactor.GetMergedManga
+ import tachiyomi.domain.manga.interactor.GetMergedMangaById
+ import tachiyomi.domain.manga.interactor.SetMangaUserInfo
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.manga.model.MangaUpdate
+ import tachiyomi.domain.manga.model.MangaUserInfoUpdate
+ import tachiyomi.domain.manga.model.applyFilter
 +import tachiyomi.domain.source.model.legacyLang
  import tachiyomi.domain.source.service.SourceManager
  import tachiyomi.domain.track.interactor.GetTracks
@@ -751,228 +979,4 @@ index ca80625ca..de10e51f3 100644
 +    return LocalWindowInfo.current.containerDpSize.width > ExpandedWidthWindowSize
  }
  
- val MediumWidthWindowSize = 600.dp
-diff --git a/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt b/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt
-index 1d6b18b3b..4f26efc98 100644
---- a/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt
-+++ b/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt
-@@ -73,9 +73,9 @@ class MigrateMangaUseCase(
-         val flags = sourcePreferences.migrationFlags.get()
- 
-         try {
--            updateMangaFromRemote(
-+            val _ = updateMangaFromRemote(
-                 target,
--                fetchChapters = true,
-+                updateChapters = true,
-                 // SY -->
-                 throttleFunc = throttleFunc,
-                 // SY <--
-diff --git a/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt b/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt
-index d8156c131..0adb0e208 100644
---- a/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt
-+++ b/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt
-@@ -12,8 +12,11 @@ import eu.kanade.tachiyomi.source.model.SManga
- import eu.kanade.tachiyomi.source.online.all.EHentai
- import eu.kanade.tachiyomi.source.online.all.MergedSource
- import kotlinx.coroutines.Dispatchers
-+import kotlinx.coroutines.async
-+import kotlinx.coroutines.coroutineScope
- import kotlinx.coroutines.withContext
- import logcat.LogPriority
-+import mihon.domain.manga.model.toDomain
- import mihon.domain.source.models.RemoteMangaUpdate
- import tachiyomi.core.common.util.system.logcat
- import tachiyomi.domain.chapter.model.Chapter
-@@ -21,6 +24,7 @@ import tachiyomi.domain.chapter.repository.ChapterRepository
- import tachiyomi.domain.library.service.LibraryPreferences
- import tachiyomi.domain.manga.model.Manga
- import tachiyomi.domain.manga.model.MangaRemoteUpdate
-+import tachiyomi.domain.manga.model.MangaStatus
- import tachiyomi.domain.manga.repository.MangaRepository
- import tachiyomi.domain.source.service.SourceManager
- import tachiyomi.source.local.isLocal
-@@ -39,8 +43,8 @@ class UpdateMangaFromRemote(
- ) {
-     suspend operator fun invoke(
-         manga: Manga,
--        fetchDetails: Boolean = false,
--        fetchChapters: Boolean = false,
-+        updateDetails: Boolean = false,
-+        updateChapters: Boolean = false,
-         manualFetch: Boolean = false,
-         fetchWindow: ClosedRange<Instant>? = null,
-         // SY -->
-@@ -51,9 +55,10 @@ class UpdateMangaFromRemote(
-         return invoke(
-             source = source,
-             manga = manga,
--            fetchDetails = fetchDetails,
--            fetchChapters = fetchChapters,
-+            updateDetails = updateDetails,
-+            updateChapters = updateChapters,
-             manualFetch = manualFetch,
-+            fetchWindow = fetchWindow,
-             // SY -->
-             throttleFunc = throttleFunc,
-             // SY <--
-@@ -63,8 +68,8 @@ class UpdateMangaFromRemote(
-     suspend operator fun invoke(
-         source: Source,
-         manga: Manga,
--        fetchDetails: Boolean = false,
--        fetchChapters: Boolean = false,
-+        updateDetails: Boolean = false,
-+        updateChapters: Boolean = false,
-         manualFetch: Boolean = false,
-         fetchWindow: ClosedRange<Instant>? = null,
-         // SY -->
-@@ -79,33 +84,45 @@ class UpdateMangaFromRemote(
-                 source.getMangaUpdate(
-                     manga = manga.toSManga(),
-                     chapters = chapters.map(Chapter::toSChapter),
--                    fetchDetails = fetchDetails,
--                    fetchChapters = fetchChapters,
-+                    fetchDetails = true,
-+                    fetchChapters = updateChapters,
-                     throttleFunc = throttleFunc,
-                 )
-             } else {
-                 source.getMangaUpdate(
-                     manga = manga.toSManga(),
-                     chapters = chapters.map(Chapter::toSChapter),
--                    fetchDetails = fetchDetails,
--                    fetchChapters = fetchChapters,
-+                    fetchDetails = true,
-+                    fetchChapters = updateChapters,
-                 )
-             }
-             // SY <--
--            awaitUpdateFromSource(manga, update.manga, manualFetch)
--            // SY -->
--            val newChapters = if (source is MergedSource) {
--                source.fetchChaptersAndSync(manga, downloadChapters = manualFetch)
--            } else {
--                syncChaptersWithSource.await(
--                    rawSourceChapters = update.chapters,
--                    manga = manga,
--                    source = source,
--                    manualFetch = manualFetch,
--                    fetchWindow = fetchWindow,
--                )
-+            val newChapters = coroutineScope {
-+                val sourceChapters = async { update.chapters() }
-+                val fetchedManga = update.manga()
-+                val remoteManga = if (updateDetails) {
-+                    fetchedManga
-+                } else {
-+                    manga.toSManga().apply { memo = fetchedManga.memo }
-+                }
-+                val language = (remoteManga.language?.takeIf { it.isNotEmpty() } ?: source.language).lowercase()
-+                awaitUpdateFromSource(manga, remoteManga, language, manualFetch)
-+                // SY -->
-+                if (source is MergedSource) {
-+                    source.fetchChaptersAndSync(manga.copy(language = language), downloadChapters = manualFetch)
-+                } else {
-+                    // SY <--
-+                    syncChaptersWithSource.await(
-+                        rawSourceChapters = sourceChapters.await(),
-+                        manga = manga.copy(language = language),
-+                        source = source,
-+                        manualFetch = manualFetch,
-+                        fetchWindow = fetchWindow,
-+                    )
-+                    // SY -->
-+                }
-+                // SY <--
-             }
--            // SY <--
-             val updatedManga = mangaRepository.getMangaById(manga.id)
- 
-             Result.success(RemoteMangaUpdate(manga = updatedManga, newChapters = newChapters))
-@@ -118,13 +135,10 @@ class UpdateMangaFromRemote(
-     private suspend fun awaitUpdateFromSource(
-         localManga: Manga,
-         remoteManga: SManga,
-+        language: String,
-         manualFetch: Boolean,
-     ): Boolean {
--        val remoteTitle = try {
--            remoteManga.title
--        } catch (_: UninitializedPropertyAccessException) {
--            ""
--        }
-+        val remoteTitle = remoteManga.title
- 
-         // if the manga isn't a favorite (or 'update titles' preference is enabled), set its title from source and update in db
-         val title =
-@@ -159,9 +173,20 @@ class UpdateMangaFromRemote(
-                 author = remoteManga.author,
-                 artist = remoteManga.artist,
-                 description = remoteManga.description,
--                genre = remoteManga.getGenres(),
-+                genre = remoteManga.genres.ifEmpty { null },
-                 thumbnailUrl = thumbnailUrl,
--                status = remoteManga.status.toLong(),
-+                altTitles = remoteManga.altTitles,
-+                banner = remoteManga.banner?.takeIf { it.isNotEmpty() },
-+                language = language,
-+                contentRating = remoteManga.contentRating?.toDomain(),
-+                rating = remoteManga.rating?.toDomain(),
-+                preferredReadingMode = remoteManga.readingMode?.toDomain(),
-+                originalLanguage = remoteManga.originalLanguage?.ifEmpty { null }?.lowercase(),
-+                externalLinks = remoteManga.externalLinks.toDomain(),
-+                extraInfo = remoteManga.extraInfo.toDomain(),
-+                trackers = remoteManga.trackers.toDomain(),
-+                stats = remoteManga.stats.toDomain(),
-+                status = MangaStatus.fromCode(remoteManga.status),
-                 updateStrategy = remoteManga.update_strategy,
-                 initialized = true,
-                 memo = remoteManga.memo,
-diff --git a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt
-index 2ef03a662..27de850f1 100644
---- a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt
-+++ b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt
-@@ -64,6 +64,7 @@ import sh.calvin.reorderable.ReorderableItem
- import sh.calvin.reorderable.ReorderableLazyListState
- import sh.calvin.reorderable.rememberReorderableLazyListState
- import tachiyomi.domain.source.model.Source
-+import tachiyomi.domain.source.model.legacyLang
- import tachiyomi.domain.source.service.SourceManager
- import tachiyomi.i18n.MR
- import tachiyomi.presentation.core.components.FastScrollLazyColumn
-@@ -360,11 +361,11 @@ class MigrationConfigViewModel(
-             // SY -->
-             .filterNot { it.id == MERGED_SOURCE_ID }
-             // SY <--
--            .filter { it.lang in languages }
-+            .filter { it.legacyLang in languages }
-             .map {
-                 val source = Source(
-                     id = it.id,
--                    lang = it.lang,
-+                    lang = it.legacyLang,
-                     name = it.name,
-                     supportsLatest = false,
-                     isStub = false,
-diff --git a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt
-index c7aaaa7a9..6e8f1aff2 100644
---- a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt
-+++ b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt
-@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
- import androidx.compose.foundation.layout.height
- import androidx.compose.foundation.layout.padding
- import androidx.compose.foundation.rememberScrollState
-+import androidx.compose.foundation.text.input.TextFieldLineLimits
-+import androidx.compose.foundation.text.input.rememberTextFieldState
- import androidx.compose.foundation.verticalScroll
- import androidx.compose.material3.FilterChip
- import androidx.compose.material3.HorizontalDivider
-@@ -21,9 +23,6 @@ import androidx.compose.material3.Switch
- import androidx.compose.material3.Text
- import androidx.compose.runtime.Composable
- import androidx.compose.runtime.getValue
--import androidx.compose.runtime.mutableStateOf
--import androidx.compose.runtime.saveable.rememberSaveable
--import androidx.compose.runtime.setValue
- import androidx.compose.ui.
+ val MediumWidthWindowSize = 600

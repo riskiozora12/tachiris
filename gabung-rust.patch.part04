@@ -1017,7 +1017,7 @@ index 63667218e..1e3ff05da 100755
  }
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionAutoUpdateWorker.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionAutoUpdateWorker.kt
 new file mode 100644
-index 000000000..3a5a5c8e1
+index 000000000..53fdec53a
 --- /dev/null
 +++ b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionAutoUpdateWorker.kt
 @@ -0,0 +1,78 @@
@@ -1040,12 +1040,12 @@ index 000000000..3a5a5c8e1
 +/**
 + * SY-specific file
 + *
-+ * Periodically checks enabled stores for extension updates and notifies
-+ * the user; it never installs anything itself, so extensions stay
-+ * system-installed and survive deleting the app. Updating is done by the
-+ * user through the system installer ("Update all" button), which prompts
-+ * per extension. Bounded: one run at a time, network + battery-not-low
-+ * constraints, exponential backoff.
++ * Periodically checks enabled stores for extension updates. Extensions
++ * stay system-installed and survive deleting the app: with Shizuku chosen
++ * and ready they update silently here, otherwise the user is notified and
++ * updates through the system installer ("Update all" button), which
++ * prompts per extension. Bounded: one run at a time, network +
++ * battery-not-low constraints, exponential backoff.
 + */
 +class ExtensionAutoUpdateWorker(
 +    private val context: Context,
@@ -1074,4 +1074,4 @@ index 000000000..3a5a5c8e1
 +
 +        fun setupTask(context: Context) {
 +            if (!context.appGraph.sourcePreferences.autoUpdateExtensions.get()) {
-+                context.
++             

@@ -1,4 +1,307 @@
-qldelight/tachiyomi/view/libraryView.sq
+       FROM source
++            WHERE source.id = manga_temp.source_id
++        ),
++        'und'
++    ),
++    '[]',
++    '[]',
++    '{}',
++    '{}',
++    -- SY -->
++    state_last_modified_at, state_version, state_is_syncing,
++    user_title, user_author, user_artist, user_thumbnail_url, user_description, user_genre, user_status
++    -- SY <--
++FROM manga_temp;
++
++DROP TABLE manga_temp;
++
++CREATE INDEX manga_user_favorite_at_index ON manga(user_favorite_at) WHERE user_favorite_at IS NOT NULL;
++
++-- SY -->
++-- The rebuild dropped the triggers that were on the old manga table
++CREATE TRIGGER update_last_modified_at_manga
++AFTER UPDATE ON manga
++FOR EACH ROW
++WHEN new.state_is_syncing = 0 AND old.state_is_syncing = 0
++BEGIN
++  UPDATE manga
++  SET state_last_modified_at = strftime('%s', 'now')
++  WHERE id = new.id;
++END;
++
++CREATE TRIGGER update_manga_version AFTER UPDATE ON manga
++BEGIN
++    UPDATE manga SET state_version = state_version + 1
++    WHERE id = new.id AND new.state_is_syncing = 0 AND (
++        new.remote_url IS NOT old.remote_url OR
++        new.remote_description IS NOT old.remote_description OR
++        new.user_favorite_at IS NOT old.user_favorite_at
++    );
++END;
++
++CREATE TRIGGER record_library_removal
++AFTER UPDATE OF user_favorite_at ON manga
++WHEN new.state_is_syncing = 0 AND old.user_favorite_at IS NOT NULL AND new.user_favorite_at IS NULL
++BEGIN
++    INSERT OR REPLACE INTO library_removal (manga_id, removed_at) VALUES (new.id, strftime('%s', 'now'));
++END;
++
++CREATE TRIGGER clear_library_removal
++AFTER UPDATE OF user_favorite_at ON manga
++WHEN new.user_favorite_at IS NOT NULL
++BEGIN
++    DELETE FROM library_removal WHERE manga_id = new.id;
++END;
++-- SY <--
++
++ALTER TABLE chapter RENAME TO chapter_temp;
++
++CREATE TABLE chapter(
++    id INTEGER NOT NULL PRIMARY KEY,
++    manga_id INTEGER NOT NULL,
++    remote_url TEXT NOT NULL,
++    remote_name TEXT NOT NULL,
++    remote_scanlators TEXT NOT NULL,
++    remote_volume TEXT,
++    remote_number TEXT,
++    remote_date_upload INTEGER,
++    remote_order INTEGER NOT NULL,
++    remote_memo BLOB NOT NULL,
++    remote_language TEXT,
++    remote_content_access INTEGER NOT NULL,
++    remote_unlock_at INTEGER,
++    remote_note TEXT,
++    remote_thumbnail TEXT,
++    remote_stats TEXT NOT NULL,
++    remote_has_music INTEGER NOT NULL,
++    user_read INTEGER NOT NULL,
++    user_bookmark INTEGER NOT NULL,
++    user_last_page_read INTEGER NOT NULL,
++    state_date_fetch INTEGER NOT NULL,
++    -- SY -->
++    state_last_modified_at INTEGER NOT NULL DEFAULT 0,
++    state_version INTEGER NOT NULL DEFAULT 0,
++    state_is_syncing INTEGER NOT NULL DEFAULT 0,
++    -- SY <--
++    UNIQUE(manga_id, remote_url),
++    FOREIGN KEY(manga_id) REFERENCES manga (id)
++    ON DELETE CASCADE
++);
++
++-- A scanlator becomes the one trimmed element of the list, so a joint credit like "A, B" stays one name. The number is
++-- written as a source would, a whole number without its ".0" and others rounded to 3 decimals like the app does,
++-- and unknown (-1 and below, except the -2 some sources use on purpose) as NULL. The language is the manga's.
++INSERT INTO chapter(
++    id, manga_id, remote_url, remote_name, remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
++    user_last_page_read, state_date_fetch, remote_scanlators, remote_number, remote_language, remote_content_access,
++    remote_stats, remote_has_music,
++    -- SY -->
++    state_last_modified_at, state_version, state_is_syncing
++    -- SY <--
++)
++SELECT
++    id, manga_id, remote_url, remote_name, remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
++    user_last_page_read, state_date_fetch,
++    CASE WHEN trim(remote_scanlator) != '' THEN json_array(trim(remote_scanlator)) ELSE '[]' END,
++    nullif(
++        CASE
++            WHEN remote_chapter_number <= -1 AND remote_chapter_number != -2 THEN ''
++            WHEN round(remote_chapter_number, 3) = CAST(round(remote_chapter_number, 3) AS INTEGER)
++            THEN CAST(CAST(round(remote_chapter_number, 3) AS INTEGER) AS TEXT)
++            ELSE CAST(round(remote_chapter_number, 3) AS TEXT)
++        END,
++        ''
++    ),
++    (SELECT manga.remote_language FROM manga WHERE manga.id = chapter_temp.manga_id),
++    0,
++    '{}',
++    0,
++    -- SY -->
++    state_last_modified_at, state_version, state_is_syncing
++    -- SY <--
++FROM chapter_temp;
++
++DROP TABLE chapter_temp;
++
++CREATE INDEX chapter_state_date_fetch_index ON chapter(state_date_fetch);
++CREATE INDEX chapter_unread_state_date_fetch_index ON chapter(state_date_fetch) WHERE user_read = 0;
++
++-- SY -->
++CREATE INDEX chapter_remote_url_index ON chapter(remote_url);
++CREATE INDEX chapter_manga_id_state_last_modified_at_index ON chapter(manga_id, state_last_modified_at);
++
++-- The rebuild dropped the triggers that were on the old chapter table
++CREATE TRIGGER update_last_modified_at_chapter
++AFTER UPDATE ON chapter
++FOR EACH ROW
++WHEN new.state_is_syncing = 0 AND old.state_is_syncing = 0
++BEGIN
++  UPDATE chapter
++  SET state_last_modified_at = strftime('%s', 'now')
++  WHERE id = new.id;
++END;
++
++CREATE TRIGGER update_chapter_version AFTER UPDATE ON chapter
++WHEN new.state_is_syncing = 0 AND (
++    new.user_read != old.user_read OR
++    new.user_bookmark != old.user_bookmark OR
++    new.user_last_page_read != old.user_last_page_read
++)
++BEGIN
++    UPDATE chapter SET state_version = state_version + 1
++    WHERE id = new.id;
++END;
++-- SY <--
++
++PRAGMA legacy_alter_table = 0;
++
++CREATE VIEW historyView AS
++SELECT
++    history.id AS id,
++    manga.id AS mangaId,
++    chapter.id AS chapterId,
++    manga.remote_title AS title,
++    manga.remote_cover AS thumbnailUrl,
++    manga.source_id AS sourceId,
++    manga.user_favorite_at IS NOT NULL AS favorite,
++    manga.state_cover_last_modified AS coverLastModified,
++    chapter.remote_number AS chapterNumber,
++    history.read_at AS readAt,
++    history.read_duration AS readDuration,
++    max_read.read_at AS maxReadAt,
++    max_read.chapter_id AS maxReadAtChapterId,
++    -- SY -->
++    manga.user_title AS userTitle,
++    manga.user_thumbnail_url AS userThumbnailUrl
++    -- SY <--
++FROM manga
++JOIN chapter
++ON manga.id = chapter.manga_id
++JOIN history
++ON chapter.id = history.chapter_id
++JOIN (
++    SELECT manga_id, chapter_id, MAX(read_at) AS read_at
++    FROM history
++    GROUP BY manga_id
++) AS max_read
++ON chapter.manga_id = max_read.manga_id;
++
++CREATE VIEW libraryView AS
++SELECT
++    M.*,
++    coalesce(C.total, 0) AS totalCount,
++    coalesce(C.readCount, 0) AS readCount,
++    C.latestUpload AS latestUpload,
++    C.fetchedAt AS chapterFetchedAt,
++    -- Joining history to every chapter is the slowest part of the query, and only entries with excluded
++    -- scanlators need the chapters to leave theirs out
++    CASE WHEN EXISTS (SELECT 0 FROM excluded_scanlator WHERE excluded_scanlator.manga_id = M.id)
++    THEN (
++        SELECT max(history.read_at)
++        FROM history
++        JOIN chapter
++        ON chapter.id = history.chapter_id
++        WHERE history.manga_id = M.id
++        AND EXISTS (
++            SELECT 1
++            FROM chapter EC
++            JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
++            WHERE EC.id = chapter.id
++            AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
++        )
++    )
++    ELSE (SELECT max(history.read_at) FROM history WHERE history.manga_id = M.id)
++    END AS lastRead,
++    coalesce(C.bookmarkCount, 0) AS bookmarkCount,
++    coalesce(MC.categories, '0') AS categories
++FROM manga M
++LEFT JOIN (
++    SELECT
++        chapter.manga_id,
++        count(*) AS total,
++        sum(user_read) AS readCount,
++        max(chapter.remote_date_upload) AS latestUpload,
++        max(chapter.state_date_fetch) AS fetchedAt,
++        sum(chapter.user_bookmark) AS bookmarkCount
++    FROM chapter
++    WHERE EXISTS (
++        SELECT 1
++        FROM chapter EC
++        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
++        WHERE EC.id = chapter.id
++        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
++    )
++    AND chapter.manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
++    GROUP BY chapter.manga_id
++) AS C
++ON M.id = C.manga_id
++LEFT JOIN (
++    SELECT manga_id, group_concat(category_id) AS categories
++    FROM manga_category
++    WHERE manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
++    GROUP BY manga_id
++) AS MC
++ON MC.manga_id = M.id
++WHERE M.user_favorite_at IS NOT NULL;
++
++CREATE VIEW updatesView AS
++SELECT
++    manga.id AS mangaId,
++    manga.remote_title AS mangaTitle,
++    chapter.id AS chapterId,
++    chapter.remote_name AS chapterName,
++    chapter.remote_scanlators AS scanlators,
++    chapter.remote_url AS chapterUrl,
++    chapter.user_read AS read,
++    chapter.user_bookmark AS bookmark,
++    chapter.user_last_page_read AS lastPageRead,
++    manga.source_id AS sourceId,
++    manga.user_favorite_at IS NOT NULL AS favorite,
++    manga.remote_cover AS thumbnailUrl,
++    manga.state_cover_last_modified AS coverLastModified,
++    chapter.remote_date_upload AS dateUpload,
++    chapter.state_date_fetch AS dateFetch,
++    -- Set when every scanlator the chapter names is excluded
++    (
++        SELECT min(ES.scanlator)
++        FROM chapter EC
++        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
++        JOIN excluded_scanlator ES ON ES.manga_id = EC.manga_id AND ES.scanlator = S.value
++        WHERE EC.id = chapter.id
++        HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
++    ) AS excludedScanlator,
++    -- SY -->
++    manga.user_title AS userTitle,
++    manga.user_thumbnail_url AS userThumbnailUrl
++    -- SY <--
++FROM manga JOIN chapter
++ON manga.id = chapter.manga_id
++WHERE user_favorite_at IS NOT NULL
++AND state_date_fetch > user_favorite_at
++ORDER BY state_date_fetch DESC;
+diff --git a/data/src/main/sqldelight/tachiyomi/view/historyView.sq b/data/src/main/sqldelight/tachiyomi/view/historyView.sq
+index 52830c6f9..823fa1c35 100644
+--- a/data/src/main/sqldelight/tachiyomi/view/historyView.sq
++++ b/data/src/main/sqldelight/tachiyomi/view/historyView.sq
+@@ -8,7 +8,7 @@ SELECT
+     manga.source_id AS sourceId,
+     manga.user_favorite_at IS NOT NULL AS favorite,
+     manga.state_cover_last_modified AS coverLastModified,
+-    chapter.remote_chapter_number AS chapterNumber,
++    chapter.remote_number AS chapterNumber,
+     history.read_at AS readAt,
+     history.read_duration AS readDuration,
+     max_read.read_at AS maxReadAt,
+@@ -62,7 +62,7 @@ manga.remote_cover AS thumbnailUrl,
+ manga.source_id AS sourceId,
+ manga.user_favorite_at IS NOT NULL AS favorite,
+ manga.state_cover_last_modified AS coverLastModified,
+-chapter.remote_chapter_number AS chapterNumber,
++chapter.remote_number AS chapterNumber,
+ history.read_at AS readAt,
+ history.read_duration AS readDuration,
+ -- SY -->
+diff --git a/data/src/main/sqldelight/tachiyomi/view/libraryView.sq b/data/src/main/sqldelight/tachiyomi/view/libraryView.sq
 index 9a1598697..bd7bd14ef 100644
 --- a/data/src/main/sqldelight/tachiyomi/view/libraryView.sq
 +++ b/data/src/main/sqldelight/tachiyomi/view/libraryView.sq
@@ -890,275 +1193,4 @@ index 000000000..1dd81b7c3
 +    Unknown(0),
 +    Ongoing(1),
 +    Completed(2),
-+    Licensed(3),
-+    PublishingFinished(4),
-+    Cancelled(5),
-+    OnHiatus(6),
-+    Dropped(7),
-+    Upcoming(8),
-+    ;
-+
-+    companion object {
-+        fun fromCode(code: Int): MangaStatus = entries.find { it.code == code } ?: Unknown
-+    }
-+}
-diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/MangaTracker.kt b/domain/src/main/java/tachiyomi/domain/manga/model/MangaTracker.kt
-new file mode 100644
-index 000000000..445cf6084
---- /dev/null
-+++ b/domain/src/main/java/tachiyomi/domain/manga/model/MangaTracker.kt
-@@ -0,0 +1,21 @@
-+package tachiyomi.domain.manga.model
-+
-+/** A tracker whose ids mean the same everywhere, for a manga's id on it. */
-+enum class MangaTracker(val key: String) {
-+    AniList("anilist"),
-+    Bangumi("bangumi"),
-+    Comick("comick"),
-+    Hikka("hikka"),
-+    Kitsu("kitsu"),
-+    MangaBaka("mangabaka"),
-+    MangaUpdates("mangaupdates"),
-+    MyAnimeList("myanimelist"),
-+    Shikimori("shikimori"),
-+    AnimePlanet("animeplanet"),
-+    NovelUpdates("novelupdates"),
-+    ;
-+
-+    companion object {
-+        fun fromKey(key: String): MangaTracker? = entries.find { it.key == key }
-+    }
-+}
-diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/PreferredReadingMode.kt b/domain/src/main/java/tachiyomi/domain/manga/model/PreferredReadingMode.kt
-new file mode 100644
-index 000000000..347b8dbb9
---- /dev/null
-+++ b/domain/src/main/java/tachiyomi/domain/manga/model/PreferredReadingMode.kt
-@@ -0,0 +1,13 @@
-+package tachiyomi.domain.manga.model
-+
-+/** The reading mode a source suggests for an entry, apart from the reader's own reading mode in the viewer flags. */
-+enum class PreferredReadingMode(val code: Int) {
-+    RightToLeft(0),
-+    LeftToRight(1),
-+    LongStrip(2),
-+    ;
-+
-+    companion object {
-+        fun fromCode(code: Int): PreferredReadingMode? = entries.find { it.code == code }
-+    }
-+}
-diff --git a/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt b/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
-index 52b03e23f..45b2399a7 100644
---- a/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
-+++ b/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
-@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
- import tachiyomi.domain.library.model.LibraryManga
- import tachiyomi.domain.manga.model.Manga
- import tachiyomi.domain.manga.model.MangaRemoteUpdate
-+import tachiyomi.domain.manga.model.MangaStatus
- import tachiyomi.domain.manga.model.MangaUpdate
- import tachiyomi.domain.manga.model.MangaUserInfoUpdate
- import tachiyomi.domain.manga.model.MangaWithChapterCount
-@@ -32,7 +33,7 @@ interface MangaRepository {
-     suspend fun getDuplicateLibraryManga(id: Long, title: String): List<MangaWithChapterCount>
- 
-     suspend fun getUpcomingManga(
--        statuses: Set<Long>,
-+        statuses: Set<MangaStatus>,
-         excludedCategories: List<Long>,
-         includedCategories: List<Long>,
-     ): Flow<List<Manga>>
-diff --git a/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt b/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt
-new file mode 100644
-index 000000000..c30eb5660
---- /dev/null
-+++ b/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt
-@@ -0,0 +1,23 @@
-+package tachiyomi.domain.source.model
-+
-+import eu.kanade.tachiyomi.source.Source
-+
-+/**
-+ * The source's language in the form the app filters and groups by: [Source.lang], or for a source that only gives
-+ * [Source.language], that with `"mul"` and `"und"` as `"all"` and `"other"`.
-+ */
-+@Suppress("DEPRECATION")
-+val Source.legacyLang: String
-+    get() = lang.ifEmpty { legacyLangOf(language) }
-+
-+fun legacyLangOf(language: String): String = when (language) {
-+    "mul" -> "all"
-+    "und" -> "other"
-+    else -> language
-+}
-+
-+fun languageOf(lang: String): String = when (lang) {
-+    "all" -> "mul"
-+    "other" -> "und"
-+    else -> lang
-+}
-diff --git a/domain/src/main/java/tachiyomi/domain/source/model/StubSource.kt b/domain/src/main/java/tachiyomi/domain/source/model/StubSource.kt
-index 482f5c886..423eacfb3 100644
---- a/domain/src/main/java/tachiyomi/domain/source/model/StubSource.kt
-+++ b/domain/src/main/java/tachiyomi/domain/source/model/StubSource.kt
-@@ -10,11 +10,15 @@ import eu.kanade.tachiyomi.source.model.SMangaUpdate
- 
- data class StubSource(
-     override val id: Long,
--    override val lang: String,
-+    override val language: String,
-     override val name: String,
- ) : Source {
- 
--    private val isInvalid: Boolean = name.isBlank() || lang.isBlank()
-+    @Deprecated("Use the language API instead", ReplaceWith("language"))
-+    override val lang: String
-+        get() = legacyLangOf(language)
-+
-+    private val isInvalid: Boolean = name.isBlank() || language.isBlank()
- 
-     override val supportsLatest: Boolean = false
- 
-@@ -36,11 +40,11 @@ data class StubSource(
-         throw SourceNotInstalledException()
- 
-     override fun toString(): String =
--        if (!isInvalid) "$name (${lang.uppercase()})" else id.toString()
-+        if (!isInvalid) "$name (${legacyLangOf(language).uppercase()})" else id.toString()
- 
-     companion object {
-         fun from(source: Source): StubSource {
--            return StubSource(id = source.id, lang = source.lang, name = source.name)
-+            return StubSource(id = source.id, language = source.language, name = source.name)
-         }
-     }
- }
-diff --git a/domain/src/main/java/tachiyomi/domain/source/repository/StubSourceRepository.kt b/domain/src/main/java/tachiyomi/domain/source/repository/StubSourceRepository.kt
-index 367182637..0299cc5cd 100644
---- a/domain/src/main/java/tachiyomi/domain/source/repository/StubSourceRepository.kt
-+++ b/domain/src/main/java/tachiyomi/domain/source/repository/StubSourceRepository.kt
-@@ -8,5 +8,5 @@ interface StubSourceRepository {
- 
-     suspend fun getStubSource(id: Long): StubSource?
- 
--    suspend fun upsertStubSource(id: Long, lang: String, name: String)
-+    suspend fun upsertStubSource(id: Long, language: String, name: String)
- }
-diff --git a/domain/src/test/java/tachiyomi/domain/chapter/service/ChapterRecognitionTest.kt b/domain/src/test/java/tachiyomi/domain/chapter/service/ChapterRecognitionTest.kt
-index b7830ba15..bebe22b8a 100644
---- a/domain/src/test/java/tachiyomi/domain/chapter/service/ChapterRecognitionTest.kt
-+++ b/domain/src/test/java/tachiyomi/domain/chapter/service/ChapterRecognitionTest.kt
-@@ -419,8 +419,8 @@ class ChapterRecognitionTest {
-     @Test
-     fun `Numbers from the source are kept`() {
-         val chapters = listOf(
--            Chapter.create().copy(name = "Vol.1 Chapter 3", chapterNumber = 7.0),
--            Chapter.create().copy(name = "Chapter 2", chapterNumber = -1.0),
-+            Chapter.create().copy(name = "Vol.1 Chapter 3", number = "7"),
-+            Chapter.create().copy(name = "Chapter 2", number = Chapter.NAN),
-         )
- 
-         ChapterRecognition.parseChapterNumbers("", chapters) shouldBe
-@@ -433,7 +433,7 @@ class ChapterRecognitionTest {
-      * Asserts the numbers recognized for chapters with the given names, listed from the most to the least recent.
-      */
-     private fun assertNumbers(mangaTitle: String, vararg expected: Pair<String, ChapterNumbering>) {
--        val chapters = expected.map { (name, _) -> Chapter.create().copy(name = name, chapterNumber = -1.0) }
-+        val chapters = expected.map { (name, _) -> Chapter.create().copy(name = name, number = Chapter.NAN) }
-         ChapterRecognition.parseChapterNumbers(mangaTitle, chapters) shouldBe expected.map { it.second }
-     }
- }
-diff --git a/domain/src/test/java/tachiyomi/domain/chapter/service/MissingChaptersTest.kt b/domain/src/test/java/tachiyomi/domain/chapter/service/MissingChaptersTest.kt
-index 3435cc866..cafc77434 100644
---- a/domain/src/test/java/tachiyomi/domain/chapter/service/MissingChaptersTest.kt
-+++ b/domain/src/test/java/tachiyomi/domain/chapter/service/MissingChaptersTest.kt
-@@ -52,6 +52,6 @@ class MissingChaptersTest {
-     }
- 
-     private fun chapter(number: Double) = Chapter.create().copy(
--        chapterNumber = number,
-+        number = ChapterRecognition.fromDouble(number),
-     )
- }
-diff --git a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
-index fc3f66889..073d0c7a6 100644
---- a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
-+++ b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
-@@ -4,20 +4,23 @@ import com.gradleup.tapmoc.configureJavaCompatibility
- import mihon.gradle.extensions.mihonx
- import org.gradle.api.Project
- import org.gradle.kotlin.dsl.configure
-+import org.gradle.kotlin.dsl.withType
- import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
- import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
--import org.jetbrains.kotlin.gradle.dsl.KotlinCommonCompilerOptions
-+import org.jetbrains.kotlin.gradle.tasks.KotlinCompileCommon
- 
- fun Project.configureKotlin() {
-     configureJavaCompatibility(mihonx.versions.java.get().toInt())
--}
--
--@Suppress("Unused")
--private fun Project.kotlin(block: KotlinBaseExtension.() -> Unit) {
--    extensions.configure(block)
--}
--
--@Suppress("Unused")
--private fun KotlinBaseExtension.compilerOptions(block: KotlinCommonCompilerOptions.() -> Unit) {
--    if (this is HasConfigurableKotlinCompilerOptions<*>) compilerOptions(block)
-+    // Mihon sets returnValueCheckerMode=Full here; SY's Kotlin 2.4.21 gradle
-+    // plugin has no such API yet, so pass the compiler flag directly.
-+    tasks.withType<KotlinCompileCommon>().configureEach {
-+        compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=full")
-+    }
-+    extensions.configure<KotlinBaseExtension> {
-+        if (this is HasConfigurableKotlinCompilerOptions<*>) {
-+            compilerOptions {
-+                freeCompilerArgs.add("-Xreturn-value-checker=full")
-+            }
-+        }
-+    }
- }
-diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
-index 22c0b5d59..e817c799b 100644
---- a/gradle/libs.versions.toml
-+++ b/gradle/libs.versions.toml
-@@ -8,7 +8,7 @@ androidx-appCompat = "1.8.0"
- androidx-baselineProfile = "1.5.0"
- androidx-benchmark = "1.5.0"
- androidx-biometric = "1.2.0-alpha05"
--androidx-compose-bom = "2026.11.01"
-+androidx-compose-bom = "2026.12.00"
- androidx-constraintLayout = "2.2.2"
- androidx-core = "1.19.1"
- androidx-coreSplashScreen = "1.2.0"
-@@ -31,14 +31,14 @@ androidx-work = "2.12.0"
- apollo = "5.2.0"
- apollo-adapters = "0.8.0"
- archive = "1.1.7"
--coil = "3.6.3"
-+coil = "3.7.0"
- composeGrid = "2.9.0"
- composeMaterialMotion = "2.0.1"
- composeRichEditor = "1.2.1"
- composeWebview = "0.33.6"
- conscrypt = "2.10.0"
- directionalViewPager = "1.0.0"
--firebase-bom = "35.2.0"
-+firebase-bom = "35.3.0"
- firebase-crashlytics = "3.0.8"
- google-services = "4.6.0"
- image-decoder = "18"
-@@ -56,8 +56,8 @@ logcat = "0.4"
- markdown = "0.46.0"
- material = "1.14.0"
- materialKolor = "5.0.1"
--metro = "1.6.0"
--mockk = "1.14.12"
-+metro = "1.6.1"
-+mockk = "1.14.13"
- moko-resources = "0.26.4"
- okhttp = "5.5.1"
- okio = "3.18.2"
-@@ -190,6 +190,7 @@ 
++    Licensed(

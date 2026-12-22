@@ -1,4 +1,275 @@
-sqldelight-androidxPaging = { module = "app.cash.sqldelight:androidx-paging3-ext
+3),
++    PublishingFinished(4),
++    Cancelled(5),
++    OnHiatus(6),
++    Dropped(7),
++    Upcoming(8),
++    ;
++
++    companion object {
++        fun fromCode(code: Int): MangaStatus = entries.find { it.code == code } ?: Unknown
++    }
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/MangaTracker.kt b/domain/src/main/java/tachiyomi/domain/manga/model/MangaTracker.kt
+new file mode 100644
+index 000000000..445cf6084
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/MangaTracker.kt
+@@ -0,0 +1,21 @@
++package tachiyomi.domain.manga.model
++
++/** A tracker whose ids mean the same everywhere, for a manga's id on it. */
++enum class MangaTracker(val key: String) {
++    AniList("anilist"),
++    Bangumi("bangumi"),
++    Comick("comick"),
++    Hikka("hikka"),
++    Kitsu("kitsu"),
++    MangaBaka("mangabaka"),
++    MangaUpdates("mangaupdates"),
++    MyAnimeList("myanimelist"),
++    Shikimori("shikimori"),
++    AnimePlanet("animeplanet"),
++    NovelUpdates("novelupdates"),
++    ;
++
++    companion object {
++        fun fromKey(key: String): MangaTracker? = entries.find { it.key == key }
++    }
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/PreferredReadingMode.kt b/domain/src/main/java/tachiyomi/domain/manga/model/PreferredReadingMode.kt
+new file mode 100644
+index 000000000..347b8dbb9
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/PreferredReadingMode.kt
+@@ -0,0 +1,13 @@
++package tachiyomi.domain.manga.model
++
++/** The reading mode a source suggests for an entry, apart from the reader's own reading mode in the viewer flags. */
++enum class PreferredReadingMode(val code: Int) {
++    RightToLeft(0),
++    LeftToRight(1),
++    LongStrip(2),
++    ;
++
++    companion object {
++        fun fromCode(code: Int): PreferredReadingMode? = entries.find { it.code == code }
++    }
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt b/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
+index 52b03e23f..45b2399a7 100644
+--- a/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
++++ b/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
+@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
+ import tachiyomi.domain.library.model.LibraryManga
+ import tachiyomi.domain.manga.model.Manga
+ import tachiyomi.domain.manga.model.MangaRemoteUpdate
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.manga.model.MangaUpdate
+ import tachiyomi.domain.manga.model.MangaUserInfoUpdate
+ import tachiyomi.domain.manga.model.MangaWithChapterCount
+@@ -32,7 +33,7 @@ interface MangaRepository {
+     suspend fun getDuplicateLibraryManga(id: Long, title: String): List<MangaWithChapterCount>
+ 
+     suspend fun getUpcomingManga(
+-        statuses: Set<Long>,
++        statuses: Set<MangaStatus>,
+         excludedCategories: List<Long>,
+         includedCategories: List<Long>,
+     ): Flow<List<Manga>>
+diff --git a/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt b/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt
+new file mode 100644
+index 000000000..c30eb5660
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt
+@@ -0,0 +1,23 @@
++package tachiyomi.domain.source.model
++
++import eu.kanade.tachiyomi.source.Source
++
++/**
++ * The source's language in the form the app filters and groups by: [Source.lang], or for a source that only gives
++ * [Source.language], that with `"mul"` and `"und"` as `"all"` and `"other"`.
++ */
++@Suppress("DEPRECATION")
++val Source.legacyLang: String
++    get() = lang.ifEmpty { legacyLangOf(language) }
++
++fun legacyLangOf(language: String): String = when (language) {
++    "mul" -> "all"
++    "und" -> "other"
++    else -> language
++}
++
++fun languageOf(lang: String): String = when (lang) {
++    "all" -> "mul"
++    "other" -> "und"
++    else -> lang
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/source/model/StubSource.kt b/domain/src/main/java/tachiyomi/domain/source/model/StubSource.kt
+index 482f5c886..423eacfb3 100644
+--- a/domain/src/main/java/tachiyomi/domain/source/model/StubSource.kt
++++ b/domain/src/main/java/tachiyomi/domain/source/model/StubSource.kt
+@@ -10,11 +10,15 @@ import eu.kanade.tachiyomi.source.model.SMangaUpdate
+ 
+ data class StubSource(
+     override val id: Long,
+-    override val lang: String,
++    override val language: String,
+     override val name: String,
+ ) : Source {
+ 
+-    private val isInvalid: Boolean = name.isBlank() || lang.isBlank()
++    @Deprecated("Use the language API instead", ReplaceWith("language"))
++    override val lang: String
++        get() = legacyLangOf(language)
++
++    private val isInvalid: Boolean = name.isBlank() || language.isBlank()
+ 
+     override val supportsLatest: Boolean = false
+ 
+@@ -36,11 +40,11 @@ data class StubSource(
+         throw SourceNotInstalledException()
+ 
+     override fun toString(): String =
+-        if (!isInvalid) "$name (${lang.uppercase()})" else id.toString()
++        if (!isInvalid) "$name (${legacyLangOf(language).uppercase()})" else id.toString()
+ 
+     companion object {
+         fun from(source: Source): StubSource {
+-            return StubSource(id = source.id, lang = source.lang, name = source.name)
++            return StubSource(id = source.id, language = source.language, name = source.name)
+         }
+     }
+ }
+diff --git a/domain/src/main/java/tachiyomi/domain/source/repository/StubSourceRepository.kt b/domain/src/main/java/tachiyomi/domain/source/repository/StubSourceRepository.kt
+index 367182637..0299cc5cd 100644
+--- a/domain/src/main/java/tachiyomi/domain/source/repository/StubSourceRepository.kt
++++ b/domain/src/main/java/tachiyomi/domain/source/repository/StubSourceRepository.kt
+@@ -8,5 +8,5 @@ interface StubSourceRepository {
+ 
+     suspend fun getStubSource(id: Long): StubSource?
+ 
+-    suspend fun upsertStubSource(id: Long, lang: String, name: String)
++    suspend fun upsertStubSource(id: Long, language: String, name: String)
+ }
+diff --git a/domain/src/test/java/tachiyomi/domain/chapter/service/ChapterRecognitionTest.kt b/domain/src/test/java/tachiyomi/domain/chapter/service/ChapterRecognitionTest.kt
+index b7830ba15..bebe22b8a 100644
+--- a/domain/src/test/java/tachiyomi/domain/chapter/service/ChapterRecognitionTest.kt
++++ b/domain/src/test/java/tachiyomi/domain/chapter/service/ChapterRecognitionTest.kt
+@@ -419,8 +419,8 @@ class ChapterRecognitionTest {
+     @Test
+     fun `Numbers from the source are kept`() {
+         val chapters = listOf(
+-            Chapter.create().copy(name = "Vol.1 Chapter 3", chapterNumber = 7.0),
+-            Chapter.create().copy(name = "Chapter 2", chapterNumber = -1.0),
++            Chapter.create().copy(name = "Vol.1 Chapter 3", number = "7"),
++            Chapter.create().copy(name = "Chapter 2", number = Chapter.NAN),
+         )
+ 
+         ChapterRecognition.parseChapterNumbers("", chapters) shouldBe
+@@ -433,7 +433,7 @@ class ChapterRecognitionTest {
+      * Asserts the numbers recognized for chapters with the given names, listed from the most to the least recent.
+      */
+     private fun assertNumbers(mangaTitle: String, vararg expected: Pair<String, ChapterNumbering>) {
+-        val chapters = expected.map { (name, _) -> Chapter.create().copy(name = name, chapterNumber = -1.0) }
++        val chapters = expected.map { (name, _) -> Chapter.create().copy(name = name, number = Chapter.NAN) }
+         ChapterRecognition.parseChapterNumbers(mangaTitle, chapters) shouldBe expected.map { it.second }
+     }
+ }
+diff --git a/domain/src/test/java/tachiyomi/domain/chapter/service/MissingChaptersTest.kt b/domain/src/test/java/tachiyomi/domain/chapter/service/MissingChaptersTest.kt
+index 3435cc866..cafc77434 100644
+--- a/domain/src/test/java/tachiyomi/domain/chapter/service/MissingChaptersTest.kt
++++ b/domain/src/test/java/tachiyomi/domain/chapter/service/MissingChaptersTest.kt
+@@ -52,6 +52,6 @@ class MissingChaptersTest {
+     }
+ 
+     private fun chapter(number: Double) = Chapter.create().copy(
+-        chapterNumber = number,
++        number = ChapterRecognition.fromDouble(number),
+     )
+ }
+diff --git a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
+index fc3f66889..073d0c7a6 100644
+--- a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
++++ b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
+@@ -4,20 +4,23 @@ import com.gradleup.tapmoc.configureJavaCompatibility
+ import mihon.gradle.extensions.mihonx
+ import org.gradle.api.Project
+ import org.gradle.kotlin.dsl.configure
++import org.gradle.kotlin.dsl.withType
+ import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
+ import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
+-import org.jetbrains.kotlin.gradle.dsl.KotlinCommonCompilerOptions
++import org.jetbrains.kotlin.gradle.tasks.KotlinCompileCommon
+ 
+ fun Project.configureKotlin() {
+     configureJavaCompatibility(mihonx.versions.java.get().toInt())
+-}
+-
+-@Suppress("Unused")
+-private fun Project.kotlin(block: KotlinBaseExtension.() -> Unit) {
+-    extensions.configure(block)
+-}
+-
+-@Suppress("Unused")
+-private fun KotlinBaseExtension.compilerOptions(block: KotlinCommonCompilerOptions.() -> Unit) {
+-    if (this is HasConfigurableKotlinCompilerOptions<*>) compilerOptions(block)
++    // Mihon sets returnValueCheckerMode=Full here; SY's Kotlin 2.4.21 gradle
++    // plugin has no such API yet, so pass the compiler flag directly.
++    tasks.withType<KotlinCompileCommon>().configureEach {
++        compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=full")
++    }
++    extensions.configure<KotlinBaseExtension> {
++        if (this is HasConfigurableKotlinCompilerOptions<*>) {
++            compilerOptions {
++                freeCompilerArgs.add("-Xreturn-value-checker=full")
++            }
++        }
++    }
+ }
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index 22c0b5d59..e817c799b 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -8,7 +8,7 @@ androidx-appCompat = "1.8.0"
+ androidx-baselineProfile = "1.5.0"
+ androidx-benchmark = "1.5.0"
+ androidx-biometric = "1.2.0-alpha05"
+-androidx-compose-bom = "2026.11.01"
++androidx-compose-bom = "2026.12.00"
+ androidx-constraintLayout = "2.2.2"
+ androidx-core = "1.19.1"
+ androidx-coreSplashScreen = "1.2.0"
+@@ -31,14 +31,14 @@ androidx-work = "2.12.0"
+ apollo = "5.2.0"
+ apollo-adapters = "0.8.0"
+ archive = "1.1.7"
+-coil = "3.6.3"
++coil = "3.7.0"
+ composeGrid = "2.9.0"
+ composeMaterialMotion = "2.0.1"
+ composeRichEditor = "1.2.1"
+ composeWebview = "0.33.6"
+ conscrypt = "2.10.0"
+ directionalViewPager = "1.0.0"
+-firebase-bom = "35.2.0"
++firebase-bom = "35.3.0"
+ firebase-crashlytics = "3.0.8"
+ google-services = "4.6.0"
+ image-decoder = "18"
+@@ -56,8 +56,8 @@ logcat = "0.4"
+ markdown = "0.46.0"
+ material = "1.14.0"
+ materialKolor = "5.0.1"
+-metro = "1.6.0"
+-mockk = "1.14.12"
++metro = "1.6.1"
++mockk = "1.14.13"
+ moko-resources = "0.26.4"
+ okhttp = "5.5.1"
+ okio = "3.18.2"
+@@ -190,6 +190,7 @@ sqldelight-androidxPaging = { module = "app.cash.sqldelight:androidx-paging3-ext
  sqldelight-async = { module = "app.cash.sqldelight:async-extensions", version.ref = "sqldelight" }
  sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
  sqldelight-sqliteDialect338 = { module = "app.cash.sqldelight:sqlite-3-38-dialect", version.ref = "sqldelight" }
@@ -19,7 +290,7 @@ index 71bf16a99..88babecb1 100644
  retries=0
  retryBackOffMs=500
 diff --git a/i18n-sy/src/commonMain/moko-resources/base/strings.xml b/i18n-sy/src/commonMain/moko-resources/base/strings.xml
-index db95da9d0..9acdfe269 100644
+index db95da9d0..7829b2973 100644
 --- a/i18n-sy/src/commonMain/moko-resources/base/strings.xml
 +++ b/i18n-sy/src/commonMain/moko-resources/base/strings.xml
 @@ -440,6 +440,11 @@ When this option is disabled, the gestures still work the same way, but those in
@@ -30,12 +301,12 @@ index db95da9d0..9acdfe269 100644
 +    <string name="ext_trust_all_confirmation">Trust all %d untrusted extensions? They will be loaded right away. Only do this for extensions from a store you trust.</string>
 +    <string name="ext_store_enabled">Enabled</string>
 +    <string name="ext_auto_update">Auto-update extensions</string>
-+    <string name="ext_auto_update_summary">Check enabled stores in the background and notify when extension updates are waiting. Extensions stay installed on the system; updating asks per extension</string>
++    <string name="ext_auto_update_summary">Check enabled stores in the background and notify when extension updates are waiting. Extensions stay installed on the system; updating asks per extension, unless the Shizuku installer is chosen and ready</string>
      <string name="redundant_extension_message">This extension is redundant and will not be used inside this version of Tachiyomi.</string>
  
      <!-- Migration -->
 diff --git a/i18n-sy/src/commonMain/moko-resources/in/strings.xml b/i18n-sy/src/commonMain/moko-resources/in/strings.xml
-index 57e21f6db..8ae038046 100644
+index 57e21f6db..6ba9ee115 100644
 --- a/i18n-sy/src/commonMain/moko-resources/in/strings.xml
 +++ b/i18n-sy/src/commonMain/moko-resources/in/strings.xml
 @@ -602,4 +602,9 @@
@@ -46,7 +317,7 @@ index 57e21f6db..8ae038046 100644
 +    <string name="ext_trust_all_confirmation">Percayai semua %d ekstensi yang tidak terpercaya? Semuanya akan langsung dimuat. Lakukan hanya untuk ekstensi dari store yang kamu percaya.</string>
 +    <string name="ext_store_enabled">Aktif</string>
 +    <string name="ext_auto_update">Update ekstensi otomatis</string>
-+    <string name="ext_auto_update_summary">Cek store yang aktif di latar belakang dan beri tahu bila ada update ekstensi. Ekstensi tetap terpasang di sistem; memperbarui akan bertanya per ekstensi</string>
++    <string name="ext_auto_update_summary">Cek store yang aktif di latar belakang dan beri tahu bila ada update ekstensi. Ekstensi tetap terpasang di sistem; memperbarui akan bertanya per ekstensi, kecuali installer Shizuku dipilih dan siap</string>
  </resources>
 diff --git a/i18n/src/commonMain/moko-resources/am/strings.xml b/i18n/src/commonMain/moko-resources/am/strings.xml
 index f6eb519b3..c71b862c5 100644
@@ -449,114 +720,4 @@ index aac426b90..ea7841c4f 100644
      <string name="backup_restore_content_full">সিহঁত ব্যৱহাৰ কৰিবলৈ আপুনি পাছত কোনো নোহোৱা এক্সটেনশ্বন ইন্সটল আৰু ট্ৰেকিং সেৱাত লগইন কৰিব লাগিব পাৰে।</string>
      <string name="backup_in_progress">বেকআপ ইতিমধ্যে চলি আছে</string>
 -    <string name="backup_choice">আপুনি কি বেকআপ কৰিব বিচাৰে?</string>
-     <string name="app_settings">এপ ছেটিংছ</string>
-     <string name="source_settings">উৎস ছেটিংছ</string>
-     <string name="private_settings">সংবেদনশীল ছেটিংছ অন্তৰ্ভুক্ত কৰক (যেনে, ট্ৰেকাৰ লগইন ট\'কেন)</string>
-@@ -484,7 +466,6 @@
-     <string name="pref_clear_cookies">কুকী খালী কৰক</string>
-     <string name="pref_dns_over_https">DNS ওভাৰ HTTPS (DoH)</string>
-     <string name="pref_user_agent_string">ডিফল্ট ইউজাৰ এজেণ্ট ষ্ট্ৰিং</string>
--    <string name="error_user_agent_string_blank">ইউজাৰ এজেণ্ট ষ্ট্ৰিং খালী হ\'ব নোৱাৰে</string>
-     <string name="error_user_agent_string_invalid">অবৈধ ইউজাৰ এজেণ্ট ষ্ট্ৰিং</string>
-     <string name="pref_reset_user_agent_string">ডিফল্ট ইউজাৰ এজেণ্ট ষ্ট্ৰিং ৰিছেট কৰক</string>
-     <string name="requires_app_restart">প্ৰভাৱী হ\'বলৈ এপ পুনৰ আৰম্ভ কৰাৰ প্ৰয়োজন</string>
-@@ -519,13 +500,9 @@
-     <string name="whats_new">নতুন কি</string>
-     <string name="website">ৱেবছাইট</string>
-     <string name="version">সংস্কৰণ</string>
--    <string name="help_translate">অনুবাদত সহায় কৰক</string>
-     <string name="licenses">মুক্ত উৎস লাইচেন্স</string>
-     <string name="privacy_policy">গোপনীয়তা নীতি</string>
-     <string name="check_for_updates">আপডেটৰ বাবে পৰীক্ষা কৰক</string>
--    <string name="pref_enable_acra">ক্ৰেশ ৰিপৰ্ট পঠিয়াওক</string>
--    <string name="pref_acra_summary">যিকোনো বাগ ঠিক কৰাত সহায় কৰে। কোনো সংবেদনশীল তথ্য পঠিওৱা নহ\'ব</string>
--    <string name="fdroid_warning">F-Droid বিল্ড সমৰ্থিত নহয়।\nঅধিক জানিবলৈ টাপ কৰক।</string>
-     <string name="label_downloaded_only">কেৱল ডাউনলোড কৰা</string>
-     <string name="notification_incognito_text">ইনকগনিটো মোড নিষ্ক্ৰিয় কৰক</string>
-     <string name="pref_incognito_mode">ইনকগনিটো মোড</string>
-@@ -541,13 +518,11 @@
-     <string name="logout">লগআউট</string>
-     <string name="logout_success">আপুনি এতিয়া লগআউট কৰা হৈছে</string>
-     <string name="downloaded_chapters">ডাউনলোড কৰা অধ্যায়</string>
--    <string name="intervals_header">ব্যৱধানসমূহ</string>
-     <string name="unknown_error">অজ্ঞাত ত্ৰুটি</string>
-     <string name="overlay_header">ওভাৰলে</string>
-     <string name="updating_category">শ্ৰেণী আপডেট কৰি আছে</string>
-     <string name="manga_from_library">পুথিভঁৰালৰ পৰা</string>
-     <string name="tabs_header">টেবসমূহ</string>
--    <string name="no_more_results">আৰু কোনো ফলাফল নাই</string>
-     <string name="no_results_found">কোনো ফলাফল পোৱা নগ\'ল</string>
-     <string name="local_source">স্থানীয় উৎস</string>
-     <string name="other_source">অন্যান্য</string>
-@@ -560,11 +535,9 @@
-     <string name="has_results">ফলাফল আছে</string>
-     <string name="popular">জনপ্ৰিয়</string>
-     <string name="local_source_help_guide">স্থানীয় উৎস গাইড</string>
--    <string name="no_pinned_sources">আপোনাৰ কোনো পিন কৰা উৎস নাই</string>
-     <string name="chapter_not_found">অধ্যায় পোৱা নগ\'ল</string>
-     <string name="local_invalid_format">অবৈধ অধ্যায় বিন্যাস</string>
-     <string name="local_filter_order_by">অনুসৰি সজাওক</string>
--    <string name="unknown_status">অজ্ঞাত স্থিতি</string>
-     <string name="licensed">লাইচেন্সপ্ৰাপ্ত</string>
-     <string name="publishing_finished">প্ৰকাশ সমাপ্ত</string>
-     <string name="cancelled">বাতিল কৰা হৈছে</string>
-@@ -574,21 +547,16 @@
-     <string name="unknown_author">অজ্ঞাত লেখক</string>
-     <string name="on_hiatus">বিৰতিৰ মাজত</string>
-     <string name="add_to_library">পুথিভঁৰাললৈ যোগ কৰক</string>
--    <string name="remove_from_library">পুথিভঁৰালৰ পৰা আঁতৰাওক</string>
--    <string name="manga_removed_library">পুথিভঁৰালৰ পৰা আঁতৰোৱা হৈছে</string>
-     <string name="unknown_title">অজ্ঞাত শিৰোনাম</string>
-     <string name="manga_info_expand">অধিক</string>
-     <string name="manga_info_collapse">সংক্ষেপ</string>
-     <string name="delete_downloads_for_manga">ডাউনলোড কৰা অধ্যায় মচিব নেকি?</string>
--    <string name="copied_to_clipboard_plain">ক্লিপব\'ৰ্ডলৈ কপি কৰা হৈছে</string>
-     <string name="copied_to_clipboard">ক্লিপব\'ৰ্ডলৈ কপি কৰা হৈছে:\n%1$s</string>
-     <string name="clipboard_copy_error">ক্লিপব\'ৰ্ডলৈ কপি কৰিবলৈ বিফল</string>
-     <string name="source_not_installed">উৎস ইন্সটল কৰা নাই: %1$s</string>
-     <string name="snack_add_to_library">পুথিভঁৰাললৈ যোগ কৰিব নেকি?</string>
-     <string name="description_placeholder">কোনো বিৱৰণ নাই</string>
-     <string name="display_mode_chapter">অধ্যায় %1$s</string>
--    <string name="manga_display_interval_title">প্ৰতি অনুমান কৰক</string>
--    <string name="manga_display_modified_interval_title">প্ৰতি আপডেট কৰিবলৈ ছেট কৰক</string>
-     <string name="manga_interval_expected_update">%1$sৰ ভিতৰত নতুন অধ্যায় মুক্তি পাব বুলি অনুমান কৰা হৈছে, প্ৰতি %2$s ত পৰীক্ষা কৰি আছে।</string>
-     <string name="manga_interval_expected_update_soon">শীঘ্ৰে</string>
-     <string name="manga_interval_custom_amount">কাষ্টম আপডেট কম্পনাংক:</string>
-@@ -640,8 +608,6 @@
-     <string name="track_started_reading_date">আৰম্ভ তাৰিখ</string>
-     <string name="track_finished_reading_date">শেষ তাৰিখ</string>
-     <string name="track_type">প্ৰকাৰ</string>
--    <string name="myanimelist_relogin">MAL ত পুনৰ লগইন কৰক অনুগ্ৰহ কৰি</string>
--    <string name="source_unsupported">উৎস সমৰ্থিত নহয়</string>
-     <string name="error_no_match">কোনো মিল পোৱা নগ\'ল</string>
-     <string name="track_error">%1$s ত্ৰুটি: %2$s</string>
-     <string name="track_remove_date_conf_title">তাৰিখ আঁতৰাওক নেকি?</string>
-@@ -675,7 +641,6 @@
-     <string name="loader_not_implemented_error">উৎস পোৱা নগ\'ল</string>
-     <string name="updating_library">পুথিভঁৰাল আপডেট কৰি আছে</string>
-     <string name="update_already_running">এটা আপডেট ইতিমধ্যে চলি আছে</string>
--    <string name="cant_open_last_read_chapter">শেষ পঢ়া অধ্যায় খোলিবলৈ অক্ষম</string>
-     <string name="updates_last_update_info">পুথিভঁৰাল শেষ আপডেট: %s</string>
-     <string name="updates_last_update_info_just_now">এতিয়াই</string>
-     <string name="relative_time_span_never">কেতিয়াও নহয়</string>
-@@ -715,7 +680,6 @@
-     <string name="hour_short">%dঘ</string>
-     <string name="minute_short">%dমি</string>
-     <string name="seconds_short">%dছে</string>
--    <string name="download_queue_error">অধ্যায় ডাউনলোড কৰিব পৰা নগ\'ল। আপুনি ডাউনলোড অংশত পুনৰ চেষ্টা কৰিব পাৰে</string>
-     <string name="download_insufficient_space">সংৰক্ষণ স্থান কম হোৱাৰ বাবে অধ্যায় ডাউনলোড কৰিব পৰা নগ\'ল</string>
-     <string name="download_queue_size_warning">সতৰ্কবাণী: বৃহৎ বাল্ক ডাউনলোডে উৎসসমূহ লেহুৱা আৰু/অথবা %s ব্লক কৰিব পাৰে। অধিক জানিবলৈ টাপ কৰক।</string>
-     <string name="notification_updating_progress">পুথিভঁৰাল আপডেট কৰি আছে… (%s)</string>
-@@ -724,7 +688,6 @@
-     <string name="notification_chapters_single">অধ্যায় %1$s</string>
-     <string name="notification_chapters_single_and_more">অধ্যায় %1$s আৰু %2$d অধিক</string>
-     <string name="notification_chapters_multiple">অধ্যায়সমূহ %1$s</string>
--    <string name="learn_more">অধিক জানিবলৈ টাপ কৰক</string>
-     <string name="notification_cover_update_failed">কভাৰ আপডেট কৰিবলৈ বিফল</string>
-     <string name="notification_first_add_to_library">এইটো কৰাৰ আগতে অনুগ্ৰহ কৰি প্ৰৱিষ্টিটো আপোনাৰ পুথিভঁৰাললৈ যোগ কৰক</string>
-     <string name="library_errors_help">পুথিভঁৰাল আপডেট ত্ৰুটি কেনেকৈ সমাধান কৰিব তাৰ সহায়ৰ বাবে, %1$s চাওক</string>
-@@ -733,8 +696,6 @@
-     <string name="skipped_reason_completed">শৃংখলা সম্পূৰ্ণ হোৱাৰ বাবে স্কিপ কৰা হৈছে</string>
-     <string name="skipped_reason_not_always_update">শৃংখলাই আপডেটৰ প্ৰয়োজন নকৰাৰ বাবে স্কিপ কৰা হৈছে</string>
-     <string name="skipped_reason_not_in_release_period">আজি কোনো মুক্তি আশা কৰা নোহোৱাৰ বাবে স্কিপ কৰা হৈছে</string>
--    <string name="file_select_cover">কভাৰ ছবি বাছনি কৰক</string
+     <string name="app_settings">এপ ছেটিং�
