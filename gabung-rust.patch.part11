@@ -1,3 +1,29 @@
++            remoteOriginalLanguage = remoteOriginalLanguage,
++            remoteExternalLinks = remoteExternalLinks,
++            remoteExtraInfo = remoteExtraInfo,
++            remoteTrackers = remoteTrackers,
++            remoteStats = remoteStats,
+             userFavoriteAt = userFavoriteAt,
+             userNotes = userNotes,
+             userReaderFlags = userReaderFlags,
+@@ -177,10 +316,21 @@ object MangaMapper {
+         remoteArtist: String?,
+         remoteDescription: String?,
+         remoteGenre: List<String>?,
+-        remoteStatus: Long,
++        remoteStatus: MangaStatus,
+         remoteCover: String?,
+         remoteUpdateStrategy: UpdateStrategy,
+         remoteMemo: JsonObject,
++        remoteAltTitles: List<String>,
++        remoteBanner: String?,
++        remoteLanguage: String?,
++        remoteOriginalLanguage: String?,
++        remoteContentRating: ContentRating?,
++        remoteRating: MangaRating?,
++        remoteReadingMode: Long?,
++        remoteExternalLinks: List<ExternalLink>,
++        remoteExtraInfo: List<ExtraInfo>,
 +        remoteTrackers: Map<MangaTracker, String>,
 +        remoteStats: MangaStats,
          userFavoriteAt: Instant?,
@@ -978,36 +1004,3 @@ index 000000000..de3a71ba1
 +            WHERE source.id = manga_temp.source_id
 +        ),
 +        'und'
-+    ),
-+    '[]',
-+    '[]',
-+    '{}',
-+    '{}',
-+    -- SY -->
-+    state_last_modified_at, state_version, state_is_syncing,
-+    user_title, user_author, user_artist, user_thumbnail_url, user_description, user_genre, user_status
-+    -- SY <--
-+FROM manga_temp;
-+
-+DROP TABLE manga_temp;
-+
-+CREATE INDEX manga_user_favorite_at_index ON manga(user_favorite_at) WHERE user_favorite_at IS NOT NULL;
-+
-+-- SY -->
-+-- The rebuild dropped the triggers that were on the old manga table
-+CREATE TRIGGER update_last_modified_at_manga
-+AFTER UPDATE ON manga
-+FOR EACH ROW
-+WHEN new.state_is_syncing = 0 AND old.state_is_syncing = 0
-+BEGIN
-+  UPDATE manga
-+  SET state_last_modified_at = strftime('%s', 'now')
-+  WHERE id = new.id;
-+END;
-+
-+CREATE TRIGGER update_manga_version AFTER UPDATE ON manga
-+BEGIN
-+    UPDATE manga SET state_version = state_version + 1
-+    WHERE id = new.id AND new.state_is_syncing = 0 AND (
-+        new.remote_url IS NOT old.remote_url OR
-+        new.remote_description IS NOT old.remote_description OR
