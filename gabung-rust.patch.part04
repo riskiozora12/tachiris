@@ -2063,7 +2063,7 @@ index 3435cc866..cafc77434 100644
      )
  }
 diff --git a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
-index fc3f66889..4eed74b23 100644
+index fc3f66889..3c77d691d 100644
 --- a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
 +++ b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
 @@ -3,21 +3,14 @@ package mihon.gradle.configurations
@@ -2075,7 +2075,7 @@ index fc3f66889..4eed74b23 100644
 -import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 -import org.jetbrains.kotlin.gradle.dsl.KotlinCommonCompilerOptions
 +import org.gradle.kotlin.dsl.withType
-+import org.jetbrains.kotlin.gradle.tasks.BaseKotlinCompile
++import org.jetbrains.kotlin.gradle.tasks.KotlinCompileCommon
  
  fun Project.configureKotlin() {
      configureJavaCompatibility(mihonx.versions.java.get().toInt())
@@ -2091,7 +2091,7 @@ index fc3f66889..4eed74b23 100644
 -    if (this is HasConfigurableKotlinCompilerOptions<*>) compilerOptions(block)
 +    // Mihon sets returnValueCheckerMode=Full here; SY's Kotlin 2.4.21 gradle
 +    // plugin has no such API yet, so pass the compiler flag directly.
-+    tasks.withType<BaseKotlinCompile>().configureEach {
++    tasks.withType<KotlinCompileCommon>().configureEach {
 +        compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=full")
 +    }
  }
