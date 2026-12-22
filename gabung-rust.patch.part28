@@ -1,3 +1,34 @@
++    }
++
++    pub fn f64(&mut self) -> Result<f64, String> {
++        let b = self.take(8)?;
++        Ok(f64::from_le_bytes(b.try_into().map_err(|_| SHORT)?))
++    }
++
++    pub fn bool(&mut self) -> Result<bool, String> {
++        Ok(self.tag()? != 0)
++    }
++
++    /// A string; `None` for null.
++    pub fn opt_string(&mut self) -> Result<Option<String>, String> {
++        if self.tag()? == 0 {
++            return Ok(None);
++        }
++        let n = self.count()?;
++        Ok(Some(String::from_utf8_lossy(self.take(n)?).into_owned()))
++    }
++
++    pub fn string(&mut self) -> Result<String, String> {
++        self.opt_string()?
++            .ok_or_else(|| "NullPointerException: null string".to_string())
++    }
++
++    pub fn opt<T>(
++        &mut self,
++        item: impl FnOnce(&mut Self) -> Result<T, String>,
++    ) -> Result<Option<T>, String> {
++        if self.tag()? == 0 {
++            Ok(None)
 +        } else {
 +            item(self).map(Some)
 +        }
@@ -1297,24 +1328,3 @@ index 000000000..c852fdb7e
 +            ParameterizedType p = (ParameterizedType) type;
 +            Class<?> raw = (Class<?>) p.getRawType();
 +            Type[] args = p.getActualTypeArguments();
-+            if (Optional.class.equals(raw)) {
-+                return v == null ? Optional.empty() : Optional.of(convert(v, args[0]));
-+            }
-+            if (v == null) {
-+                return null;
-+            }
-+            if (Map.class.isAssignableFrom(raw)) {
-+                if (!(v instanceof Map)) {
-+                    throw new Mismatch("not an object");
-+                }
-+                Map<String, Object> out = new LinkedHashMap<>();
-+                for (Map.Entry<?, ?> e : ((Map<?, ?>) v).entrySet()) {
-+                    out.put((String) e.getKey(), convert(e.getValue(), args[1]));
-+                }
-+                return out;
-+            }
-+            if (Set.class.isAssignableFrom(raw)) {
-+                if (!(v instanceof List)) {
-+                    throw new Mismatch("not an array");
-+                }
-+                if (raw == SortedSet.class || raw == NavigableSet.class || raw == TreeSet.class) {

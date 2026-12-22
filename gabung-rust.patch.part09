@@ -1,3 +1,20 @@
+     <string name="track_delete_remote_text">Auch aus %s entfernen</string>
+     <string name="action_ok">OK</string>
+@@ -728,10 +690,8 @@
+     <string name="pref_onboarding_guide">Einführungstour</string>
+     <string name="onboarding_guides_new_user">Neu bei %s? Wir empfehlen dir, unseren Einstiegsleitfaden anzusehen.</string>
+     <string name="onboarding_action_finish">Loslegen</string>
+-    <string name="onboarding_storage_selection_required">Es muss ein Ordner ausgewählt sein</string>
+     <string name="onboarding_heading">Willkommen!</string>
+     <string name="onboarding_guides_returning_user">%s reinstalliert?</string>
+-    <string name="onboarding_action_skip">Überspringen</string>
+     <string name="onboarding_action_next">Weiter</string>
+     <string name="onboarding_description">Lass uns zuerst ein paar Dinge einrichten. Du kannst diese später in den Einstellungen jederzeit ändern.</string>
+     <string name="no_location_set">Kein Speicherort festgelegt</string>
+@@ -756,7 +716,6 @@
+     <string name="manga_interval_expected_update_soon">Bald</string>
+     <string name="ext_revoke_trust">Zertifikatsbestätigungen zurücknehmen</string>
+     <string name="pref_webtoon_disable_zoom_out">Rauszoomen deaktivieren</string>
 -    <string name="pref_display_profile">Benutzerdefiniertes Anzeigeprofil</string>
      <string name="action_add_anyway">Trotzdem hinzufügen</string>
      <string name="upcoming_calendar_next">Nächster Monat</string>
@@ -602,23 +619,3 @@ index 840ffbb33..0866c65dc 100644
 +    <string name="shader_param_default">Defaŭlte %1$s</string>
 +    <string name="pref_redact_sensitive_headers">Cenzuri konfidencajn kapojn</string>
 +    <string name="pref_redact_sensitive_headers_summary">Tio cenzuras certajn konfidencajn valorojn en la protokolo. Tenu ĝin ŝaltita por via sekureco, kiam vi kunigas protokolojn kun aliuloj.</string>
-+    <string name="no_app_found">Neniu apo trovita por malfermi ĉi tion</string>
- </resources>
-diff --git a/i18n/src/commonMain/moko-resources/es/strings.xml b/i18n/src/commonMain/moko-resources/es/strings.xml
-index e54635b1f..cee25175c 100644
---- a/i18n/src/commonMain/moko-resources/es/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/es/strings.xml
-@@ -10,7 +10,6 @@
-     <string name="action_settings">Ajustes</string>
-     <string name="action_filter">Filtrar</string>
-     <string name="action_filter_unread">Con capítulos sin leer</string>
--    <string name="action_filter_empty">Quitar filtro</string>
-     <string name="action_search">Buscar</string>
-     <string name="action_select_all">Seleccionar todo</string>
-     <string name="action_mark_as_read">Marcar como leído</string>
-@@ -44,7 +43,6 @@
-     <string name="pref_category_advanced">Avanzado</string>
-     <string name="pref_category_about">Acerca de</string>
-     <string name="pref_library_columns">Títulos por fila</string>
--    <string name="portrait">En vertical</string>
-     <string name="landscape">En horizontal</string>

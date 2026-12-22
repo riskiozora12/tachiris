@@ -1,3 +1,15 @@
+-    <string name="pref_restore_backup_summ">Riprìstina sa biblioteca dae una còpia de seguresa</string>
+     <string name="pref_backup_interval">Frecuèntzia de sarvatàgiu de sas còpias de seguresa</string>
+     <string name="backup_created">Còpia de seguresa creada</string>
+     <string name="restore_completed">Riprìstinu acabadu</string>
+-    <string name="backup_choice">De ite cheres fàghere una còpia de seguresa?</string>
+     <string name="restoring_backup">Ripristinende sa còpia de seguresa</string>
+     <string name="creating_backup">Creende sa còpia de seguresa</string>
+     <string name="pref_clear_chapter_cache">Isbòida sa memòria temporànea de sos capìtulos</string>
+@@ -172,8 +165,6 @@
+     <string name="pref_clear_database_summary">Iscantzella sa cronologia pro sos elementos chi non sunt sarvados in sa biblioteca tua</string>
+     <string name="clear_database_completed">Boghes iscantzelladas</string>
+     <string name="version">Versione</string>
 -    <string name="pref_enable_acra">Imbia raportos a pitzu de sos arrestos anòmalos</string>
 -    <string name="pref_acra_summary">Agiudat a acontzare cale si siat faddina. Perunu datu sensìbile at a èssere imbiadu</string>
      <string name="login_title">Intra in %1$s</string>
@@ -647,18 +659,3 @@ index 39c489c0b..ad6f20a56 100644
      <string name="track_error">%1$s gabim: %2$s</string>
      <string name="information_required_plain">*kërkohet</string>
 -    <string name="copied_to_clipboard_plain">U kopjua në clipboard</string>
-     <string name="pref_storage_location">Pika e magazinimit</string>
-     <string name="delete_downloaded">Fshi shkarkimet</string>
-     <string name="action_sort_tracker_score">Piket e gjurmimit</string>
-diff --git a/i18n/src/commonMain/moko-resources/sr/strings.xml b/i18n/src/commonMain/moko-resources/sr/strings.xml
-index dcbe06ad2..e48a79a2c 100644
---- a/i18n/src/commonMain/moko-resources/sr/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/sr/strings.xml
-@@ -20,7 +20,6 @@
-     <string name="action_filter">Филтер</string>
-     <string name="action_filter_bookmarked">Забележено</string>
-     <string name="action_filter_unread">Непрочитано</string>
--    <string name="action_filter_empty">Уклони филтер</string>
-     <string name="action_sort_alpha">Алфабетно</string>
-     <string name="action_sort_total">Укупно поглавља</string>
-     <string name="action_sort_last_read">Последње читано</string>

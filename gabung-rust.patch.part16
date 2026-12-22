@@ -1,3 +1,14 @@
+     <string name="channel_new_chapters">Тарау жаңартулары</string>
+     <string name="channel_ext_updates">Кеңейту жаңартулары</string>
+     <string name="spen_previous_page">Алдыңғы бет</string>
+@@ -627,7 +597,6 @@
+     <string name="error_user_agent_string_invalid">User agent жолы жарамсыз</string>
+     <string name="information_no_entries_found">Бұл санатта жазба жоқ</string>
+     <string name="action_open_random_manga">Кездейсоқ жазбаны ашу</string>
+-    <string name="fdroid_warning">F-Droid құрастыруларына ресми түрде қолдау көрсетілмейді. \nТолығырақ білу үшін басыңыз.</string>
+     <string name="download_notifier_cache_renewal">Жүктеулерді тексеру</string>
+     <string name="action_display_show_continue_reading_button">«Оқуды жалғастыру» батырмасы</string>
+     <string name="track_remove_finish_date_conf_text">Бұл %s ішінен бұрын таңдалған аяқталу күнін жояды</string>
 @@ -659,14 +628,12 @@
      <string name="pref_library_update_show_tab_badge">Жаңартулар белгішесінде оқылмаған тараулар санын көрсету</string>
      <string name="information_no_manga_category">Бұл санат бос</string>
@@ -620,18 +631,3 @@ index a10cf5685..feac7b5f3 100644
      <string name="copy">Kopijuoti</string>
      <string name="notification_new_chapters">Atrasti nauji skyriai</string>
      <string name="skipped_reason_not_caught_up">Praleista, nes yra neperskaitytų skyrių</string>
--    <string name="file_select_cover">Pasirinkti viršelio vaizdą</string>
-     <string name="information_empty_category_dialog">Jūs dar neturite jokių kategorijų.</string>
-     <string name="transition_no_previous">Ankstesnio skyriaus nėra</string>
-     <string name="skipped_reason_completed">Praleista, nes leidinys nebeleidžiamas</string>
-@@ -385,10 +376,8 @@
-     <string name="track_finished_reading_date">Baigimo data</string>
-     <string name="show_title">Šaltinio pavadinimas</string>
-     <string name="manga_from_library">Iš bibliotekos</string>
--    <string name="myanimelist_relogin">Prašome dar kartą prisijungti prie MAL</string>
-     <string name="dialog_with_checkbox_remove_description">Tai pašalins šio skyriaus skaitymo datą. Ar tu tuo tikras?</string>
-     <string name="logout_title">Atsijungti nuo %1$s?</string>
--    <string name="source_unsupported">Šaltinis nepalaikomas</string>
-     <string name="logout">Atsijungti</string>
-     <string name="delete_category">Ištrinti kategoriją</string>
-     <string name="action_sort_unread_count">Neskaitytų skaičius</string>

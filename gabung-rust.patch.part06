@@ -1,3 +1,20 @@
+     <string name="pref_auto_clear_chapter_cache">Clear chapter cache on app launch</string>
+     <string name="export">Export</string>
+@@ -670,7 +677,6 @@
+     <string name="download_cache_invalidated">Recreating download index</string>
+     <string name="pref_clear_database">Clear database</string>
+     <string name="pref_clear_database_summary">Delete history for entries that are not saved in your library</string>
+-    <string name="clear_database_source_item_count">%1$d non-library entries in database</string>
+     <string name="clear_database_text">You’re about to remove entries from the database</string>
+     <string name="clear_database_history_warning">Read chapters and progress of non-library entries will be lost</string>
+     <string name="clear_db_exclude_read">Keep entries with read chapters</string>
+@@ -678,7 +684,6 @@
+     <string name="database_clean">Nothing to clear</string>
+     <string name="pref_clear_webview_data">Clear WebView data</string>
+     <string name="webview_data_deleted">WebView data cleared</string>
+-    <string name="pref_refresh_library_covers">Refresh library covers</string>
+     <string name="pref_reset_viewer_flags">Reset per-series reader settings</string>
+     <string name="pref_reset_viewer_flags_summary">Resets reading mode and orientation of all series</string>
      <string name="pref_reset_viewer_flags_success">All reader settings reset</string>
 @@ -772,6 +777,7 @@
      <string name="publishing_finished">Publishing finished</string>
@@ -550,13 +567,3 @@ index 1f5fba5ce..2055e960a 100644
      <string name="pref_backup_interval">ব্যাকআপ ফ্রিকোয়েন্সি</string>
      <string name="backup_created">ব্যাকআপ তৈরী হয়েছে</string>
      <string name="restore_completed">পুনরুদ্ধার সম্পন্ন হয়েছে</string>
--    <string name="backup_choice">আপনি কি ব্যাকআপ করতে ইচ্ছুক?</string>
-     <string name="restoring_backup">ব্যাকআপ পুনরুদ্ধার হচ্ছে</string>
-     <string name="creating_backup">ব্যাকআপ তৈরী হচ্ছে</string>
-     <string name="pref_clear_chapter_cache">অধ্যায়ের ক্যাচি পরিষ্কার করুন</string>
-@@ -152,8 +145,6 @@
-     <string name="pref_clear_database_summary">আপনার সংগ্রহশালাতে যেসব মাংগা সংরক্ষিত নেই সেগুলোর ইতিহাস মুছে ফেলুন</string>
-     <string name="clear_database_completed">এন্ট্রিগুলো মুছে ফেলা হয়েছে</string>
-     <string name="version">ভার্সন</string>
--    <string name="pref_enable_acra">ক্র‍্যাশের প্রতিবেদন পাঠান</string>
--    <string name="pref_acra_summary">বাগ ঠিক করার জন্য সাহায্য করুন। কোন সংবেদনশীল তথ্য পাঠানো হবে না</string>

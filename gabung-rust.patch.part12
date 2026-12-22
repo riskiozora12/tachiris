@@ -1,3 +1,16 @@
+     <string name="disabled_nav">Désactivé</string>
+@@ -565,9 +541,6 @@
+     <string name="action_sort_last_manga_update">Dernière vérification des mises à jour</string>
+     <string name="action_sort_unread_count">Nombre de non-lus</string>
+     <string name="source_empty_screen">Aucune source trouvée</string>
+-    <string name="split_tall_images_summary">Améliore les performances du lecteur</string>
+-    <string name="download_notifier_split_page_not_found">Page %d introuvable lors du fractionnement</string>
+-    <string name="download_notifier_split_page_path_not_found">Impossible de trouver le chemin du fichier de la page %d</string>
+     <string name="pref_reset_viewer_flags">Réinitialiser les paramètres du lecteur par série</string>
+     <string name="pref_reset_viewer_flags_summary">Réinitialise le mode de lecture et l\'orientation de toutes les séries</string>
+     <string name="pref_reset_viewer_flags_success">Paramètres du lecteur réinitialisés</string>
+@@ -581,7 +554,6 @@
+     <string name="unfinished_list">Liste des non terminés</string>
      <string name="complete_list">Liste des lectures terminées</string>
      <string name="network_not_metered">Uniquement sur réseau illimité</string>
 -    <string name="cant_open_last_read_chapter">Impossible d\'ouvrir le dernier chapitre lu</string>
@@ -632,15 +645,3 @@ index 2e014dc9d..6a03ba4f6 100644
      <string name="pref_category_advanced">विकसित</string>
      <string name="pref_category_about">संबंध में</string>
      <string name="pref_library_columns">प्रति पंक्ति आइटम्स</string>
--    <string name="portrait">चित्र</string>
-     <string name="landscape">लैंडस्केप</string>
-     <string name="pref_library_update_interval">स्वचालित अद्यतन</string>
-     <string name="update_never">ऑफ़</string>
-@@ -133,13 +129,10 @@
-     <string name="pref_download_new">नए अध्याय डाउनलोड करें</string>
-     <string name="services">सेवाएं</string>
-     <string name="pref_create_backup">बैकअप बनाये</string>
--    <string name="pref_create_backup_summ">वर्तमान पुस्तकालय को पुनर्स्थापित करने के लिए उपयोग किया जा सकता है</string>
-     <string name="pref_restore_backup">बैकअप पुनर्स्थापित करे</string>
--    <string name="pref_restore_backup_summ">बैकअप फ़ाइल से लाइब्रेरी पुनर्स्थापित करें</string>
-     <string name="pref_backup_interval">बैकअप फ़्रीक्वेंसी</string>

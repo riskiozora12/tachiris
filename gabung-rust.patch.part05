@@ -1,3 +1,24 @@
+     <string name="action_filter_unread">غير مقروءة</string>
+-    <string name="action_filter_empty">إزالة الفرز</string>
+     <string name="action_sort_alpha">أبجديًا</string>
+     <string name="action_sort_total">عدد الفصول</string>
+     <string name="action_sort_last_read">آخر ما قرأت</string>
+@@ -54,8 +53,6 @@
+     <string name="action_share">مشاركة</string>
+     <string name="action_save">حفظ</string>
+     <string name="action_reset">إعادة تعيين</string>
+-    <string name="action_undo">تراجع</string>
+-    <string name="action_open_log">فتح السجل</string>
+     <string name="action_restore">إستعادة</string>
+     <string name="loading">جار التحميل…</string>
+     <string name="app_not_available">التطبيق غير متوفر</string>
+@@ -66,7 +63,6 @@
+     <string name="pref_category_advanced">اﻹعدادات المتقدمة</string>
+     <string name="pref_category_about">حول التطبيق</string>
+     <string name="pref_library_columns">العناصر لكل صف</string>
+-    <string name="portrait">طوليٌّ</string>
+     <string name="landscape">عرضيٌّ</string>
+     <string name="pref_library_update_interval">التحديثات التلقائية</string>
      <string name="update_never">إيقاف</string>
 @@ -127,13 +123,10 @@
      <string name="pref_download_new">تنزيل الفصول الجديدة</string>
@@ -525,20 +546,3 @@ index e1812301a..f1545dadb 100755
      <string name="used_cache">Used: %1$s</string>
 -    <string name="cache_deleted">Cache cleared, %1$d files deleted</string>
      <string name="cache_delete_error">Error occurred while clearing</string>
-     <string name="pref_auto_clear_chapter_cache">Clear chapter cache on app launch</string>
-     <string name="export">Export</string>
-@@ -670,7 +677,6 @@
-     <string name="download_cache_invalidated">Recreating download index</string>
-     <string name="pref_clear_database">Clear database</string>
-     <string name="pref_clear_database_summary">Delete history for entries that are not saved in your library</string>
--    <string name="clear_database_source_item_count">%1$d non-library entries in database</string>
-     <string name="clear_database_text">You’re about to remove entries from the database</string>
-     <string name="clear_database_history_warning">Read chapters and progress of non-library entries will be lost</string>
-     <string name="clear_db_exclude_read">Keep entries with read chapters</string>
-@@ -678,7 +684,6 @@
-     <string name="database_clean">Nothing to clear</string>
-     <string name="pref_clear_webview_data">Clear WebView data</string>
-     <string name="webview_data_deleted">WebView data cleared</string>
--    <string name="pref_refresh_library_covers">Refresh library covers</string>
-     <string name="pref_reset_viewer_flags">Reset per-series reader settings</string>
-     <string name="pref_reset_viewer_flags_summary">Resets reading mode and orientation of all series</string>

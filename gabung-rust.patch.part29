@@ -1,3 +1,24 @@
++            if (Optional.class.equals(raw)) {
++                return v == null ? Optional.empty() : Optional.of(convert(v, args[0]));
++            }
++            if (v == null) {
++                return null;
++            }
++            if (Map.class.isAssignableFrom(raw)) {
++                if (!(v instanceof Map)) {
++                    throw new Mismatch("not an object");
++                }
++                Map<String, Object> out = new LinkedHashMap<>();
++                for (Map.Entry<?, ?> e : ((Map<?, ?>) v).entrySet()) {
++                    out.put((String) e.getKey(), convert(e.getValue(), args[1]));
++                }
++                return out;
++            }
++            if (Set.class.isAssignableFrom(raw)) {
++                if (!(v instanceof List)) {
++                    throw new Mismatch("not an array");
++                }
++                if (raw == SortedSet.class || raw == NavigableSet.class || raw == TreeSet.class) {
 +                    TreeSet<Object> out = new TreeSet<>();
 +                    Object prev = null;
 +                    for (Object x : (List<?>) v) {
@@ -1449,19 +1470,3 @@ index 2153dc6ad..c3d704417 100644
 -    fun parseHumanReadableByteCount(bytes: String): Double? {
 +    private fun parseHumanReadableByteCountKotlin(bytes: String): Double? {
          val ret = bytes.substringBefore(' ').toDouble()
-         return when (bytes.substringAfter(' ')) {
-             "GB" -> ret * GB_FACTOR
-diff --git a/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt b/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
-index 434c8851a..00d5a1e2b 100644
---- a/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
-+++ b/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
-@@ -281,10 +281,13 @@ abstract class DelegatedHttpSource(val delegate: HttpSource) : HttpSource() {
-         } else {
-             null
-         }
-+        // SY --> tachiyomix 1.7: SMangaUpdate.manga/chapters are suspend lambdas;
-+        // only invoke the delegate's side that was actually requested.
-         SMangaUpdate(
--            asyncManga?.await() ?: update?.manga ?: manga,
--            asyncChapters?.await() ?: update?.chapters ?: chapters,
-+            asyncManga?.await() ?: if (delegateDetails) update!!.manga() else manga,

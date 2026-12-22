@@ -1,3 +1,15 @@
+     <string name="track_delete_text">Ini akan membuang penjejakan secara lokal.</string>
+     <string name="action_ok">OK</string>
+@@ -712,9 +674,7 @@
+     <string name="onboarding_description">Mari menetapkan sesuai terdahulu. Anda juga boleh menukar perkara ini di tetapan kemudian.</string>
+     <string name="onboarding_action_next">Seterusnya</string>
+     <string name="onboarding_action_finish">Mari memulakan</string>
+-    <string name="onboarding_action_skip">Langkau</string>
+     <string name="onboarding_storage_info">Pilih folder dimana %1$s akan menyimpan bab yang dimuat turun, sandaran, dan banyak lagi. \n \nFolder khas amat digalakkan. \n \nFolder yang dipilih: %2$s</string>
+-    <string name="onboarding_storage_selection_required">Folder mestilah dipilih</string>
+     <string name="pref_relative_format">Cap masa relatif</string>
+     <string name="pref_relative_format_summary">\"%1$s bukannya %2$s\"</string>
+     <string name="onboarding_guides_new_user">Baru menggunakan %s? Kami mengesyorkan anda membaca panduan permulaan.</string>
 @@ -773,7 +733,6 @@
      <string name="onboarding_permission_analytics_description">Hantar data penggunaan tanpa nama untuk meningkatkan ciri aplikasi.</string>
      <string name="theme_catppuccin">Catppuccin</string>
@@ -535,13 +547,3 @@ index 001587015..4962f08a2 100644
      <string name="pref_webtoon_disable_zoom_out">जूम आउट असक्षम गर्नुहोस्</string>
      <string name="action_add_anyway">जे भए पनि थप्नुहोस्</string>
 -    <string name="pref_display_profile">कस्टम प्रदर्शन प्रोफाइल</string>
-     <string name="label_upcoming">आगामी</string>
-     <string name="action_view_upcoming">आगामी अपडेट्स हेर्नुहोस्</string>
-     <string name="upcoming_guide">आगामी गाइड</string>
-@@ -786,9 +745,6 @@
-     <string name="onboarding_permission_analytics">Analytics लाई अनुमति दिनुहोस्</string>
-     <string name="pref_security">सुरक्षा</string>
-     <string name="onboarding_permission_crashlytics_description">विकासकर्ताहरूलाई अज्ञात Crash logs पठाउनुहोस्।</string>
--    <string name="ext_remove">हटाउनुहोस्</string>
--    <string name="ext_confirm_remove">एक्सटेन्शन हटाउने हो?</string>
--    <string name="remove_private_extension_message">के तपाई साँच्चै \"%s\" एक्सटेन्शन हटाउन चाहनुहुन्छ?</string>

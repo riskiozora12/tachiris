@@ -1,3 +1,24 @@
+     <string name="update_check_notification_update_available">Dostupná aktualizace!</string>
+@@ -159,14 +151,12 @@
+     <string name="action_display_download_badge">Stažené kapitoly</string>
+     <string name="action_sort">Seřadit</string>
+     <string name="action_reset">Resetovat</string>
+-    <string name="action_open_log">Otevřít log</string>
+     <string name="pref_category_general">Obecné</string>
+     <string name="pref_category_reader">Čtečka</string>
+     <string name="pref_category_tracking">Sledování</string>
+     <string name="pref_category_advanced">Pokročilé</string>
+     <string name="pref_category_about">O aplikaci</string>
+     <string name="pref_library_columns">Položek na řádek</string>
+-    <string name="portrait">Na výšku</string>
+     <string name="landscape">Na šířku</string>
+     <string name="pref_library_update_interval">Automatické aktualizace</string>
+     <string name="update_never">Vyp.</string>
+@@ -202,7 +192,6 @@
+     <string name="pref_backup_interval">Frekvence automatických záloh</string>
+     <string name="backup_created">Záloha vytvořena</string>
+     <string name="restore_completed">Obnova dokončena</string>
+-    <string name="backup_choice">Co chcete zálohovat?</string>
      <string name="restoring_backup">Obnovování zálohy</string>
      <string name="creating_backup">Vytváření zálohy</string>
      <string name="pref_clear_chapter_cache">Vymazat mezipaměť kapitol</string>
@@ -656,20 +677,3 @@ index f6f01415d..cce8eda06 100644
 -    <string name="manga_display_interval_title">Schätzt alle</string>
 -    <string name="manga_display_modified_interval_title">Aktualisiert alle</string>
      <string name="track_delete_text">Dies wird das lokale Tracking entfernen.</string>
-     <string name="track_delete_remote_text">Auch aus %s entfernen</string>
-     <string name="action_ok">OK</string>
-@@ -728,10 +690,8 @@
-     <string name="pref_onboarding_guide">Einführungstour</string>
-     <string name="onboarding_guides_new_user">Neu bei %s? Wir empfehlen dir, unseren Einstiegsleitfaden anzusehen.</string>
-     <string name="onboarding_action_finish">Loslegen</string>
--    <string name="onboarding_storage_selection_required">Es muss ein Ordner ausgewählt sein</string>
-     <string name="onboarding_heading">Willkommen!</string>
-     <string name="onboarding_guides_returning_user">%s reinstalliert?</string>
--    <string name="onboarding_action_skip">Überspringen</string>
-     <string name="onboarding_action_next">Weiter</string>
-     <string name="onboarding_description">Lass uns zuerst ein paar Dinge einrichten. Du kannst diese später in den Einstellungen jederzeit ändern.</string>
-     <string name="no_location_set">Kein Speicherort festgelegt</string>
-@@ -756,7 +716,6 @@
-     <string name="manga_interval_expected_update_soon">Bald</string>
-     <string name="ext_revoke_trust">Zertifikatsbestätigungen zurücknehmen</string>
-     <string name="pref_webtoon_disable_zoom_out">Rauszoomen deaktivieren</string>

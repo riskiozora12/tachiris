@@ -1,3 +1,19 @@
+ </resources>
+diff --git a/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt b/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt
+index 1f1175167..50cc400a9 100644
+--- a/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt
++++ b/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt
+@@ -1,53 +1,32 @@
+ package tachiyomi.presentation.core.components
+ 
+ import androidx.activity.compose.BackHandler
+-import androidx.compose.animation.core.animateFloatAsState
++import androidx.compose.animation.core.Animatable
+ import androidx.compose.animation.core.tween
+ import androidx.compose.foundation.clickable
+-import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
+-import androidx.compose.foundation.gestures.AnchoredDraggableState
+-import androidx.compose.foundation.gestures.DraggableAnchors
 -import androidx.compose.foundation.gestures.Orientation
 -import androidx.compose.foundation.gestures.anchoredDraggable
 -import androidx.compose.foundation.gestures.animateTo
@@ -1411,34 +1427,3 @@ index 000000000..3e8455e28
 +    pub fn i64(&mut self) -> Result<i64, String> {
 +        let b = self.take(8)?;
 +        Ok(i64::from_le_bytes(b.try_into().map_err(|_| SHORT)?))
-+    }
-+
-+    pub fn f64(&mut self) -> Result<f64, String> {
-+        let b = self.take(8)?;
-+        Ok(f64::from_le_bytes(b.try_into().map_err(|_| SHORT)?))
-+    }
-+
-+    pub fn bool(&mut self) -> Result<bool, String> {
-+        Ok(self.tag()? != 0)
-+    }
-+
-+    /// A string; `None` for null.
-+    pub fn opt_string(&mut self) -> Result<Option<String>, String> {
-+        if self.tag()? == 0 {
-+            return Ok(None);
-+        }
-+        let n = self.count()?;
-+        Ok(Some(String::from_utf8_lossy(self.take(n)?).into_owned()))
-+    }
-+
-+    pub fn string(&mut self) -> Result<String, String> {
-+        self.opt_string()?
-+            .ok_or_else(|| "NullPointerException: null string".to_string())
-+    }
-+
-+    pub fn opt<T>(
-+        &mut self,
-+        item: impl FnOnce(&mut Self) -> Result<T, String>,
-+    ) -> Result<Option<T>, String> {
-+        if self.tag()? == 0 {
-+            Ok(None)

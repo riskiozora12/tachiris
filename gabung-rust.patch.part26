@@ -1,3 +1,17 @@
+     <string name="local_source">Nguồn cục bộ</string>
+@@ -242,8 +227,6 @@
+     <string name="action_global_search_hint">Tìm kiếm toàn bộ…</string>
+     <string name="latest">Mới nhất</string>
+     <string name="browse">Duyệt</string>
+-    <string name="manga_added_library">Đã thêm vào thư viện</string>
+-    <string name="manga_removed_library">Đã xóa khỏi thư viện</string>
+     <string name="delete_downloads_for_manga">Muốn xóa các chương đã tải?</string>
+     <string name="copied_to_clipboard">Đã sao chép vào bảng tạm: \n%1$s</string>
+     <string name="source_not_installed">Nguồn truyện chưa được cài đặt: %1$s</string>
+@@ -339,7 +322,6 @@
+     <string name="action_disable_all">Tắt tất cả</string>
+     <string name="action_enable_all">Bật tất cả</string>
+     <string name="action_sort_date_added">Ngày thêm</string>
 -    <string name="invalid_backup_file_missing_manga">Bản sao lưu không chứa truyện nào.</string>
      <string name="invalid_backup_file">Tệp sao lưu không hợp lệ:</string>
      <string name="add_to_library">Thêm vào thư viện</string>
@@ -704,19 +718,3 @@ index 1b84421f4..50e891e9d 100644
 +    <string name="pref_redact_sensitive_headers">遮蔽敏感標頭</string>
 +    <string name="pref_redact_sensitive_headers_summary">在紀錄中遮蔽特定的敏感內容。與他人分享紀錄時，請保持開啟以維護自身安全。</string>
 +    <string name="no_app_found">找不到可開啟此內容的應用程式</string>
- </resources>
-diff --git a/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt b/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt
-index 1f1175167..50cc400a9 100644
---- a/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt
-+++ b/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt
-@@ -1,53 +1,32 @@
- package tachiyomi.presentation.core.components
- 
- import androidx.activity.compose.BackHandler
--import androidx.compose.animation.core.animateFloatAsState
-+import androidx.compose.animation.core.Animatable
- import androidx.compose.animation.core.tween
- import androidx.compose.foundation.clickable
--import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
--import androidx.compose.foundation.gestures.AnchoredDraggableState
--import androidx.compose.foundation.gestures.DraggableAnchors

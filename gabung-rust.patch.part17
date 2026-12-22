@@ -1,3 +1,18 @@
+-    <string name="file_select_cover">Pasirinkti viršelio vaizdą</string>
+     <string name="information_empty_category_dialog">Jūs dar neturite jokių kategorijų.</string>
+     <string name="transition_no_previous">Ankstesnio skyriaus nėra</string>
+     <string name="skipped_reason_completed">Praleista, nes leidinys nebeleidžiamas</string>
+@@ -385,10 +376,8 @@
+     <string name="track_finished_reading_date">Baigimo data</string>
+     <string name="show_title">Šaltinio pavadinimas</string>
+     <string name="manga_from_library">Iš bibliotekos</string>
+-    <string name="myanimelist_relogin">Prašome dar kartą prisijungti prie MAL</string>
+     <string name="dialog_with_checkbox_remove_description">Tai pašalins šio skyriaus skaitymo datą. Ar tu tuo tikras?</string>
+     <string name="logout_title">Atsijungti nuo %1$s?</string>
+-    <string name="source_unsupported">Šaltinis nepalaikomas</string>
+     <string name="logout">Atsijungti</string>
+     <string name="delete_category">Ištrinti kategoriją</string>
+     <string name="action_sort_unread_count">Neskaitytų skaičius</string>
 @@ -402,7 +391,6 @@
      <string name="network_not_metered">Kai duomenys neapmokestinami</string>
      <string name="action_move_to_top_all_for_series">Perkelti seriją į viršų</string>
@@ -668,15 +683,3 @@ index d1177e8df..ac6bd2207 100644
      <string name="pref_update_only_in_release_period">Jangka masa keluaran seterusnya</string>
 -    <string name="manga_display_interval_title">Anggaran setiap</string>
      <string name="track_delete_title">Buang penjejakan %s?</string>
-     <string name="track_delete_text">Ini akan membuang penjejakan secara lokal.</string>
-     <string name="action_ok">OK</string>
-@@ -712,9 +674,7 @@
-     <string name="onboarding_description">Mari menetapkan sesuai terdahulu. Anda juga boleh menukar perkara ini di tetapan kemudian.</string>
-     <string name="onboarding_action_next">Seterusnya</string>
-     <string name="onboarding_action_finish">Mari memulakan</string>
--    <string name="onboarding_action_skip">Langkau</string>
-     <string name="onboarding_storage_info">Pilih folder dimana %1$s akan menyimpan bab yang dimuat turun, sandaran, dan banyak lagi. \n \nFolder khas amat digalakkan. \n \nFolder yang dipilih: %2$s</string>
--    <string name="onboarding_storage_selection_required">Folder mestilah dipilih</string>
-     <string name="pref_relative_format">Cap masa relatif</string>
-     <string name="pref_relative_format_summary">\"%1$s bukannya %2$s\"</string>
-     <string name="onboarding_guides_new_user">Baru menggunakan %s? Kami mengesyorkan anda membaca panduan permulaan.</string>

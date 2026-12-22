@@ -1,3 +1,14 @@
+     <string name="appwidget_updates_description">موارد به‌تازگی به‌روزرسانی‌شده در کتابخانه خود را مشاهده کنید</string>
+     <string name="complete_list">فهرست کامل‌شده</string>
+     <string name="pref_continuous_minwidth">حداقل عرض</string>
+-    <string name="error_user_agent_string_blank">رشته عامل کاربر نمی‌تواند خالی باشد</string>
+     <string name="pref_webtoon_disable_zoom_out">غیرفعال‌سازی کوچک‌نمایی</string>
+     <string name="transition_animation_flip_left">ورق زدن (چپ)</string>
+     <string name="pref_download_concurrent_pages_summary">تعداد صفحات بارگیری‌شده همزمان از هر منبع</string>
+@@ -766,12 +731,9 @@
+     <string name="label_total_chapters">مجموع</string>
+     <string name="pref_reset_viewer_flags_summary">حالت مطالعه و جهت‌گیری تمام سری‌ها را بازنشانی می‌کند</string>
+     <string name="manga_interval_custom_amount">بسامد به‌روزرسانی سفارشی:</string>
 -    <string name="copied_to_clipboard_plain">در بریده‌دان رونوشت شد</string>
      <string name="webview_data_deleted">داده‌های نمای وب پاک شد</string>
      <string name="migrationListScreen.noMatchFoundText">هیچ جایگزینی یافت نشد</string>
@@ -682,16 +693,3 @@ index fabc4ef08..6c96a9feb 100644
 -    <string name="learn_more">Appuyez pour en savoir plus</string>
      <string name="rotation_reverse_portrait">Portrait inversé</string>
      <string name="action_move_to_top_all_for_series">Déplacer la série vers le haut</string>
-     <string name="disabled_nav">Désactivé</string>
-@@ -565,9 +541,6 @@
-     <string name="action_sort_last_manga_update">Dernière vérification des mises à jour</string>
-     <string name="action_sort_unread_count">Nombre de non-lus</string>
-     <string name="source_empty_screen">Aucune source trouvée</string>
--    <string name="split_tall_images_summary">Améliore les performances du lecteur</string>
--    <string name="download_notifier_split_page_not_found">Page %d introuvable lors du fractionnement</string>
--    <string name="download_notifier_split_page_path_not_found">Impossible de trouver le chemin du fichier de la page %d</string>
-     <string name="pref_reset_viewer_flags">Réinitialiser les paramètres du lecteur par série</string>
-     <string name="pref_reset_viewer_flags_summary">Réinitialise le mode de lecture et l\'orientation de toutes les séries</string>
-     <string name="pref_reset_viewer_flags_success">Paramètres du lecteur réinitialisés</string>
-@@ -581,7 +554,6 @@
-     <string name="unfinished_list">Liste des non terminés</string>

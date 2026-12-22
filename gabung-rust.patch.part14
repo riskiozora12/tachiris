@@ -1,3 +1,20 @@
+     <string name="creating_backup">Biztonsági mentés létrehozása</string>
+@@ -450,8 +438,6 @@
+     <string name="pref_incognito_mode_summary">Olvasási előzmények rögzítésének szüneteltetése</string>
+     <string name="manga_cover">Fedlap</string>
+     <string name="on_hold">Szüneteltetve</string>
+-    <string name="snack_categories_deleted">Kategóriák törölve</string>
+-    <string name="file_select_cover">Válasszon képet a fedlapnak</string>
+     <string name="update_check_no_new_updates">Nem található új frissítés</string>
+     <string name="ext_info_version">Verzió</string>
+     <string name="ext_info_language">Nyelv</string>
+@@ -468,7 +454,6 @@
+     <string name="label_background_activity">Háttér aktivitás</string>
+     <string name="battery_optimization_setting_activity_not_found">Nem lehetett megnyitni a beállításokat</string>
+     <string name="local_source_help_guide">Útmutató helyi forráshoz</string>
+-    <string name="no_pinned_sources">Nincs kitűzött forrás</string>
+     <string name="chapter_not_found">A fejezet nem található</string>
+     <string name="local_filter_order_by">Szűrés</string>
      <string name="clipboard_copy_error">Nem sikerült másolni</string>
 @@ -489,7 +474,6 @@
      <string name="backup_in_progress">Biztonsági mentés már folyamatban van</string>
@@ -665,23 +682,3 @@ index a68c83fbb..e907577ad 100644
      <string name="action_filter">フィルター</string>
      <string name="action_filter_bookmarked">ブックマーク済み</string>
      <string name="action_filter_unread">未読</string>
--    <string name="action_filter_empty">フィルタを削除</string>
-     <string name="action_sort_alpha">アルファベット順</string>
-     <string name="action_sort_total">総章数</string>
-     <string name="action_sort_last_read">最後に読んだ順</string>
-@@ -53,7 +52,6 @@
-     <string name="action_share">共有</string>
-     <string name="action_save">保存</string>
-     <string name="action_reset">リセット</string>
--    <string name="action_open_log">ログを開く</string>
-     <string name="action_restore">復元</string>
-     <string name="loading">読み込み中…</string>
-     <string name="app_not_available">アプリが利用できません</string>
-@@ -61,7 +59,6 @@
-     <string name="pref_category_downloads">ダウンロード</string>
-     <string name="pref_category_advanced">その他</string>
-     <string name="pref_category_about">アプリについて</string>
--    <string name="portrait">縦向き</string>
-     <string name="landscape">横向き</string>
-     <string name="pref_library_update_interval">自動更新</string>
-     <string name="update_never">オフ</string>

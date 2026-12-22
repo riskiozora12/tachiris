@@ -1,3 +1,15 @@
+-    <string name="portrait">चित्र</string>
+     <string name="landscape">लैंडस्केप</string>
+     <string name="pref_library_update_interval">स्वचालित अद्यतन</string>
+     <string name="update_never">ऑफ़</string>
+@@ -133,13 +129,10 @@
+     <string name="pref_download_new">नए अध्याय डाउनलोड करें</string>
+     <string name="services">सेवाएं</string>
+     <string name="pref_create_backup">बैकअप बनाये</string>
+-    <string name="pref_create_backup_summ">वर्तमान पुस्तकालय को पुनर्स्थापित करने के लिए उपयोग किया जा सकता है</string>
+     <string name="pref_restore_backup">बैकअप पुनर्स्थापित करे</string>
+-    <string name="pref_restore_backup_summ">बैकअप फ़ाइल से लाइब्रेरी पुनर्स्थापित करें</string>
+     <string name="pref_backup_interval">बैकअप फ़्रीक्वेंसी</string>
      <string name="backup_created">बैकअप बनाया गया है</string>
      <string name="restore_completed">पुनर्स्थापना पूर्ण हुआ</string>
 -    <string name="backup_choice">आप बैकअप के लिए क्या चाहते हैं?</string>
@@ -568,20 +580,3 @@ index 796fdc11b..9fe39c785 100644
 -    <string name="download_queue_error">Nem lehetett a fejezeteket letölteni. Próbálja újra a letöltések menüpontban</string>
      <string name="migration_selection_prompt">Válaszon ki egy forrást, ahonnan importálni szeretne</string>
      <string name="download_insufficient_space">Nem lehetett letölteni kevés tárhely miatt</string>
-     <string name="creating_backup">Biztonsági mentés létrehozása</string>
-@@ -450,8 +438,6 @@
-     <string name="pref_incognito_mode_summary">Olvasási előzmények rögzítésének szüneteltetése</string>
-     <string name="manga_cover">Fedlap</string>
-     <string name="on_hold">Szüneteltetve</string>
--    <string name="snack_categories_deleted">Kategóriák törölve</string>
--    <string name="file_select_cover">Válasszon képet a fedlapnak</string>
-     <string name="update_check_no_new_updates">Nem található új frissítés</string>
-     <string name="ext_info_version">Verzió</string>
-     <string name="ext_info_language">Nyelv</string>
-@@ -468,7 +454,6 @@
-     <string name="label_background_activity">Háttér aktivitás</string>
-     <string name="battery_optimization_setting_activity_not_found">Nem lehetett megnyitni a beállításokat</string>
-     <string name="local_source_help_guide">Útmutató helyi forráshoz</string>
--    <string name="no_pinned_sources">Nincs kitűzött forrás</string>
-     <string name="chapter_not_found">A fejezet nem található</string>
-     <string name="local_filter_order_by">Szűrés</string>

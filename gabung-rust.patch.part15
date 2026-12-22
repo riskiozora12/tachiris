@@ -1,3 +1,23 @@
+-    <string name="action_filter_empty">フィルタを削除</string>
+     <string name="action_sort_alpha">アルファベット順</string>
+     <string name="action_sort_total">総章数</string>
+     <string name="action_sort_last_read">最後に読んだ順</string>
+@@ -53,7 +52,6 @@
+     <string name="action_share">共有</string>
+     <string name="action_save">保存</string>
+     <string name="action_reset">リセット</string>
+-    <string name="action_open_log">ログを開く</string>
+     <string name="action_restore">復元</string>
+     <string name="loading">読み込み中…</string>
+     <string name="app_not_available">アプリが利用できません</string>
+@@ -61,7 +59,6 @@
+     <string name="pref_category_downloads">ダウンロード</string>
+     <string name="pref_category_advanced">その他</string>
+     <string name="pref_category_about">アプリについて</string>
+-    <string name="portrait">縦向き</string>
+     <string name="landscape">横向き</string>
+     <string name="pref_library_update_interval">自動更新</string>
+     <string name="update_never">オフ</string>
 @@ -131,9 +128,7 @@
      <string name="second_to_last">最後に読んだ章から 2 つ前の章</string>
      <string name="pref_download_new">新しい章をダウンロード</string>
@@ -575,14 +595,3 @@ index 32ebae63b..e7f305973 100644
      <string name="update_check_eol">Бұл Android нұсқасы қолжетімсіз</string>
      <string name="download_notifier_unknown_error">Белгісіз қателіктің кесірінен тарау жүктеп алынбады</string>
 -    <string name="download_notifier_split_page_path_not_found">Бет файлының жолы %d табылмады</string>
-     <string name="channel_new_chapters">Тарау жаңартулары</string>
-     <string name="channel_ext_updates">Кеңейту жаңартулары</string>
-     <string name="spen_previous_page">Алдыңғы бет</string>
-@@ -627,7 +597,6 @@
-     <string name="error_user_agent_string_invalid">User agent жолы жарамсыз</string>
-     <string name="information_no_entries_found">Бұл санатта жазба жоқ</string>
-     <string name="action_open_random_manga">Кездейсоқ жазбаны ашу</string>
--    <string name="fdroid_warning">F-Droid құрастыруларына ресми түрде қолдау көрсетілмейді. \nТолығырақ білу үшін басыңыз.</string>
-     <string name="download_notifier_cache_renewal">Жүктеулерді тексеру</string>
-     <string name="action_display_show_continue_reading_button">«Оқуды жалғастыру» батырмасы</string>
-     <string name="track_remove_finish_date_conf_text">Бұл %s ішінен бұрын таңдалған аяқталу күнін жояды</string>

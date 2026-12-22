@@ -1,3 +1,19 @@
+         return when (bytes.substringAfter(' ')) {
+             "GB" -> ret * GB_FACTOR
+diff --git a/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt b/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
+index 434c8851a..00d5a1e2b 100644
+--- a/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
++++ b/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
+@@ -281,10 +281,13 @@ abstract class DelegatedHttpSource(val delegate: HttpSource) : HttpSource() {
+         } else {
+             null
+         }
++        // SY --> tachiyomix 1.7: SMangaUpdate.manga/chapters are suspend lambdas;
++        // only invoke the delegate's side that was actually requested.
+         SMangaUpdate(
+-            asyncManga?.await() ?: update?.manga ?: manga,
+-            asyncChapters?.await() ?: update?.chapters ?: chapters,
++            asyncManga?.await() ?: if (delegateDetails) update!!.manga() else manga,
 +            asyncChapters?.await() ?: if (delegateChapters) update!!.chapters() else chapters,
          )
 +        // SY <--

@@ -1,3 +1,15 @@
+-    <string name="invalid_backup_file_missing_manga">O backup não possui nenhum item da biblioteca.</string>
+     <string name="invalid_backup_file">Arquivo de backup inválido:</string>
+     <string name="pref_library_update_refresh_metadata_summary">Verifica por novas capas e detalhes durante a atualização da biblioteca</string>
+     <string name="pref_library_update_refresh_metadata">Atualizar os metadados automaticamente</string>
+@@ -385,7 +367,6 @@
+     <string name="tapping_inverted_vertical">Vertical</string>
+     <string name="tapping_inverted_horizontal">Horizontal</string>
+     <string name="pref_read_with_tapping_inverted">Inverter as zonas de toque</string>
+-    <string name="unknown_status">Estado desconhecido</string>
+     <string name="unknown_author">Autor desconhecido</string>
+     <string name="whats_new">O que há de novo</string>
+     <string name="download_insufficient_space">Não foi possível fazer o download dos capítulos devido ao pouco espaço de armazenamento</string>
 @@ -393,7 +374,6 @@
      <string name="action_global_search_query">Pesquisar por \"%1$s\" globalmente</string>
      <string name="pref_category_reading_mode">Modo de leitura</string>
@@ -655,13 +667,3 @@ index 69046a51f..75939c11f 100644
 -    <string name="pref_display_profile">Profil de afișare personalizat</string>
      <string name="action_add_anyway">Adăugați oricum</string>
      <string name="pref_webtoon_disable_zoom_out">Dezactivați funcția de zoom-out</string>
-     <string name="action_view_upcoming">Vizualizați actualizările viitoare</string>
-@@ -788,9 +747,6 @@
-     <string name="onboarding_permission_analytics">Permiteți analizele</string>
-     <string name="onboarding_permission_crashlytics">Trimiteți jurnalele de eroare</string>
-     <string name="firebase_summary">Trimiterea jurnalelor de erori și a analizelor ne va permite să identificăm și să rezolvăm problemele, să îmbunătățim performanța și să facem actualizările viitoare mai relevante pentru nevoile dumneavoastră</string>
--    <string name="ext_remove">Eliminați</string>
--    <string name="ext_confirm_remove">Eliminați extensia?</string>
--    <string name="remove_private_extension_message">Chiar doriți să eliminați extensia „%s”?</string>
-     <string name="label_auto">Automatic</string>
-     <string name="pref_incognito_mode_extension_summary">Întrerupeți istoricul de lectură pentru extensie</string>

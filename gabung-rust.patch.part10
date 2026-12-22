@@ -1,3 +1,23 @@
++    <string name="no_app_found">Neniu apo trovita por malfermi ĉi tion</string>
+ </resources>
+diff --git a/i18n/src/commonMain/moko-resources/es/strings.xml b/i18n/src/commonMain/moko-resources/es/strings.xml
+index e54635b1f..cee25175c 100644
+--- a/i18n/src/commonMain/moko-resources/es/strings.xml
++++ b/i18n/src/commonMain/moko-resources/es/strings.xml
+@@ -10,7 +10,6 @@
+     <string name="action_settings">Ajustes</string>
+     <string name="action_filter">Filtrar</string>
+     <string name="action_filter_unread">Con capítulos sin leer</string>
+-    <string name="action_filter_empty">Quitar filtro</string>
+     <string name="action_search">Buscar</string>
+     <string name="action_select_all">Seleccionar todo</string>
+     <string name="action_mark_as_read">Marcar como leído</string>
+@@ -44,7 +43,6 @@
+     <string name="pref_category_advanced">Avanzado</string>
+     <string name="pref_category_about">Acerca de</string>
+     <string name="pref_library_columns">Títulos por fila</string>
+-    <string name="portrait">En vertical</string>
+     <string name="landscape">En horizontal</string>
      <string name="pref_library_update_interval">Actualizaciones automáticas</string>
      <string name="update_never">No</string>
 @@ -100,8 +98,6 @@
@@ -598,14 +618,3 @@ index 6d826fe19..4aae62eec 100644
      <string name="download_bookmarked">نشان‌گذاری شد</string>
      <string name="action_view_upcoming">مشاهده به‌روزرسانی‌های پیش‌رو</string>
 @@ -727,7 +693,6 @@
-     <string name="appwidget_updates_description">موارد به‌تازگی به‌روزرسانی‌شده در کتابخانه خود را مشاهده کنید</string>
-     <string name="complete_list">فهرست کامل‌شده</string>
-     <string name="pref_continuous_minwidth">حداقل عرض</string>
--    <string name="error_user_agent_string_blank">رشته عامل کاربر نمی‌تواند خالی باشد</string>
-     <string name="pref_webtoon_disable_zoom_out">غیرفعال‌سازی کوچک‌نمایی</string>
-     <string name="transition_animation_flip_left">ورق زدن (چپ)</string>
-     <string name="pref_download_concurrent_pages_summary">تعداد صفحات بارگیری‌شده همزمان از هر منبع</string>
-@@ -766,12 +731,9 @@
-     <string name="label_total_chapters">مجموع</string>
-     <string name="pref_reset_viewer_flags_summary">حالت مطالعه و جهت‌گیری تمام سری‌ها را بازنشانی می‌کند</string>
-     <string name="manga_interval_custom_amount">بسامد به‌روزرسانی سفارشی:</string>
