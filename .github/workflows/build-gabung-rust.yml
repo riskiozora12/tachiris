@@ -1,7 +1,7 @@
 # Build TachiyomiSY+Mihon+Rust (debug) dari patch gabungan.
 # Repo ini hanya host build sementara: workflow clone TachiyomiSY upstream
 # pada commit terpaku, apply gabung-rust.patch, build .so Rust, assembleDebug.
-name: Build gabung-rust (debug)
+name: Build TachiRis (release unsigned)
 
 on:
   workflow_dispatch:
@@ -81,11 +81,11 @@ jobs:
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Build app (debug)
+      - name: Build app (release R8, unsigned)
         working-directory: app-src
         run: |
           set -o pipefail
-          ./gradlew assembleDebug --max-workers=2 2>&1 | tee /tmp/build.log
+          ./gradlew assembleFoss --max-workers=2 2>&1 | tee /tmp/build.log
 
       - name: Publish build log on failure
         if: failure()
@@ -102,17 +102,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: TachiyomiSY-Rust-debug-${{ github.sha }}
-          path: app-src/app/build/outputs/apk/debug/*.apk
-
-      - name: Publish APK as release asset
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          ls -l app-src/app/build/outputs/apk/debug/
-          cp app-src/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk tachiris.apk
-          gh release delete gabung-rust-debug --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
-          gh release create gabung-rust-debug tachiris.apk --repo "$GITHUB_REPOSITORY" \
-            --title "TachiyomiSY Rust debug (${GITHUB_SHA::7})" \
-            --notes "Build debug TachiyomiSY+Mihon+Rust, host commit $GITHUB_SHA. applicationId eu.kanade.tachiyomi.sy.rust.debug, aman install berdampingan dengan TachiyomiSY."
+          name: tachiris-unsigned-${{ github.sha }}
+          path: app-src/app/build/outputs/apk/foss/*.apk
