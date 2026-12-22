@@ -1,3 +1,19 @@
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt
+@@ -9,6 +9,10 @@ import mihon.core.common.extensions.toEpochMillisOrZero
+ import mihon.core.common.extensions.toInstantOrNull
+ import mihon.core.common.extensions.toJsonObject
+ import tachiyomi.domain.chapter.model.Chapter
++import tachiyomi.domain.chapter.model.ChapterStats
++import tachiyomi.domain.chapter.model.ChapterThumbnail
++import tachiyomi.domain.chapter.model.ContentAccess
++import tachiyomi.domain.chapter.service.ChapterRecognition
+ import kotlin.time.Instant
+ 
+ @Serializable
+@@ -36,13 +40,42 @@ class BackupChapter(
+     @ProtoNumber(12) var version: Long = 0,
+     // SY <--
      @ProtoNumber(13) var memo: ByteArray = JsonObjectEmptyBytes,
 +    @ProtoNumber(14) var volume: String? = null,
 +    @ProtoNumber(15) var number: String? = null,
@@ -1031,24 +1047,3 @@ index 813fc1151..c6ce26251 100644
 +++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/komga/Komga.kt
 @@ -11,10 +11,11 @@ import eu.kanade.tachiyomi.data.track.EnhancedTracker
  import eu.kanade.tachiyomi.data.track.TrackerDependencies
- import eu.kanade.tachiyomi.data.track.model.TrackSearch
- import eu.kanade.tachiyomi.source.Source
-+import eu.kanade.tachiyomi.source.online.HttpSource
- import kotlinx.serialization.json.Json
--import okhttp3.Dns
--import okhttp3.OkHttpClient
-+import tachiyomi.domain.manga.interactor.GetManga
- import tachiyomi.domain.manga.model.Manga
-+import tachiyomi.domain.source.service.SourceManager
- import tachiyomi.i18n.MR
- import tachiyomi.domain.track.model.Track as DomainTrack
- 
-@@ -23,6 +24,8 @@ import tachiyomi.domain.track.model.Track as DomainTrack
- class Komga(
-     dependencies: TrackerDependencies,
-     private val json: Json,
-+    private val getManga: Lazy<GetManga>,
-+    private val sourceManager: Lazy<SourceManager>,
- ) : BaseTracker(6L, "Komga", dependencies),
-     EnhancedTracker {
- 
