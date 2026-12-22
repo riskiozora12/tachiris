@@ -1,3 +1,7 @@
+     <string name="transition_no_next">Kito skyriaus nėra</string>
+     <string name="notification_size_warning">Dideli atnaujinimai kenkia šaltiniams ir gali lemti lėtesnius atnaujinimus bei didesnį akumuliatoriaus naudojimą. Bakstelėkite , jei norite sužinoti daugiau.</string>
+@@ -355,7 +347,6 @@
+     <string name="copy">Kopijuoti</string>
      <string name="notification_new_chapters">Atrasti nauji skyriai</string>
      <string name="skipped_reason_not_caught_up">Praleista, nes yra neperskaitytų skyrių</string>
 -    <string name="file_select_cover">Pasirinkti viršelio vaizdą</string>
@@ -679,7 +683,3 @@ index d1177e8df..ac6bd2207 100644
 -    <string name="action_set_interval">Tetapkan jarak masa</string>
      <string name="action_filter_interval_custom">Kekerapan kemaskini tersuai</string>
 -    <string name="action_sort_next_updated">Kemas kini seterusnya dijangka</string>
--    <string name="manga_display_modified_interval_title">Tetapkan untuk kemas kini setiap</string>
-     <string name="skipped_reason_not_in_release_period">Dilangkau kerana tiada keluaran yang dijangkakan hari ini</string>
--    <string name="intervals_header">Jarak masa</string>
-     <string name="pref_update_only_in_release_period">Jangka masa keluaran seterusnya</string>

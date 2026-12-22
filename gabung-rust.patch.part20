@@ -1,3 +1,7 @@
+-    <string name="manga_added_library">Adicionado à biblioteca</string>
+-    <string name="manga_removed_library">Removido da biblioteca</string>
+     <string name="copied_to_clipboard">Copiado para a área de transferência: \n%1$s</string>
+     <string name="migration_dialog_what_to_include">Selecione os dados para incluir</string>
      <string name="migrate">Migrar</string>
 @@ -362,7 +345,6 @@
      <string name="sort_by_upload_date">Pela data de envio</string>
@@ -663,7 +667,3 @@ index 69046a51f..75939c11f 100644
 -    <string name="manga_display_interval_title">Estimează la fiecare</string>
 -    <string name="manga_display_modified_interval_title">Configurează actualizări la fiecare</string>
      <string name="manga_interval_expected_update">Se preconizează că vor fi lansate noi capitole în aproximativ %1$s, verifică la fiecare %2$s.</string>
-     <string name="manga_interval_expected_update_soon">În curând</string>
-     <string name="manga_interval_custom_amount">Frecvența personalizată de actualizare:</string>
-@@ -754,7 +714,6 @@
-     <string name="ext_revoke_trust">Revocați încrederea extensiilor necunoscute</string>

@@ -1,3 +1,8 @@
++    <string name="pref_disable_double_tap_gestures">Malŝalti gestojn de duobla tuŝeto</string>
++    <string name="action_add_shader">Aldoni ombrigilon</string>
++    <string name="image_filter_invalid">Ne eblis aldoni ombrigilon</string>
++    <string name="shader_parameters">Parametroj</string>
++    <string name="shader_param_range">%1$s ĝis %2$s, defaŭlte %3$s</string>
 +    <string name="shader_param_default">Defaŭlte %1$s</string>
 +    <string name="pref_redact_sensitive_headers">Cenzuri konfidencajn kapojn</string>
 +    <string name="pref_redact_sensitive_headers_summary">Tio cenzuras certajn konfidencajn valorojn en la protokolo. Tenu ĝin ŝaltita por via sekureco, kiam vi kunigas protokolojn kun aliuloj.</string>
@@ -614,5 +619,3 @@ index 6d826fe19..4aae62eec 100644
      <string name="transition_animation_basic">ساده</string>
      <string name="pref_incognito_mode_extension_summary">توقف ثبت تاریخچه مطالعه برای افزونه</string>
      <string name="pref_hide_missing_chapter_indicators">پنهان‌سازی نشانگرهای چپترهای مفقود</string>
--    <string name="learn_more">برای کسب اطلاعات بیشتر ضربه بزنید</string>
-     <string name="onboarding_permission_crashlytics_description">گزارش‌های خرابیِ ناشناس‌سازی‌شده را برای توسعه‌دهندگان ارسال کنید.</string>

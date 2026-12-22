@@ -1,3 +1,6 @@
+     <string name="action_restore">पुनःस्थापन करे</string>
+     <string name="loading">लोड हो रहा है…</string>
+     <string name="app_not_available">ऐप उपलब्ध नहीं</string>
 @@ -68,7 +65,6 @@
      <string name="pref_category_advanced">विकसित</string>
      <string name="pref_category_about">संबंध में</string>
@@ -579,6 +582,3 @@ index 796fdc11b..9fe39c785 100644
      <string name="used_cache">Felhasznált: %1$s</string>
 @@ -428,7 +417,6 @@
      <string name="pref_auto_clear_chapter_cache">Fejezet gyorsítótárának törlése kilépéskor</string>
-     <string name="local_invalid_format">Helytelen fejezet formátum</string>
-     <string name="label_network">Hálózat</string>
--    <string name="download_queue_error">Nem lehetett a fejezeteket letölteni. Próbálja újra a letöltések menüpontban</string>

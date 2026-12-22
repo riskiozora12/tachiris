@@ -1,3 +1,7 @@
+diff --git a/i18n/src/commonMain/moko-resources/ja/strings.xml b/i18n/src/commonMain/moko-resources/ja/strings.xml
+index a68c83fbb..e907577ad 100644
+--- a/i18n/src/commonMain/moko-resources/ja/strings.xml
++++ b/i18n/src/commonMain/moko-resources/ja/strings.xml
 @@ -15,7 +15,6 @@
      <string name="action_filter">フィルター</string>
      <string name="action_filter_bookmarked">ブックマーク済み</string>
@@ -594,7 +598,3 @@ index 32ebae63b..e7f305973 100644
      <string name="download_insufficient_space">Жадта орын аз болғандықтан тараулар жүктелмейді</string>
      <string name="notification_chapters_single_and_more">%1$s тарау мен %2$d</string>
      <string name="notification_first_add_to_library">Бұны істер алдыңда жазбаны кітапханаңызға қосыңыз</string>
-@@ -565,7 +536,6 @@
-     <string name="update_check_open">GitHub-та ашу</string>
-     <string name="update_check_eol">Бұл Android нұсқасы қолжетімсіз</string>
-     <string name="download_notifier_unknown_error">Белгісіз қателіктің кесірінен тарау жүктеп алынбады</string>

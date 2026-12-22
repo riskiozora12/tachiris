@@ -1,3 +1,5 @@
+     <string name="pref_restore_backup">ব্যাকআপ পুনরুদ্ধার</string>
+-    <string name="pref_restore_backup_summ">ব্যাকআপ ফাইল থেকে সংগ্রহশালা পুনরুদ্ধার করুন</string>
      <string name="pref_backup_interval">ব্যাকআপ ফ্রিকোয়েন্সি</string>
      <string name="backup_created">ব্যাকআপ তৈরী হয়েছে</string>
      <string name="restore_completed">পুনরুদ্ধার সম্পন্ন হয়েছে</string>
@@ -576,8 +578,3 @@ index c6441e3ed..a9b892cc4 100644
      <string name="delete_downloads_for_manga">Smazat stažené kapitoly?</string>
      <string name="source_not_installed">Zdroj není nainstalován: %1$s</string>
      <string name="display_mode_chapter">Kapitola %1$s</string>
-@@ -127,9 +121,7 @@
-     <string name="transition_pages_loading">Načítání stránek…</string>
-     <string name="migrate">Přesunout</string>
-     <string name="copy">Kopírovat</string>
--    <string name="download_queue_error">Došlo k chybě při stahování kapitol. Zkuste to znovu v sekci stahování</string>

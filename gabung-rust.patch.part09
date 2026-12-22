@@ -1,3 +1,6 @@
+-    <string name="action_sort_next_updated">Nächste erwartete Aktualisierung</string>
+     <string name="pref_update_only_in_release_period">Nächsten Veröffentlichungszeitpunkt vorhersagen</string>
+     <string name="skipped_reason_not_in_release_period">Übersprungen, da heute keine Veröffentlichung erwartet wurde</string>
 -    <string name="manga_display_interval_title">Schätzt alle</string>
 -    <string name="manga_display_modified_interval_title">Aktualisiert alle</string>
      <string name="track_delete_text">Dies wird das lokale Tracking entfernen.</string>
@@ -614,8 +617,3 @@ index 840ffbb33..0866c65dc 100644
 +    <string name="pref_upscaler">Pliigilo</string>
 +    <string name="pref_downscaler">Reduktilo</string>
 +    <string name="action_choose_shader">Elektu ombrigilon</string>
-+    <string name="pref_disable_double_tap_gestures">Malŝalti gestojn de duobla tuŝeto</string>
-+    <string name="action_add_shader">Aldoni ombrigilon</string>
-+    <string name="image_filter_invalid">Ne eblis aldoni ombrigilon</string>
-+    <string name="shader_parameters">Parametroj</string>
-+    <string name="shader_param_range">%1$s ĝis %2$s, defaŭlte %3$s</string>

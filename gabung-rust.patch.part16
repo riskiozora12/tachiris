@@ -1,3 +1,7 @@
+@@ -565,7 +536,6 @@
+     <string name="update_check_open">GitHub-та ашу</string>
+     <string name="update_check_eol">Бұл Android нұсқасы қолжетімсіз</string>
+     <string name="download_notifier_unknown_error">Белгісіз қателіктің кесірінен тарау жүктеп алынбады</string>
 -    <string name="download_notifier_split_page_path_not_found">Бет файлының жолы %d табылмады</string>
      <string name="channel_new_chapters">Тарау жаңартулары</string>
      <string name="channel_ext_updates">Кеңейту жаңартулары</string>
@@ -626,7 +630,3 @@ index a10cf5685..feac7b5f3 100644
 -    <string name="learn_more">Palieskite, kad sužinotumėte daugiau</string>
 -    <string name="file_select_backup">Pasirinkti atsarginės kopijos failą</string>
      <string name="transition_pages_loading">Įkeliami puslapiai…</string>
-     <string name="transition_no_next">Kito skyriaus nėra</string>
-     <string name="notification_size_warning">Dideli atnaujinimai kenkia šaltiniams ir gali lemti lėtesnius atnaujinimus bei didesnį akumuliatoriaus naudojimą. Bakstelėkite , jei norite sužinoti daugiau.</string>
-@@ -355,7 +347,6 @@
-     <string name="copy">Kopijuoti</string>

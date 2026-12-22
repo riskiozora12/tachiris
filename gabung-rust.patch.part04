@@ -2063,18 +2063,17 @@ index 3435cc866..cafc77434 100644
      )
  }
 diff --git a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
-index fc3f66889..3c77d691d 100644
+index fc3f66889..073d0c7a6 100644
 --- a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
 +++ b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
-@@ -3,21 +3,14 @@ package mihon.gradle.configurations
- import com.gradleup.tapmoc.configureJavaCompatibility
+@@ -4,20 +4,23 @@ import com.gradleup.tapmoc.configureJavaCompatibility
  import mihon.gradle.extensions.mihonx
  import org.gradle.api.Project
--import org.gradle.kotlin.dsl.configure
--import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
--import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
--import org.jetbrains.kotlin.gradle.dsl.KotlinCommonCompilerOptions
+ import org.gradle.kotlin.dsl.configure
 +import org.gradle.kotlin.dsl.withType
+ import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
+ import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
+-import org.jetbrains.kotlin.gradle.dsl.KotlinCommonCompilerOptions
 +import org.jetbrains.kotlin.gradle.tasks.KotlinCompileCommon
  
  fun Project.configureKotlin() {
@@ -2093,6 +2092,13 @@ index fc3f66889..3c77d691d 100644
 +    // plugin has no such API yet, so pass the compiler flag directly.
 +    tasks.withType<KotlinCompileCommon>().configureEach {
 +        compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=full")
++    }
++    extensions.configure<KotlinBaseExtension> {
++        if (this is HasConfigurableKotlinCompilerOptions<*>) {
++            compilerOptions {
++                freeCompilerArgs.add("-Xreturn-value-checker=full")
++            }
++        }
 +    }
  }
 diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
@@ -2205,6 +2211,3 @@ index f6eb519b3..c71b862c5 100644
      <string name="restore_completed">እነበረበት መልስ ተጠናቅቋል</string>
      <string name="backup_restore_missing_trackers">መከታተያዎች አልገቡም:</string>
      <string name="backup_restore_missing_sources">የጠፋ ምንጮች:</string>
--    <string name="invalid_backup_file_missing_manga">ምትኬ ማንኛውንም ማንጋ አልያዘም ፡፡</string>
- </resources>
-diff --git a/i18n/src/commonMain/moko-resources/ar/strings.xml b/i18n/src/commonMain/moko-resources/ar/strings.xml

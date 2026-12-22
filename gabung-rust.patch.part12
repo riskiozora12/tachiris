@@ -1,3 +1,6 @@
+@@ -551,7 +528,6 @@
+     <string name="skipped_reason_completed">Sauté car la série est terminée</string>
+     <string name="skipped_reason_not_started">Sauté car aucun chapitre n\'est lu</string>
      <string name="skipped_reason_not_caught_up">Sauté car il y a des chapitres non lus</string>
 -    <string name="learn_more">Appuyez pour en savoir plus</string>
      <string name="rotation_reverse_portrait">Portrait inversé</string>
@@ -642,6 +645,3 @@ index 2e014dc9d..6a03ba4f6 100644
      <string name="action_reset">फिर से स्थापित करे</string>
 -    <string name="action_undo">पूर्ववत् करें</string>
 -    <string name="action_open_log">लॉग खोले</string>
-     <string name="action_restore">पुनःस्थापन करे</string>
-     <string name="loading">लोड हो रहा है…</string>
-     <string name="app_not_available">ऐप उपलब्ध नहीं</string>

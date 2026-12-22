@@ -1,3 +1,8 @@
+     <string name="landscape">Orizontale</string>
+     <string name="pref_library_update_interval">Agiornamentos automàticos</string>
+     <string name="update_never">Istudadu</string>
+@@ -153,13 +149,10 @@
+     <string name="pref_download_new">Iscàrriga sos capìtulos noos</string>
      <string name="services">Arrastadores</string>
      <string name="pref_create_backup">Crea una còpia de seguresa</string>
 -    <string name="pref_create_backup_summ">Podet èssere impreada pro ripristinare sa biblioteca atuale</string>
@@ -655,5 +660,3 @@ index 39c489c0b..ad6f20a56 100644
      <string name="version">Version</string>
      <string name="whats_new">Cfare ka te re</string>
 -    <string name="help_translate">Ndihmoni në përkthimin</string>
-     <string name="licenses">Licencat me burim të hapur</string>
-     <string name="about_dont_kill_my_app">Disa prodhues kanë kufizime shtesë të aplikacioneve që shkatërrojnë shërbimet e sfondit. Kjo faqe interneti ka më shumë informacion se si ta rregulloni atë.</string>

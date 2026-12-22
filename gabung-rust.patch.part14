@@ -1,3 +1,6 @@
+     <string name="local_invalid_format">Helytelen fejezet formátum</string>
+     <string name="label_network">Hálózat</string>
+-    <string name="download_queue_error">Nem lehetett a fejezeteket letölteni. Próbálja újra a letöltések menüpontban</string>
      <string name="migration_selection_prompt">Válaszon ki egy forrást, ahonnan importálni szeretne</string>
      <string name="download_insufficient_space">Nem lehetett letölteni kevés tárhely miatt</string>
      <string name="creating_backup">Biztonsági mentés létrehozása</string>
@@ -676,7 +679,3 @@ index 417db66e6..6292200c3 100644
      <string name="invalid_backup_file_json">Backup JSON non supportato</string>
      <string name="invalid_backup_file_unknown">Il file di backup è corrotto</string>
      <string name="manga_interval_expected_update_null">Questo manga è completato o non c\'è data di rilascio prevista.</string>
-diff --git a/i18n/src/commonMain/moko-resources/ja/strings.xml b/i18n/src/commonMain/moko-resources/ja/strings.xml
-index a68c83fbb..e907577ad 100644
---- a/i18n/src/commonMain/moko-resources/ja/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/ja/strings.xml

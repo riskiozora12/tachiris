@@ -1,3 +1,5 @@
+-    <string name="learn_more">برای کسب اطلاعات بیشتر ضربه بزنید</string>
+     <string name="onboarding_permission_crashlytics_description">گزارش‌های خرابیِ ناشناس‌سازی‌شده را برای توسعه‌دهندگان ارسال کنید.</string>
 -    <string name="intervals_header">فواصل</string>
      <string name="day_short">%dروز</string>
      <string name="download_bookmarked">نشان‌گذاری شد</string>
@@ -691,6 +693,3 @@ index fabc4ef08..6c96a9feb 100644
      <string name="pref_remove_exclude_categories">Catégories exclues</string>
      <string name="ext_app_info">Infos sur l\'application</string>
      <string name="ext_installer_shizuku_unavailable_dialog">Installez et démarrez Shizuku pour utiliser Shizuku comme installateur d\'extensions.</string>
-@@ -551,7 +528,6 @@
-     <string name="skipped_reason_completed">Sauté car la série est terminée</string>
-     <string name="skipped_reason_not_started">Sauté car aucun chapitre n\'est lu</string>

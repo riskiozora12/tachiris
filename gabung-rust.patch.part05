@@ -1,3 +1,6 @@
+-    <string name="invalid_backup_file_missing_manga">ምትኬ ማንኛውንም ማንጋ አልያዘም ፡፡</string>
+ </resources>
+diff --git a/i18n/src/commonMain/moko-resources/ar/strings.xml b/i18n/src/commonMain/moko-resources/ar/strings.xml
 index 97a734e1a..88c16eec9 100644
 --- a/i18n/src/commonMain/moko-resources/ar/strings.xml
 +++ b/i18n/src/commonMain/moko-resources/ar/strings.xml
@@ -544,6 +547,3 @@ index e1812301a..f1545dadb 100755
      <string name="creating_backup_error">Backup failed</string>
 +    <string name="missing_storage_permission">Storage permissions not granted</string>
      <string name="empty_backup_error">No library entries to back up</string>
-     <string name="create_backup_file_error">Couldn\'t create a backup file</string>
-     <string name="restore_miui_warning">Backup/restore may not function properly if MIUI Optimization is disabled.</string>
-@@ -645,7 +653,6 @@
