@@ -1,4 +1,422 @@
-3),
+erThumbnail?,
++    val stats: ChapterStats,
++    val hasMusic: Boolean,
+     val dateUpload: Instant?,
+     val sourceOrder: Long,
+     val memo: JsonObject,
+diff --git a/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterStats.kt b/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterStats.kt
+new file mode 100644
+index 000000000..d5720c645
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterStats.kt
+@@ -0,0 +1,6 @@
++package tachiyomi.domain.chapter.model
++
++import kotlinx.serialization.Serializable
++
++@Serializable
++data class ChapterStats(val views: Long? = null, val likes: Long? = null)
+diff --git a/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterThumbnail.kt b/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterThumbnail.kt
+new file mode 100644
+index 000000000..d0d9621d7
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterThumbnail.kt
+@@ -0,0 +1,15 @@
++package tachiyomi.domain.chapter.model
++
++import kotlinx.serialization.Serializable
++
++@Serializable
++data class ChapterThumbnail(val url: String, val aspectRatio: Double = 1.0) {
++
++    companion object {
++        /** Clamps the aspect ratio as tachiyomix documents. */
++        fun of(url: String?, aspectRatio: Double): ChapterThumbnail? = url?.takeIf { it.isNotBlank() }?.let {
++            val validRatio = aspectRatio.takeIf { ratio -> ratio.isFinite() } ?: 1.0
++            ChapterThumbnail(it, validRatio.coerceIn(0.5, 2.0))
++        }
++    }
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/chapter/model/ContentAccess.kt b/domain/src/main/java/tachiyomi/domain/chapter/model/ContentAccess.kt
+new file mode 100644
+index 000000000..5a745db78
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/chapter/model/ContentAccess.kt
+@@ -0,0 +1,28 @@
++package tachiyomi.domain.chapter.model
++
++import kotlin.time.Instant
++
++sealed interface ContentAccess {
++    data object Open : ContentAccess
++    data object Unlocked : ContentAccess
++    data object Locked : ContentAccess
++    data class Scheduled(val unlockAt: Instant) : ContentAccess
++
++    val code: Int
++        get() = when (this) {
++            Open -> 0
++            Unlocked -> 1
++            Locked -> 2
++            is Scheduled -> 3
++        }
++
++    companion object {
++        /** The access stored as [code], [Locked] for anything that can't be read back, so it's never shown as open. */
++        fun of(code: Int, unlockAt: Instant?): ContentAccess = when (code) {
++            0 -> Open
++            1 -> Unlocked
++            3 -> unlockAt?.let(::Scheduled) ?: Locked
++            else -> Locked
++        }
++    }
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/chapter/service/ChapterRecognition.kt b/domain/src/main/java/tachiyomi/domain/chapter/service/ChapterRecognition.kt
+index cca8e62f1..1ea77eba0 100644
+--- a/domain/src/main/java/tachiyomi/domain/chapter/service/ChapterRecognition.kt
++++ b/domain/src/main/java/tachiyomi/domain/chapter/service/ChapterRecognition.kt
+@@ -1,6 +1,7 @@
+ package tachiyomi.domain.chapter.service
+ 
+ import tachiyomi.domain.chapter.model.Chapter
++import java.math.RoundingMode
+ import java.text.DecimalFormat
+ import java.text.DecimalFormatSymbols
+ import java.util.Locale
+@@ -95,37 +96,31 @@ object ChapterRecognition {
+         override fun toString(): String = formatter.format(value) + (letter?.toString() ?: "")
+     }
+ 
+-    /**
+-     * Recognizes the chapter number of a single chapter, keeping [chapterNumber] when the source gave one.
+-     */
+-    fun parseChapterNumber(
+-        mangaTitle: String,
+-        chapterName: String,
+-        chapterNumber: Double? = null,
+-    ): Double {
+-        if (chapterNumber != null && chapterNumber.isKnown()) return chapterNumber
+-        return parseName(cleanName(mangaTitle, chapterName))?.let { toDouble(it.toString()) } ?: chapterNumber ?: -1.0
+-    }
+-
+     /**
+      * Recognizes the numbers of [chapters], given from the most to the least recent, using the whole list for what a
+      * name alone doesn't tell: numbers every similar name shares aren't the chapter number, and chapters without a
+-     * number are numbered after the chapters around them. Numbers the source gave are kept.
++     * number are numbered after the chapters around them. Numbers and volumes the source gave are kept.
+      */
+     fun parseChapterNumbers(mangaTitle: String, chapters: List<Chapter>): List<ChapterNumbering> {
+         val names = chapters.map { cleanName(mangaTitle, it.name) }
+         // Taken out before reading the names, so a number like the 2 in "Group 2 Chapter 386" can't be picked
+         val sharedNumbers = findSharedNumbers(names, chapters)
+         val chapterNumbers = Array(chapters.size) { index ->
+-            chapters[index].chapterNumber.takeIf { it.isKnown() }?.let(::RecognizedNumber)
++            chapters[index].takeIf { it.chapterNumber.isKnown() }?.number?.toRecognizedNumber()
+                 ?: parseName(names[index].removeRanges(sharedNumbers[index]))
+         }
++        val sourceVolumes = chapters.map { chapter -> chapter.volume?.takeIf(Chapter.numberPattern::matches) }
+         // Only from the name: newer chapters may not be in a volume yet, so neighbours don't tell
+-        val volumes = Array(chapters.size) { volume.find(names[it])?.groupValues?.get(1)?.toDouble() }
++        val volumes = Array(chapters.size) {
++            sourceVolumes[it]?.let(::toDouble) ?: volume.find(names[it])?.groupValues?.get(1)?.toDouble()
++        }
+ 
+         fillChapterNumbers(names, chapterNumbers, volumes)
+         return chapters.indices.map {
+-            ChapterNumbering(volumes[it]?.let(formatter::format), chapterNumbers[it]?.toString())
++            ChapterNumbering(
++                sourceVolumes[it] ?: volumes[it]?.let(formatter::format),
++                chapterNumbers[it]?.toString(),
++            )
+         }
+     }
+ 
+@@ -140,6 +135,18 @@ object ChapterRecognition {
+         return if (tenths != null && tenths < 10 && '.' !in number) value + tenths / 10.0 else value
+     }
+ 
++    /** Reverse of [toDouble] save for letters, `null` for an unknown number. */
++    fun fromDouble(chapterNumber: Double): String? {
++        if (!chapterNumber.isFinite() || !chapterNumber.isKnown()) return null
++        // BigDecimal over the shared formatter, which isn't thread-safe, rounded alike to drop float noise
++        return chapterNumber.toBigDecimal().setScale(3, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
++    }
++
++    private fun String.toRecognizedNumber(): RecognizedNumber {
++        val letter = last().takeIf { it.isLetter() }
++        return RecognizedNumber(removeSuffix(letter?.toString() ?: "").toDouble(), letter)
++    }
++
+     /**
+      * Whether the source gave a number: -1 and below mean it didn't, except -2 which some sources use on purpose.
+      */
+diff --git a/domain/src/main/java/tachiyomi/domain/download/service/DownloadPreferences.kt b/domain/src/main/java/tachiyomi/domain/download/service/DownloadPreferences.kt
+index d2fb65a67..f5dcdc691 100644
+--- a/domain/src/main/java/tachiyomi/domain/download/service/DownloadPreferences.kt
++++ b/domain/src/main/java/tachiyomi/domain/download/service/DownloadPreferences.kt
+@@ -54,7 +54,7 @@ class DownloadPreferences(
+ 
+     val parallelSourceLimit: Preference<Int> = preferenceStore.getInt("download_parallel_source_limit", 5)
+ 
+-    val parallelPageLimit: Preference<Int> = preferenceStore.getInt("download_parallel_page_limit", 5)
++    val parallelPageLimit: Preference<Int> = preferenceStore.getInt("download_parallel_page_limit", 3)
+ 
+     companion object {
+         private const val REMOVE_EXCLUDE_CATEGORIES_PREF_KEY = "remove_exclude_categories"
+diff --git a/domain/src/main/java/tachiyomi/domain/library/service/LibraryPreferences.kt b/domain/src/main/java/tachiyomi/domain/library/service/LibraryPreferences.kt
+index 03a83a778..77e67d01e 100644
+--- a/domain/src/main/java/tachiyomi/domain/library/service/LibraryPreferences.kt
++++ b/domain/src/main/java/tachiyomi/domain/library/service/LibraryPreferences.kt
+@@ -191,6 +191,8 @@ class LibraryPreferences(
+         Manga.CHAPTER_SORT_DESC,
+     )
+ 
++    val displayChapterThumbnail: Preference<Long> = preferenceStore.getLong("default_display_chapter_thumbnail", 0L)
++
+     fun setChapterSettingsDefault(manga: Manga) {
+         filterChapterByRead.set(manga.unreadFilterRaw)
+         filterChapterByDownloaded.set(manga.downloadedFilterRaw)
+@@ -200,6 +202,7 @@ class LibraryPreferences(
+         sortChapterByAscendingOrDescending.set(
+             if (manga.sortDescending()) Manga.CHAPTER_SORT_DESC else Manga.CHAPTER_SORT_ASC,
+         )
++        displayChapterThumbnail.set(manga.chapterFlags and Manga.CHAPTER_THUMBNAIL_MASK)
+     }
+ 
+     val autoClearChapterCache: Preference<Boolean> = preferenceStore.getBoolean("auto_clear_chapter_cache", false)
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/interactor/SetMangaChapterFlags.kt b/domain/src/main/java/tachiyomi/domain/manga/interactor/SetMangaChapterFlags.kt
+index 9e0521976..7eeb8ad34 100644
+--- a/domain/src/main/java/tachiyomi/domain/manga/interactor/SetMangaChapterFlags.kt
++++ b/domain/src/main/java/tachiyomi/domain/manga/interactor/SetMangaChapterFlags.kt
+@@ -42,6 +42,16 @@ class SetMangaChapterFlags(
+         )
+     }
+ 
++    @IgnorableReturnValue
++    suspend fun awaitSetChapterThumbnail(manga: Manga, flag: Long): Boolean {
++        return mangaRepository.update(
++            MangaUpdate(manga.id) {
++                chapterFlags = manga.chapterFlags.setFlag(flag, Manga.CHAPTER_THUMBNAIL_MASK)
++            },
++        )
++    }
++
++    @IgnorableReturnValue
+     suspend fun awaitSetSortingModeOrFlipOrder(manga: Manga, flag: Long): Boolean {
+         val newFlags = manga.chapterFlags.let {
+             if (manga.sorting == flag) {
+@@ -74,6 +84,7 @@ class SetMangaChapterFlags(
+         sortingMode: Long,
+         sortingDirection: Long,
+         displayMode: Long,
++        showChapterThumbnail: Long,
+     ): Boolean {
+         val flags = 0L.setFlag(unreadFilter, Manga.CHAPTER_UNREAD_MASK)
+             .setFlag(downloadedFilter, Manga.CHAPTER_DOWNLOADED_MASK)
+@@ -81,6 +92,7 @@ class SetMangaChapterFlags(
+             .setFlag(sortingMode, Manga.CHAPTER_SORTING_MASK)
+             .setFlag(sortingDirection, Manga.CHAPTER_SORT_DIR_MASK)
+             .setFlag(displayMode, Manga.CHAPTER_DISPLAY_MASK)
++            .setFlag(showChapterThumbnail, Manga.CHAPTER_THUMBNAIL_MASK)
+         return mangaRepository.updateAll(mangaIds.map { MangaUpdate(it) { chapterFlags = flags } })
+     }
+ 
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/ContentRating.kt b/domain/src/main/java/tachiyomi/domain/manga/model/ContentRating.kt
+new file mode 100644
+index 000000000..43a6e9f4d
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/ContentRating.kt
+@@ -0,0 +1,13 @@
++package tachiyomi.domain.manga.model
++
++enum class ContentRating(val code: Int) {
++    Everyone(0),
++    Teen(1),
++    Mature(2),
++    Adults(3),
++    ;
++
++    companion object {
++        fun fromCode(code: Int): ContentRating? = entries.find { it.code == code }
++    }
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/ExternalLink.kt b/domain/src/main/java/tachiyomi/domain/manga/model/ExternalLink.kt
+new file mode 100644
+index 000000000..25f6ad7f9
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/ExternalLink.kt
+@@ -0,0 +1,6 @@
++package tachiyomi.domain.manga.model
++
++import kotlinx.serialization.Serializable
++
++@Serializable
++data class ExternalLink(val label: String, val url: String, val language: String? = null)
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/ExtraInfo.kt b/domain/src/main/java/tachiyomi/domain/manga/model/ExtraInfo.kt
+new file mode 100644
+index 000000000..f319ed3b3
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/ExtraInfo.kt
+@@ -0,0 +1,6 @@
++package tachiyomi.domain.manga.model
++
++import kotlinx.serialization.Serializable
++
++@Serializable
++data class ExtraInfo(val label: String, val value: String)
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/Manga.kt b/domain/src/main/java/tachiyomi/domain/manga/model/Manga.kt
+index 423638c88..4d010fb5d 100644
+--- a/domain/src/main/java/tachiyomi/domain/manga/model/Manga.kt
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/Manga.kt
+@@ -2,7 +2,6 @@ package tachiyomi.domain.manga.model
+ 
+ import android.annotation.SuppressLint
+ import androidx.compose.runtime.Immutable
+-import eu.kanade.tachiyomi.source.model.SManga
+ import eu.kanade.tachiyomi.source.model.UpdateStrategy
+ import kotlinx.serialization.Serializable
+ import kotlinx.serialization.json.Json
+@@ -36,6 +35,17 @@ data class Manga(
+     val ogGenre: List<String>?,
+     val ogStatus: Long,
+     // SY <--
++    val altTitles: List<String> = emptyList(),
++    val banner: String? = null,
++    val language: String? = null,
++    val originalLanguage: String? = null,
++    val contentRating: ContentRating? = null,
++    val rating: MangaRating? = null,
++    val preferredReadingMode: PreferredReadingMode? = null,
++    val externalLinks: List<ExternalLink> = emptyList(),
++    val extraInfo: List<ExtraInfo> = emptyList(),
++    val trackers: Map<MangaTracker, String> = emptyMap(),
++    val stats: MangaStats = MangaStats(),
+     val updateStrategy: UpdateStrategy,
+     val initialized: Boolean,
+     // SY -->
+@@ -77,12 +87,12 @@ data class Manga(
+     val genre: List<String>?
+         get() = userGenre ?: ogGenre
+ 
+-    val status: Long
+-        get() = userStatus ?: ogStatus
++    val status: MangaStatus
++        get() = MangaStatus.fromCode((userStatus ?: ogStatus).toInt())
+     // SY <--
+ 
+     val expectedNextUpdate: Instant?
+-        get() = nextUpdate?.takeIf { status != SManga.COMPLETED.toLong() }
++        get() = nextUpdate?.takeIf { status != MangaStatus.Completed }
+ 
+     val sorting: Long
+         get() = chapterFlags and CHAPTER_SORTING_MASK
+@@ -90,6 +100,9 @@ data class Manga(
+     val displayMode: Long
+         get() = chapterFlags and CHAPTER_DISPLAY_MASK
+ 
++    val showChapterThumbnail: Boolean
++        get() = chapterFlags and CHAPTER_THUMBNAIL_MASK != 0L
++
+     val unreadFilterRaw: Long
+         get() = chapterFlags and CHAPTER_UNREAD_MASK
+ 
+@@ -147,6 +160,8 @@ data class Manga(
+         const val CHAPTER_DISPLAY_NUMBER = 0x00100000L
+         const val CHAPTER_DISPLAY_MASK = 0x00100000L
+ 
++        const val CHAPTER_THUMBNAIL_MASK = 0x00200000L
++
+         /**
+          * [favoriteAt] of an entry added to the library before the time it was added was recorded.
+          */
+@@ -158,6 +173,7 @@ data class Manga(
+             // SY -->
+             ogTitle = "",
+             // SY <--
++            altTitles = emptyList(),
+             source = -1L,
+             lastUpdate = null,
+             nextUpdate = null,
+@@ -174,6 +190,16 @@ data class Manga(
+             ogGenre = null,
+             ogStatus = 0L,
+             // SY <--
++            banner = null,
++            language = null,
++            originalLanguage = null,
++            contentRating = null,
++            rating = null,
++            preferredReadingMode = null,
++            externalLinks = emptyList(),
++            extraInfo = emptyList(),
++            trackers = emptyMap(),
++            stats = MangaStats(),
+             updateStrategy = UpdateStrategy.ALWAYS_UPDATE,
+             initialized = false,
+             // SY -->
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/MangaRating.kt b/domain/src/main/java/tachiyomi/domain/manga/model/MangaRating.kt
+new file mode 100644
+index 000000000..9bee39ab3
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/MangaRating.kt
+@@ -0,0 +1,7 @@
++package tachiyomi.domain.manga.model
++
++import kotlinx.serialization.Serializable
++
++/** [score] is from 0 to 100. */
++@Serializable
++data class MangaRating(val score: Int, val votes: Int? = null)
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/MangaRemoteUpdate.kt b/domain/src/main/java/tachiyomi/domain/manga/model/MangaRemoteUpdate.kt
+index 7eefaca14..8bd8eff73 100644
+--- a/domain/src/main/java/tachiyomi/domain/manga/model/MangaRemoteUpdate.kt
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/MangaRemoteUpdate.kt
+@@ -11,8 +11,19 @@ data class MangaRemoteUpdate(
+     val artist: String?,
+     val description: String?,
+     val genre: List<String>?,
+-    val status: Long,
++    val status: MangaStatus,
+     val thumbnailUrl: String?,
++    val altTitles: List<String>,
++    val banner: String?,
++    val language: String?,
++    val originalLanguage: String?,
++    val contentRating: ContentRating?,
++    val rating: MangaRating?,
++    val preferredReadingMode: PreferredReadingMode?,
++    val externalLinks: List<ExternalLink>,
++    val extraInfo: List<ExtraInfo>,
++    val trackers: Map<MangaTracker, String>,
++    val stats: MangaStats,
+     val updateStrategy: UpdateStrategy,
+     val memo: JsonObject,
+     val initialized: Boolean,
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/MangaStats.kt b/domain/src/main/java/tachiyomi/domain/manga/model/MangaStats.kt
+new file mode 100644
+index 000000000..2eec81afe
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/MangaStats.kt
+@@ -0,0 +1,6 @@
++package tachiyomi.domain.manga.model
++
++import kotlinx.serialization.Serializable
++
++@Serializable
++data class MangaStats(val views: Long? = null, val likes: Long? = null, val followers: Long? = null)
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/MangaStatus.kt b/domain/src/main/java/tachiyomi/domain/manga/model/MangaStatus.kt
+new file mode 100644
+index 000000000..1dd81b7c3
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/MangaStatus.kt
+@@ -0,0 +1,18 @@
++package tachiyomi.domain.manga.model
++
++enum class MangaStatus(val code: Int) {
++    Unknown(0),
++    Ongoing(1),
++    Completed(2),
++    Licensed(3),
 +    PublishingFinished(4),
 +    Cancelled(5),
 +    OnHiatus(6),
@@ -290,7 +708,7 @@ index 71bf16a99..88babecb1 100644
  retries=0
  retryBackOffMs=500
 diff --git a/i18n-sy/src/commonMain/moko-resources/base/strings.xml b/i18n-sy/src/commonMain/moko-resources/base/strings.xml
-index db95da9d0..7829b2973 100644
+index db95da9d0..bd375f778 100644
 --- a/i18n-sy/src/commonMain/moko-resources/base/strings.xml
 +++ b/i18n-sy/src/commonMain/moko-resources/base/strings.xml
 @@ -440,6 +440,11 @@ When this option is disabled, the gestures still work the same way, but those in
@@ -305,11 +723,18 @@ index db95da9d0..7829b2973 100644
      <string name="redundant_extension_message">This extension is redundant and will not be used inside this version of Tachiyomi.</string>
  
      <!-- Migration -->
+@@ -705,4 +710,6 @@ When this option is disabled, the gestures still work the same way, but those in
+ 
+     <!-- Humanize time -->
+     <string name="humanize_fallback">moments ago</string>
++    <string name="app_auto_check_update">Check for app updates automatically</string>
++    <string name="app_auto_check_update_summary">Check GitHub for a newer TachiRis in the background</string>
+ </resources>
 diff --git a/i18n-sy/src/commonMain/moko-resources/in/strings.xml b/i18n-sy/src/commonMain/moko-resources/in/strings.xml
-index 57e21f6db..6ba9ee115 100644
+index 57e21f6db..501d833f1 100644
 --- a/i18n-sy/src/commonMain/moko-resources/in/strings.xml
 +++ b/i18n-sy/src/commonMain/moko-resources/in/strings.xml
-@@ -602,4 +602,9 @@
+@@ -602,4 +602,11 @@
      <string name="merge_dedupe_priority">Prioritas</string>
      <string name="merge_dedupe_most">Terbanyak</string>
      <string name="merge_dedupe_highest">Tertinggi</string>
@@ -318,6 +743,8 @@ index 57e21f6db..6ba9ee115 100644
 +    <string name="ext_store_enabled">Aktif</string>
 +    <string name="ext_auto_update">Update ekstensi otomatis</string>
 +    <string name="ext_auto_update_summary">Cek store yang aktif di latar belakang dan beri tahu bila ada update ekstensi. Ekstensi tetap terpasang di sistem; memperbarui akan bertanya per ekstensi, kecuali installer Shizuku dipilih dan siap</string>
++    <string name="app_auto_check_update">Cek update aplikasi otomatis</string>
++    <string name="app_auto_check_update_summary">Cek GitHub untuk TachiRis yang lebih baru di latar belakang</string>
  </resources>
 diff --git a/i18n/src/commonMain/moko-resources/am/strings.xml b/i18n/src/commonMain/moko-resources/am/strings.xml
 index f6eb519b3..c71b862c5 100644
@@ -531,193 +958,4 @@ index 97a734e1a..88c16eec9 100644
 @@ -582,7 +555,6 @@
      <string name="complete_list">قائمة المكتملة</string>
      <string name="on_hold_list">قائمة المعلَّقة</string>
-     <string name="custom_cover">غلاف مخصص</string>
--    <string name="cant_open_last_read_chapter">غير قادر على فتح آخر فصل تم قراءته</string>
-     <string name="not_installed">غير مثبت</string>
-     <string name="pref_app_language">لغة تطبيق</string>
-     <string name="delete_category_confirmation">هل تُريد محو هذه الفئة \"%s\"؟</string>
-@@ -603,10 +575,8 @@
-     <string name="auto_download_while_reading">التحميل تلقائيا أثناء القراءة</string>
-     <string name="are_you_sure">هل أنت واثق؟</string>
-     <string name="updates_last_update_info">آخر تحديث للمكتبة: %s</string>
--    <string name="error_user_agent_string_blank">سلسلة وكيل المستخدم لا يمكن أن تكون فارغة</string>
-     <string name="popular">شائع</string>
-     <string name="remove_manga">أنت على وشك أن تحذف \"%s\" من مكتبتك</string>
--    <string name="missing_storage_permission">لم يتم منح أذن التخزين</string>
-     <string name="action_search_hint">بحث…</string>
-     <string name="skipped_reason_not_always_update">تُخُطِّيت لأن السلسلة لا تتطلب تحديثات</string>
-     <string name="crash_screen_description">واجه %s خطأً غير متوقَّع. تنبغي لك مشاركة سجلَّات الانهيار في قناة الدعم في دسكورد.</string>
-@@ -621,7 +591,6 @@
-     <string name="pref_backup_summary">النسخ الاحتياطي اليدوي والآلي وحيِّز التخزين</string>
-     <string name="pref_security_summary">قفل التطبيق، شاشة آمنة</string>
-     <string name="pref_advanced_summary">تفريغ سجلات الأعطال وتحسينات البطارية</string>
--    <string name="fdroid_warning">لا يتم دعم إصدارات F-Droid رسميا. \nانقر لمعرفة المزيد.</string>
-     <string name="invalid_location">موقع غير صالح: %s</string>
-     <string name="pref_invalidate_download_cache_summary">فرض التطبيق على إعادة التحقق من الفصول التي تم تنزيلها</string>
-     <string name="track_remove_date_conf_title">إزالة التاريخ؟</string>
-@@ -660,13 +629,11 @@
-     <string name="pref_library_update_show_tab_badge">إظهار عدد الادخالات غير المقروءة في ايقونة التحديثات</string>
-     <string name="pref_skip_dupe_chapters">تجاوز الفصول المكررة</string>
-     <string name="enhanced_services_not_installed">متوفر ولكن المصدر غير مثبت: %s</string>
--    <string name="copied_to_clipboard_plain">نسخ الى الحافظة</string>
-     <string name="track_error">%1$s خطأ: %2$s</string>
-     <string name="information_required_plain">*مطلوب</string>
-     <string name="action_copy_to_clipboard">نسخ إلى الحافظة</string>
-     <string name="pref_hide_in_library_items">إخفاء الإدخالات الموجودة بالفعل في المكتبة</string>
-     <string name="action_update_category">تحديث الفئة</string>
--    <string name="split_tall_images">افصل الصور الطويلة</string>
-     <string name="overlay_header">التراكب</string>
-     <string name="pref_page_rotate">دوِّر الصفحات العريضة لتلائم الشاشة</string>
-     <string name="pref_page_rotate_invert">اعكس اتِّجاه الصفحات العريضة المدوَّرة</string>
-@@ -674,14 +641,9 @@
-     <string name="pref_double_tap_zoom">انقر مرتين لتكبِّر</string>
-     <string name="pref_chapter_swipe_end">إجراء التمرير الى اليمين</string>
-     <string name="pref_chapter_swipe_start">إجراء التمرير الى اليسار</string>
--    <string name="action_set_interval">عيِّن المدة</string>
-     <string name="action_filter_interval_custom">فترة تحديث مخصَّصة</string>
--    <string name="manga_display_interval_title">قدِّر كلَّ</string>
-     <string name="pref_update_only_in_release_period">توقع موعد الإصدار القادم</string>
-     <string name="skipped_reason_not_in_release_period">تُخُطِّيت بسبب عدم توقع صدور اليوم</string>
--    <string name="manga_display_modified_interval_title">عيِّن التحديث كلَّ</string>
--    <string name="intervals_header">المدة</string>
--    <string name="action_sort_next_updated">التحديث المتوقع القادم</string>
-     <string name="track_delete_title">أأزيل تتبع %s؟</string>
-     <string name="track_delete_text">هذا يزيل التتبع محليًّا.</string>
-     <string name="action_ok">حسنًا</string>
-@@ -728,10 +690,8 @@
-     <string name="pref_onboarding_guide">دليل البدء</string>
-     <string name="onboarding_guides_new_user">جديد على %s؟ ننصحك بالاطلاع على دليل البدء.</string>
-     <string name="onboarding_action_finish">ابدأ</string>
--    <string name="onboarding_storage_selection_required">لا بد من تحديد مجلَّد</string>
-     <string name="onboarding_heading">أهلًا وسهلًا!</string>
-     <string name="onboarding_guides_returning_user">أستخدمت %s من قبل؟</string>
--    <string name="onboarding_action_skip">تخطَّ</string>
-     <string name="onboarding_action_next">التالي</string>
-     <string name="onboarding_description">لنقم بإعداد بعض الأمور أولاً. بإمكانك تغيير هذه الإعدادات لاحقاً.</string>
-     <string name="no_location_set">لم يُعيَّن موضع للتخزين</string>
-@@ -771,7 +731,6 @@
-     <string name="pref_flash_style_black">أسود</string>
-     <string name="pref_flash_style_white">أبيض</string>
-     <string name="pref_flash_with">يومض مع</string>
--    <string name="pref_display_profile">ملف تعريف عرض خاص</string>
-     <string name="action_copy_link">نسخ الرابط</string>
-     <string name="invalid_backup_file_unknown">ملف النسخة الإحتياطية معطل أو لا يعمل</string>
-     <string name="invalid_backup_file_json">لا يتم دعم النسخ الاحتياطي لـ JSON</string>
-@@ -796,8 +755,6 @@
-     <string name="action_toggle_private_off">التتبع العلني</string>
-     <string name="pref_behavior">سلوك</string>
-     <string name="pref_mark_duplicate_read_chapter_read_new">بعد جلب فصل جديد</string>
--    <string name="ext_remove">إزالة</string>
--    <string name="ext_confirm_remove">حذف الإضافة؟</string>
-     <string name="pref_update_library_manga_titles">تحديث عنوان المانغا لتطابق المصدر</string>
-     <string name="logging_in">جاري الدخول…</string>
-     <string name="pref_update_library_manga_titles_summary">تحذير: إذا تمت إعادة تسمية المانجا، فسيتم إزالتها من قائمة التنزيل (إن وجدت).</string>
-@@ -805,7 +762,6 @@
-     <string name="notes_placeholder">استمتعت بالجزء حين …</string>
-     <string name="trackers_updated_summary">تحديث المتابعات إلى الفصل %d</string>
-     <string name="pref_mark_duplicate_read_chapter_read">اعتبر الفصل المقروء المكرر مقروء</string>
--    <string name="remove_private_extension_message">هل فعلا تريد حدف الإضافة \"%s\"؟</string>
-     <string name="library_list">قائمة المكتبات</string>
-     <string name="non_library_settings">جميع الإدخالات المقروئة</string>
-     <string name="possible_duplicates_summary">لديك مداخلات متشابهة في مكتبك بنفس الاسم.\n\nحدد واحدة للنقل أو الإضافة على أي حال.</string>
-diff --git a/i18n/src/commonMain/moko-resources/as/strings.xml b/i18n/src/commonMain/moko-resources/as/strings.xml
-index aac426b90..ea7841c4f 100644
---- a/i18n/src/commonMain/moko-resources/as/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/as/strings.xml
-@@ -19,7 +19,6 @@
-     <string name="pref_category_about">সম্পৰ্কে</string>
-     <string name="lock_with_biometrics">আনলকৰ প্ৰয়োজন</string>
-     <string name="lock_when_idle">নিস্ক্ৰিয় হ\'লে লক কৰক</string>
--    <string name="portrait">প\'ট্ৰেইট</string>
-     <string name="landscape">লেণ্ডস্কেপ</string>
-     <string name="pref_category_library_update">বিশ্বব্যাপী আপডেট</string>
-     <string name="pref_library_update_restriction">স্বয়ংক্ৰিয় আপডেট যন্ত্ৰৰ সীমাবদ্ধতা</string>
-@@ -48,16 +47,11 @@
-     <string name="fourth_to_last">শেষৰ পৰা চতুৰ্থ পঢ়া অধ্যায়</string>
-     <string name="pref_download_new_categories_details">বাদ দিয়া শ্ৰেণীত থকা প্ৰৱিষ্টিসমূহ অন্তৰ্ভুক্ত শ্ৰেণীত থাকিলেও ডাউনলোড কৰা নহ\'ব।</string>
-     <string name="download_ahead">আগতীয়া ডাউনলোড কৰক</string>
--    <string name="pref_restore_backup_summ">বেকআপ ফাইলৰ পৰা পুথিভঁৰাল পুনৰুদ্ধাৰ কৰক</string>
-     <string name="action_create">সৃষ্টি কৰক</string>
--    <string name="invalid_backup_file_missing_manga">বেকআপত কোনো পুথিভঁৰাল প্ৰৱিষ্টি নাই।</string>
-     <string name="restore_completed">পুনৰুদ্ধাৰ সম্পূৰ্ণ</string>
-     <string name="restore_duration">%1$02d মিনিট, %2$02d ছেকেণ্ড</string>
--    <string name="missing_storage_permission">সংৰক্ষণ অনুমতি দিয়া হোৱা নাই</string>
-     <string name="in_library">পুথিভঁৰালত</string>
--    <string name="manga_added_library">পুথিভঁৰাললৈ যোগ কৰা হৈছে</string>
-     <string name="track_remove_finish_date_conf_text">এইটোৱে %sৰ পৰা আপোনাৰ পূৰ্বে নিৰ্বাচিত শেষ তাৰিখ আঁতৰাব</string>
--    <string name="snack_categories_deleted">শ্ৰেণী মচা হৈছে</string>
-     <string name="dialog_with_checkbox_reset">এই প্ৰৱিষ্টিৰ বাবে সকলো অধ্যায় ৰিছেট কৰক</string>
-     <string name="update_check_open">GitHub ত খোলক</string>
-     <string name="information_no_downloads">কোনো ডাউনলোড নাই</string>
-@@ -94,19 +88,16 @@
-     <string name="action_settings">ছেটিংছ</string>
-     <string name="action_menu">মেনু</string>
-     <string name="action_filter">ফিল্টাৰ</string>
--    <string name="action_set_interval">ব্যৱধান নিৰ্ধাৰণ কৰক</string>
-     <string name="action_filter_bookmarked">বুকমাৰ্ক কৰা</string>
-     <string name="action_filter_tracked">ট্ৰেক কৰা</string>
-     <string name="action_filter_unread">অপঠিত</string>
-     <string name="action_filter_interval_custom">অনুকূলিত আপডেটৰ কম্পনাংক</string>
--    <string name="action_filter_empty">ফিল্টাৰ আঁতৰাওক</string>
-     <string name="action_sort_alpha">বৰ্ণানুক্ৰমিকভাৱে</string>
-     <string name="action_sort_count">মুঠ প্ৰৱিষ্টি</string>
-     <string name="action_sort_total">মুঠ অধ্যায়</string>
-     <string name="action_sort_last_read">শেষ পঢ়া</string>
-     <string name="action_sort_last_manga_update">শেষ আপডেট পৰীক্ষা</string>
-     <string name="action_sort_unread_count">অপঠিত গণনা</string>
--    <string name="action_sort_next_updated">পৰৱৰ্তী আশানুৰূপ আপডেট</string>
-     <string name="action_sort_latest_chapter">শেহতীয়া অধ্যায়</string>
-     <string name="action_sort_chapter_fetch_date">অধ্যায় আনা তাৰিখ</string>
-     <string name="action_sort_date_added">যোগ কৰা তাৰিখ</string>
-@@ -189,9 +180,7 @@
-     <string name="action_save">সাঁচক</string>
-     <string name="action_reset">ৰিছেট কৰক</string>
-     <string name="action_revert_to_default">ডিফল্টলৈ ঘূৰাই নিয়ক</string>
--    <string name="action_undo">পূৰ্ববত কৰক</string>
-     <string name="action_close">বন্ধ কৰক</string>
--    <string name="action_open_log">লগ খোলক</string>
-     <string name="action_show_errors">বিৱৰণ চাবলৈ টাপ কৰক</string>
-     <string name="action_restore">পুনৰুদ্ধাৰ কৰক</string>
-     <string name="action_webview_back">পিছলৈ</string>
-@@ -205,10 +194,8 @@
-     <string name="onboarding_heading">স্বাগতম!</string>
-     <string name="onboarding_description">প্ৰথমে কিছুমান বস্তু ছেট কৰি লওঁ। আপুনি পাছত ছেটিংছত এইবোৰ সলনি কৰিব পাৰে।</string>
-     <string name="onboarding_action_finish">আৰম্ভ কৰক</string>
--    <string name="onboarding_action_skip">স্কিপ কৰক</string>
-     <string name="onboarding_storage_info">%1$sএ অধ্যায় ডাউনলোড, বেকআপ আৰু অধিক সঞ্চয় কৰিবলৈ এখন ফোল্ডাৰ বাছনি কৰক।\n\nএটা নিৰ্দিষ্ট ফোল্ডাৰ পৰামৰ্শ দিয়া হয়।\n\nনিৰ্বাচিত ফোল্ডাৰ: %2$s</string>
-     <string name="onboarding_storage_action_select">এখন ফোল্ডাৰ বাছনি কৰক</string>
--    <string name="onboarding_storage_selection_required">এখন ফোল্ডাৰ বাছনি কৰাটো বাধ্যতামূলক</string>
-     <string name="onboarding_storage_help_info">পুৰণি সংস্কৰণৰ পৰা আপডেট কৰি আছে আৰু কি বাছনি কৰিব নাজানে? অধিক তথ্যৰ বাবে সংৰক্ষণ গাইড চাওক।</string>
-     <string name="onboarding_storage_help_action">সংৰক্ষণ গাইড</string>
-     <string name="onboarding_permission_install_apps">এপ ইন্সটল কৰাৰ অনুমতি</string>
-@@ -332,7 +319,6 @@
-     <string name="pref_show_page_number">পৃষ্ঠা নম্বৰ দেখুৱাওক</string>
-     <string name="pref_show_reading_mode">পঢ়াৰ মোড দেখুৱাওক</string>
-     <string name="pref_show_reading_mode_summary">পাঠক খোলোঁতে বৰ্তমান মোড চমুকৈ দেখুৱাওক</string>
--    <string name="pref_display_profile">কাষ্টম প্ৰদৰ্শন প্ৰ\'ফাইল</string>
-     <string name="pref_crop_borders">সীমান্ত কাটক</string>
-     <string name="pref_custom_brightness">কাষ্টম উজ্জ্বলতা</string>
-     <string name="pref_color_filter_mode">ৰং ফিল্টাৰ ব্লেণ্ড মোড</string>
-@@ -428,8 +414,6 @@
-     <string name="auto_download_while_reading">পঢ়াৰ সময়ত স্বয়ংক্ৰিয় ডাউনলোড</string>
-     <string name="download_ahead_info">কেৱল কাম কৰে যদি বৰ্তমান অধ্যায় + পৰৱৰ্তী অধ্যায় ইতিমধ্যে ডাউনলোড কৰা থাকে।</string>
-     <string name="save_chapter_as_cbz">CBZ আৰ্কাইভ হিচাপে সাঁচক</string>
--    <string name="split_tall_images">ওখ ছবি বিভক্ত কৰক</string>
--    <string name="split_tall_images_summary">পাঠক কাৰ্য্যক্ষমতা উন্নত কৰে</string>
-     <string name="services">ট্ৰেকাৰসমূহ</string>
-     <string name="tracking_guide">ট্ৰেকিং গাইড</string>
-     <string name="pref_auto_update_manga_sync">পঢ়াৰ পিছত অগ্ৰগতি আপডেট কৰক</string>
-@@ -446,7 +430,6 @@
-     <string name="pref_restore_backup">বেকআপ পুনৰুদ্ধাৰ কৰক</string>
-     <string name="pref_backup_interval">স্বয়ংক্ৰিয় বেকআপ কম্পনাংক</string>
-     <string name="backup_created">বেকআপ সৃষ্টি কৰা হৈছে</string>
--    <string name="pref_create_backup_summ">বৰ্তমান পুথিভঁৰাল পুনৰুদ্ধাৰ কৰিবলৈ ব্যৱহাৰ কৰিব পাৰি</string>
-     <string name="invalid_backup_file">অবৈধ বেকআপ ফাইল:</string>
-     <string name="invalid_backup_file_error">সম্পূৰ্ণ ত্ৰুটি:</string>
-     <string name="invalid_backup_file_json">JSON বেকআপ সমৰ্থিত নহয়</string>
-@@ -455,7 +438,6 @@
-     <string name="backup_restore_missing_trackers">লগইন নোহোৱা ট্ৰেকাৰ:</string>
-     <string name="backup_restore_content_full">সিহঁত ব্যৱহাৰ কৰিবলৈ আপুনি পাছত কোনো নোহোৱা এক্সটেনশ্বন ইন্সটল আৰু ট্ৰেকিং সেৱাত লগইন কৰিব লাগিব পাৰে।</string>
-     <string name="backup_in_progress">বেকআপ ইতিমধ্যে চলি আছে</string>
--    <string name="backup_choice">আপুনি কি বেকআপ কৰিব বিচাৰে?</string>
-     <string name="app_settings">এপ ছেটিং�
+     <string name="custom_cover">غلاف مخصص</string

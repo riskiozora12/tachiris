@@ -1,4 +1,414 @@
-edCorner(RoundedCorner.POSITION_TOP_LEFT) ?: return 0f
+
+index cfaebc88f..c0da96901 100755
+--- a/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt
++++ b/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt
+@@ -128,7 +128,6 @@ class CloudflareInterceptor(
+         var challengeFound = false
+         var cloudflareBypassed = false
+         var challengeFailed = false
+-        var isWebViewOutdated = false
+         var isRenderProcessGone = false
+ 
+         val origRequestUrl = originalRequest.url.toString()
+@@ -175,7 +174,7 @@ class CloudflareInterceptor(
+                     object {
+                         @Suppress("unused")
+                         @JavascriptInterface
+-                        fun postMessage(event: String) = onChallengeEvent(event)
++                        fun postMessage(event: String) = executor.execute { onChallengeEvent(event) }
+                     },
+                     "mihon",
+                 )
+@@ -233,8 +232,9 @@ class CloudflareInterceptor(
+ 
+         executor.execute {
+             // Only destroy can be called on a WebView whose renderer is gone
+-            if (!cloudflareBypassed && !isRenderProcessGone) {
+-                isWebViewOutdated = webview?.isOutdated() == true
++            if (!cloudflareBypassed && !isRenderProcessGone && webview?.isOutdated() == true) {
++                // Prompt user to update WebView if it seems too outdated
++                context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
+             }
+ 
+             webview?.run {
+@@ -259,11 +259,6 @@ class CloudflareInterceptor(
+         if (!cloudflareBypassed) {
+             // A clearance from a failed challenge would only be rejected again
+             cookieManager.remove(originalRequest.url, COOKIE_NAMES, 0)
+-            // Prompt user to update WebView if it seems too outdated
+-            if (isWebViewOutdated) {
+-                context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
+-            }
+-
+             throw CloudflareBypassException()
+         }
+     }
+diff --git a/core/common/src/main/kotlin/eu/kanade/tachiyomi/util/ImageDecoder.kt b/core/common/src/main/kotlin/eu/kanade/tachiyomi/util/ImageDecoder.kt
+new file mode 100644
+index 000000000..07e26cde6
+--- /dev/null
++++ b/core/common/src/main/kotlin/eu/kanade/tachiyomi/util/ImageDecoder.kt
+@@ -0,0 +1,53 @@
++package eu.kanade.tachiyomi.util
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.ColorSpace
++import androidx.core.graphics.createBitmap
++import java.io.IOException
++import java.io.InputStream
++import ca.mpreg.imagedecoder.ImageDecoder as NativeImageDecoder
++
++/**
++ * Decodes images with the app's own image decoder, for formats Android can't decode on every
++ * version (AVIF, JPEG XL, HEIF).
++ */
++@Suppress("UNUSED")
++object ImageDecoder {
++
++    /**
++     * Decode an image, or the first frame of an animated one. Blocking; safe to call from
++     * several threads.
++     *
++     * @since tachiyomix 1.7
++     * @param stream the encoded image, read to the end. The caller closes it.
++     * @return a new sRGB [Bitmap.Config.ARGB_8888] bitmap, recycled by the caller.
++     * @throws IOException if the image can't be decoded.
++     */
++    fun decode(stream: InputStream): Bitmap = try {
++        NativeImageDecoder.open(stream).use { decoder ->
++            decoder.decodeNext().use { frame -> frame.toBitmap(decoder.isHdr) }
++        }
++    } catch (e: IOException) {
++        throw e
++    } catch (e: Exception) {
++        throw IOException(e)
++    }
++
++    private fun NativeImageDecoder.Frame.toBitmap(hdr: Boolean): Bitmap {
++        val decoded = createBitmap(width, height, if (hdr) Bitmap.Config.RGBA_F16 else Bitmap.Config.ARGB_8888)
++        try {
++            decoded.copyPixelsFromBuffer(image)
++        } catch (e: Exception) {
++            decoded.recycle()
++            throw e
++        }
++        if (!hdr) return decoded
++        return try {
++            createBitmap(width, height, Bitmap.Config.ARGB_8888, colorSpace = ColorSpace.get(ColorSpace.Named.SRGB))
++                .also { Canvas(it).drawBitmap(decoded, 0f, 0f, null) }
++        } finally {
++            decoded.recycle()
++        }
++    }
++}
+diff --git a/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt b/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt
+index fec10930c..bb9a04e4f 100644
+--- a/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt
++++ b/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt
+@@ -219,7 +219,7 @@ class TtlDiskCacheTest {
+     fun `deletes writes left unfinished`() = runTest {
+         directory.mkdirs()
+         File(directory, "abc.tmp-1").writeText("partial")
+-        index.parentFile.mkdirs()
++        index.parentFile!!.mkdirs()
+         val unfinished = File(index.parentFile, "cache.index.tmp-1").apply { writeText("partial") }
+ 
+         cache().totalSize() shouldBe 0
+diff --git a/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt b/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt
+index f1a87a350..5037285d8 100644
+--- a/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt
++++ b/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt
+@@ -73,7 +73,7 @@ class Navigator internal constructor(internal val backStack: NavBackStack<NavKey
+     }
+ 
+     fun popToRoot() {
+-        while (pop()) Unit
++        while (pop()) continue
+     }
+ 
+     /**
+diff --git a/core/navigation/src/main/kotlin/mihon/core/navigation/PredictiveBackNavEntryDecorator.kt b/core/navigation/src/main/kotlin/mihon/core/navigation/PredictiveBackNavEntryDecorator.kt
+new file mode 100644
+index 000000000..b3ad13ae9
+--- /dev/null
++++ b/core/navigation/src/main/kotlin/mihon/core/navigation/PredictiveBackNavEntryDecorator.kt
+@@ -0,0 +1,277 @@
++/*
++ * Copyright (C) 2007-2023 The Android Open Source Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ *
++ * Adapted from AOSP:
++ * - https://android.googlesource.com/platform/packages/apps/Launcher3 at 2663cf0a414bd603d6a833cb691cea76eb1897b7
++ *   quickstep/src/com/android/quickstep/LauncherBackAnimationController.java
++ *   quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
++ *   quickstep/res/values/dimens.xml
++ * - https://android.googlesource.com/platform/frameworks/libs/systemui at 89da99e2435efec403883849efac27a137ae56f3
++ *   animationlib/src/com/android/app/animation/Interpolators.java
++ * - https://android.googlesource.com/platform/frameworks/base at 1cdfff555f4a21f71ccc978290e2e212e2f8b168
++ *   core/java/android/view/animation/AccelerateDecelerateInterpolator.java
++ */
++
++package mihon.core.navigation
++
++import android.os.Build
++import android.view.RoundedCorner
++import android.view.View
++import androidx.compose.animation.ContentTransform
++import androidx.compose.animation.EnterExitState
++import androidx.compose.animation.core.Animatable
++import androidx.compose.animation.core.CubicBezierEasing
++import androidx.compose.animation.core.Easing
++import androidx.compose.animation.core.LinearEasing
++import androidx.compose.animation.core.Transition
++import androidx.compose.animation.core.animate
++import androidx.compose.animation.core.tween
++import androidx.compose.animation.fadeIn
++import androidx.compose.animation.fadeOut
++import androidx.compose.animation.togetherWith
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableFloatStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.runtime.snapshotFlow
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawWithContent
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.CompositingStrategy
++import androidx.compose.ui.graphics.GraphicsLayerScope
++import androidx.compose.ui.graphics.drawscope.DrawScope
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.graphics.luminance
++import androidx.compose.ui.platform.LocalView
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.util.lerp
++import androidx.navigation3.runtime.NavEntryDecorator
++import androidx.navigation3.runtime.NavKey
++import androidx.navigation3.ui.LocalNavAnimatedContentScope
++import androidx.navigationevent.NavigationEvent
++import androidx.navigationevent.NavigationEventTransitionState
++import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.coroutineScope
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.launch
++import kotlin.math.PI
++import kotlin.math.abs
++import kotlin.math.cos
++import kotlin.math.max
++import kotlin.math.min
++import kotlin.math.pow
++import kotlin.math.sign
++
++private const val MIN_SCALE = 0.85f
++private const val SCRIM_FADE_DURATION_MILLIS = 233
++private const val MAX_SCRIM_ALPHA_DARK = 0.8f
++private const val MAX_SCRIM_ALPHA_LIGHT = 0.2f
++
++private const val CLOSING_DURATION_MILLIS = 250
++private const val CLOSING_FADE_START_MILLIS = 25
++private const val CLOSING_FADE_END_MILLIS = 125
++private val ClosingTranslationY = 115.dp
++
++// Matches the emulator, as the launcher resource holding it isn't in AOSP
++private val WindowMargin = 8.dp
++
++private val GestureEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
++private val ClosingEasing = Easing { 1f - (1f - it).pow(3.4f) }
++private val ScrimEasing = Easing { (cos((it + 1) * PI) / 2 + 0.5).toFloat() }
++
++// NavDisplay settles a released gesture over this long times the progress left, and the leaving screen needs it to
++// outlast its fade out
++private const val SETTLE_DURATION_MILLIS = 1000
++
++/**
++ * Keeps both screens of a back gesture as they are, for [rememberPredictiveBackNavEntryDecorator] to move them.
++ */
++fun predictiveBackPop(): ContentTransform {
++    val enter = fadeIn(tween(SETTLE_DURATION_MILLIS), initialAlpha = 1f)
++    val exit = fadeOut(tween(SETTLE_DURATION_MILLIS), targetAlpha = 1f)
++    return enter togetherWith exit
++}
++
++/**
++ * Moves the screens of a back gesture like the system does when going back to the home screen: the leaving one
++ * shrinks toward the side and follows the finger over the dimmed previous one, then drops away once the gesture
++ * finishes. Needs [predictiveBackPop] as the predictive pop transition of the [NavigatorDisplay] showing [navigator].
++ */
++@Composable
++fun <T : Any> rememberPredictiveBackNavEntryDecorator(navigator: Navigator): NavEntryDecorator<T> {
++    val gestures = LocalNavigationEventDispatcherOwner.current!!.navigationEventDispatcher.transitionState
++    return remember(gestures, navigator) {
++        NavEntryDecorator { entry ->
++            PredictiveBack(gestures, navigator) { entry.Content() }
++        }
++    }
++}
++
++private class GestureMotion {
++    var closing by mutableStateOf(false)
++    var startY = Float.NaN
++    var startRoute: NavKey? = null
++    var event: NavigationEvent? by mutableStateOf(null)
++    var progress by mutableFloatStateOf(0f)
++    val commit = Animatable(0f)
++
++    suspend fun reset() {
++        event = null
++        progress = 0f
++        commit.snapTo(0f)
++    }
++}
++
++/**
++ * Follows the settle animation of NavDisplay back to the start, ending with the transition in case NavDisplay settles
++ * sooner than this expects.
++ */
++private suspend fun settle(motion: GestureMotion, transition: Transition<EnterExitState>) = coroutineScope {
++    val settleMillis = (motion.progress * SETTLE_DURATION_MILLIS).toInt()
++    val follow = launch {
++        animate(motion.progress, 0f, animationSpec = tween(settleMillis)) { value, _ ->
++            motion.progress = value
++        }
++    }
++    snapshotFlow { transition.currentState == transition.targetState }.first { it }
++    follow.cancel()
++}
++
++@Composable
++private fun PredictiveBack(
++    gestures: StateFlow<NavigationEventTransitionState>,
++    navigator: Navigator,
++    content: @Composable () -> Unit,
++) {
++    val transition = LocalNavAnimatedContentScope.current.transition
++    val motion = remember { GestureMotion() }
++
++    LaunchedEffect(motion) {
++        // Runs apart from the collector so the next gesture takes over right away instead of waiting for it
++        var ending: Job? = null
++        gestures.collect { gesture ->
++            if (gesture is NavigationEventTransitionState.InProgress) {
++                ending?.takeIf { it.isActive }?.let {
++                    it.cancel()
++                    motion.reset()
++                }
++                if (motion.event == null) {
++                    val closing = transition.targetState == EnterExitState.PostExit
++                    val entering = transition.currentState == EnterExitState.PreEnter &&
++                        transition.targetState == EnterExitState.Visible
++                    // Only the screens the gesture seeks between take part, once the seek has started
++                    if (!closing && !entering) return@collect
++                    motion.closing = closing
++                    motion.startY = gesture.latestEvent.touchY
++                    motion.startRoute = navigator.current
++                }
++                motion.event = gesture.latestEvent
++                motion.progress = gesture.latestEvent.progress
++                return@collect
++            }
++            if (motion.event == null || ending?.isActive == true) return@collect
++            ending = launch {
++                // The state only says that the gesture ended, but a finished one has popped the back stack by now
++                if (navigator.current != motion.startRoute) {
++                    motion.commit.animateTo(1f, tween(CLOSING_DURATION_MILLIS, easing = LinearEasing))
++                    // Stays faded out until the transition removes it
++                    if (motion.closing) return@launch
++                } else {
++                    settle(motion, transition)
++                }
++                motion.reset()
++            }
++        }
++    }
++
++    val view = LocalView.current
++    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
++    val maxScrimAlpha = if (dark) MAX_SCRIM_ALPHA_DARK else MAX_SCRIM_ALPHA_LIGHT
++
++    Box(
++        modifier = Modifier
++            .drawWithContent {
++                drawContent()
++                if (!motion.closing && motion.event != null) drawScrim(motion, maxScrimAlpha)
++            }
++            .graphicsLayer {
++                val event = motion.event ?: return@graphicsLayer
++                if (motion.closing) applyClosingMotion(motion, event, view)
++            },
++        propagateMinConstraints = true,
++    ) {
++        content()
++    }
++}
++
++private fun DrawScope.drawScrim(motion: GestureMotion, maxScrimAlpha: Float) {
++    val closingMillis = motion.commit.value * CLOSING_DURATION_MILLIS
++    val scrimFade = min(closingMillis / SCRIM_FADE_DURATION_MILLIS, 1f)
++    drawRect(Color.Black, alpha = maxScrimAlpha * (1f - ScrimEasing.transform(scrimFade)))
++}
++
++private fun GraphicsLayerScope.applyClosingMotion(motion: GestureMotion, event: NavigationEvent, view: View) {
++    val width = size.width
++    val height = size.height
++    val margin = WindowMargin.toPx()
++    val progress = GestureEasing.transform(motion.progress)
++    val scale = lerp(1f, MIN_SCALE, progress)
++    val scaledWidth = width * scale
++    val scaledHeight = height * scale
++
++    val halfHeight = height / 2
++    val deltaY = event.touchY - motion.startY
++    val deltaYRatio = min(halfHeight, abs(deltaY)) / halfHeight
++    val easedYRatio = 1f - (1f - deltaYRatio).pow(2)
++    val gestureTranslationY = sign(deltaY) * easedYRatio * max(0f, (height - scaledHeight) / 2 - margin)
++
++    val left = when (event.swipeEdge) {
++        NavigationEvent.EDGE_RIGHT -> progress * margin
++        NavigationEvent.EDGE_LEFT -> width - progress * margin - scaledWidth
++        else -> (width - scaledWidth) / 2
++    }
++
++    val closingMillis = motion.commit.value * CLOSING_DURATION_MILLIS
++    val fadeFraction =
++        (closingMillis - CLOSING_FADE_START_MILLIS) / (CLOSING_FADE_END_MILLIS - CLOSING_FADE_START_MILLIS)
++    val closingTranslationY = ClosingEasing.transform(motion.commit.value) * ClosingTranslationY.toPx()
++
++    // Starts square, as the screen fills the window, and the shape is drawn before the scale shrinks it
++    val cornerRadius = progress * displayCornerRadius(view) / scale
++
++    scaleX = scale
++    scaleY = scale
++    translationX = left - (width - scaledWidth) / 2
++    translationY = gestureTranslationY + closingTranslationY
++    alpha = 1f - fadeFraction.coerceIn(0f, 1f)
++    shape = RoundedCornerShape(cornerRadius)
++    clip = true
++    // Moves the drawn screen as one image, like the system moves a window, so its parts can't snap to pixels apart
++    compositingStrategy = CompositingStrategy.Offscreen
++}
++
++private fun displayCornerRadius(view: View): Float {
++    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 0f
++    val corner = view.rootWindowInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT) ?: return 0f
 +    return corner.radius.toFloat()
 +}
 diff --git a/data/build.gradle.kts b/data/build.gradle.kts
@@ -598,444 +1008,4 @@ index ed0b2cfbb..000000000
 -        remoteMemo: JsonObject,
 -        userRead: Boolean,
 -        userBookmark: Boolean,
--        userLastPageRead: Int,
--        stateDateFetch: Instant,
--        // SY -->
--        stateLastModifiedAt: Long,
--        stateVersion: Long,
--        @Suppress("UNUSED_PARAMETER")
--        stateIsSyncing: Long,
--        // SY <--
--    ): Chapter = Chapter(
--        id = id,
--        mangaId = mangaId,
--        read = userRead,
--        bookmark = userBookmark,
--        lastPageRead = userLastPageRead,
--        dateFetch = stateDateFetch,
--        sourceOrder = remoteOrder,
--        url = remoteUrl,
--        name = remoteName,
--        dateUpload = remoteDateUpload,
--        chapterNumber = remoteChapterNumber,
--        scanlator = remoteScanlator,
--        // SY -->
--        lastModifiedAt = stateLastModifiedAt,
--        version = stateVersion,
--        // SY <--
--        memo = remoteMemo,
--    )
--}
-diff --git a/data/src/main/java/tachiyomi/data/chapter/ChapterRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/chapter/ChapterRepositoryImpl.kt
-index 62ba22a39..1e9eb416a 100644
---- a/data/src/main/java/tachiyomi/data/chapter/ChapterRepositoryImpl.kt
-+++ b/data/src/main/java/tachiyomi/data/chapter/ChapterRepositoryImpl.kt
-@@ -8,17 +8,24 @@ import dev.zacsweers.metro.ContributesBinding
- import dev.zacsweers.metro.Inject
- import dev.zacsweers.metro.SingleIn
- import kotlinx.coroutines.flow.Flow
-+import kotlinx.coroutines.flow.map
-+import kotlinx.serialization.json.JsonObject
-+// SY -->
- import logcat.LogPriority
-+// SY <--
- import tachiyomi.core.common.util.lang.toLong
- import tachiyomi.core.common.util.system.logcat
- import tachiyomi.data.Database
--import tachiyomi.data.chapter.ChapterMapper.mapChapter
- import tachiyomi.data.subscribeToList
- import tachiyomi.domain.chapter.model.Chapter
- import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
-+import tachiyomi.domain.chapter.model.ChapterStats
- import tachiyomi.domain.chapter.model.ChapterSummary
-+import tachiyomi.domain.chapter.model.ChapterThumbnail
- import tachiyomi.domain.chapter.model.ChapterUpdate
-+import tachiyomi.domain.chapter.model.ContentAccess
- import tachiyomi.domain.chapter.repository.ChapterRepository
-+import kotlin.time.Instant
- 
- @Inject
- @SingleIn(AppScope::class)
-@@ -36,11 +43,19 @@ class ChapterRepositoryImpl(
-                         mangaId = chapter.mangaId,
-                         remoteUrl = chapter.url,
-                         remoteName = chapter.name,
--                        remoteScanlator = chapter.scanlator,
-+                        remoteScanlators = chapter.scanlators,
-+                        remoteVolume = chapter.volume,
-+                        remoteNumber = chapter.number,
-+                        remoteLanguage = chapter.language,
-+                        remoteContentAccess = chapter.contentAccess.code.toLong(),
-+                        remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
-+                        remoteNote = chapter.note,
-+                        remoteThumbnail = chapter.thumbnail,
-+                        remoteStats = chapter.stats,
-+                        remoteHasMusic = chapter.hasMusic,
-                         userRead = chapter.read,
-                         userBookmark = chapter.bookmark,
-                         userLastPageRead = chapter.lastPageRead,
--                        remoteChapterNumber = chapter.chapterNumber,
-                         remoteOrder = chapter.sourceOrder,
-                         stateDateFetch = chapter.dateFetch,
-                         remoteDateUpload = chapter.dateUpload,
-@@ -101,11 +116,19 @@ class ChapterRepositoryImpl(
-                     mangaId = chapter.mangaId,
-                     remoteUrl = chapter.url,
-                     remoteName = chapter.name,
--                    remoteScanlator = chapter.scanlator,
-+                    remoteScanlators = chapter.scanlators,
-+                    remoteVolume = chapter.volume,
-+                    remoteNumber = chapter.number,
-+                    remoteLanguage = chapter.language,
-+                    remoteContentAccess = chapter.contentAccess.code.toLong(),
-+                    remoteUnlockAt = (chapter.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
-+                    remoteNote = chapter.note,
-+                    remoteThumbnail = chapter.thumbnail,
-+                    remoteStats = chapter.stats,
-+                    remoteHasMusic = chapter.hasMusic,
-                     userRead = chapter.read,
-                     userBookmark = chapter.bookmark,
-                     userLastPageRead = chapter.lastPageRead,
--                    remoteChapterNumber = chapter.chapterNumber,
-                     remoteOrder = chapter.sourceOrder,
-                     stateDateFetch = chapter.dateFetch,
-                     remoteDateUpload = chapter.dateUpload,
-@@ -122,8 +145,16 @@ class ChapterRepositoryImpl(
-             updated.forEach { chapterUpdate ->
-                 database.chapterQueries.updateRemote(
-                     remoteName = chapterUpdate.name,
--                    remoteScanlator = chapterUpdate.scanlator,
--                    remoteChapterNumber = chapterUpdate.chapterNumber,
-+                    remoteScanlators = chapterUpdate.scanlators,
-+                    remoteVolume = chapterUpdate.volume,
-+                    remoteNumber = chapterUpdate.number,
-+                    remoteLanguage = chapterUpdate.language,
-+                    remoteContentAccess = chapterUpdate.contentAccess.code.toLong(),
-+                    remoteUnlockAt = (chapterUpdate.contentAccess as? ContentAccess.Scheduled)?.unlockAt,
-+                    remoteNote = chapterUpdate.note,
-+                    remoteThumbnail = chapterUpdate.thumbnail,
-+                    remoteStats = chapterUpdate.stats,
-+                    remoteHasMusic = chapterUpdate.hasMusic,
-                     remoteOrder = chapterUpdate.sourceOrder,
-                     remoteDateUpload = chapterUpdate.dateUpload,
-                     id = chapterUpdate.id,
-@@ -176,14 +207,17 @@ class ChapterRepositoryImpl(
- 
-     override suspend fun getScanlatorsByMangaId(mangaId: Long): List<String> {
-         return database.chapterQueries
--            .getScanlatorsByMangaId(mangaId) { it.orEmpty() }
-+            .getScanlatorsByMangaId(mangaId)
-             .awaitAsList()
-+            .flatMap { it.ifEmpty { listOf("") } }
-+            .distinct()
-     }
- 
-     override fun getScanlatorsByMangaIdAsFlow(mangaId: Long): Flow<List<String>> {
-         return database.chapterQueries
--            .getScanlatorsByMangaId(mangaId) { it.orEmpty() }
-+            .getScanlatorsByMangaId(mangaId)
-             .subscribeToList()
-+            .map { scanlators -> scanlators.flatMap { it.ifEmpty { listOf("") } }.distinct() }
-     }
- 
-     override suspend fun getBookmarkedChaptersByMangaId(mangaId: Long): List<Chapter> {
-@@ -253,18 +287,76 @@ class ChapterRepositoryImpl(
- 
-     override suspend fun getScanlatorsByMergeId(mangaId: Long): List<String> {
-         return database.chapterQueries
--            .getScanlatorsByMergeId(mergeId = mangaId) { it.orEmpty() }
-+            .getScanlatorsByMergeId(mergeId = mangaId)
-             .awaitAsList()
-+            .flatMap { it.ifEmpty { listOf("") } }
-+            .distinct()
-     }
- 
-     override fun getScanlatorsByMergeIdAsFlow(mangaId: Long): Flow<List<String>> {
-         return database.chapterQueries
--            .getScanlatorsByMergeId(mergeId = mangaId) { it.orEmpty() }
-+            .getScanlatorsByMergeId(mergeId = mangaId)
-             .subscribeToList()
-+            .map { scanlators -> scanlators.flatMap { it.ifEmpty { listOf("") } }.distinct() }
-     }
- 
-     override suspend fun resetIsSyncing() {
-         database.chapterQueries.resetIsSyncing()
-     }
-     // SY <--
-+
-+    private fun mapChapter(
-+        id: Long,
-+        mangaId: Long,
-+        remoteUrl: String,
-+        remoteName: String,
-+        remoteScanlators: List<String>,
-+        remoteVolume: String?,
-+        remoteNumber: String?,
-+        remoteDateUpload: Instant?,
-+        remoteOrder: Long,
-+        remoteMemo: JsonObject,
-+        remoteLanguage: String?,
-+        remoteContentAccess: Long,
-+        remoteUnlockAt: Instant?,
-+        remoteNote: String?,
-+        remoteThumbnail: ChapterThumbnail?,
-+        remoteStats: ChapterStats,
-+        remoteHasMusic: Boolean,
-+        userRead: Boolean,
-+        userBookmark: Boolean,
-+        userLastPageRead: Int,
-+        stateDateFetch: Instant,
-+        // SY -->
-+        stateLastModifiedAt: Long,
-+        stateVersion: Long,
-+        @Suppress("UNUSED_PARAMETER")
-+        stateIsSyncing: Long,
-+        // SY <--
-+    ): Chapter = Chapter(
-+        id = id,
-+        mangaId = mangaId,
-+        read = userRead,
-+        bookmark = userBookmark,
-+        lastPageRead = userLastPageRead,
-+        dateFetch = stateDateFetch,
-+        sourceOrder = remoteOrder,
-+        url = remoteUrl,
-+        name = remoteName,
-+        dateUpload = remoteDateUpload,
-+        volume = remoteVolume,
-+        number = remoteNumber,
-+        scanlators = remoteScanlators,
-+        language = remoteLanguage,
-+        contentAccess = ContentAccess.of(remoteContentAccess.toInt(), remoteUnlockAt),
-+        note = remoteNote,
-+        thumbnail = remoteThumbnail,
-+        stats = remoteStats,
-+        hasMusic = remoteHasMusic,
-+        // SY -->
-+        lastModifiedAt = stateLastModifiedAt,
-+        version = stateVersion,
-+        // SY <--
-+        memo = remoteMemo,
-+    )
- }
-diff --git a/data/src/main/java/tachiyomi/data/history/HistoryMapper.kt b/data/src/main/java/tachiyomi/data/history/HistoryMapper.kt
-index c26feff3b..9becbbbb1 100644
---- a/data/src/main/java/tachiyomi/data/history/HistoryMapper.kt
-+++ b/data/src/main/java/tachiyomi/data/history/HistoryMapper.kt
-@@ -1,5 +1,6 @@
- package tachiyomi.data.history
- 
-+import tachiyomi.domain.chapter.model.toChapterNumber
- import tachiyomi.domain.history.model.History
- import tachiyomi.domain.history.model.HistoryWithRelations
- import tachiyomi.domain.manga.model.MangaCover
-@@ -28,7 +29,7 @@ object HistoryMapper {
-         sourceId: Long,
-         isFavorite: Boolean,
-         coverLastModified: Instant?,
--        chapterNumber: Double,
-+        chapterNumber: String?,
-         readAt: Instant?,
-         readDuration: Long,
-         // SY -->
-@@ -44,7 +45,7 @@ object HistoryMapper {
-             ogTitle = title,
-             userTitle = userTitle,
-             // SY <--
--            chapterNumber = chapterNumber,
-+            chapterNumber = chapterNumber.toChapterNumber(),
-             readAt = readAt,
-             readDuration = readDuration,
-             coverData = MangaCover(
-diff --git a/data/src/main/java/tachiyomi/data/manga/MangaMapper.kt b/data/src/main/java/tachiyomi/data/manga/MangaMapper.kt
-index 32a5a1b5b..5c8adf3e4 100644
---- a/data/src/main/java/tachiyomi/data/manga/MangaMapper.kt
-+++ b/data/src/main/java/tachiyomi/data/manga/MangaMapper.kt
-@@ -3,9 +3,19 @@ package tachiyomi.data.manga
- import eu.kanade.tachiyomi.source.model.UpdateStrategy
- import kotlinx.serialization.json.JsonObject
- import tachiyomi.domain.library.model.LibraryManga
-+import tachiyomi.domain.manga.model.ContentRating
-+import tachiyomi.domain.manga.model.ExternalLink
-+import tachiyomi.domain.manga.model.ExtraInfo
- import tachiyomi.domain.manga.model.Manga
-+import tachiyomi.domain.manga.model.MangaRating
-+import tachiyomi.domain.manga.model.MangaStats
-+import tachiyomi.domain.manga.model.MangaStatus
-+import tachiyomi.domain.manga.model.MangaTracker
- import tachiyomi.domain.manga.model.MangaWithChapterCount
-+import tachiyomi.domain.manga.model.PreferredReadingMode
-+// SY -->
- import tachiyomi.view.LibraryView
-+// SY <--
- import kotlin.time.Instant
- 
- object MangaMapper {
-@@ -18,10 +28,21 @@ object MangaMapper {
-         remoteArtist: String?,
-         remoteDescription: String?,
-         remoteGenre: List<String>?,
--        remoteStatus: Long,
-+        remoteStatus: MangaStatus,
-         remoteCover: String?,
-         remoteUpdateStrategy: UpdateStrategy,
-         remoteMemo: JsonObject,
-+        remoteAltTitles: List<String>,
-+        remoteBanner: String?,
-+        remoteLanguage: String?,
-+        remoteOriginalLanguage: String?,
-+        remoteContentRating: ContentRating?,
-+        remoteRating: MangaRating?,
-+        remoteReadingMode: Long?,
-+        remoteExternalLinks: List<ExternalLink>,
-+        remoteExtraInfo: List<ExtraInfo>,
-+        remoteTrackers: Map<MangaTracker, String>,
-+        remoteStats: MangaStats,
-         userFavoriteAt: Instant?,
-         userNotes: String,
-         userReaderFlags: Long,
-@@ -60,9 +81,20 @@ object MangaMapper {
-         ogAuthor = remoteAuthor,
-         ogDescription = remoteDescription,
-         ogGenre = remoteGenre,
--        ogStatus = remoteStatus,
-+        ogStatus = remoteStatus.code.toLong(),
-         ogThumbnailUrl = remoteCover,
-         // SY <--
-+        altTitles = remoteAltTitles,
-+        banner = remoteBanner,
-+        language = remoteLanguage,
-+        originalLanguage = remoteOriginalLanguage,
-+        contentRating = remoteContentRating,
-+        rating = remoteRating,
-+        preferredReadingMode = remoteReadingMode?.toInt()?.let(PreferredReadingMode::fromCode),
-+        externalLinks = remoteExternalLinks,
-+        extraInfo = remoteExtraInfo,
-+        trackers = remoteTrackers,
-+        stats = remoteStats,
-         updateStrategy = remoteUpdateStrategy,
-         initialized = stateInitialized,
-         // SY -->
-@@ -82,6 +114,91 @@ object MangaMapper {
-         // SY <--
-     )
- 
-+    // SY -->
-+    /**
-+     * For the SY queries in manga.sq (getBySource, getAll, getMangasToSync,
-+     * getMangasModifiedSince) that do not select the tachiyomix 1.7 columns yet;
-+     * those fields come back as their defaults. Prefer adding the columns there
-+     * and dropping this overload.
-+     */
-+    fun mapManga(
-+        id: Long,
-+        sourceId: Long,
-+        remoteUrl: String,
-+        remoteTitle: String,
-+        remoteAuthor: String?,
-+        remoteArtist: String?,
-+        remoteDescription: String?,
-+        remoteGenre: List<String>?,
-+        remoteStatus: MangaStatus,
-+        remoteCover: String?,
-+        remoteUpdateStrategy: UpdateStrategy,
-+        remoteMemo: JsonObject,
-+        userFavoriteAt: Instant?,
-+        userNotes: String,
-+        userReaderFlags: Long,
-+        userChapterFlags: Long,
-+        stateChapterLastUpdate: Instant?,
-+        stateChapterNextUpdate: Instant?,
-+        stateChapterFetchInterval: Long,
-+        stateCoverLastModified: Instant?,
-+        stateInitialized: Boolean,
-+        stateLastModifiedAt: Long,
-+        stateVersion: Long,
-+        stateIsSyncing: Long,
-+        userTitle: String?,
-+        userAuthor: String?,
-+        userArtist: String?,
-+        userThumbnailUrl: String?,
-+        userDescription: String?,
-+        userGenre: List<String>?,
-+        userStatus: Long?,
-+    ): Manga = mapManga(
-+        id = id,
-+        sourceId = sourceId,
-+        remoteUrl = remoteUrl,
-+        remoteTitle = remoteTitle,
-+        remoteAuthor = remoteAuthor,
-+        remoteArtist = remoteArtist,
-+        remoteDescription = remoteDescription,
-+        remoteGenre = remoteGenre,
-+        remoteStatus = remoteStatus,
-+        remoteCover = remoteCover,
-+        remoteUpdateStrategy = remoteUpdateStrategy,
-+        remoteMemo = remoteMemo,
-+        remoteAltTitles = emptyList(),
-+        remoteBanner = null,
-+        remoteLanguage = null,
-+        remoteOriginalLanguage = null,
-+        remoteContentRating = null,
-+        remoteRating = null,
-+        remoteReadingMode = null,
-+        remoteExternalLinks = emptyList(),
-+        remoteExtraInfo = emptyList(),
-+        remoteTrackers = emptyMap(),
-+        remoteStats = MangaStats(),
-+        userFavoriteAt = userFavoriteAt,
-+        userNotes = userNotes,
-+        userReaderFlags = userReaderFlags,
-+        userChapterFlags = userChapterFlags,
-+        stateChapterLastUpdate = stateChapterLastUpdate,
-+        stateChapterNextUpdate = stateChapterNextUpdate,
-+        stateChapterFetchInterval = stateChapterFetchInterval,
-+        stateCoverLastModified = stateCoverLastModified,
-+        stateInitialized = stateInitialized,
-+        stateLastModifiedAt = stateLastModifiedAt,
-+        stateVersion = stateVersion,
-+        stateIsSyncing = stateIsSyncing,
-+        userTitle = userTitle,
-+        userAuthor = userAuthor,
-+        userArtist = userArtist,
-+        userThumbnailUrl = userThumbnailUrl,
-+        userDescription = userDescription,
-+        userGenre = userGenre,
-+        userStatus = userStatus,
-+    )
-+    // SY <--
-+
-     fun mapLibraryManga(
-         id: Long,
-         sourceId: Long,
-@@ -91,10 +208,21 @@ object MangaMapper {
-         remoteArtist: String?,
-         remoteDescription: String?,
-         remoteGenre: List<String>?,
--        remoteStatus: Long,
-+        remoteStatus: MangaStatus,
-         remoteCover: String?,
-         remoteUpdateStrategy: UpdateStrategy,
-         remoteMemo: JsonObject,
-+        remoteAltTitles: List<String>,
-+        remoteBanner: String?,
-+        remoteLanguage: String?,
-+        remoteOriginalLanguage: String?,
-+        remoteContentRating: ContentRating?,
-+        remoteRating: MangaRating?,
-+        remoteReadingMode: Long?,
-+        remoteExternalLinks: List<ExternalLink>,
-+        remoteExtraInfo: List<ExtraInfo>,
-+        remoteTrackers: Map<MangaTracker, String>,
-+        remoteStats: MangaStats,
-         userFavoriteAt: Instant,
-         userNotes: String,
-         userReaderFlags: Long,
-@@ -137,6 +265,17 @@ object MangaMapper {
-             remoteCover = remoteCover,
-             remoteUpdateStrategy = remoteUpdateStrategy,
-             remoteMemo = remoteMemo,
-+            remoteAltTitles = remoteAltTitles,
-+            remoteBanner = remoteBanner,
-+            remoteLanguage = remoteLanguage,
-+            remoteContentRating = remoteContentRati
+-

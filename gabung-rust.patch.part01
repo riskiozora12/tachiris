@@ -151,6 +151,28 @@ index 17713f5a9..4263b810b 100644
    """
    KinoPoisk HD
    """
+diff --git a/app/src/main/java/eu/kanade/domain/base/BasePreferences.kt b/app/src/main/java/eu/kanade/domain/base/BasePreferences.kt
+index b4b8c44b1..fb35eff0b 100644
+--- a/app/src/main/java/eu/kanade/domain/base/BasePreferences.kt
++++ b/app/src/main/java/eu/kanade/domain/base/BasePreferences.kt
+@@ -45,4 +45,17 @@ class BasePreferences(
+         Preference.appStateKey("skipped_app_update"),
+         "",
+     )
++
++    // SY -->
++    /** Automatically check GitHub for a newer TachiRis. */
++    val autoCheckAppUpdate: Preference<Boolean> = preferenceStore.getBoolean(
++        "auto_check_app_update",
++        true,
++    )
++
++    val lastAppUpdateCheck: Preference<Long> = preferenceStore.getLong(
++        Preference.appStateKey("last_app_update_check"),
++        0,
++    )
++    // SY <--
+ }
 diff --git a/app/src/main/java/eu/kanade/domain/chapter/interactor/GetAvailableScanlators.kt b/app/src/main/java/eu/kanade/domain/chapter/interactor/GetAvailableScanlators.kt
 index aa005758f..08ef2dd86 100644
 --- a/app/src/main/java/eu/kanade/domain/chapter/interactor/GetAvailableScanlators.kt
@@ -1083,14 +1105,4 @@ index bdfaa05bd..dcb0d2d49 100644
 +                MangaStatus.Upcoming -> stringResource(MR.strings.upcoming)
                  else -> stringResource(MR.strings.unknown)
              },
-             iconImageVector = when (manga.status) {
--                SManga.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
--                SManga.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
--                SManga.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
--                SManga.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Check
--                SManga.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
--                SManga.ON_HIATUS.toLong() -> MaterialSymbols.RoundedFilled.Pause
-+                MangaStatus.Ongoing -> MaterialSymbols.Rounded.Schedule
-+                MangaStatus.Completed -> MaterialSymbols.Rounded.DoneAll
-+                MangaStatus.Licensed -> MaterialSymbols.Rounded.AttachMoney
-+                MangaStatus.PublishingFinished -> MaterialSymbols.Ro
+             iconImageVector 

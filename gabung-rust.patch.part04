@@ -1,4 +1,127 @@
--340,8 +340,9 @@ class LibraryUpdateNotifier(
+yomi/data/download/DownloadPendingDeleter.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadPendingDeleter.kt
+@@ -152,7 +152,7 @@ class DownloadPendingDeleter(
+         id = id,
+         url = url,
+         name = name,
+-        scanlator = scanlator,
++        scanlators = listOfNotNull(scanlator),
+     )
+ 
+     /**
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadProvider.kt b/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadProvider.kt
+index 203001aba..1d73ca062 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadProvider.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadProvider.kt
+@@ -362,11 +362,14 @@ private val chapterDirLookupDispatcher = Dispatchers.IO.limitedParallelism(CHAPT
+ /**
+  * The parts of a chapter's directory name, each computed once however many name variations are built from them.
+  */
+-private class ChapterDirNameParts(chapterName: String, val chapterScanlator: String?, private val chapterUrl: String) {
++private class ChapterDirNameParts(chapterName: String, chapterScanlator: String?, private val chapterUrl: String) {
+ 
+     /** The chapter name, or a placeholder when it's blank. */
+     val chapterName = chapterName.ifBlank { "Chapter" }
+ 
++    /** Chapters without a scanlator store it as empty, while downloaded folders were named from a missing one. */
++    val chapterScanlator = chapterScanlator?.ifBlank { null }
++
+     private val hashSuffix by lazy(LazyThreadSafetyMode.NONE) { "_${md5(chapterUrl).take(6)}" }
+ 
+     private val sanitizedScanlator by lazy(LazyThreadSafetyMode.NONE) {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/download/Downloader.kt b/app/src/main/java/eu/kanade/tachiyomi/data/download/Downloader.kt
+index 7af36ee9a..ee1254342 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/download/Downloader.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/download/Downloader.kt
+@@ -466,7 +466,9 @@ class Downloader(
+                     throw Exception(context.stringResource(MR.strings.page_list_empty_error))
+                 }
+                 // Don't trust index from source
+-                val reIndexedPages = pages.mapIndexed { index, page -> Page(index, page.url, page.imageUrl, page.uri) }
++                val reIndexedPages = pages.mapIndexed { index, page ->
++                    Page(index, page.url, page.imageUrl, page.musicKey)
++                }
+                 download.pages = reIndexedPages
+                 reIndexedPages
+             }
+@@ -483,7 +485,7 @@ class Downloader(
+ 
+             // Start downloading images, consider we can have downloaded images already
+             coroutineScope {
+-                pageList.forEach { page ->
++                pageList.forEachIndexed { index, page ->
+                     slots.acquire()
+                     // Released on completion, since a page canceled before it starts never runs its body
+                     launch(Dispatchers.IO) {
+@@ -497,7 +499,7 @@ class Downloader(
+                             }
+                         }
+ 
+-                        getOrDownloadImage(page, download, tmpDir, /* SY --> */ dataSaver /* SY <-- */)
++                        getOrDownloadImage(page, index + 1, download, tmpDir, /* SY --> */ dataSaver /* SY <-- */)
+                         notifier.onProgressChange(download)
+                     }.invokeOnCompletion { slots.release() }
+                 }
+@@ -542,17 +544,24 @@ class Downloader(
+      * Gets the image from the filesystem if it exists or downloads it otherwise.
+      *
+      * @param page the page to download.
++     * @param pageNumber the position of the page in the chapter, from 1.
+      * @param download the download of the page.
+      * @param tmpDir the temporary directory of the download.
+      */
+-    private suspend fun getOrDownloadImage(page: Page, download: Download, tmpDir: UniFile, /* SY --> */ dataSaver: DataSaver /* SY <-- */) {
++    private suspend fun getOrDownloadImage(
++        page: Page,
++        pageNumber: Int,
++        download: Download,
++        tmpDir: UniFile,
++        /* SY --> */ dataSaver: DataSaver, /* SY <-- */
++    ) {
+         // If the image URL is empty, do nothing
+         if (page.imageUrl == null) {
+             return
+         }
+ 
+         val digitCount = (download.pages?.size ?: 0).toString().length.coerceAtLeast(3)
+-        val filename = "%0${digitCount}d".format(Locale.ENGLISH, page.number)
++        val filename = "%0${digitCount}d".format(Locale.ENGLISH, pageNumber)
+ 
+         // Try to find the image file
+         val imageFile = tmpDir.listFiles()?.firstOrNull {
+@@ -561,14 +570,12 @@ class Downloader(
+ 
+         try {
+             // If the image is already downloaded, do nothing. Otherwise download from network
+-            val file = when {
+-                imageFile != null -> imageFile
+-                else -> copyImageFromCache(page.imageUrl!!, tmpDir, filename)
++            if (imageFile == null) {
++                val _ = copyImageFromCache(page.imageUrl!!, tmpDir, filename)
+                     ?: downloadImage(page, download.source, tmpDir, filename, /* SY --> */ dataSaver /* SY <-- */)
+             }
+ 
+-            // When the page is ready, set page path, progress (just in case) and status
+-            page.uri = file.uri
++            // When the page is ready, set progress (just in case) and status
+             page.progress = 100
+             page.status = Page.State.Ready
+         } catch (e: Throwable) {
+@@ -741,7 +748,8 @@ class Downloader(
+         }
+         // SY <--
+ 
+-        val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")!!
++        val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")
++            ?: throw Exception(context.stringResource(MR.strings.download_cbz_create_error))
+         ZipWriter(context, zip, /* SY --> */ encryptInfo /* SY <-- */).use { writer ->
+             tmpDir.listFiles()?.forEach { file ->
+                 writer.write(file)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt b/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt
+index f83906f5e..8f37c47c7 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt
+@@ -340,8 +340,9 @@ class LibraryUpdateNotifier(
                      )
                  } else {
                      // "Chapter 2.5 and 10 more"
@@ -932,146 +1055,3 @@ index 214e19142..9828362db 100644
 +++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/myanimelist/dto/MALManga.kt
 @@ -40,9 +40,9 @@ data class MALAuthor(
  
- @Serializable
- data class MALMangaCovers(
--    val large: String = "",
-+    val large: String? = null,
-     // SY -->
--    val medium: String,
-+    val medium: String? = null,
-     // SY <--
- )
- 
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/Shikimori.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/Shikimori.kt
-index be7eb51f3..1a541b516 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/Shikimori.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/Shikimori.kt
-@@ -13,6 +13,8 @@ import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
- import eu.kanade.tachiyomi.data.track.model.TrackSearch
- import eu.kanade.tachiyomi.data.track.shikimori.dto.SMOAuth
- import kotlinx.serialization.json.Json
-+import logcat.LogPriority
-+import tachiyomi.core.common.util.system.logcat
- import tachiyomi.i18n.MR
- import tachiyomi.domain.track.model.Track as DomainTrack
- 
-@@ -145,7 +147,8 @@ class Shikimori(
-             val user = api.getCurrentUser()
-             saveDisplayUsername(user.nickname)
-             saveCredentials(user.id, oauth.accessToken)
--        } catch (_: Throwable) {
-+        } catch (e: Throwable) {
-+            logcat(LogPriority.ERROR, throwable = e) { "Failed to log in to Shikimori" }
-             logout()
-         }
-     }
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/ShikimoriInterceptor.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/ShikimoriInterceptor.kt
-index 61a83b01c..11a918f95 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/ShikimoriInterceptor.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/ShikimoriInterceptor.kt
-@@ -41,7 +41,7 @@ class ShikimoriInterceptor(
-         // Add the authorization header to the original request.
-         val authRequest = originalRequest.newBuilder()
-             .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
--            .header("User-Agent", /* SY --> */ "TachiyomiSY v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})" /* SY <-- */)
-+            .header("User-Agent", /* SY --> */ "TachiRis v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})" /* SY <-- */)
-             .build()
- 
-         return chain.proceed(authRequest)
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/dto/SMOAuth.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/dto/SMOAuth.kt
-index 958f16182..151d5acd8 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/dto/SMOAuth.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/dto/SMOAuth.kt
-@@ -1,5 +1,6 @@
- package eu.kanade.tachiyomi.data.track.shikimori.dto
- 
-+import kotlinx.serialization.EncodeDefault
- import kotlinx.serialization.SerialName
- import kotlinx.serialization.Serializable
- import kotlin.time.Clock
-@@ -10,7 +11,8 @@ data class SMOAuth(
-     @SerialName("access_token")
-     val accessToken: String,
-     @SerialName("created_at")
--    val createdAt: Long,
-+    @EncodeDefault
-+    val createdAt: Long = Clock.System.now().epochSeconds,
-     @SerialName("expires_in")
-     val expiresIn: Long,
-     @SerialName("refresh_token")
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/updater/AppUpdateChecker.kt b/app/src/main/java/eu/kanade/tachiyomi/data/updater/AppUpdateChecker.kt
-index 63667218e..1e3ff05da 100755
---- a/app/src/main/java/eu/kanade/tachiyomi/data/updater/AppUpdateChecker.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/updater/AppUpdateChecker.kt
-@@ -43,9 +43,9 @@ class AppUpdateChecker(
- val GITHUB_REPO: String by lazy {
-     // SY -->
-     if (isPreviewBuildType) {
--        "jobobby04/TachiyomiSYPreview"
-+        "riskiozora12/makefun-git-forge-01"
-     } else {
--        "jobobby04/tachiyomiSY"
-+        "riskiozora12/makefun-git-forge-01"
-     }
-     // SY <--
- }
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionAutoUpdateWorker.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionAutoUpdateWorker.kt
-new file mode 100644
-index 000000000..53fdec53a
---- /dev/null
-+++ b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionAutoUpdateWorker.kt
-@@ -0,0 +1,78 @@
-+package eu.kanade.tachiyomi.extension
-+
-+import android.content.Context
-+import androidx.work.BackoffPolicy
-+import androidx.work.Constraints
-+import androidx.work.CoroutineWorker
-+import androidx.work.ExistingPeriodicWorkPolicy
-+import androidx.work.NetworkType
-+import androidx.work.PeriodicWorkRequestBuilder
-+import androidx.work.WorkerParameters
-+import eu.kanade.tachiyomi.util.system.workManager
-+import logcat.LogPriority
-+import mihon.app.di.appGraph
-+import tachiyomi.core.common.util.system.logcat
-+import java.util.concurrent.TimeUnit
-+
-+/**
-+ * SY-specific file
-+ *
-+ * Periodically checks enabled stores for extension updates. Extensions
-+ * stay system-installed and survive deleting the app: with Shizuku chosen
-+ * and ready they update silently here, otherwise the user is notified and
-+ * updates through the system installer ("Update all" button), which
-+ * prompts per extension. Bounded: one run at a time, network +
-+ * battery-not-low constraints, exponential backoff.
-+ */
-+class ExtensionAutoUpdateWorker(
-+    private val context: Context,
-+    workerParams: WorkerParameters,
-+) : CoroutineWorker(context, workerParams) {
-+
-+    override suspend fun doWork(): Result {
-+        val graph = context.appGraph
-+        if (!graph.sourcePreferences.autoUpdateExtensions.get()) {
-+            return Result.success()
-+        }
-+        return try {
-+            val waiting = graph.extensionManager.checkExtensionUpdatesInBackground()
-+            logcat(LogPriority.INFO) { "Extension update check: $waiting updates waiting" }
-+            Result.success()
-+        } catch (e: Exception) {
-+            logcat(LogPriority.ERROR, e) { "Extension update check failed" }
-+            // Bounded retry through WorkManager backoff, never a tight loop
-+            if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
-+        }
-+    }
-+
-+    companion object {
-+        private const val TAG = "extension_auto_update"
-+        private const val MAX_ATTEMPTS = 3
-+
-+        fun setupTask(context: Context) {
-+            if (!context.appGraph.sourcePreferences.autoUpdateExtensions.get()) {
-+             

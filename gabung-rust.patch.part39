@@ -1,4 +1,462 @@
-ing answer = call(name, RustAnythingJson.write(java.util.Arrays.asList(args)));
+n js_string(units: Vec<u16>) -> Value {
++    match String::from_utf16(&units) {
++        Ok(s) => Value::String(s),
++        Err(_) => json!({"$utf16": units}),
++    }
++}
++
++/// A JS number for a scalar float port: tag 4's bits as they are, so NaN, the infinities and
++/// -0 reach the port. Any other value goes through a `Value`, for serde's own message.
++pub fn read_dyn_f64(r: &mut Reader) -> Result<f64, String> {
++    if matches!(r.bytes.get(r.at), Some(4)) {
++        r.at += 1;
++        return r.f64();
++    }
++    serde_json::from_value(read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))
++}
++
++/// The same for an `f32` port: tag 4's bits are cast, so its message still names `f32`.
++pub fn read_dyn_f32(r: &mut Reader) -> Result<f32, String> {
++    if matches!(r.bytes.get(r.at), Some(4)) {
++        r.at += 1;
++        return Ok(r.f64()? as f32);
++    }
++    serde_json::from_value(read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))
++}
++
++/// An optional JS value: `undefined` and `null` are `None`, as JSON gives for an `Option`.
++pub fn read_dyn_opt(r: &mut Reader) -> Result<Option<Value>, String> {
++    if matches!(r.bytes.get(r.at), Some(0 | 1)) {
++        r.at += 1;
++        return Ok(None);
++    }
++    read_dyn(r).map(Some)
++}
++
++/// Any JS value, tagged: 0 undefined, 1 null, 2 false, 3 true, 4 number, 5 string, 6 array,
++/// 7 object, and from JS only 8 JSON text with markers and 9 a `Date`'s time value.
++pub fn read_dyn(r: &mut Reader) -> Result<Value, String> {
++    let units = |r: &mut Reader| -> Result<Vec<u16>, String> {
++        let n = r.count()?;
++        let bytes = r.take(n.checked_mul(2).ok_or(SHORT)?)?;
++        Ok(bytes
++            .as_chunks::<2>()
++            .0
++            .iter()
++            .map(|b| u16::from_le_bytes(*b))
++            .collect())
++    };
++    Ok(match r.tag()? {
++        0 => json!({"$undefined": true}),
++        1 => Value::Null,
++        2 => Value::Bool(false),
++        3 => Value::Bool(true),
++        4 => js_number(r.f64()?),
++        5 => js_string(units(r)?),
++        6 => {
++            let n = r.count()?;
++            let mut out = Vec::with_capacity(n.min(1 << 16));
++            for _ in 0..n {
++                out.push(read_dyn(r)?);
++            }
++            Value::Array(out)
++        }
++        7 => {
++            let n = r.count()?;
++            let mut out = Map::new();
++            for _ in 0..n {
++                let key = String::from_utf16_lossy(&units(r)?);
++                out.insert(key, read_dyn(r)?);
++            }
++            Value::Object(out)
++        }
++        // A bigint, Date, Map, Set or bytes: the JSON text, markers included, that the JSON path
++        // would have sent for it (JS only; see `JSON_TEXT`).
++        8 => json_text(&units(r)?)?,
++        // A `Date` as its time value (JS only): the marker the JSON path gives the port for it.
++        9 => date_value(r)?,
++        t => return Err(format!("TypeError: unknown value tag {t}")),
++    })
++}
++
++/// The markers `write_dyn` sends as JSON text (tag 8) for the JS codec's `revive`, where the
++/// language's side of the wire reads that tag (`JSON_TEXT`).
++const REVIVED: [&str; 8] = [
++    "$bigint", "$date", "$regexp", "$bytes", "$buffer", "$map", "$set", "$object",
++];
++
++fn marker<'v>(v: &'v Value, key: &str) -> Option<&'v Value> {
++    v.as_object()
++        .filter(|o| o.len() == 1)
++        .and_then(|o| o.get(key))
++}
++
++fn write_units16(w: &mut Writer, v: &Value) -> Option<()> {
++    if let Value::String(s) = v {
++        w.string16(s);
++        return Some(());
++    }
++    let units: Vec<u16> = marker(v, "$utf16")?
++        .as_array()?
++        .iter()
++        .map(|u| u.as_u64().and_then(|u| u16::try_from(u).ok()))
++        .collect::<Option<_>>()?;
++    w.units(&units);
++    Some(())
++}
++
++/// Writes any JSON value as a tagged JS value; markers become what they stand for.
++pub fn write_dyn(w: &mut Writer, v: &Value) {
++    match v {
++        Value::Null => w.tag(1),
++        Value::Bool(b) => w.tag(if *b { 3 } else { 2 }),
++        Value::Number(n) => {
++            w.tag(4);
++            w.f64(n.as_f64().unwrap_or(f64::NAN));
++        }
++        Value::String(s) => {
++            w.tag(5);
++            let units: Vec<u16> = s.encode_utf16().collect();
++            w.count(units.len());
++            for u in units {
++                w.0.extend_from_slice(&u.to_le_bytes());
++            }
++        }
++        Value::Array(items) => {
++            w.tag(6);
++            w.count(items.len());
++            for x in items {
++                write_dyn(w, x);
++            }
++        }
++        Value::Object(o) => {
++            if marker(v, "$undefined").is_some() {
++                w.tag(0);
++            } else if let Some(x) = value_float(v).filter(|_| marker(v, "$num").is_some()) {
++                w.tag(4);
++                w.f64(x);
++            } else if let Some(units) = marker(v, "$utf16").and_then(Value::as_array) {
++                w.tag(5);
++                w.count(units.len());
++                for u in units {
++                    w.0.extend_from_slice(
++                        &u16::try_from(u.as_u64().unwrap_or(0xFFFD))
++                            .unwrap_or(0xFFFD)
++                            .to_le_bytes(),
++                    );
++                }
++            } else if let Some(t) = date_time(v) {
++                w.tag(9);
++                w.f64(t);
++            } else if JSON_TEXT && o.len() == 1 && o.keys().any(|k| REVIVED.contains(&k.as_str())) {
++                // A bigint, a Date, a Map, a Set, bytes or an escaped plain object has no tag of
++                // its own: it goes as JSON text, which JS revives as the JSON path does.
++                w.tag(8);
++                w.string16(&serde_json::to_string(v).unwrap_or_default());
++            } else {
++                w.tag(7);
++                w.count(o.len());
++                for (k, x) in o {
++                    let units: Vec<u16> = k.encode_utf16().collect();
++                    w.count(units.len());
++                    for u in units {
++                        w.0.extend_from_slice(&u.to_le_bytes());
++                    }
++                    write_dyn(w, x);
++                }
++            }
++        }
++    }
++}
++
++/// Writes a typed result's JSON value as a tagged JS value, as `to_plain_json` sends it on the JSON
++/// path: a typed value holds no markers, so an object shaped like one (`{"$date": "x"}` from a
++/// map) stays a plain object instead of becoming what the marker stands for.
++pub fn write_dyn_plain(w: &mut Writer, v: &Value) {
++    match v {
++        Value::Array(items) => {
++            w.tag(6);
++            w.count(items.len());
++            for x in items {
++                write_dyn_plain(w, x);
++            }
++        }
++        Value::Object(o) => {
++            w.tag(7);
++            w.count(o.len());
++            for (k, x) in o {
++                let units: Vec<u16> = k.encode_utf16().collect();
++                w.count(units.len());
++                for u in units {
++                    w.0.extend_from_slice(&u.to_le_bytes());
++                }
++                write_dyn_plain(w, x);
++            }
++        }
++        _ => write_dyn(w, v),
++    }
++}
++
++/// The start of the error a result of the wrong shape raises; JS bridges answer it by running
++/// the call through JSON instead.
++pub const MISMATCH: &str = "TypeError: the port returned ";
++
++fn mismatch(schema: &str, v: &Value) -> String {
++    format!("{MISMATCH}{v} where the original returns {schema}")
++}
++
++/// Writes a JSON value as `schema`; the port's value must fit the original's type.
++pub fn write_value(w: &mut Writer, v: &Value, schema: &Schema) -> Result<(), String> {
++    match schema {
++        Schema::I64 => w.i64(
++            v.as_i64()
++                .or_else(|| {
++                    v.as_f64()
++                        .filter(|&f| {
++                            f.is_finite()
++                                && f.fract() == 0.0
++                                && f >= (i64::MIN as f64)
++                                && f < 9_223_372_036_854_775_808.0
++                        })
++                        .map(|f| f as i64)
++                })
++                .ok_or_else(|| mismatch("an integer", v))?,
++        ),
++        Schema::F64 => w.f64(value_float(v).ok_or_else(|| mismatch("a float", v))?),
++        Schema::Bool => w.bool(v.as_bool().ok_or_else(|| mismatch("a bool", v))?),
++        Schema::Str => match v {
++            Value::Null => w.tag(0),
++            Value::String(s) => w.string(s),
++            _ => return Err(mismatch("a string", v)),
++        },
++        Schema::Opt(inner) => {
++            if v.is_null() {
++                w.tag(0);
++            } else {
++                w.tag(1);
++                write_value(w, v, inner)?;
++            }
++        }
++        Schema::List(item) => match v {
++            Value::Null => w.tag(0),
++            Value::Array(items) => {
++                w.tag(1);
++                w.count(items.len());
++                for x in items {
++                    write_value(w, x, item)?;
++                }
++            }
++            _ => return Err(mismatch("a list", v)),
++        },
++        Schema::Map(item) => match v {
++            Value::Null => w.tag(0),
++            Value::Object(o) => {
++                w.tag(1);
++                w.count(o.len());
++                for (k, x) in o {
++                    w.string(k);
++                    write_value(w, x, item)?;
++                }
++            }
++            _ => return Err(mismatch("a map", v)),
++        },
++        Schema::Struct(fields) => match v {
++            Value::Null => w.tag(0),
++            Value::Object(o) => {
++                w.tag(1);
++                for (key, field) in *fields {
++                    write_value(w, o.get(*key).unwrap_or(&Value::Null), field)?;
++                }
++            }
++            _ => return Err(mismatch("a struct", v)),
++        },
++        Schema::Tuple(items) => match v {
++            Value::Array(values) if values.len() == items.len() => {
++                for (x, s) in values.iter().zip(*items) {
++                    write_value(w, x, s)?;
++                }
++            }
++            _ => return Err(mismatch("several results", v)),
++        },
++        Schema::Num => w.f64(value_float(v).ok_or_else(|| mismatch("a number", v))?),
++        Schema::Str16 => write_units16(w, v).ok_or_else(|| mismatch("a string", v))?,
++        Schema::OptJs(inner) => {
++            if marker(v, "$undefined").is_some() {
++                w.tag(0);
++            } else if v.is_null() {
++                w.tag(2);
++            } else {
++                w.tag(1);
++                write_value(w, v, inner)?;
++            }
++        }
++        Schema::Obj(fields) => {
++            let o = v.as_object().ok_or_else(|| mismatch("an object", v))?;
++            w.tag(u8::try_from(o.len()).map_err(|_| mismatch("an object of at most 255 keys", v))?);
++            for (k, x) in o {
++                match fields.iter().position(|(key, _)| key == k) {
++                    Some(i) if i < 255 => {
++                        w.tag(i as u8);
++                        write_value(w, x, &fields[i].1)?;
++                    }
++                    _ => {
++                        w.tag(255);
++                        w.string16(k);
++                        write_dyn(w, x);
++                    }
++                }
++            }
++        }
++        Schema::Map16(item) => match v {
++            Value::Null => w.tag(0),
++            Value::Object(o) => {
++                w.tag(1);
++                w.count(o.len());
++                for (k, x) in o {
++                    w.string16(k);
++                    write_value(w, x, item)?;
++                }
++            }
++            _ => return Err(mismatch("a record", v)),
++        },
++        Schema::Dyn => write_dyn(w, v),
++    }
++    Ok(())
++}
++
++/// This language's side of the wire has no JSON text tag: every value goes by its own tags.
++const JSON_TEXT: bool = false;
++
++fn json_text(_: &[u16]) -> Result<Value, String> {
++    Err("TypeError: unknown value tag 8".to_string())
++}
++
++fn date_value(_: &mut Reader) -> Result<Value, String> {
++    Err("TypeError: unknown value tag 9".to_string())
++}
++
++/// No `Date` tag either: a `$date` marker is an object like any other.
++fn date_time(_: &Value) -> Option<f64> {
++    None
++}
+diff --git a/source-api/consumer-proguard.pro b/source-api/consumer-proguard.pro
+index 4574f2b38..4df3ff568 100644
+--- a/source-api/consumer-proguard.pro
++++ b/source-api/consumer-proguard.pro
+@@ -4,6 +4,8 @@
+ -keep class eu.kanade.tachiyomi.source.CatalogueSource { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.CatalogueSource$DefaultImpls { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.ConfigurableSource { public protected *; }
++-keep class eu.kanade.tachiyomi.source.ResolvableSource { public protected *; }
++-keep class eu.kanade.tachiyomi.source.ResolvableSource$Resource* { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.SourceFactory { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.UnmeteredSource { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.Filter { public protected *; }
+@@ -13,8 +15,18 @@
+ -keep class eu.kanade.tachiyomi.source.model.Page { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SChapter { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SChapter$Companion { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SChapter$ContentAccess* { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SChapter$Thumbnail { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SChapter$Stats { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SManga { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SManga$Companion { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ContentRating { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ReadingMode { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$Rating { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ExternalLink { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ExtraInfo { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$Tracker { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$Stats { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SMangaUpdate { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.UpdateStrategy { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.online.HttpSource { public protected *; }
+@@ -40,6 +52,7 @@
+ -keep,allowoptimization class eu.kanade.tachiyomi.network.RequestsKt { public protected *; }
+ -keep,allowoptimization class eu.kanade.tachiyomi.network.interceptor.RateLimitInterceptorKt { public protected *; }
+ -keep,allowoptimization class eu.kanade.tachiyomi.network.interceptor.SpecificHostRateLimitInterceptorKt { public protected *; }
++-keep,allowoptimization class eu.kanade.tachiyomi.util.ImageDecoder { public protected *; }
+ -keep,allowoptimization class eu.kanade.tachiyomi.util.JsoupExtensionsKt { public protected *; }
+ 
+ -keep class exh.metadata.** { public protected *; }
+\ No newline at end of file
+diff --git a/source-api/src/main/java/rustanything/MetadatautilRsNative.java b/source-api/src/main/java/rustanything/MetadatautilRsNative.java
+new file mode 100644
+index 000000000..83d61610d
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/MetadatautilRsNative.java
+@@ -0,0 +1,82 @@
++package rustanything;
++
++import java.lang.reflect.Type;
++import java.util.*;
++
++/** Generated by rust-anything: calls the Rust port of `src/main/kotlin/exh/metadata/MetadataUtil.kt` through JNI. */
++public final class MetadatautilRsNative {
++    private MetadatautilRsNative() {}
++
++    static {
++        String path = System.getProperty("rust-anything.lib.metadatautil_rs");
++        if (path != null) {
++            System.load(path);
++        } else {
++            System.loadLibrary("metadatautil_rs");
++        }
++    }
++
++    private static native String call(String name, String args);
++
++    // Typed methods: primitives and strings cross JNI directly, without JSON.
++    public static native String n_humanReadableByteCount(long arg0, boolean arg1, String[] slot);
++
++    public static String call_humanReadableByteCount(long arg0, boolean arg1) {
++        try {
++            String[] slot = RustAnythingError.slot();
++            String out = n_humanReadableByteCount(arg0, arg1, slot);
++            RustAnythingError.check(slot);
++            return out;
++        } catch (RustAnythingError e) {
++            throw e.real();
++        }
++    }
++
++    private static native byte[] w_parseHumanReadableByteCount(byte[] args, String[] slot);
++
++    @SuppressWarnings("unchecked")
++    public static Double call_parseHumanReadableByteCount(String arg0) {
++        try {
++        RustAnythingWire.Writer w = new RustAnythingWire.Writer();
++        w.str(arg0);
++        String[] slot = RustAnythingError.slot();
++        byte[] out = w_parseHumanReadableByteCount(w.bytes(), slot);
++        RustAnythingError.check(slot);
++        RustAnythingWire.Reader r = new RustAnythingWire.Reader(out);
++        return (r.tag() == 0 ? null : (Double) r.f64());
++        } catch (RustAnythingError e) {
++            throw e.real();
++        }
++    }
++
++
++    /**
++     * Calls the port of {@code name}, which changes arguments or prints: answers {@code ret},
++     * {@code after} (each changed argument), {@code error} and {@code stdout}.
++     */
++    @SuppressWarnings("unchecked")
++    public static Map<String, Object> effects(String name, Object... args) {
++        String answer = call(name, RustAnythingJson.write(java.util.Arrays.asList(args)));
++        Map<String, Object> parsed = (Map<String, Object>) RustAnythingJson.parse(answer);
++        if (parsed.containsKey("ok")) {
++            return (Map<String, Object>) parsed.get("ok");
++        }
++        throw RustAnythingError.from(parsed.containsKey("error")
++            ? String.valueOf(parsed.get("error"))
++            : "Rust panic: " + parsed.get("panic"));
++    }
++
++    /** Calls the port of {@code name}; its answer is converted to {@code type}. */
++    public static Object invoke(String name, Type type, Object... args) {
++        String answer = call(name, RustAnythingJson.write(java.util.Arrays.asList(args)));
 +        @SuppressWarnings("unchecked")
 +        Map<String, Object> parsed = (Map<String, Object>) RustAnythingJson.parse(answer);
 +        if (parsed.containsKey("ok")) {
@@ -823,562 +1281,4 @@ index 000000000..0aee02598
 +        public long i64() {
 +            long v = 0;
 +            for (int k = 0; k < 8; k++) {
-+                v |= (long) (b[i++] & 0xff) << (8 * k);
-+            }
-+            return v;
-+        }
-+
-+        public double f64() {
-+            return Double.longBitsToDouble(i64());
-+        }
-+
-+        public boolean bool() {
-+            return tag() != 0;
-+        }
-+
-+        public String str() {
-+            if (tag() == 0) {
-+                return null;
-+            }
-+            int n = len();
-+            String s = new String(b, i, n, StandardCharsets.UTF_8);
-+            i += n;
-+            return s;
-+        }
-+
-+        public <T> ArrayList<T> list(Supplier<T> item) {
-+            if (tag() == 0) {
-+                return null;
-+            }
-+            int n = len();
-+            ArrayList<T> out = new ArrayList<>(n);
-+            for (int k = 0; k < n; k++) {
-+                out.add(item.get());
-+            }
-+            return out;
-+        }
-+
-+        @SuppressWarnings("unchecked")
-+        public <T> java.util.TreeSet<T> treeSet(Supplier<T> item) {
-+            if (tag() == 0) {
-+                return null;
-+            }
-+            int n = len();
-+            java.util.TreeSet<T> out = new java.util.TreeSet<>();
-+            T prev = null;
-+            for (int k = 0; k < n; k++) {
-+                T elem = item.get();
-+                out.add(elem);
-+                if (prev != null && ((Comparable<Object>) prev).compareTo(elem) >= 0) {
-+                    throw new IllegalArgumentException(
-+                        "sorted set elements repeat or are not in natural order (custom comparators are not supported)");
-+                }
-+                prev = elem;
-+            }
-+            return out;
-+        }
-+
-+        public <T> java.util.LinkedHashSet<T> linkedHashSet(Supplier<T> item) {
-+            if (tag() == 0) {
-+                return null;
-+            }
-+            int n = len();
-+            java.util.LinkedHashSet<T> out = new java.util.LinkedHashSet<>(n);
-+            for (int k = 0; k < n; k++) {
-+                out.add(item.get());
-+            }
-+            if (out.size() != n) {
-+                throw new IllegalArgumentException("duplicate elements in a set");
-+            }
-+            return out;
-+        }
-+
-+        public <T> T[] array(Supplier<T> item, IntFunction<T[]> make) {
-+            List<T> items = list(item);
-+            return items == null ? null : items.toArray(make.apply(items.size()));
-+        }
-+
-+        public <T> LinkedHashMap<String, T> map(Supplier<T> item) {
-+            if (tag() == 0) {
-+                return null;
-+            }
-+            int n = len();
-+            LinkedHashMap<String, T> out = new LinkedHashMap<>();
-+            for (int k = 0; k < n; k++) {
-+                String key = str();
-+                out.put(key, item.get());
-+            }
-+            return out;
-+        }
-+
-+        public int[] ints() {
-+            if (tag() == 0) {
-+                return null;
-+            }
-+            int[] out = new int[len()];
-+            for (int k = 0; k < out.length; k++) {
-+                out[k] = (int) i64();
-+            }
-+            return out;
-+        }
-+
-+        public long[] longs() {
-+            if (tag() == 0) {
-+                return null;
-+            }
-+            long[] out = new long[len()];
-+            for (int k = 0; k < out.length; k++) {
-+                out[k] = i64();
-+            }
-+            return out;
-+        }
-+
-+        public double[] doubles() {
-+            if (tag() == 0) {
-+                return null;
-+            }
-+            double[] out = new double[len()];
-+            for (int k = 0; k < out.length; k++) {
-+                out[k] = f64();
-+            }
-+            return out;
-+        }
-+
-+        public boolean[] booleans() {
-+            if (tag() == 0) {
-+                return null;
-+            }
-+            boolean[] out = new boolean[len()];
-+            for (int k = 0; k < out.length; k++) {
-+                out[k] = bool();
-+            }
-+            return out;
-+        }
-+    }
-+}
-diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt
-index 0aa0de3c4..bfb48f164 100755
---- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt
-+++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt
-@@ -11,11 +11,13 @@ import kotlinx.coroutines.supervisorScope
- import rx.Observable
- import tachiyomi.core.common.util.lang.awaitSingle
- 
-+@Deprecated("Use Source interface directly", ReplaceWith("Source"))
- interface CatalogueSource : Source {
- 
-     /**
-      * An ISO 639-1 compliant language code (two letters in lower case).
-      */
-+    @Deprecated("Use the language API instead", ReplaceWith("language"))
-     override val lang: String
- 
-     @Suppress("DEPRECATION")
-diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/ResolvableSource.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/ResolvableSource.kt
-new file mode 100644
-index 000000000..9e2334647
---- /dev/null
-+++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/ResolvableSource.kt
-@@ -0,0 +1,41 @@
-+package eu.kanade.tachiyomi.source
-+
-+import eu.kanade.tachiyomi.source.model.SChapter
-+import eu.kanade.tachiyomi.source.model.SManga
-+
-+/**
-+ * Represents a source that can resolve a URL into a specific type of [Resource].
-+ */
-+interface ResolvableSource {
-+
-+    /**
-+     * Checks whether the given [url] can be resolved by this source.
-+     *
-+     * @param url The URL to test.
-+     * @return `true` if this source can resolve the URL, `false` otherwise.
-+     */
-+    fun isResolvable(url: String): Boolean
-+
-+    /**
-+     * Resolves the given [url] into a [Resource].
-+     *
-+     * @param url The URL to resolve.
-+     * @return The resolved [Resource].
-+     * @throws Exception if the resource cannot be resolved.
-+     */
-+    suspend fun resolve(url: String): Resource
-+
-+    sealed interface Resource {
-+
-+        /**
-+         * A manga resource, optionally containing a specific chapter.
-+         *
-+         * @property manga The resolved manga metadata.
-+         * @property chapter An optional specific chapter of the manga.
-+         */
-+        class Manga(
-+            val manga: SManga,
-+            val chapter: SChapter? = null,
-+        ) : Resource
-+    }
-+}
-diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/Source.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/Source.kt
-index 708012a8f..21ea5ba3b 100755
---- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/Source.kt
-+++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/Source.kt
-@@ -23,9 +23,40 @@ interface Source {
-      */
-     val name: String
- 
-+    @Deprecated("Use the language API instead", ReplaceWith("language"))
-     val lang: String
-         get() = ""
- 
-+    /**
-+     * Primary language of the source.
-+     *
-+     * Expected to be a valid IETF BCP 47 language tag, for example:
-+     * * `"en"` → English
-+     * * `"en-US"` → English (United States)
-+     * * `"zh-Hant"` → Traditional Chinese
-+     * * `"es-419"` → Spanish (Latin America)
-+     * * `"mul"` → Multiple languages
-+     * * `"und"` → Undetermined
-+     *
-+     * Sources containing multiple languages should use the language tag `"mul"`.
-+     * Sources with language-independent content or content without readable text
-+     * should use the language tag `"und"`.
-+     *
-+     * For backward compatibility, sources built before it existed fall back to [lang], with the legacy values
-+     * `"all"` and `"other"` normalized to `"mul"` and `"und"`, respectively.
-+     *
-+     * @see SManga.language
-+     * @see SChapter.language
-+     * @since tachiyomix 1.7
-+     */
-+    @Suppress("DEPRECATION")
-+    val language: String
-+        get() = when (lang) {
-+            "all" -> "mul"
-+            "", "other" -> "und"
-+            else -> lang
-+        }
-+
-     /**
-      * Whether the source has support for latest updates.
-      */
-@@ -72,6 +103,8 @@ interface Source {
-      * The host app may apply any returned updates regardless of the flags,
-      * so care should be taken to only return accurate and intentional changes.
-      *
-+     * [SMangaUpdate.related] should be set whenever the source supports related manga.
-+     *
-      * @since tachiyomix 1.6
-      * @param manga The manga to fetch updates for.
-      * @param chapters Existing chapters of the manga
-diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/Page.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/Page.kt
-index 164a63816..ef5d86869 100755
---- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/Page.kt
-+++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/Page.kt
-@@ -4,20 +4,56 @@ import android.net.Uri
- import eu.kanade.tachiyomi.network.ProgressListener
- import kotlinx.coroutines.flow.MutableStateFlow
- import kotlinx.coroutines.flow.asStateFlow
-+import kotlinx.serialization.SerialName
- import kotlinx.serialization.Serializable
- import kotlinx.serialization.Transient
- 
- @Serializable
- open class Page(
--    val index: Int,
-     /* SY --> */
-     var /* SY <-- */ url: String = "",
-     var imageUrl: String? = null,
--    @Transient var uri: Uri? = null, // Deprecated but can't be deleted due to extensions
-+    /**
-+     * Key of the music playing while this page is shown, turned into a request with
-+     * [musicRequest][eu.kanade.tachiyomi.source.online.HttpSource.musicRequest] right before it's played or
-+     * downloaded. It must stay valid as long as the page list is cached, so it can't be a url that expires.
-+     *
-+     * Consecutive pages with the same key are one track; a different key starts a new one. `null` for no
-+     * music, which stops the track playing when the page is shown.
-+     *
-+     * @see SChapter.hasMusic
-+     * @since tachiyomix 1.7
-+     */
-+    var musicKey: String? = null,
- ) : ProgressListener {
- 
--    val number: Int
--        get() = index + 1
-+    @SerialName("index")
-+    private var legacyIndex: Int? = null
-+
-+    @Deprecated("Not used by the app")
-+    open val index: Int
-+        get() = legacyIndex ?: error(LEGACY_ONLY)
-+
-+    @Deprecated("Not used by sources")
-+    @Transient
-+    var uri: Uri? = null
-+
-+    /** For the app, which numbers pages itself. */
-+    constructor(index: Int, url: String, imageUrl: String?, musicKey: String?) : this(url, imageUrl, musicKey) {
-+        legacyIndex = index
-+    }
-+
-+    @Suppress("DEPRECATION")
-+    @Deprecated("The app doesn't utilize the index and uri fields", ReplaceWith("Page(url, imageUrl)"))
-+    constructor(
-+        index: Int,
-+        url: String = "",
-+        imageUrl: String? = null,
-+        uri: Uri? = null,
-+    ) : this(url, imageUrl) {
-+        legacyIndex = index
-+        this.uri = uri
-+    }
- 
-     @Transient
-     private val _statusFlow = MutableStateFlow<State>(State.Queue)
-@@ -57,3 +93,5 @@ open class Page(
-         data class Error(val error: Throwable) : State
-     }
- }
-+
-+private const val LEGACY_ONLY = "Only available for a Page made with an index, as before tachiyomix 1.7"
-diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapter.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapter.kt
-index 96df1795a..7e2d068f8 100755
---- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapter.kt
-+++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapter.kt
-@@ -2,8 +2,10 @@
- 
- package eu.kanade.tachiyomi.source.model
- 
-+import eu.kanade.tachiyomi.source.Source
- import kotlinx.serialization.json.JsonObject
- import java.io.Serializable
-+import kotlin.time.Instant
- 
- interface SChapter : Serializable {
- 
-@@ -11,12 +13,134 @@ interface SChapter : Serializable {
- 
-     var name: String
- 
-+    /**
-+     * Thumbnail image of the chapter.
-+     *
-+     * `null` if the source has none for it.
-+     *
-+     * @see Thumbnail
-+     * @since tachiyomix 1.7
-+     */
-+    var thumbnail: Thumbnail?
-+
-+    /**
-+     * Volume number in string format.
-+     *
-+     * Typically validated using the pattern:
-+     * ```
-+     * ^(?:-?\d+(?:\.\d+)?[a-z]?|nan)$
-+     * ```
-+     *
-+     * This format supports:
-+     * * Whole numbers → `"1"`
-+     * * Decimal numbers → `"1.5"`
-+     * * Optional trailing lowercase letters → `"1a"`, `"1.5b"`
-+     * * Negative values → `"-1"`
-+     * * `null` for unnumbered volumes
-+     * * Literal `"nan"` for unknown or ambiguous values
-+     *
-+     * When encountering `"nan"`, the app may attempt to infer a volume number manually.
-+     * If parsing still fails, it is recommended to treat the value as `null`.
-+     *
-+     * @see number
-+     * @since tachiyomix 1.7
-+     */
-+    var volume: String?
-+
-+    @Deprecated("Provide SChapter.number instead")
-     var chapter_number: Float
- 
-+    /**
-+     * Chapter number in string format.
-+     *
-+     * Typically validated using the pattern:
-+     * ```
-+     * ^(?:-?\d+(?:\.\d+)?[a-z]?|nan)$
-+     * ```
-+     *
-+     * This format supports:
-+     * * Whole numbers → `"1"`
-+     * * Decimal numbers → `"1.5"`
-+     * * Optional trailing lowercase letters → `"1a"`, `"1.5b"`
-+     * * Negative values → `"-1"`
-+     * * `null` for unnumbered chapters
-+     * * Literal `"nan"` for unknown or ambiguous values
-+     *
-+     * When encountering `"nan"`, the app may attempt to infer a chapter number manually.
-+     * If parsing still fails, it is recommended to treat the value as `null`.
-+     *
-+     * @see volume
-+     * @since tachiyomix 1.7
-+     */
-+    var number: String?
-+
-+    @Deprecated("Provide SChapter.scanlators instead")
-     var scanlator: String?
- 
-+    var scanlators: List<String>
-+
-     var date_upload: Long
- 
-+    /**
-+     * Language of the chapter content.
-+     *
-+     * Expected to be a valid IETF BCP 47 language tag, for example:
-+     * * `"en"` → English
-+     * * `"en-US"` → English (United States)
-+     * * `"zh-Hant"` → Traditional Chinese
-+     * * `"es-419"` → Spanish (Latin America)
-+     * * `"mul"` → Multiple languages
-+     * * `"und"` → Undetermined
-+     *
-+     * If [SManga.language] is not inferred as `"mul"`, any non-null value must match it.
-+     * A `null` value should be treated as [SManga.language].
-+     *
-+     * @see Source.language
-+     * @see SManga.language
-+     * @since tachiyomix 1.7
-+     */
-+    var language: String?
-+
-+    /**
-+     * Access state of the chapter.
-+     *
-+     * Indicates whether the chapter is currently accessible: open, unlocked by the user, locked, or scheduled to unlock
-+     * on its own. A locked chapter may need payment, waiting, authentication, or another action before it can be read.
-+     *
-+     * Defaults to [ContentAccess.Open].
-+     *
-+     * @see note
-+     * @since tachiyomix 1.7
-+     */
-+    var contentAccess: ContentAccess
-+
-+    /**
-+     * Optional note associated with the chapter.
-+     *
-+     * This can include date of availability, locked status, or other context shown to the user
-+     * alongside the chapter. Content is free-form and source-defined.
-+     *
-+     * @since tachiyomix 1.7
-+     */
-+    var note: String?
-+
-+    /**
-+     * Counts for the chapter. Defaults to [Stats] with all counts unknown.
-+     *
-+     * @since tachiyomix 1.7
-+     */
-+    var stats: Stats
-+
-+    /**
-+     * Whether the chapter has background music.
-+     *
-+     * Defaults to `false`.
-+     *
-+     * @see Page.musicKey
-+     * @since tachiyomix 1.7
-+     */
-+    var hasMusic: Boolean
-+
-     /**
-      * Extra metadata associated with the chapter.
-      *
-@@ -30,13 +154,61 @@ interface SChapter : Serializable {
-      */
-     var memo: JsonObject
- 
-+    @Suppress("DEPRECATION")
-     fun copyFrom(other: SChapter) {
-         name = other.name
-         url = other.url
-         date_upload = other.date_upload
-+        volume = other.volume
-         chapter_number = other.chapter_number
-+        number = other.number
-         scanlator = other.scanlator
-+        scanlators = other.scanlators
-+        language = other.language
-+        contentAccess = other.contentAccess
-+        note = other.note
-+        stats = other.stats
-+        hasMusic = other.hasMusic
-         memo = other.memo
-+        thumbnail = other.thumbnail
-+    }
-+
-+    /**
-+     * Thumbnail image of a chapter.
-+     *
-+     * @property url Absolute URL of the image.
-+     * @property aspectRatio Width divided by height of the image. The app clamps it between `0.5` and `2.0`.
-+     * @since tachiyomix 1.7
-+     */
-+    class Thumbnail(
-+        val url: String,
-+        val aspectRatio: Double = 1.0,
-+    )
-+
-+    /**
-+     * Counts for a chapter on the source. A count is `null` if the source does not provide it.
-+     *
-+     * @property views Number of times the chapter was viewed or read.
-+     * @property likes Number of likes the chapter received.
-+     * @since tachiyomix 1.7
-+     */
-+    data class Stats(
-+        val views: Long? = null,
-+        val likes: Long? = null,
-+    )
-+
-+    sealed interface ContentAccess {
-+        /** Readable without unlocking. */
-+        data object Open : ContentAccess
-+
-+        /** Unlocked by the user. */
-+        data object Unlocked : ContentAccess
-+
-+        /** Needs unlocking before it can be read. */
-+        data object Locked : ContentAccess
-+
-+        /** Locked, and unlocks on its own at [unlockAt]. */
-+        data class Scheduled(val unlockAt: Instant) : ContentAccess
-     }
- 
-     companion object {
-diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapterImpl.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapterImpl.kt
-index 2ee6d7d23..93fe032d2 100755
---- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapterImpl.kt
-+++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapterImpl.kt
-@@ -4,6 +4,7 @@ package eu.kanade.tachiyomi.source.model
- 
- import kotlinx.serialization.json.JsonObject
- import mihon.core.common.extensions.EMPTY
-+import java.math.RoundingMode
- 
- class SChapterImpl : SChapter {
- 
-@@ -11,11 +12,52 @@ class SChapterImpl : SChapter {
- 
-     override lateinit var name: String
- 
--    override var chapter_number: Float = -1f
--
--    override var scanlator: String? = null
-+    override var volume: String? = "nan"
-+
-+    // Backed by number, so an extension that edits only chapter_number on a chapter the app passed in still updates it.
-+    @Deprecated("Provide SChapter.number instead")
-+    override var chapter_nu
++      

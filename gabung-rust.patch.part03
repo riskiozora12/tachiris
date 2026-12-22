@@ -1,4 +1,154 @@
-rm.LocalContext
+mn
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+@@ -32,6 +34,7 @@ import mihon.icons.materialsymbols.rounded.Public
+ import mihon.icons.simpleicons.Discord
+ import mihon.icons.simpleicons.SimpleIcons
+ import tachiyomi.i18n.MR
++import tachiyomi.i18n.sy.SYMR
+ import tachiyomi.presentation.core.components.material.padding
+ import tachiyomi.presentation.core.i18n.stringResource
+ 
+@@ -45,6 +48,12 @@ fun ExtensionStoresContent(
+     onOpenDiscord: (ExtensionStore) -> Unit,
+     onClickDelete: (ExtensionStore) -> Unit,
+     modifier: Modifier = Modifier,
++    // SY -->
++    disabledStores: Set<String> = emptySet(),
++    onSetStoreEnabled: (ExtensionStore, Boolean) -> Unit = { _, _ -> },
++    autoUpdateExtensions: Boolean = true,
++    onSetAutoUpdateExtensions: (Boolean) -> Unit = {},
++    // SY <--
+ ) {
+     LazyColumn(
+         state = lazyListState,
+@@ -52,6 +61,34 @@ fun ExtensionStoresContent(
+         verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+         modifier = modifier,
+     ) {
++        // SY -->
++        item {
++            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
++                Row(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .padding(MaterialTheme.padding.medium),
++                    verticalAlignment = Alignment.CenterVertically,
++                ) {
++                    Column(modifier = Modifier.weight(1f)) {
++                        Text(
++                            text = stringResource(SYMR.strings.ext_auto_update),
++                            style = MaterialTheme.typography.titleMedium,
++                        )
++                        Text(
++                            text = stringResource(SYMR.strings.ext_auto_update_summary),
++                            style = MaterialTheme.typography.bodySmall,
++                            color = MaterialTheme.colorScheme.onSurfaceVariant,
++                        )
++                    }
++                    Switch(
++                        checked = autoUpdateExtensions,
++                        onCheckedChange = onSetAutoUpdateExtensions,
++                    )
++                }
++            }
++        }
++        // SY <--
+         repos.forEach {
+             item {
+                 ExtensionStoresListItem(
+@@ -61,6 +98,10 @@ fun ExtensionStoresContent(
+                     onOpenDiscord = { onOpenDiscord(it) },
+                     onCopy = { onCopy(it) },
+                     onDelete = { onClickDelete(it) },
++                    // SY -->
++                    enabled = it.indexUrl !in disabledStores,
++                    onSetEnabled = { enabled -> onSetStoreEnabled(it, enabled) },
++                    // SY <--
+                 )
+             }
+         }
+@@ -75,6 +116,10 @@ private fun ExtensionStoresListItem(
+     onCopy: () -> Unit,
+     onDelete: () -> Unit,
+     modifier: Modifier = Modifier,
++    // SY -->
++    enabled: Boolean = true,
++    onSetEnabled: (Boolean) -> Unit = {},
++    // SY <--
+ ) {
+     ElevatedCard(
+         modifier = modifier,
+@@ -92,9 +137,23 @@ private fun ExtensionStoresListItem(
+             ExtensionStoreIcon(store = store)
+             Text(
+                 text = store.name,
+-                modifier = Modifier.padding(start = MaterialTheme.padding.medium),
++                modifier = Modifier
++                    .padding(start = MaterialTheme.padding.medium)
++                    .weight(1f),
+                 style = MaterialTheme.typography.titleMedium,
+             )
++            // SY -->
++            Text(
++                text = stringResource(SYMR.strings.ext_store_enabled),
++                style = MaterialTheme.typography.bodySmall,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++            )
++            Switch(
++                checked = enabled,
++                onCheckedChange = onSetEnabled,
++                modifier = Modifier.padding(start = MaterialTheme.padding.small),
++            )
++            // SY <--
+         }
+ 
+         Row(
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt
+index 684421a87..f19fa2acf 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt
+@@ -30,6 +30,10 @@ fun ExtensionStoresScreen(
+     onOpenWebsite: (ExtensionStore) -> Unit,
+     onOpenDiscord: (ExtensionStore) -> Unit,
+     onClickDelete: (ExtensionStore) -> Unit,
++    // SY -->
++    onSetStoreEnabled: (ExtensionStore, Boolean) -> Unit = { _, _ -> },
++    onSetAutoUpdateExtensions: (Boolean) -> Unit = {},
++    // SY <--
+     onClickRefresh: () -> Unit,
+     navigateUp: () -> Unit,
+ ) {
+@@ -74,6 +78,12 @@ fun ExtensionStoresScreen(
+             onOpenWebsite = onOpenWebsite,
+             onOpenDiscord = onOpenDiscord,
+             onClickDelete = onClickDelete,
++            // SY -->
++            disabledStores = state.disabledStores,
++            onSetStoreEnabled = onSetStoreEnabled,
++            autoUpdateExtensions = state.autoUpdateExtensions,
++            onSetAutoUpdateExtensions = onSetAutoUpdateExtensions,
++            // SY <--
+         )
+     }
+ }
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt b/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
+index 28bd59815..bef85b86c 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
+@@ -1,6 +1,5 @@
+ package eu.kanade.presentation.more.settings.widget
+ 
+-import android.app.Activity
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.border
+ import androidx.compose.foundation.clickable
+@@ -32,10 +31,8 @@ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.alpha
+ import androidx.compose.ui.draw.clip
+-import androidx.compose.ui.platform.LocalContext
  import androidx.compose.ui.text.style.TextAlign
  import androidx.compose.ui.unit.dp
 -import androidx.core.app.ActivityCompat
@@ -881,127 +1031,4 @@ index f79acd6df..a04a06766 100755
      /**
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadPendingDeleter.kt b/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadPendingDeleter.kt
 index fc340a814..ebfaa1b83 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadPendingDeleter.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadPendingDeleter.kt
-@@ -152,7 +152,7 @@ class DownloadPendingDeleter(
-         id = id,
-         url = url,
-         name = name,
--        scanlator = scanlator,
-+        scanlators = listOfNotNull(scanlator),
-     )
- 
-     /**
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadProvider.kt b/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadProvider.kt
-index 203001aba..1d73ca062 100755
---- a/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadProvider.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/download/DownloadProvider.kt
-@@ -362,11 +362,14 @@ private val chapterDirLookupDispatcher = Dispatchers.IO.limitedParallelism(CHAPT
- /**
-  * The parts of a chapter's directory name, each computed once however many name variations are built from them.
-  */
--private class ChapterDirNameParts(chapterName: String, val chapterScanlator: String?, private val chapterUrl: String) {
-+private class ChapterDirNameParts(chapterName: String, chapterScanlator: String?, private val chapterUrl: String) {
- 
-     /** The chapter name, or a placeholder when it's blank. */
-     val chapterName = chapterName.ifBlank { "Chapter" }
- 
-+    /** Chapters without a scanlator store it as empty, while downloaded folders were named from a missing one. */
-+    val chapterScanlator = chapterScanlator?.ifBlank { null }
-+
-     private val hashSuffix by lazy(LazyThreadSafetyMode.NONE) { "_${md5(chapterUrl).take(6)}" }
- 
-     private val sanitizedScanlator by lazy(LazyThreadSafetyMode.NONE) {
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/download/Downloader.kt b/app/src/main/java/eu/kanade/tachiyomi/data/download/Downloader.kt
-index 7af36ee9a..ee1254342 100755
---- a/app/src/main/java/eu/kanade/tachiyomi/data/download/Downloader.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/download/Downloader.kt
-@@ -466,7 +466,9 @@ class Downloader(
-                     throw Exception(context.stringResource(MR.strings.page_list_empty_error))
-                 }
-                 // Don't trust index from source
--                val reIndexedPages = pages.mapIndexed { index, page -> Page(index, page.url, page.imageUrl, page.uri) }
-+                val reIndexedPages = pages.mapIndexed { index, page ->
-+                    Page(index, page.url, page.imageUrl, page.musicKey)
-+                }
-                 download.pages = reIndexedPages
-                 reIndexedPages
-             }
-@@ -483,7 +485,7 @@ class Downloader(
- 
-             // Start downloading images, consider we can have downloaded images already
-             coroutineScope {
--                pageList.forEach { page ->
-+                pageList.forEachIndexed { index, page ->
-                     slots.acquire()
-                     // Released on completion, since a page canceled before it starts never runs its body
-                     launch(Dispatchers.IO) {
-@@ -497,7 +499,7 @@ class Downloader(
-                             }
-                         }
- 
--                        getOrDownloadImage(page, download, tmpDir, /* SY --> */ dataSaver /* SY <-- */)
-+                        getOrDownloadImage(page, index + 1, download, tmpDir, /* SY --> */ dataSaver /* SY <-- */)
-                         notifier.onProgressChange(download)
-                     }.invokeOnCompletion { slots.release() }
-                 }
-@@ -542,17 +544,24 @@ class Downloader(
-      * Gets the image from the filesystem if it exists or downloads it otherwise.
-      *
-      * @param page the page to download.
-+     * @param pageNumber the position of the page in the chapter, from 1.
-      * @param download the download of the page.
-      * @param tmpDir the temporary directory of the download.
-      */
--    private suspend fun getOrDownloadImage(page: Page, download: Download, tmpDir: UniFile, /* SY --> */ dataSaver: DataSaver /* SY <-- */) {
-+    private suspend fun getOrDownloadImage(
-+        page: Page,
-+        pageNumber: Int,
-+        download: Download,
-+        tmpDir: UniFile,
-+        /* SY --> */ dataSaver: DataSaver, /* SY <-- */
-+    ) {
-         // If the image URL is empty, do nothing
-         if (page.imageUrl == null) {
-             return
-         }
- 
-         val digitCount = (download.pages?.size ?: 0).toString().length.coerceAtLeast(3)
--        val filename = "%0${digitCount}d".format(Locale.ENGLISH, page.number)
-+        val filename = "%0${digitCount}d".format(Locale.ENGLISH, pageNumber)
- 
-         // Try to find the image file
-         val imageFile = tmpDir.listFiles()?.firstOrNull {
-@@ -561,14 +570,12 @@ class Downloader(
- 
-         try {
-             // If the image is already downloaded, do nothing. Otherwise download from network
--            val file = when {
--                imageFile != null -> imageFile
--                else -> copyImageFromCache(page.imageUrl!!, tmpDir, filename)
-+            if (imageFile == null) {
-+                val _ = copyImageFromCache(page.imageUrl!!, tmpDir, filename)
-                     ?: downloadImage(page, download.source, tmpDir, filename, /* SY --> */ dataSaver /* SY <-- */)
-             }
- 
--            // When the page is ready, set page path, progress (just in case) and status
--            page.uri = file.uri
-+            // When the page is ready, set progress (just in case) and status
-             page.progress = 100
-             page.status = Page.State.Ready
-         } catch (e: Throwable) {
-@@ -741,7 +748,8 @@ class Downloader(
-         }
-         // SY <--
- 
--        val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")!!
-+        val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")
-+            ?: throw Exception(context.stringResource(MR.strings.download_cbz_create_error))
-         ZipWriter(context, zip, /* SY --> */ encryptInfo /* SY <-- */).use { writer ->
-             tmpDir.listFiles()?.forEach { file ->
-                 writer.write(file)
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt b/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt
-index f83906f5e..8f37c47c7 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt
-@@ 
+--- a/app/src/main/java/eu/kanade/tachi

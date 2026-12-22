@@ -1,4 +1,279 @@
-�符合你需要的功能</string>
+me="pref_flash_page">Làm mới màn hình khi đổi trang</string>
+     <string name="onboarding_permission_ignore_battery_opts_description">Tránh gián đoạn quá trình cập nhật thư viện, tải xuống và khôi phục bản sao lưu trong thời gian dài.</string>
+     <string name="exception_offline">Mất kết nối mạng</string>
+@@ -732,7 +693,6 @@
+     <string name="track_delete_title">Xóa bộ theo dõi %s?</string>
+     <string name="track_delete_remote_text">Đồng thời xóa khỏi %s</string>
+     <string name="has_results">Có kết quả</string>
+-    <string name="manga_display_interval_title">Ước tính mỗi</string>
+     <string name="track_delete_text">Điều này sẽ loại bỏ bộ theo dõi cục bộ.</string>
+     <string name="track_activity_name">Đăng nhập bộ theo dõi</string>
+     <string name="onboarding_permission_action_grant">Cho phép</string>
+@@ -756,7 +716,6 @@
+     <string name="onboarding_storage_help_action">Hướng dẫn lưu trữ</string>
+     <string name="manga_interval_expected_update_soon">Sớm</string>
+     <string name="manga_interval_custom_amount">Tần suất cập nhật tùy chỉnh:</string>
+-    <string name="pref_display_profile">Tùy chỉnh hồ sơ màn hình</string>
+     <string name="pref_webtoon_disable_zoom_out">Tắt thu nhỏ</string>
+     <string name="action_view_upcoming">Xem các cập nhật sắp tới</string>
+     <string name="upcoming_guide">Hướng dẫn sắp tới</string>
+@@ -784,10 +743,7 @@
+     <string name="pref_firebase">Phân tích và Ghi chép sự cố</string>
+     <string name="firebase_summary">Gửi ghi chép sự cố và dữ liệu phân tích sẽ giúp chúng tôi xác định và khắc phục vấn đề, cải thiện hiệu suất và phát triển các bản cập nhật trong tương lai phù hợp hơn với nhu cầu của bạn</string>
+     <string name="onboarding_permission_crashlytics_description">Gửi ghi chép sự cố ẩn danh tới nhà phát triển.</string>
+-    <string name="ext_confirm_remove">Gỡ bỏ tiện ích mở rộng?</string>
+     <string name="non_library_settings">Tất cả truyện đã đọc</string>
+-    <string name="ext_remove">Gỡ bỏ</string>
+-    <string name="remove_private_extension_message">Bạn có thật sự muốn gỡ tiện ích mở rộng \"%s\"?</string>
+     <string name="pref_auto_update_manga_on_mark_read">Cập nhật tiến trình khi được đánh dấu là đã đọc</string>
+     <string name="trackers_updated_summary">Trình theo dõi được cập nhật đến chương %d</string>
+     <string name="pref_incognito_mode_extension_summary">Tạm dừng lịch sử đọc của phần mở rộng</string>
+diff --git a/i18n/src/commonMain/moko-resources/zh-rCN/strings.xml b/i18n/src/commonMain/moko-resources/zh-rCN/strings.xml
+index 215084759..3212f9052 100644
+--- a/i18n/src/commonMain/moko-resources/zh-rCN/strings.xml
++++ b/i18n/src/commonMain/moko-resources/zh-rCN/strings.xml
+@@ -17,7 +17,6 @@
+     <string name="action_filter">筛选</string>
+     <string name="action_filter_bookmarked">已添加书签</string>
+     <string name="action_filter_unread">未读</string>
+-    <string name="action_filter_empty">取消筛选</string>
+     <string name="action_sort_alpha">名称</string>
+     <string name="action_sort_total">章节数</string>
+     <string name="action_sort_last_read">最近阅读</string>
+@@ -55,11 +54,9 @@
+     <string name="action_share">分享</string>
+     <string name="action_save">保存</string>
+     <string name="action_reset">重置</string>
+-    <string name="action_undo">撤销</string>
+     <string name="track">进度记录</string>
+     <string name="label_migration">迁移</string>
+     <string name="action_mark_previous_as_read">标记之前章节为已读</string>
+-    <string name="action_open_log">打开日志</string>
+     <string name="action_restore">还原</string>
+     <string name="loading">正在加载…</string>
+     <string name="action_display_download_badge">已下载的章节数</string>
+@@ -71,7 +68,6 @@
+     <string name="pref_category_advanced">高级</string>
+     <string name="pref_category_about">关于</string>
+     <string name="pref_library_columns">每行数目</string>
+-    <string name="portrait">竖屏</string>
+     <string name="landscape">横屏</string>
+     <string name="pref_library_update_interval">自动更新</string>
+     <string name="update_never">关闭</string>
+@@ -152,13 +148,10 @@
+     <string name="pref_download_new">自动下载新章节</string>
+     <string name="services">平台</string>
+     <string name="pref_create_backup">创建备份</string>
+-    <string name="pref_create_backup_summ">可以用来还原当前书架内容</string>
+     <string name="pref_restore_backup">还原备份</string>
+-    <string name="pref_restore_backup_summ">从备份文件中还原书架内容</string>
+     <string name="pref_backup_interval">自动备份频率</string>
+     <string name="backup_created">已创建备份</string>
+     <string name="restore_completed">还原完毕</string>
+-    <string name="backup_choice">想要备份什么？</string>
+     <string name="restoring_backup">正在还原备份</string>
+     <string name="creating_backup">正在创建备份</string>
+     <string name="pref_clear_chapter_cache">清除章节缓存</string>
+@@ -171,8 +164,6 @@
+     <string name="pref_clear_database_summary">删除未添加到书架的作品记录</string>
+     <string name="clear_database_completed">数据已删除</string>
+     <string name="version">版本</string>
+-    <string name="pref_enable_acra">发送错误报告</string>
+-    <string name="pref_acra_summary">协助我们修复错误；不会发送敏感数据</string>
+     <string name="login_title">登录 %1$s</string>
+     <string name="username">用户名</string>
+     <string name="password">密码</string>
+@@ -180,7 +171,6 @@
+     <string name="login_success">已登录</string>
+     <string name="unknown_error">未知错误</string>
+     <string name="updating_category">正在更新分类</string>
+-    <string name="no_more_results">没有更多结果</string>
+     <string name="local_source">本地图源</string>
+     <string name="other_source">其他</string>
+     <string name="action_global_search_hint">全局搜索…</string>
+@@ -189,9 +179,6 @@
+     <string name="ongoing">连载中</string>
+     <string name="unknown">未知</string>
+     <string name="licensed">版权屏蔽</string>
+-    <string name="remove_from_library">移出书架</string>
+-    <string name="manga_added_library">已添加到书架</string>
+-    <string name="manga_removed_library">已移出书架</string>
+     <string name="delete_downloads_for_manga">要删除已下载的章节吗？</string>
+     <string name="copied_to_clipboard">已复制到剪贴板： \n「%1$s」</string>
+     <string name="source_not_installed">未安装图源：%1$s</string>
+@@ -219,7 +206,6 @@
+     <string name="track_status">状态</string>
+     <string name="track_type">类型</string>
+     <string name="error_category_exists">已存在同名分类！</string>
+-    <string name="snack_categories_deleted">分类已删除</string>
+     <string name="dialog_with_checkbox_remove_description">将会清除此章节的阅读日期，你确定吗？</string>
+     <string name="dialog_with_checkbox_reset">重置此作品的所有章节</string>
+     <string name="snack_add_to_library">要添加到书架吗？</string>
+@@ -242,12 +228,9 @@
+     <string name="migration_dialog_what_to_include">选择需要迁移的数据</string>
+     <string name="migrate">迁移</string>
+     <string name="copy">共存</string>
+-    <string name="download_queue_error">下载章节失败，可以在下载页面中重试</string>
+     <string name="notification_new_chapters">发现新章节</string>
+     <string name="notification_cover_update_failed">封面更新失败</string>
+     <string name="notification_first_add_to_library">请先将作品添加到书架</string>
+-    <string name="file_select_cover">选择封面图片</string>
+-    <string name="file_select_backup">选择备份文件</string>
+     <string name="update_check_confirm">下载</string>
+     <string name="update_check_no_new_updates">没有新版本</string>
+     <string name="update_check_notification_update_available">有新版本！</string>
+@@ -362,7 +345,6 @@
+     <string name="sort_by_upload_date">按上传日期</string>
+     <string name="label_data">数据</string>
+     <string name="backup_restore_missing_sources">图源缺失：</string>
+-    <string name="invalid_backup_file_missing_manga">备份未包含任何作品。</string>
+     <string name="invalid_backup_file">备份文件无效：</string>
+     <string name="pref_library_update_refresh_metadata_summary">更新书架时一并检查封面和简介的变动</string>
+     <string name="pref_library_update_refresh_metadata">自动刷新作品信息</string>
+@@ -384,7 +366,6 @@
+     <string name="tapping_inverted_vertical">上下</string>
+     <string name="tapping_inverted_horizontal">左右</string>
+     <string name="tapping_inverted_none">无</string>
+-    <string name="unknown_status">未知状态</string>
+     <string name="unknown_author">未知作者</string>
+     <string name="whats_new">更新日志</string>
+     <string name="download_insufficient_space">存储空间不足，无法下载章节</string>
+@@ -393,7 +374,6 @@
+     <string name="pref_category_theme">主题</string>
+     <string name="action_sort_date_added">收藏日期</string>
+     <string name="pref_read_with_tapping_inverted">反转点按区域</string>
+-    <string name="no_pinned_sources">没有置顶图源</string>
+     <string name="channel_complete">完成</string>
+     <string name="channel_progress">进度</string>
+     <string name="channel_errors">错误</string>
+@@ -419,7 +399,6 @@
+     <string name="spen_previous_page">上一页</string>
+     <string name="migration_help_guide">图源迁移指南</string>
+     <string name="file_picker_error">没有文件管理器</string>
+-    <string name="myanimelist_relogin">请重新登录 MAL</string>
+     <string name="pref_viewer_nav">点按区域</string>
+     <string name="edge_nav">两侧</string>
+     <string name="kindlish_nav">Kindle</string>
+@@ -467,7 +446,6 @@
+     <string name="automatic_background">自动</string>
+     <string name="cancel_all_for_series">取消此作品</string>
+     <string name="error_no_match">没有匹配项</string>
+-    <string name="source_unsupported">图源不受支持</string>
+     <string name="unread">未读</string>
+     <string name="date">日期</string>
+     <string name="local_filter_order_by">排序依据</string>
+@@ -514,7 +492,6 @@
+     <string name="getting_started_guide">入门指南</string>
+     <string name="pref_tablet_ui_mode">平板界面</string>
+     <string name="pref_remove_exclude_categories">排除的分类</string>
+-    <string name="help_translate">协助翻译</string>
+     <string name="ext_app_info">应用信息</string>
+     <string name="ext_installer_legacy">旧式安装程序</string>
+     <string name="ext_installer_pref">安装程序</string>
+@@ -551,7 +528,6 @@
+     <string name="skipped_reason_completed">已跳过，因为作品已完结</string>
+     <string name="skipped_reason_not_caught_up">已跳过，因为有未读章节</string>
+     <string name="skipped_reason_not_started">已跳过，因为尚未开始阅读</string>
+-    <string name="learn_more">点击了解详情</string>
+     <string name="rotation_reverse_portrait">反向竖屏</string>
+     <string name="action_move_to_top_all_for_series">将作品移到顶部</string>
+     <string name="disabled_nav">关闭</string>
+@@ -565,9 +541,6 @@
+     <string name="source_empty_screen">没有图源</string>
+     <string name="action_sort_last_manga_update">检查更新时间</string>
+     <string name="action_sort_unread_count">未读章数</string>
+-    <string name="split_tall_images_summary">可以改善阅读器的性能</string>
+-    <string name="download_notifier_split_page_not_found">分割时未找到第 %d 页</string>
+-    <string name="download_notifier_split_page_path_not_found">未找到第 %d 页的文件路径</string>
+     <string name="pref_reset_viewer_flags">重置各作品阅读器独立设置</string>
+     <string name="pref_reset_viewer_flags_summary">重置所有作品的阅读模式和屏幕方向</string>
+     <string name="pref_reset_viewer_flags_success">已重置所有阅读器设置</string>
+@@ -581,7 +554,6 @@
+     <string name="unfinished_list">抛弃</string>
+     <string name="on_hold_list">搁置</string>
+     <string name="network_not_metered">仅通过不按流量计费的网络</string>
+-    <string name="cant_open_last_read_chapter">无法打开上次阅读的章节</string>
+     <string name="custom_cover">自定义封面</string>
+     <string name="not_installed">未安装</string>
+     <string name="pref_app_language">应用语言</string>
+@@ -596,7 +568,6 @@
+     <string name="appwidget_unavailable_locked">应用锁开启时，小部件不能使用</string>
+     <string name="appwidget_updates_description">查看最近更新的作品</string>
+     <string name="update_already_running">有其他更新尚未完成</string>
+-    <string name="error_user_agent_string_blank">User Agent 字符串不能为空</string>
+     <string name="theme_tidalwave">浪潮</string>
+     <string name="download_ahead">预先下载</string>
+     <string name="auto_download_while_reading">阅读时自动下载</string>
+@@ -606,7 +577,6 @@
+     <string name="updates_last_update_info">书架更新时间：%s</string>
+     <string name="remove_manga">即将从书架中删除 \"%s\"</string>
+     <string name="popular">热门</string>
+-    <string name="missing_storage_permission">未授予存储权限</string>
+     <string name="skipped_reason_not_always_update">已跳过，因为作品无需更新</string>
+     <string name="action_search_hint">搜索…</string>
+     <string name="crash_screen_title">哦豁！</string>
+@@ -628,7 +598,6 @@
+     <string name="download_notifier_cache_renewal">正在扫描已下载章节</string>
+     <string name="action_open_random_manga">随机打开作品</string>
+     <string name="information_no_entries_found">此分类没有作品</string>
+-    <string name="fdroid_warning">F-Droid 渠道不受官方支持。 \n点击了解详情。</string>
+     <string name="action_display_show_continue_reading_button">继续阅读按钮</string>
+     <string name="pref_invalidate_download_cache">重建下载索引</string>
+     <string name="track_remove_date_conf_title">要删除日期吗？</string>
+@@ -658,7 +627,6 @@
+     <string name="hour_short">%d 时</string>
+     <string name="pref_library_update_show_tab_badge">在“更新”图标上显示未读章数</string>
+     <string name="information_no_manga_category">分类为空</string>
+-    <string name="copied_to_clipboard_plain">已复制到剪贴板</string>
+     <string name="enhanced_services_not_installed">支持以下平台但图源尚未安装：%s</string>
+     <string name="pref_skip_dupe_chapters">跳过重复章节</string>
+     <string name="track_error">%1$s 发生错误：%2$s</string>
+@@ -666,7 +634,6 @@
+     <string name="pref_hide_in_library_items">隐藏已添加到书架的作品</string>
+     <string name="action_copy_to_clipboard">复制到剪贴板</string>
+     <string name="action_update_category">更新分类</string>
+-    <string name="split_tall_images">分割长图</string>
+     <string name="overlay_header">标记和按钮</string>
+     <string name="pref_page_rotate">旋转横向图片</string>
+     <string name="pref_page_rotate_invert">旋转横向图片时反转方向</string>
+@@ -681,11 +648,6 @@
+     <string name="track_delete_text">将会在本地删除进度记录的关联。</string>
+     <string name="delete_downloaded">删除已下载章节</string>
+     <string name="action_filter_interval_custom">自定义更新频率</string>
+-    <string name="action_set_interval">设置间隔</string>
+-    <string name="action_sort_next_updated">预计更新时间</string>
+-    <string name="intervals_header">间隔</string>
+-    <string name="manga_display_interval_title">估计每个</string>
+-    <string name="manga_display_modified_interval_title">设定更新为每</string>
+     <string name="skipped_reason_not_in_release_period">已跳过，因为预计今天没有更新</string>
+     <string name="has_results">有结果</string>
+     <string name="syncing_library">正在同步书架</string>
+@@ -724,7 +686,6 @@
+     <string name="pref_onboarding_guide">首次启动引导</string>
+     <string name="onboarding_action_finish">开始使用</string>
+     <string name="onboarding_heading">欢迎！</string>
+-    <string name="onboarding_action_skip">跳过</string>
+     <string name="onboarding_action_next">下一步</string>
+     <string name="action_bar_up_description">返回</string>
+     <string name="onboarding_description">首先调整一些设置。稍后也可以在设置中修改。</string>
+@@ -750,14 +711,12 @@
+     <string name="pref_storage_location">存储位置</string>
+     <string name="onboarding_storage_action_select">选择文件夹</string>
+     <string name="onboarding_storage_info">选择一个文件夹供 %1$s 存放下载章节、备份文件等。 \n \n推荐使用一个专门的文件夹。 \n \n已选文件夹：%2$s</string>
+-    <string name="onboarding_storage_selection_required">必须选择一个文件夹</string>
+     <string name="available_disk_space_info">%1$s / %2$s</string>
+     <string name="theme_nord">Nord</string>
+     <string name="manga_interval_expected_update_soon">即将更新</string>
+     <string name="ext_revoke_trust">撤销已信任的未知插件</string>
+     <string name="pref_webtoon_disable_zoom_out">禁用缩小</string>
+     <string name="action_add_anyway">依然添加</string>
+-    <string name="pref_display_profile">自定义校色文件</string>
+     <string name="action_view_upcoming">显示即将推出的更新</string>
+     <string name="upcoming_guide">即将推出的指南</string>
+     <string name="label_upcoming">即将推出</string>
+@@ -785,9 +744,6 @@
+     <string name="pref_firebase">数据分析与崩溃日志</string>
+     <string name="firebase_summary">允许发送崩溃日志和数据分析帮助开发者辨别并修复问题，提高应用体验，以期更新符合你需要的功能</string>
      <string name="action_sort_random">随机</string>
 -    <string name="ext_remove">删除</string>
 -    <string name="ext_confirm_remove">确定删除？</string>
@@ -552,610 +827,4 @@ index 1f1175167..50cc400a9 100644
 -                        flingBehavior = flingBehavior,
 -                    )
 -                    .navigationBarsPadding()
--                    .statusBarsPadding(),
--                shape = MaterialTheme.shapes.extraLarge,
--                color = MaterialTheme.colorScheme.surfaceContainerHigh,
--                content = {
--                    BackHandler(
--                        enabled = enableImplicitDismiss && anchoredDraggableState.targetValue == 0,
--                        onBack = internalOnDismissRequest,
--                    )
--                    content()
--                },
--            )
--
--            LaunchedEffect(anchoredDraggableState) {
--                scope.launch { anchoredDraggableState.animateTo(0) }
--                snapshotFlow { anchoredDraggableState.settledValue }
--                    .drop(1)
--                    .filter { it == 1 }
--                    .collectLatest {
--                        onDismissRequest()
--                    }
-+            Box(modifier = modifier) {
-+                content()
-             }
-         }
-     }
- }
- 
--private fun <T> AnchoredDraggableState<T>.preUpPostDownNestedScrollConnection(
--    onFling: (velocity: Float) -> Unit,
--) = object : NestedScrollConnection {
--    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
--        val delta = available.toFloat()
--        return if (delta < 0 && source == NestedScrollSource.UserInput) {
--            dispatchRawDelta(delta).toOffset()
--        } else {
--            Offset.Zero
--        }
--    }
--
--    override fun onPostScroll(
--        consumed: Offset,
--        available: Offset,
--        source: NestedScrollSource,
--    ): Offset {
--        return if (source == NestedScrollSource.UserInput) {
--            dispatchRawDelta(available.toFloat()).toOffset()
--        } else {
--            Offset.Zero
--        }
--    }
--
--    override suspend fun onPreFling(available: Velocity): Velocity {
--        val toFling = available.toFloat()
--        return if (toFling < 0 && offset > anchors.minPosition()) {
--            onFling(toFling)
--            // since we go to the anchor with tween settling, consume all for the best UX
--            available
--        } else {
--            Velocity.Zero
--        }
--    }
--
--    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
--        onFling(available.toFloat())
--        return if (targetValue != settledValue) {
--            available
--        } else {
--            Velocity.Zero
--        }
--    }
--
--    private fun Float.toOffset(): Offset = Offset(0f, this)
--
--    @JvmName("velocityToFloat")
--    private fun Velocity.toFloat() = this.y
--
--    @JvmName("offsetToFloat")
--    private fun Offset.toFloat(): Float = this.y
--}
-+private val dialogProperties = DialogProperties(
-+    usePlatformDefaultWidth = false,
-+    decorFitsSystemWindows = false,
-+)
- 
- private val sheetAnimationSpec = tween<Float>(durationMillis = 350)
-diff --git a/presentation-core/src/main/java/tachiyomi/presentation/core/components/SettingsItems.kt b/presentation-core/src/main/java/tachiyomi/presentation/core/components/SettingsItems.kt
-index 6496ee78c..808f72ee5 100644
---- a/presentation-core/src/main/java/tachiyomi/presentation/core/components/SettingsItems.kt
-+++ b/presentation-core/src/main/java/tachiyomi/presentation/core/components/SettingsItems.kt
-@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
- import androidx.compose.foundation.lazy.grid.GridCells
- import androidx.compose.foundation.lazy.grid.LazyGridScope
- import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-+import androidx.compose.foundation.text.input.TextFieldLineLimits
-+import androidx.compose.foundation.text.input.rememberTextFieldState
- import androidx.compose.material3.Checkbox
- import androidx.compose.material3.DropdownMenuItem
- import androidx.compose.material3.ExposedDropdownMenu
-@@ -30,11 +32,14 @@ import androidx.compose.material3.Text
- import androidx.compose.material3.darkColorScheme
- import androidx.compose.material3.lightColorScheme
- import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.LaunchedEffect
- import androidx.compose.runtime.getValue
- import androidx.compose.runtime.mutableIntStateOf
- import androidx.compose.runtime.mutableStateOf
- import androidx.compose.runtime.remember
-+import androidx.compose.runtime.rememberUpdatedState
- import androidx.compose.runtime.setValue
-+import androidx.compose.runtime.snapshotFlow
- import androidx.compose.ui.Alignment
- import androidx.compose.ui.Modifier
- import androidx.compose.ui.graphics.Color
-@@ -46,6 +51,7 @@ import androidx.compose.ui.text.TextStyle
- import androidx.compose.ui.tooling.preview.PreviewLightDark
- import androidx.compose.ui.unit.dp
- import dev.icerock.moko.resources.StringResource
-+import kotlinx.coroutines.flow.drop
- import mihon.icons.materialsymbols.MaterialSymbols
- import mihon.icons.materialsymbols.rounded.ArrowDownward
- import mihon.icons.materialsymbols.rounded.ArrowUpward
-@@ -371,15 +377,21 @@ fun TriStateItem(
- }
- 
- @Composable
--fun TextItem(label: String, value: String, onChange: (String) -> Unit) {
-+fun TextItem(label: String, initialValue: String, onChange: (String) -> Unit) {
-+    val state = rememberTextFieldState(initialValue)
-+    val currentOnChange by rememberUpdatedState(onChange)
-+    LaunchedEffect(state) {
-+        snapshotFlow { state.text.toString() }
-+            .drop(1)
-+            .collect { currentOnChange(it) }
-+    }
-     OutlinedTextField(
-         modifier = Modifier
-             .fillMaxWidth()
-             .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
-         label = { Text(text = label) },
--        value = value,
--        onValueChange = onChange,
--        singleLine = true,
-+        state = state,
-+        lineLimits = TextFieldLineLimits.SingleLine,
-     )
- }
- 
-diff --git a/presentation-core/src/main/res/values/colors.xml b/presentation-core/src/main/res/values/colors.xml
-index d95de2c4a..7a00484ed 100755
---- a/presentation-core/src/main/res/values/colors.xml
-+++ b/presentation-core/src/main/res/values/colors.xml
-@@ -26,6 +26,6 @@
-     <color name="md_black_1000_12">#1F000000</color>
-     <color name="md_white_1000_12">#1FFFFFFF</color>
- 
--    <color name="ic_launcher_background">#232B30</color>
-+    <color name="ic_launcher_background">#0B0E11</color>
- 
- </resources>
-diff --git a/rust/metadatautil/.gitignore b/rust/metadatautil/.gitignore
-new file mode 100644
-index 000000000..2f7896d1d
---- /dev/null
-+++ b/rust/metadatautil/.gitignore
-@@ -0,0 +1 @@
-+target/
-diff --git a/rust/metadatautil/Cargo.lock b/rust/metadatautil/Cargo.lock
-new file mode 100644
-index 000000000..b93526f2e
---- /dev/null
-+++ b/rust/metadatautil/Cargo.lock
-@@ -0,0 +1,397 @@
-+# This file is automatically @generated by Cargo.
-+# It is not intended for manual editing.
-+version = 4
-+
-+[[package]]
-+name = "bytes"
-+version = "1.12.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
-+
-+[[package]]
-+name = "cc"
-+version = "1.15.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
-+dependencies = [
-+ "find-msvc-tools",
-+ "shlex",
-+]
-+
-+[[package]]
-+name = "cesu8"
-+version = "1.1.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "6d43a04d8753f35258c91f8ec639f792891f748a1edbd759cf1dcea3382ad83c"
-+
-+[[package]]
-+name = "cfg-if"
-+version = "1.0.5"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
-+
-+[[package]]
-+name = "combine"
-+version = "4.6.10"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "4975c25ba6a0c525b83d1595ce81a38c8fdfe494c9d54a16d4b5509c57f8dc22"
-+dependencies = [
-+ "bytes",
-+ "memchr",
-+]
-+
-+[[package]]
-+name = "equivalent"
-+version = "1.0.3"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
-+
-+[[package]]
-+name = "find-msvc-tools"
-+version = "0.1.18"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
-+
-+[[package]]
-+name = "foldhash"
-+version = "0.2.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
-+
-+[[package]]
-+name = "hashbrown"
-+version = "0.17.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
-+
-+[[package]]
-+name = "indexmap"
-+version = "2.15.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
-+dependencies = [
-+ "equivalent",
-+ "hashbrown",
-+]
-+
-+[[package]]
-+name = "itoa"
-+version = "1.0.19"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
-+
-+[[package]]
-+name = "jni"
-+version = "0.21.1"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "1a87aa2bb7d2af34197c04845522473242e1aa17c12f4935d5856491a7fb8c97"
-+dependencies = [
-+ "cesu8",
-+ "cfg-if",
-+ "combine",
-+ "jni-sys 0.3.1",
-+ "log",
-+ "thiserror",
-+ "walkdir",
-+ "windows-sys 0.45.0",
-+]
-+
-+[[package]]
-+name = "jni-sys"
-+version = "0.3.1"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "41a652e1f9b6e0275df1f15b32661cf0d4b78d4d87ddec5e0c3c20f097433258"
-+dependencies = [
-+ "jni-sys 0.4.1",
-+]
-+
-+[[package]]
-+name = "jni-sys"
-+version = "0.4.1"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "c6377a88cb3910bee9b0fa88d4f42e1d2da8e79915598f65fb0c7ee14c878af2"
-+dependencies = [
-+ "jni-sys-macros",
-+]
-+
-+[[package]]
-+name = "jni-sys-macros"
-+version = "0.4.1"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "38c0b942f458fe50cdac086d2f946512305e5631e720728f2a61aabcd47a6264"
-+dependencies = [
-+ "quote",
-+ "syn 2.0.119",
-+]
-+
-+[[package]]
-+name = "libmimalloc-sys"
-+version = "0.1.49"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "6a45a52f43e1c16f667ccfe4dd8c85b7f7c204fd5e3bf46c5b0db9a5c3c0b8e9"
-+dependencies = [
-+ "cc",
-+]
-+
-+[[package]]
-+name = "log"
-+version = "0.4.35"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
-+
-+[[package]]
-+name = "memchr"
-+version = "2.8.4"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
-+
-+[[package]]
-+name = "metadatautil-rs"
-+version = "0.1.0"
-+dependencies = [
-+ "jni",
-+ "mimalloc",
-+ "serde",
-+ "serde_json",
-+]
-+
-+[[package]]
-+name = "mimalloc"
-+version = "0.1.52"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "2d4139bb28d14ad1facf21d5eb8825051b326e172d216b39f6d31df53cc97862"
-+dependencies = [
-+ "libmimalloc-sys",
-+]
-+
-+[[package]]
-+name = "proc-macro2"
-+version = "1.0.107"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
-+dependencies = [
-+ "unicode-ident",
-+]
-+
-+[[package]]
-+name = "quote"
-+version = "1.0.47"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
-+dependencies = [
-+ "proc-macro2",
-+]
-+
-+[[package]]
-+name = "same-file"
-+version = "1.0.6"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502"
-+dependencies = [
-+ "winapi-util",
-+]
-+
-+[[package]]
-+name = "serde"
-+version = "1.0.230"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
-+dependencies = [
-+ "serde_core",
-+ "serde_derive",
-+]
-+
-+[[package]]
-+name = "serde_core"
-+version = "1.0.230"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
-+dependencies = [
-+ "serde_derive",
-+]
-+
-+[[package]]
-+name = "serde_derive"
-+version = "1.0.230"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
-+dependencies = [
-+ "proc-macro2",
-+ "quote",
-+ "syn 3.0.10",
-+]
-+
-+[[package]]
-+name = "serde_json"
-+version = "1.0.157"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
-+dependencies = [
-+ "foldhash",
-+ "indexmap",
-+ "itoa",
-+ "memchr",
-+ "serde",
-+ "serde_core",
-+ "zmij",
-+]
-+
-+[[package]]
-+name = "shlex"
-+version = "2.0.1"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
-+
-+[[package]]
-+name = "syn"
-+version = "2.0.119"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
-+dependencies = [
-+ "proc-macro2",
-+ "quote",
-+ "unicode-ident",
-+]
-+
-+[[package]]
-+name = "syn"
-+version = "3.0.10"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
-+dependencies = [
-+ "proc-macro2",
-+ "quote",
-+ "unicode-ident",
-+]
-+
-+[[package]]
-+name = "thiserror"
-+version = "1.0.69"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "b6aaf5339b578ea85b50e080feb250a3e8ae8cfcdff9a461c9ec2904bc923f52"
-+dependencies = [
-+ "thiserror-impl",
-+]
-+
-+[[package]]
-+name = "thiserror-impl"
-+version = "1.0.69"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "4fee6c4efc90059e10f81e6d42c60a18f76588c3d74cb83a0b242a2b6c7504c1"
-+dependencies = [
-+ "proc-macro2",
-+ "quote",
-+ "syn 2.0.119",
-+]
-+
-+[[package]]
-+name = "unicode-ident"
-+version = "1.0.27"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
-+
-+[[package]]
-+name = "walkdir"
-+version = "2.5.1"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "b42e295b7452c4604982280d8586001fcad9b8b201cac67bca9771e7a7475403"
-+dependencies = [
-+ "same-file",
-+ "winapi-util",
-+]
-+
-+[[package]]
-+name = "winapi-util"
-+version = "0.1.11"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
-+dependencies = [
-+ "windows-sys 0.61.2",
-+]
-+
-+[[package]]
-+name = "windows-link"
-+version = "0.2.1"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
-+
-+[[package]]
-+name = "windows-sys"
-+version = "0.45.0"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "75283be5efb2831d37ea142365f009c02ec203cd29a3ebecbc093d52315b66d0"
-+dependencies = [
-+ "windows-targets",
-+]
-+
-+[[package]]
-+name = "windows-sys"
-+version = "0.61.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
-+dependencies = [
-+ "windows-link",
-+]
-+
-+[[package]]
-+name = "windows-targets"
-+version = "0.42.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "8e5180c00cd44c9b1c88adb3693291f1cd93605ded80c250a75d472756b4d071"
-+dependencies = [
-+ "windows_aarch64_gnullvm",
-+ "windows_aarch64_msvc",
-+ "windows_i686_gnu",
-+ "windows_i686_msvc",
-+ "windows_x86_64_gnu",
-+ "windows_x86_64_gnullvm",
-+ "windows_x86_64_msvc",
-+]
-+
-+[[package]]
-+name = "windows_aarch64_gnullvm"
-+version = "0.42.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "597a5118570b68bc08d8d59125332c54f1ba9d9adeedeef5b99b02ba2b0698f8"
-+
-+[[package]]
-+name = "windows_aarch64_msvc"
-+version = "0.42.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "e08e8864a60f06ef0d0ff4ba04124db8b0fb3be5776a5cd47641e942e58c4d43"
-+
-+[[package]]
-+name = "windows_i686_gnu"
-+version = "0.42.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "c61d927d8da41da96a81f029489353e68739737d3beca43145c8afec9a31a84f"
-+
-+[[package]]
-+name = "windows_i686_msvc"
-+version = "0.42.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "44d840b6ec649f480a41c8d80f9c65108b92d89345dd94027bfe06ac444d1060"
-+
-+[[package]]
-+name = "windows_x86_64_gnu"
-+version = "0.42.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "8de912b8b8feb55c064867cf047dda097f92d51efad5b491dfb98f6bbb70cb36"
-+
-+[[package]]
-+name = "windows_x86_64_gnullvm"
-+version = "0.42.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "26d41b46a36d453748aedef1486d5c7a85db22e56aff34643984ea85514e94a3"
-+
-+[[package]]
-+name = "windows_x86_64_msvc"
-+version = "0.42.2"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "9aec5da331524158c6d1a4ac0ab1541149c0b9505fde06423b02f5ef0106b9f0"
-+
-+[[package]]
-+name = "zmij"
-+version = "1.0.23"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
-diff --git a/rust/metadatautil/Cargo.toml b/rust/metadatautil/Cargo.toml
-new file mode 100644
-index 000000000..3f4a9d106
---- /dev/null
-+++ b/rust/metadatautil/Cargo.toml
-@@ -0,0 +1,35 @@
-+[package]
-+name = "metadatautil-rs"
-+version = "0.1.0"
-+edition = "2024"
-+rust-version = "1.97"
-+publish = false
-+description = "Rust port of `src/main/kotlin/exh/metadata/MetadataUtil.kt`, generated by rust-anything"
-+
-+[lib]
-+crate-type = ["cdylib", "rlib"]
-+
-+[dependencies]
-+serde = { version = "1", features = ["derive"] }
-+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
-+jni = "0.21"
-+mimalloc = { version = "0.1", features = ["local_dynamic_tls"] }
-+
-+[profile.release]
-+lto = true
-+
-+[lints.clippy]
-+all = { level = "warn", priority = -1 }
-+
-+[lints.rust]
-+unused_lifetimes = "warn"
-+trivial_numeric_casts = "warn"
-+
-+[target.'cfg(target_vendor = "apple")'.dependencies]
-+mimalloc = { version = "0.1.49", features = ["v2"] }
-+
-+[features]
-+glob
+-                    .s

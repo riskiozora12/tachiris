@@ -1,4 +1,249 @@
-pen class SourceFeedViewModel(
+lVariableName")
+     private val items = combine(
+         searchQuery
+@@ -76,7 +87,7 @@ class ExtensionsViewModel(
+         currentDownloads,
+         getExtensions.subscribe(),
+     ) { predicate, downloads, (_updates, _loaded, _available, _notLoaded) ->
+-        buildMap {
++        val groups = buildMap {
+             val updates = _updates.filter(predicate).map(extensionMapper(downloads))
+             if (updates.isNotEmpty()) {
+                 put(ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending), updates)
+@@ -104,6 +115,14 @@ class ExtensionsViewModel(
+                 putAll(languagesWithExtensions)
+             }
+         }
++        // SY -->
++        ItemsResult(
++            groups = groups,
++            untrustedCount = _notLoaded.count {
++                it.reason is Extension.NotLoaded.Reason.Untrusted
++            },
++        )
++        // SY <--
+     }
+         .flowOn(Dispatchers.Default)
+         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
+@@ -118,7 +137,10 @@ class ExtensionsViewModel(
+         State(
+             isLoading = items == null,
+             isRefreshing = isRefreshing,
+-            items = items.orEmpty(),
++            items = items?.groups.orEmpty(),
++            // SY -->
++            untrustedCount = items?.untrustedCount ?: 0,
++            // SY <--
+             updates = updates,
+             installer = installer,
+             searchQuery = searchQuery,
+@@ -127,8 +149,10 @@ class ExtensionsViewModel(
+         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
+ 
+     init {
+-
+-        viewModelScope.launch(Dispatchers.IO) { findAvailableExtensions() }
++        // SY -->
++        // Cached catalog on tab open; pull-to-refresh forces a refetch
++        viewModelScope.launch(Dispatchers.IO) { extensionManager.findAvailableExtensions() }
++        // SY <--
+     }
+ 
+     fun searchQueryPredicate(query: String): (Extension) -> Boolean {
+@@ -165,14 +189,33 @@ class ExtensionsViewModel(
+         searchQuery.update { query }
+     }
+ 
++    // SY -->
++    private var updateAllJob: Job? = null
++    // SY <--
++
+     fun updateAllExtensions() {
+-        viewModelScope.launch(Dispatchers.IO) {
+-            state.value.items.values.flatten()
++        // SY -->
++        // One at a time through the system installer: each extension gets
++        // its own Android prompt, and prompts must not pile up or cancel
++        // each other. Extensions stay system-installed, so they are not
++        // lost when the app is deleted.
++        if (updateAllJob?.isActive == true) return
++        updateAllJob = viewModelScope.launch(Dispatchers.IO) {
++            val updates = state.value.items.values.flatten()
+                 .map { it.extension }
+                 .filterIsInstance<Extension.Installed>()
+                 .filter { it.hasUpdate }
+-                .forEach(::updateExtension)
++                .distinctBy { it.pkgName }
++            for (extension in updates) {
++                withTimeoutOrNull(5.minutes) {
++                    extensionManager.updateExtension(extension)
++                        .onEach { addDownloadState(extension, it) }
++                        .first { it == InstallStep.Installed || it == InstallStep.Error || it == InstallStep.Idle }
++                }
++                removeDownloadState(extension)
++            }
+         }
++        // SY <--
+     }
+ 
+     fun installExtension(extension: Extension.Available) {
+@@ -215,7 +258,10 @@ class ExtensionsViewModel(
+         viewModelScope.launch(Dispatchers.IO) {
+             isRefreshing.update { true }
+ 
+-            extensionManager.findAvailableExtensions()
++            // SY -->
++            // Pull-to-refresh always refetches; tab init goes through the cache
++            extensionManager.findAvailableExtensions(force = true)
++            // SY <--
+ 
+             // Fake slower refresh so it doesn't seem like it's not doing anything
+             delay(1.seconds)
+@@ -228,11 +274,22 @@ class ExtensionsViewModel(
+         extensionManager.trust(extension)
+     }
+ 
++    // SY -->
++    fun trustAllExtensions() {
++        viewModelScope.launch(Dispatchers.IO) {
++            extensionManager.trustAllUntrusted()
++        }
++    }
++    // SY <--
++
+     @Immutable
+     data class State(
+         val isLoading: Boolean = true,
+         val isRefreshing: Boolean = false,
+         val items: ItemGroups = mutableMapOf(),
++        // SY -->
++        val untrustedCount: Int = 0,
++        // SY <--
+         val updates: Int = 0,
+         val installer: BasePreferences.ExtensionInstaller? = null,
+         val searchQuery: String? = null,
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/details/ExtensionDetailsViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/details/ExtensionDetailsViewModel.kt
+index f416b059e..1aaa72a78 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/details/ExtensionDetailsViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/details/ExtensionDetailsViewModel.kt
+@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.stateIn
+ import logcat.LogPriority
+ import okhttp3.HttpUrl.Companion.toHttpUrl
+ import tachiyomi.core.common.util.system.logcat
++import tachiyomi.domain.source.model.legacyLang
+ import kotlin.time.Duration.Companion.seconds
+ 
+ @AssistedInject
+@@ -81,7 +82,7 @@ class ExtensionDetailsViewModel(
+                         { !it.enabled },
+                         { item ->
+                             item.source.name.takeIf { item.labelAsName }
+-                                ?: LocaleHelper.getSourceDisplayName(item.source.lang, context).lowercase()
++                                ?: LocaleHelper.getSourceDisplayName(item.source.legacyLang, context).lowercase()
+                         },
+                     ),
+                 )
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/migration/sources/MigrateSourceTab.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/migration/sources/MigrateSourceTab.kt
+index 7863e5d3c..dacd5d974 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/migration/sources/MigrateSourceTab.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/migration/sources/MigrateSourceTab.kt
+@@ -40,7 +40,7 @@ fun migrateSourceTab(): TabContent {
+                 title = stringResource(MR.strings.migration_help_guide),
+                 icon = MaterialSymbols.AutoMirroredRounded.Help,
+                 onClick = {
+-                    uriHandler.openUri("https://mihon.app/docs/guides/source-migration")
++                    uriHandler.openUri("https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug")
+                 },
+             ),
+         ),
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/browse/SourceFilterDialog.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/browse/SourceFilterDialog.kt
+index 3f0dc8a0f..42ff0b29d 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/browse/SourceFilterDialog.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/browse/SourceFilterDialog.kt
+@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.material3.TextButton
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.key
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.unit.dp
+ import eu.kanade.presentation.components.AdaptiveSheet
+@@ -169,12 +170,14 @@ private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit/* SY --> */, star
+             }
+         }
+         is Filter.Text -> {
+-            TextItem(
+-                label = filter.name,
+-                value = filter.state,
+-            ) {
+-                filter.state = it
+-                onUpdate()
++            key(filter) {
++                TextItem(
++                    label = filter.name,
++                    initialValue = filter.state,
++                ) {
++                    filter.state = it
++                    onUpdate()
++                }
+             }
+         }
+         is Filter.Select<*> -> {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt
+index 6a94a359c..7cde51823 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt
+@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
+ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+ import eu.kanade.presentation.browse.SourceFeedOrderScreen
+ import eu.kanade.presentation.browse.SourceFeedScreen
++import eu.kanade.presentation.browse.components.SavedSearchCreateDialog
+ import eu.kanade.presentation.browse.components.SavedSearchDeleteDialog
+ import eu.kanade.presentation.browse.components.SavedSearchRenameDialog
+ import eu.kanade.presentation.browse.components.SavedSearchUpdateDialog
+@@ -136,7 +137,7 @@ fun SourceFeedScreen(sourceId: Long) {
+             SourceFilterDialog(
+                 onDismissRequest = onDismissRequest,
+                 filters = state.filters,
+-                onReset = {},
++                onReset = viewModel::resetFilters,
+                 onFilter = {
+                     viewModel.onFilter { query, filters ->
+                         onBrowseClick(
+@@ -149,7 +150,7 @@ fun SourceFeedScreen(sourceId: Long) {
+                 },
+                 onUpdate = viewModel::setFilters,
+                 startExpanded = viewModel.startExpanded,
+-                onSave = {},
++                onSave = viewModel::onSaveSearch,
+                 savedSearches = state.savedSearches,
+                 onSavedSearch = { search ->
+                     viewModel.onSavedSearch(
+@@ -199,6 +200,19 @@ fun SourceFeedScreen(sourceId: Long) {
+                 },
+             )
+         }
++        // SY -->
++        is SourceFeedViewModel.Dialog.CreateSavedSearch -> {
++            SavedSearchCreateDialog(
++                onDismissRequest = onDismissRequest,
++                currentSavedSearches = dialog.currentSavedSearches,
++                saveSearch = { name ->
++                    viewModel.saveSearch(name) {
++                        context.toast(it)
++                    }
++                },
++            )
++        }
++        // SY <--
+         null -> Unit
+     }
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
+index ad61f814c..09911ca10 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
+@@ -143,6 +143,43 @@ open class SourceFeedViewModel(
          mutableState.update { it.copy(filters = filters) }
      }
  
@@ -314,7 +559,7 @@ index 4db1dba8b..6fed0d3f5 100755
          }
          // SY <--
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
-index 9da72b689..ea7230cc8 100755
+index 9da72b689..6310d5138 100755
 --- a/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
 +++ b/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
 @@ -78,6 +78,9 @@ import eu.kanade.tachiyomi.BuildConfig
@@ -354,7 +599,71 @@ index 9da72b689..ea7230cc8 100755
                              ),
                              entryProvider = entryProvider {
                                  appEntries()
-@@ -547,6 +551,9 @@ class MainActivity : BaseActivity() {
+@@ -507,46 +511,42 @@ class MainActivity : BaseActivity() {
+         val context = LocalContext.current
+         val navigator = LocalNavigator.current
+ 
+-        // App updates
++        // SY -->
++        // TachiRis app updates from our own GitHub release. Silent on any
++        // failure; the checker throttles itself for the GitHub rate limit.
+         LaunchedEffect(Unit) {
+-            if (!/* SY --> */BuildConfig.INCLUDE_UPDATER/* SY <-- */) return@LaunchedEffect
+-            var lastCheck: Long? = null
+-            // The app can stay open for days now, so a cold start alone rarely checks.
+-            // Elapsed realtime keeps counting while the device sleeps, unlike the monotonic clock.
+-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+-                while (true) {
+-                    lastCheck?.let {
+-                        delay(it + APP_UPDATE_CHECK_INTERVAL.inWholeMilliseconds - SystemClock.elapsedRealtime())
+-                    }
+-                    lastCheck = SystemClock.elapsedRealtime()
+-                    try {
+-                        val result = context.appGraph.updateChecker.checkForUpdate()
+-                        if (
+-                            result is GetApplicationRelease.Result.NewUpdate &&
+-                            result.release.version != preferences.skippedAppUpdate.get() &&
+-                            navigator.routes.none { it is NewUpdateRoute }
+-                        ) {
+-                            val updateRoute = NewUpdateRoute(
+-                                versionName = result.release.version,
+-                                changelogInfo = result.release.info,
+-                                releaseLink = result.release.releaseLink,
+-                                downloadLink = result.release/* SY --> */.getDownloadLink()/* SY <-- */,
+-                            )
+-                            navigator.push(updateRoute)
+-                        }
+-                    } catch (e: CancellationException) {
+-                        throw e
+-                    } catch (e: Exception) {
+-                        logcat(LogPriority.ERROR, e)
+-                    }
++            if (!preferences.autoCheckAppUpdate.get()) return@LaunchedEffect
++            try {
++                val update = context.appGraph.tachirisUpdateChecker.check()
++                if (
++                    update != null &&
++                    update.version != preferences.skippedAppUpdate.get() &&
++                    navigator.routes.none { it is NewUpdateRoute }
++                ) {
++                    navigator.push(
++                        NewUpdateRoute(
++                            versionName = update.version,
++                            changelogInfo = update.info,
++                            releaseLink = update.releaseLink,
++                            downloadLink = update.downloadLink,
++                        ),
++                    )
+                 }
++            } catch (e: CancellationException) {
++                throw e
++            } catch (e: Exception) {
++                logcat(LogPriority.INFO, e) { "TachiRis update check failed" }
+             }
+         }
++        // SY <--
+ 
+         // Extensions updates
          LaunchedEffect(Unit) {
              try {
                  extensionManager.checkForUpdates()
@@ -538,6 +847,73 @@ index c16e2049f..29c68ad8c 100644
              val isAnySelected by lazy {
                  chapters.fastAny { it.selected }
              }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/more/NewUpdateScreenModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/more/NewUpdateScreenModel.kt
+index 264e62ce9..faf9dc530 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/more/NewUpdateScreenModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/more/NewUpdateScreenModel.kt
+@@ -13,6 +13,7 @@ import dev.zacsweers.metro.ContributesIntoMap
+ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+ import eu.kanade.domain.base.BasePreferences
++import eu.kanade.tachiyomi.extension.util.ExtensionInstallService
+ import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
+ import eu.kanade.tachiyomi.network.GET
+ import eu.kanade.tachiyomi.network.NetworkHelper
+@@ -22,6 +23,7 @@ import eu.kanade.tachiyomi.network.newCachelessCallWithProgress
+ import eu.kanade.tachiyomi.util.storage.getUriCompat
+ import eu.kanade.tachiyomi.util.storage.saveTo
+ import eu.kanade.tachiyomi.util.system.startActivityOrToast
++import androidx.core.content.ContextCompat
+ import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.Job
+@@ -41,6 +43,9 @@ class NewUpdateScreenModel(
+     private val context: Context,
+     private val network: NetworkHelper,
+     private val preferences: BasePreferences,
++    // SY -->
++    private val extensionInstaller: ExtensionInstaller,
++    // SY <--
+ ) : ViewModel() {
+ 
+     val state: StateFlow<NewUpdateScreenModel.State>
+@@ -105,6 +110,23 @@ class NewUpdateScreenModel(
+     }
+ 
+     fun installUpdate() {
++        // SY -->
++        // Shizuku chosen and ready: install silently, still as a system
++        // app. Otherwise the normal system prompt below.
++        if (
++            extensionInstaller.installerMode() == BasePreferences.ExtensionInstaller.SHIZUKU &&
++            extensionInstaller.isShizukuReady()
++        ) {
++            val intent = ExtensionInstallService.getIntent(
++                context,
++                APP_UPDATE_DOWNLOAD_ID,
++                apkFile.getUriCompat(context),
++                BasePreferences.ExtensionInstaller.SHIZUKU,
++            )
++            ContextCompat.startForegroundService(context, intent)
++            return
++        }
++        // SY <--
+         val intent = Intent(Intent.ACTION_VIEW).apply {
+             setDataAndType(apkFile.getUriCompat(context), ExtensionInstaller.APK_MIME)
+             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+@@ -119,6 +141,12 @@ class NewUpdateScreenModel(
+         val stage: Stage = Stage.Available,
+     )
+ 
++    // SY -->
++    companion object {
++        private const val APP_UPDATE_DOWNLOAD_ID = -987654321L
++    }
++    // SY <--
++
+     enum class Stage {
+         Available,
+         Downloading,
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt
 index 017880f60..abc1fc27d 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt
@@ -650,333 +1026,4 @@ diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPage
 index 99296bdab..66b451269 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
 +++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
-@@ -1,7 +1,6 @@
- package eu.kanade.tachiyomi.ui.reader.loader
- 
- import android.content.Context
--import android.net.Uri
- import com.hippo.unifile.UniFile
- import eu.kanade.tachiyomi.data.download.DownloadManager
- import eu.kanade.tachiyomi.data.download.DownloadProvider
-@@ -61,11 +60,9 @@ internal class DownloadPageLoader(
-     }
- 
-     private suspend fun getPagesFromDirectory(): List<ReaderPage> {
--        val pages = downloadManager.buildPageList(source, manga, chapter.chapter)
--        return pages.map { page ->
--            ReaderPage(page.index, page.url, page.imageUrl) {
--                context.contentResolver.openInputStream(page.uri ?: Uri.EMPTY)!!
--            }.apply {
-+        val files = downloadManager.getPageFiles(source, manga, chapter.chapter)
-+        return files.mapIndexed { index, file ->
-+            ReaderPage(index) { file.openInputStream() }.apply {
-                 status = Page.State.Ready
-             }
-         }
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
-index c3a3d2f93..8748f5052 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
-@@ -68,7 +68,7 @@ internal class HttpPageLoader(
-             ?: source.getPageList(chapter.chapter.toSChapter())
-         return pages.mapIndexed { index, page ->
-             // Don't trust sources and use our own indexing
--            ReaderPage(index, page.url, page.imageUrl)
-+            ReaderPage(index, page.url, page.imageUrl, page.musicKey)
-         }
-             .also {
-                 // Nothing loads ahead until the chapter is read, so a preloaded one only loads what the viewer asks
-@@ -164,7 +164,7 @@ internal class HttpPageLoader(
-             appScope.launch(Dispatchers.IO) {
-                 try {
-                     // Convert to pages without reader information
--                    val pagesToSave = pages.map { Page(it.index, it.url, it.imageUrl) }
-+                    val pagesToSave = pages.map { Page(it.index, it.url, it.imageUrl, it.musicKey) }
-                     chapterCache.putPageList(chapter.chapter, pagesToSave)
-                 } catch (e: Throwable) {
-                     if (e is CancellationException) {
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
-index 53b6ea114..e80bcd579 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
-@@ -8,6 +8,8 @@ import java.io.InputStream
-  * closed, it stops keeping them; [append] never throws, so the download itself carries on.
-  */
- class DownloadStream {
-+    // wait() and notify() are only on java.lang.Object
-+    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-     private val lock = Object()
-     private var data = ByteArray(1 shl 16)
-     private var size = 0
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
-index 40bb702f1..69a318cd2 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
-@@ -1,6 +1,6 @@
- package eu.kanade.tachiyomi.ui.reader.model
- 
--class InsertPage(val parent: ReaderPage) : ReaderPage(parent.index, parent.url, parent.imageUrl) {
-+class InsertPage(val parent: ReaderPage) : ReaderPage(parent.index, parent.url, parent.imageUrl, parent.musicKey) {
- 
-     override var chapter: ReaderChapter = parent.chapter
- 
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
-index 879e0d678..7ab3e371d 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
-@@ -4,9 +4,11 @@ import eu.kanade.tachiyomi.source.model.Page
- import java.io.InputStream
- 
- open class ReaderPage(
--    index: Int,
-+    @Suppress("OVERRIDE_DEPRECATION")
-+    override val index: Int,
-     url: String = "",
-     imageUrl: String? = null,
-+    musicKey: String? = null,
-     // SY -->
-     /** Value to check if this page is used to as if it was too wide */
-     var shiftedPage: Boolean = false,
-@@ -14,8 +16,10 @@ open class ReaderPage(
-     var isolatedPage: Boolean = false,
-     // SY <--
-     var stream: (() -> InputStream)? = null,
-+) : Page(url, imageUrl, musicKey)/* SY --> */, ReaderItem/* SY <-- */ {
- 
--) : Page(index, url, imageUrl, null)/* SY --> */, ReaderItem/* SY <-- */ {
-+    val number: Int
-+        get() = index + 1
- 
-     open lateinit var chapter: ReaderChapter
- 
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
-index 898f98a45..f6a10a113 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
-@@ -128,6 +128,8 @@ open class WebGpuViewer(
-     private val animationDispatcher = Dispatchers.Default.limitedParallelism(2)
- 
-     // Guards pageCache, decodeQueue, deferredCleanup and chapterPreloadsInFlight.
-+    // wait() and notify() are only on java.lang.Object
-+    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
-     private val lock = Object()
- 
-     /** Without it the worker parks in [lock].wait() after [destroy], keeping the activity alive. */
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
-index 5305fe308..fa72d849f 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
-@@ -35,8 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
- import androidx.compose.runtime.setValue
- import androidx.compose.ui.Alignment
- import androidx.compose.ui.Modifier
--import androidx.compose.ui.platform.LocalConfiguration
- import androidx.compose.ui.platform.LocalContext
-+import androidx.compose.ui.platform.LocalWindowInfo
- import androidx.compose.ui.semantics.Role
- import androidx.compose.ui.text.font.FontFamily
- import androidx.compose.ui.text.input.KeyboardType
-@@ -98,11 +98,11 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
-     val isPaged = resolved.type is ReadingMode.ViewerType.Pager
- 
-     val dualPageView by viewModel.preferences.dualPageView.collectAsState()
--    val configuration = LocalConfiguration.current
-+    val windowSize = LocalWindowInfo.current.containerSize
-     val isDual = isPaged && when (dualPageView) {
-         ReaderPreferences.DualPageView.NEVER -> false
-         ReaderPreferences.DualPageView.ALWAYS -> true
--        ReaderPreferences.DualPageView.WIDE -> configuration.screenWidthDp > configuration.screenHeightDp
-+        ReaderPreferences.DualPageView.WIDE -> windowSize.width > windowSize.height
-     }
-     val isSingle = isPaged && !isDual
- 
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
-index da8bd0fea..fc4f8de85 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
-@@ -14,7 +14,6 @@ import eu.kanade.presentation.more.stats.StatsScreenState
- import eu.kanade.presentation.more.stats.data.StatsData
- import eu.kanade.tachiyomi.data.download.DownloadManager
- import eu.kanade.tachiyomi.data.track.TrackerManager
--import eu.kanade.tachiyomi.source.model.SManga
- import kotlinx.coroutines.Dispatchers
- import kotlinx.coroutines.flow.MutableStateFlow
- import kotlinx.coroutines.flow.StateFlow
-@@ -31,6 +30,7 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_C
- import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_READ
- import tachiyomi.domain.manga.interactor.GetLibraryManga
- import tachiyomi.domain.manga.interactor.GetReadMangaNotInLibraryView
-+import tachiyomi.domain.manga.model.MangaStatus
- import tachiyomi.domain.track.interactor.GetTracksPerManga
- import tachiyomi.domain.track.model.Track
- import tachiyomi.source.local.isLocal
-@@ -81,7 +81,7 @@ class StatsViewModel(
-             val overviewStatData = StatsData.Overview(
-                 libraryMangaCount = distinctLibraryManga.size,
-                 completedMangaCount = distinctLibraryManga.count {
--                    it.manga.status.toInt() == SManga.COMPLETED && it.unreadCount == 0L
-+                    it.manga.status == MangaStatus.Completed && it.unreadCount == 0L
-                 },
-                 totalReadDuration = getTotalReadDuration.await(),
-             )
-@@ -130,7 +130,7 @@ class StatsViewModel(
-             included && !excluded
-         }
-             .fastCountNot {
--                (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status.toInt() == SManga.COMPLETED) ||
-+                (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status == MangaStatus.Completed) ||
-                     (MANGA_HAS_UNREAD in updateRestrictions && it.unreadCount != 0L) ||
-                     (MANGA_NON_READ in updateRestrictions && it.totalChapters > 0 && !it.hasStarted)
-             }
-diff --git a/app/src/main/java/exh/GalleryAdder.kt b/app/src/main/java/exh/GalleryAdder.kt
-index fe5e59767..1c1d9437c 100755
---- a/app/src/main/java/exh/GalleryAdder.kt
-+++ b/app/src/main/java/exh/GalleryAdder.kt
-@@ -167,8 +167,8 @@ class GalleryAdder(
-             manga = retry(retry) {
-                 updateMangaFromRemote(
-                     manga,
--                    fetchDetails = true,
--                    fetchChapters = true,
-+                    updateDetails = true,
-+                    updateChapters = true,
-                     manualFetch = false,
-                     throttleFunc = throttleFunc,
-                 ).getOrThrow().manga
-diff --git a/app/src/main/java/exh/debug/DebugFunctions.kt b/app/src/main/java/exh/debug/DebugFunctions.kt
-index 55a5a508c..a7b9451d1 100644
---- a/app/src/main/java/exh/debug/DebugFunctions.kt
-+++ b/app/src/main/java/exh/debug/DebugFunctions.kt
-@@ -108,8 +108,8 @@ class DebugFunctions(
-                         else -> return@forEach
-                     },
-                     manga,
--                    fetchDetails = true,
--                    fetchChapters = false,
-+                    updateDetails = true,
-+                    updateChapters = false,
-                 )
-             }
-         }
-diff --git a/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt b/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
-index d2591481d..ae7d77dc1 100644
---- a/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
-+++ b/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
-@@ -17,6 +17,8 @@ import tachiyomi.domain.category.interactor.SetMangaCategories
- import tachiyomi.domain.chapter.interactor.GetChapterByUrl
- import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
- import tachiyomi.domain.chapter.model.Chapter
-+import tachiyomi.domain.chapter.model.ContentAccess
-+import tachiyomi.domain.chapter.model.ChapterStats
- import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
- import tachiyomi.domain.chapter.repository.ChapterRepository
- import tachiyomi.domain.history.interactor.GetHistory
-@@ -253,8 +255,15 @@ class EHentaiUpdateHelper(
-                         },
-                         dateFetch = chapter.dateFetch,
-                         dateUpload = chapter.dateUpload,
--                        chapterNumber = -1.0,
--                        scanlator = null,
-+                        volume = null,
-+                        number = null,
-+                        scanlators = emptyList(),
-+                        language = null,
-+                        contentAccess = ContentAccess.Open,
-+                        note = null,
-+                        thumbnail = null,
-+                        stats = ChapterStats(),
-+                        hasMusic = false,
-                         sourceOrder = -1,
-                         lastModifiedAt = 0,
-                         version = 0,
-@@ -277,7 +286,7 @@ class EHentaiUpdateHelper(
-                 -1L -> newChapters.add(
-                     chapter.copy(
-                         name = name,
--                        chapterNumber = chapterNumber,
-+                        number = chapterNumber.toString(),
-                         sourceOrder = sourceOrder,
-                     ),
-                 )
-@@ -285,8 +294,15 @@ class EHentaiUpdateHelper(
-                     ChapterRemoteUpdate(
-                         id = chapter.id,
-                         name = name,
--                        scanlator = chapter.scanlator,
--                        chapterNumber = chapterNumber,
-+                        volume = chapter.volume,
-+                        number = chapterNumber.toString(),
-+                        scanlators = chapter.scanlators,
-+                        language = chapter.language,
-+                        contentAccess = chapter.contentAccess,
-+                        note = chapter.note,
-+                        thumbnail = chapter.thumbnail,
-+                        stats = chapter.stats,
-+                        hasMusic = chapter.hasMusic,
-                         dateUpload = chapter.dateUpload,
-                         sourceOrder = sourceOrder,
-                         memo = chapter.memo,
-diff --git a/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt b/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
-index 35dd4a966..608c5a05d 100644
---- a/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
-+++ b/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
-@@ -260,8 +260,8 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
-             val result = updateMangaFromRemote(
-                 source,
-                 manga,
--                fetchDetails = true,
--                fetchChapters = true,
-+                updateDetails = true,
-+                updateChapters = true,
-                 manualFetch = false,
-             ).getOrThrow()
-             return result.newChapters to getChaptersByMangaId.await(manga.id)
-diff --git a/app/src/main/java/mihon/app/di/AppGraph.kt b/app/src/main/java/mihon/app/di/AppGraph.kt
-index 3c5dd4161..0c5f4ac66 100644
---- a/app/src/main/java/mihon/app/di/AppGraph.kt
-+++ b/app/src/main/java/mihon/app/di/AppGraph.kt
-@@ -25,7 +25,6 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
- import eu.kanade.tachiyomi.data.download.DownloadManager
- import eu.kanade.tachiyomi.data.download.DownloadWorker
- import eu.kanade.tachiyomi.data.library.LibraryUpdateWorker
--import eu.kanade.tachiyomi.data.library.MetadataUpdateWorker
- import eu.kanade.tachiyomi.data.notification.NotificationReceiver
- import eu.kanade.tachiyomi.data.sync.SyncDataJob
- import eu.kanade.tachiyomi.data.sync.service.GoogleDriveService
-@@ -92,7 +91,6 @@ interface AppGraph : ViewModelGraph {
-     fun inject(readerActivity: ReaderActivity)
-     fun inject(baseOAuthLoginActivity: BaseOAuthLoginActivity)
-     fun inject(libraryUpdateWorker: LibraryUpdateWorker)
--    fun inject(metadataUpdateWorker: MetadataUpdateWorker)
-     fun inject(backupRestoreWorker: BackupRestoreWorker)
-     fun inject(backupCreateWorker: BackupCreateWorker)
-     fun inject(delayedTrackingUpdateWorker: DelayedTrackingUpdateWorker)
-diff --git a/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt b/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt
-index ca80625ca..de10e51f3 100644
---- a/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt
-+++ b/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt
-@@ -2,21 +2,19 @@ package mihon.core.designsystem.utils
- 
- import androidx.compose.runtime.Composable
- import androidx.compose.runtime.ReadOnlyComposable
--import androidx.compose.ui.platform.LocalConfiguration
-+import androidx.compose.ui.platform.LocalWindowInfo
- import androidx.compose.ui.unit.dp
- 
- @Composable
- @ReadOnlyComposable
- fun isMediumWidthWindow(): Boolean {
--    val configuration = LocalConfiguration.current
--    return configuration.screenWidthDp > MediumWidthWindowSize.value
-+    return LocalWindowInfo.current.containerDpSize.width > MediumWidthWindowSize
- }
- 
- @Composable
- @ReadOnlyComposable
- fun isExpandedWidthWindow(): Boolean {
--    val configuration = LocalConfiguration.current
--    return configuration.screenWidthDp > ExpandedWidthWindowSize.value
-+    return LocalWindowInfo.current.containerDpSize.width > ExpandedWidthWindowSize
- }
- 
- val MediumWidthWindowSize = 600
+@@ -

@@ -1,4 +1,263 @@
-   context.workManager.cancelUniqueWork(TAG)
+ @Serializable
+ data class MALMangaCovers(
+-    val large: String = "",
++    val large: String? = null,
+     // SY -->
+-    val medium: String,
++    val medium: String? = null,
+     // SY <--
+ )
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/Shikimori.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/Shikimori.kt
+index be7eb51f3..1a541b516 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/Shikimori.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/Shikimori.kt
+@@ -13,6 +13,8 @@ import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
+ import eu.kanade.tachiyomi.data.track.model.TrackSearch
+ import eu.kanade.tachiyomi.data.track.shikimori.dto.SMOAuth
+ import kotlinx.serialization.json.Json
++import logcat.LogPriority
++import tachiyomi.core.common.util.system.logcat
+ import tachiyomi.i18n.MR
+ import tachiyomi.domain.track.model.Track as DomainTrack
+ 
+@@ -145,7 +147,8 @@ class Shikimori(
+             val user = api.getCurrentUser()
+             saveDisplayUsername(user.nickname)
+             saveCredentials(user.id, oauth.accessToken)
+-        } catch (_: Throwable) {
++        } catch (e: Throwable) {
++            logcat(LogPriority.ERROR, throwable = e) { "Failed to log in to Shikimori" }
+             logout()
+         }
+     }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/ShikimoriInterceptor.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/ShikimoriInterceptor.kt
+index 61a83b01c..11a918f95 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/ShikimoriInterceptor.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/ShikimoriInterceptor.kt
+@@ -41,7 +41,7 @@ class ShikimoriInterceptor(
+         // Add the authorization header to the original request.
+         val authRequest = originalRequest.newBuilder()
+             .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
+-            .header("User-Agent", /* SY --> */ "TachiyomiSY v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})" /* SY <-- */)
++            .header("User-Agent", /* SY --> */ "TachiRis v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})" /* SY <-- */)
+             .build()
+ 
+         return chain.proceed(authRequest)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/dto/SMOAuth.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/dto/SMOAuth.kt
+index 958f16182..151d5acd8 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/dto/SMOAuth.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/shikimori/dto/SMOAuth.kt
+@@ -1,5 +1,6 @@
+ package eu.kanade.tachiyomi.data.track.shikimori.dto
+ 
++import kotlinx.serialization.EncodeDefault
+ import kotlinx.serialization.SerialName
+ import kotlinx.serialization.Serializable
+ import kotlin.time.Clock
+@@ -10,7 +11,8 @@ data class SMOAuth(
+     @SerialName("access_token")
+     val accessToken: String,
+     @SerialName("created_at")
+-    val createdAt: Long,
++    @EncodeDefault
++    val createdAt: Long = Clock.System.now().epochSeconds,
+     @SerialName("expires_in")
+     val expiresIn: Long,
+     @SerialName("refresh_token")
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/updater/AppUpdateChecker.kt b/app/src/main/java/eu/kanade/tachiyomi/data/updater/AppUpdateChecker.kt
+index 63667218e..1e3ff05da 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/updater/AppUpdateChecker.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/updater/AppUpdateChecker.kt
+@@ -43,9 +43,9 @@ class AppUpdateChecker(
+ val GITHUB_REPO: String by lazy {
+     // SY -->
+     if (isPreviewBuildType) {
+-        "jobobby04/TachiyomiSYPreview"
++        "riskiozora12/makefun-git-forge-01"
+     } else {
+-        "jobobby04/tachiyomiSY"
++        "riskiozora12/makefun-git-forge-01"
+     }
+     // SY <--
+ }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/updater/TachiRisUpdateChecker.kt b/app/src/main/java/eu/kanade/tachiyomi/data/updater/TachiRisUpdateChecker.kt
+new file mode 100644
+index 000000000..8bef50cec
+--- /dev/null
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/updater/TachiRisUpdateChecker.kt
+@@ -0,0 +1,111 @@
++package eu.kanade.tachiyomi.data.updater
++
++import android.os.Build
++import dev.zacsweers.metro.Inject
++import eu.kanade.domain.base.BasePreferences
++import eu.kanade.tachiyomi.BuildConfig
++import eu.kanade.tachiyomi.network.GET
++import eu.kanade.tachiyomi.network.NetworkHelper
++import eu.kanade.tachiyomi.network.await
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++import logcat.LogPriority
++import org.json.JSONObject
++import tachiyomi.core.common.util.system.logcat
++
++/**
++ * SY-specific file
++ *
++ * Checks our own GitHub release for a newer TachiRis. The release tag is
++ * fixed, so the version is read from the release name/body marker
++ * ("TachiRis x.y.z") that publishing writes there, and compared against
++ * [BuildConfig.VERSION_NAME]. The asset matching this device's ABI is
++ * picked for download. Checks are throttled to once per
++ * [CHECK_INTERVAL_MS] (unauthenticated GitHub API rate limit) and any
++ * network failure is silent.
++ */
++@Inject
++class TachiRisUpdateChecker(
++    private val network: NetworkHelper,
++    private val preferences: BasePreferences,
++) {
++
++    data class Update(
++        val version: String,
++        val info: String,
++        val releaseLink: String,
++        val downloadLink: String,
++    )
++
++    /** Returns the update when a newer version exists, else null. */
++    suspend fun check(force: Boolean = false): Update? {
++        val now = System.currentTimeMillis()
++        if (!force && now - preferences.lastAppUpdateCheck.get() < CHECK_INTERVAL_MS) {
++            return null
++        }
++        preferences.lastAppUpdateCheck.set(now)
++        return withContext(Dispatchers.IO) {
++            try {
++                val body = network.client.newCall(GET(RELEASE_API_URL)).await().use { response ->
++                    if (!response.isSuccessful) return@withContext null
++                    response.body.string()
++                }
++                parse(body)
++            } catch (e: Exception) {
++                logcat(LogPriority.INFO, e) { "TachiRis update check failed" }
++                null
++            }
++        }
++    }
++
++    private fun parse(body: String): Update? {
++        val release = JSONObject(body)
++        val marker = VERSION_REGEX.find(release.optString("name"))
++            ?: VERSION_REGEX.find(release.optString("body"))
++            ?: return null
++        val version = marker.groupValues[1]
++        if (!isNewer(version, BuildConfig.VERSION_NAME)) return null
++
++        val wantedAsset = if (Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }) {
++            "tachiris.apk"
++        } else {
++            "tachiris-arm32.apk"
++        }
++        val assets = release.optJSONArray("assets") ?: return null
++        var downloadLink: String? = null
++        for (i in 0 until assets.length()) {
++            val asset = assets.optJSONObject(i) ?: continue
++            if (asset.optString("name") == wantedAsset) {
++                downloadLink = asset.optString("browser_download_url")
++                break
++            }
++        }
++        if (downloadLink.isNullOrBlank()) return null
++
++        return Update(
++            version = version,
++            info = release.optString("body"),
++            releaseLink = release.optString("html_url", REPO_URL),
++            downloadLink = downloadLink,
++        )
++    }
++
++    private fun isNewer(candidate: String, current: String): Boolean {
++        val newParts = candidate.split(".").map { it.toIntOrNull() ?: 0 }
++        val oldParts = current.split(".").map { it.toIntOrNull() ?: 0 }
++        for (i in 0 until maxOf(newParts.size, oldParts.size)) {
++            val newPart = newParts.getOrElse(i) { 0 }
++            val oldPart = oldParts.getOrElse(i) { 0 }
++            if (newPart != oldPart) return newPart > oldPart
++        }
++        return false
++    }
++
++    companion object {
++        const val REPO_URL = "https://github.com/riskiozora12/tachiris"
++        private const val RELEASE_API_URL =
++            "https://api.github.com/repos/riskiozora12/tachiris/releases/tags/gabung-rust-debug"
++        private const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
++        private val VERSION_REGEX = Regex("""TachiRis\s+v?(\d+\.\d+\.\d+)""")
++    }
++}
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionAutoUpdateWorker.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionAutoUpdateWorker.kt
+new file mode 100644
+index 000000000..53fdec53a
+--- /dev/null
++++ b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionAutoUpdateWorker.kt
+@@ -0,0 +1,78 @@
++package eu.kanade.tachiyomi.extension
++
++import android.content.Context
++import androidx.work.BackoffPolicy
++import androidx.work.Constraints
++import androidx.work.CoroutineWorker
++import androidx.work.ExistingPeriodicWorkPolicy
++import androidx.work.NetworkType
++import androidx.work.PeriodicWorkRequestBuilder
++import androidx.work.WorkerParameters
++import eu.kanade.tachiyomi.util.system.workManager
++import logcat.LogPriority
++import mihon.app.di.appGraph
++import tachiyomi.core.common.util.system.logcat
++import java.util.concurrent.TimeUnit
++
++/**
++ * SY-specific file
++ *
++ * Periodically checks enabled stores for extension updates. Extensions
++ * stay system-installed and survive deleting the app: with Shizuku chosen
++ * and ready they update silently here, otherwise the user is notified and
++ * updates through the system installer ("Update all" button), which
++ * prompts per extension. Bounded: one run at a time, network +
++ * battery-not-low constraints, exponential backoff.
++ */
++class ExtensionAutoUpdateWorker(
++    private val context: Context,
++    workerParams: WorkerParameters,
++) : CoroutineWorker(context, workerParams) {
++
++    override suspend fun doWork(): Result {
++        val graph = context.appGraph
++        if (!graph.sourcePreferences.autoUpdateExtensions.get()) {
++            return Result.success()
++        }
++        return try {
++            val waiting = graph.extensionManager.checkExtensionUpdatesInBackground()
++            logcat(LogPriority.INFO) { "Extension update check: $waiting updates waiting" }
++            Result.success()
++        } catch (e: Exception) {
++            logcat(LogPriority.ERROR, e) { "Extension update check failed" }
++            // Bounded retry through WorkManager backoff, never a tight loop
++            if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
++        }
++    }
++
++    companion object {
++        private const val TAG = "extension_auto_update"
++        private const val MAX_ATTEMPTS = 3
++
++        fun setupTask(context: Context) {
++            if (!context.appGraph.sourcePreferences.autoUpdateExtensions.get()) {
++                context.workManager.cancelUniqueWork(TAG)
 +                return
 +            }
 +            val constraints = Constraints(
@@ -834,249 +1093,4 @@ index 3ef63645e..b8ae8c7a2 100644
 +    )
 +    // SY <--
 +
-     @Suppress("LocalVariableName")
-     private val items = combine(
-         searchQuery
-@@ -76,7 +87,7 @@ class ExtensionsViewModel(
-         currentDownloads,
-         getExtensions.subscribe(),
-     ) { predicate, downloads, (_updates, _loaded, _available, _notLoaded) ->
--        buildMap {
-+        val groups = buildMap {
-             val updates = _updates.filter(predicate).map(extensionMapper(downloads))
-             if (updates.isNotEmpty()) {
-                 put(ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending), updates)
-@@ -104,6 +115,14 @@ class ExtensionsViewModel(
-                 putAll(languagesWithExtensions)
-             }
-         }
-+        // SY -->
-+        ItemsResult(
-+            groups = groups,
-+            untrustedCount = _notLoaded.count {
-+                it.reason is Extension.NotLoaded.Reason.Untrusted
-+            },
-+        )
-+        // SY <--
-     }
-         .flowOn(Dispatchers.Default)
-         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
-@@ -118,7 +137,10 @@ class ExtensionsViewModel(
-         State(
-             isLoading = items == null,
-             isRefreshing = isRefreshing,
--            items = items.orEmpty(),
-+            items = items?.groups.orEmpty(),
-+            // SY -->
-+            untrustedCount = items?.untrustedCount ?: 0,
-+            // SY <--
-             updates = updates,
-             installer = installer,
-             searchQuery = searchQuery,
-@@ -127,8 +149,10 @@ class ExtensionsViewModel(
-         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
- 
-     init {
--
--        viewModelScope.launch(Dispatchers.IO) { findAvailableExtensions() }
-+        // SY -->
-+        // Cached catalog on tab open; pull-to-refresh forces a refetch
-+        viewModelScope.launch(Dispatchers.IO) { extensionManager.findAvailableExtensions() }
-+        // SY <--
-     }
- 
-     fun searchQueryPredicate(query: String): (Extension) -> Boolean {
-@@ -165,14 +189,33 @@ class ExtensionsViewModel(
-         searchQuery.update { query }
-     }
- 
-+    // SY -->
-+    private var updateAllJob: Job? = null
-+    // SY <--
-+
-     fun updateAllExtensions() {
--        viewModelScope.launch(Dispatchers.IO) {
--            state.value.items.values.flatten()
-+        // SY -->
-+        // One at a time through the system installer: each extension gets
-+        // its own Android prompt, and prompts must not pile up or cancel
-+        // each other. Extensions stay system-installed, so they are not
-+        // lost when the app is deleted.
-+        if (updateAllJob?.isActive == true) return
-+        updateAllJob = viewModelScope.launch(Dispatchers.IO) {
-+            val updates = state.value.items.values.flatten()
-                 .map { it.extension }
-                 .filterIsInstance<Extension.Installed>()
-                 .filter { it.hasUpdate }
--                .forEach(::updateExtension)
-+                .distinctBy { it.pkgName }
-+            for (extension in updates) {
-+                withTimeoutOrNull(5.minutes) {
-+                    extensionManager.updateExtension(extension)
-+                        .onEach { addDownloadState(extension, it) }
-+                        .first { it == InstallStep.Installed || it == InstallStep.Error || it == InstallStep.Idle }
-+                }
-+                removeDownloadState(extension)
-+            }
-         }
-+        // SY <--
-     }
- 
-     fun installExtension(extension: Extension.Available) {
-@@ -215,7 +258,10 @@ class ExtensionsViewModel(
-         viewModelScope.launch(Dispatchers.IO) {
-             isRefreshing.update { true }
- 
--            extensionManager.findAvailableExtensions()
-+            // SY -->
-+            // Pull-to-refresh always refetches; tab init goes through the cache
-+            extensionManager.findAvailableExtensions(force = true)
-+            // SY <--
- 
-             // Fake slower refresh so it doesn't seem like it's not doing anything
-             delay(1.seconds)
-@@ -228,11 +274,22 @@ class ExtensionsViewModel(
-         extensionManager.trust(extension)
-     }
- 
-+    // SY -->
-+    fun trustAllExtensions() {
-+        viewModelScope.launch(Dispatchers.IO) {
-+            extensionManager.trustAllUntrusted()
-+        }
-+    }
-+    // SY <--
-+
-     @Immutable
-     data class State(
-         val isLoading: Boolean = true,
-         val isRefreshing: Boolean = false,
-         val items: ItemGroups = mutableMapOf(),
-+        // SY -->
-+        val untrustedCount: Int = 0,
-+        // SY <--
-         val updates: Int = 0,
-         val installer: BasePreferences.ExtensionInstaller? = null,
-         val searchQuery: String? = null,
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/details/ExtensionDetailsViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/details/ExtensionDetailsViewModel.kt
-index f416b059e..1aaa72a78 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/details/ExtensionDetailsViewModel.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/details/ExtensionDetailsViewModel.kt
-@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.stateIn
- import logcat.LogPriority
- import okhttp3.HttpUrl.Companion.toHttpUrl
- import tachiyomi.core.common.util.system.logcat
-+import tachiyomi.domain.source.model.legacyLang
- import kotlin.time.Duration.Companion.seconds
- 
- @AssistedInject
-@@ -81,7 +82,7 @@ class ExtensionDetailsViewModel(
-                         { !it.enabled },
-                         { item ->
-                             item.source.name.takeIf { item.labelAsName }
--                                ?: LocaleHelper.getSourceDisplayName(item.source.lang, context).lowercase()
-+                                ?: LocaleHelper.getSourceDisplayName(item.source.legacyLang, context).lowercase()
-                         },
-                     ),
-                 )
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/migration/sources/MigrateSourceTab.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/migration/sources/MigrateSourceTab.kt
-index 7863e5d3c..dacd5d974 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/migration/sources/MigrateSourceTab.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/migration/sources/MigrateSourceTab.kt
-@@ -40,7 +40,7 @@ fun migrateSourceTab(): TabContent {
-                 title = stringResource(MR.strings.migration_help_guide),
-                 icon = MaterialSymbols.AutoMirroredRounded.Help,
-                 onClick = {
--                    uriHandler.openUri("https://mihon.app/docs/guides/source-migration")
-+                    uriHandler.openUri("https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug")
-                 },
-             ),
-         ),
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/browse/SourceFilterDialog.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/browse/SourceFilterDialog.kt
-index 3f0dc8a0f..42ff0b29d 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/browse/SourceFilterDialog.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/browse/SourceFilterDialog.kt
-@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
- import androidx.compose.material3.Text
- import androidx.compose.material3.TextButton
- import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.key
- import androidx.compose.ui.Modifier
- import androidx.compose.ui.unit.dp
- import eu.kanade.presentation.components.AdaptiveSheet
-@@ -169,12 +170,14 @@ private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit/* SY --> */, star
-             }
-         }
-         is Filter.Text -> {
--            TextItem(
--                label = filter.name,
--                value = filter.state,
--            ) {
--                filter.state = it
--                onUpdate()
-+            key(filter) {
-+                TextItem(
-+                    label = filter.name,
-+                    initialValue = filter.state,
-+                ) {
-+                    filter.state = it
-+                    onUpdate()
-+                }
-             }
-         }
-         is Filter.Select<*> -> {
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt
-index 6a94a359c..7cde51823 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt
-@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
- import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
- import eu.kanade.presentation.browse.SourceFeedOrderScreen
- import eu.kanade.presentation.browse.SourceFeedScreen
-+import eu.kanade.presentation.browse.components.SavedSearchCreateDialog
- import eu.kanade.presentation.browse.components.SavedSearchDeleteDialog
- import eu.kanade.presentation.browse.components.SavedSearchRenameDialog
- import eu.kanade.presentation.browse.components.SavedSearchUpdateDialog
-@@ -136,7 +137,7 @@ fun SourceFeedScreen(sourceId: Long) {
-             SourceFilterDialog(
-                 onDismissRequest = onDismissRequest,
-                 filters = state.filters,
--                onReset = {},
-+                onReset = viewModel::resetFilters,
-                 onFilter = {
-                     viewModel.onFilter { query, filters ->
-                         onBrowseClick(
-@@ -149,7 +150,7 @@ fun SourceFeedScreen(sourceId: Long) {
-                 },
-                 onUpdate = viewModel::setFilters,
-                 startExpanded = viewModel.startExpanded,
--                onSave = {},
-+                onSave = viewModel::onSaveSearch,
-                 savedSearches = state.savedSearches,
-                 onSavedSearch = { search ->
-                     viewModel.onSavedSearch(
-@@ -199,6 +200,19 @@ fun SourceFeedScreen(sourceId: Long) {
-                 },
-             )
-         }
-+        // SY -->
-+        is SourceFeedViewModel.Dialog.CreateSavedSearch -> {
-+            SavedSearchCreateDialog(
-+                onDismissRequest = onDismissRequest,
-+                currentSavedSearches = dialog.currentSavedSearches,
-+                saveSearch = { name ->
-+                    viewModel.saveSearch(name) {
-+                        context.toast(it)
-+                    }
-+                },
-+            )
-+        }
-+        // SY <--
-         null -> Unit
-     }
- 
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
-index ad61f814c..09911ca10 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
-@@ -143,6 +143,43 @@ o
+     @Suppress("Loca

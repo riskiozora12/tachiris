@@ -1,4 +1,14 @@
-unded.Check
+= when (manga.status) {
+-                SManga.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
+-                SManga.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
+-                SManga.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
+-                SManga.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Check
+-                SManga.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
+-                SManga.ON_HIATUS.toLong() -> MaterialSymbols.RoundedFilled.Pause
++                MangaStatus.Ongoing -> MaterialSymbols.Rounded.Schedule
++                MangaStatus.Completed -> MaterialSymbols.Rounded.DoneAll
++                MangaStatus.Licensed -> MaterialSymbols.Rounded.AttachMoney
++                MangaStatus.PublishingFinished -> MaterialSymbols.Rounded.Check
 +                MangaStatus.Cancelled -> MaterialSymbols.Rounded.Close
 +                MangaStatus.OnHiatus -> MaterialSymbols.RoundedFilled.Pause
 +                MangaStatus.Dropped -> MaterialSymbols.Rounded.UpdateDisabled
@@ -602,13 +612,72 @@ index 0e689de0e..87ad8fe46 100644
                  imageVector = MaterialSymbols.AutoMirroredRounded.Help,
                  contentDescription = stringResource(MR.strings.tracking_guide),
 diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/about/AboutScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/about/AboutScreen.kt
-index e8cabfdf6..edfb97180 100644
+index e8cabfdf6..9a191043e 100644
 --- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/about/AboutScreen.kt
 +++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/about/AboutScreen.kt
-@@ -151,22 +151,12 @@ fun AboutScreen() {
-                 }
+@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
+ import eu.kanade.domain.ui.UiPreferences
+ import eu.kanade.presentation.components.AppBar
+ import eu.kanade.presentation.more.LogoHeader
++import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
+ import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+ import eu.kanade.presentation.util.rememberIs24HourSystem
+ import eu.kanade.tachiyomi.BuildConfig
+@@ -52,8 +53,8 @@ import mihon.icons.simpleicons.SimpleIcons
+ import mihon.icons.simpleicons.X
+ import tachiyomi.core.common.Constants
+ import tachiyomi.core.common.util.system.logcat
+-import tachiyomi.domain.release.interactor.GetApplicationRelease
+ import tachiyomi.i18n.MR
++import tachiyomi.i18n.sy.SYMR
+ import tachiyomi.presentation.core.components.LinkIcon
+ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+ import tachiyomi.presentation.core.components.material.Scaffold
+@@ -74,6 +75,8 @@ fun AboutScreen() {
+ 
+     // SY -->
+     var showWhatsNewDialog by remember { mutableStateOf(false) }
++    val basePreferences = remember { context.appGraph.basePreferences }
++    var autoCheckUpdate by remember { mutableStateOf(basePreferences.autoCheckAppUpdate.get()) }
+     // SY <--
+ 
+     Scaffold(
+@@ -112,8 +115,8 @@ fun AboutScreen() {
+                 )
              }
  
+-            if (/* SY --> */ BuildConfig.INCLUDE_UPDATER /* SY <-- */) {
+-                item {
++            // SY -->
++            item {
+                     TextPreferenceWidget(
+                         title = stringResource(MR.strings.check_for_updates),
+                         widget = {
+@@ -131,12 +134,12 @@ fun AboutScreen() {
+ 
+                                     checkVersion(
+                                         context = context,
+-                                        onAvailableUpdate = { result ->
++                                        onAvailableUpdate = { update ->
+                                             val updateRoute = NewUpdateRoute(
+-                                                versionName = result.release.version,
+-                                                changelogInfo = result.release.info,
+-                                                releaseLink = result.release.releaseLink,
+-                                                downloadLink = /* SY --> */ result.release.getDownloadLink() /* SY <-- */,
++                                                versionName = update.version,
++                                                changelogInfo = update.info,
++                                                releaseLink = update.releaseLink,
++                                                downloadLink = update.downloadLink,
+                                             )
+                                             navigator.push(updateRoute)
+                                         },
+@@ -148,84 +151,41 @@ fun AboutScreen() {
+                             }
+                         },
+                     )
+-                }
+             }
+-
 -            if (!BuildConfig.DEBUG) {
 -                item {
 -                    TextPreferenceWidget(
@@ -619,28 +688,46 @@ index e8cabfdf6..edfb97180 100644
 -                    )
 -                }
 -            }
- 
-             // SY -->
-             // item {
-             //     TextPreferenceWidget(
-             //         title = stringResource(MR.strings.help_translate),
+-
+-            // SY -->
+-            // item {
+-            //     TextPreferenceWidget(
+-            //         title = stringResource(MR.strings.help_translate),
 -            //         onPreferenceClick = { uriHandler.openUri("https://mihon.app/docs/contribute#translation") },
-+            //         onPreferenceClick = { uriHandler.openUri("https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug") },
-             //     )
-             // }
+-            //     )
+-            // }
              // SY <--
-@@ -178,54 +168,7 @@ fun AboutScreen() {
+ 
++            // SY -->
+             item {
+-                TextPreferenceWidget(
+-                    title = stringResource(MR.strings.licenses),
+-                    onPreferenceClick = { navigator.push(OpenSourceLicensesRoute) },
++                SwitchPreferenceWidget(
++                    title = stringResource(SYMR.strings.app_auto_check_update),
++                    subtitle = stringResource(SYMR.strings.app_auto_check_update_summary),
++                    checked = autoCheckUpdate,
++                    onCheckedChanged = {
++                        autoCheckUpdate = it
++                        basePreferences.autoCheckAppUpdate.set(it)
++                    },
                  )
              }
  
--            item {
--                TextPreferenceWidget(
+             item {
+                 TextPreferenceWidget(
 -                    title = stringResource(MR.strings.privacy_policy),
 -                    onPreferenceClick = { uriHandler.openUri("https://mihon.app/privacy/") },
--                )
--            }
++                    title = "GitHub",
++                    subtitle = "github.com/riskiozora12/tachiris",
++                    onPreferenceClick = {
++                        uriHandler.openUri("https://github.com/riskiozora12/tachiris")
++                    },
+                 )
+             }
++            // SY <--
  
--            item {
+             item {
 -                Row(
 -                    modifier = Modifier
 -                        .fillMaxWidth()
@@ -680,10 +767,60 @@ index e8cabfdf6..edfb97180 100644
 -                        // SY <--
 -                    )
 -                }
--            }
++                TextPreferenceWidget(
++                    title = stringResource(MR.strings.licenses),
++                    onPreferenceClick = { navigator.push(OpenSourceLicensesRoute) },
++                )
+             }
++
++
          }
      }
  
+@@ -236,27 +196,22 @@ fun AboutScreen() {
+     // SY <--
+ }
+ 
++// SY -->
+ /**
+- * Checks version and shows a user prompt if an update is available.
++ * Checks our GitHub release for a newer TachiRis and prompts when found.
+  */
+ private suspend fun checkVersion(
+     context: Context,
+-    onAvailableUpdate: (GetApplicationRelease.Result.NewUpdate) -> Unit,
++    onAvailableUpdate: (eu.kanade.tachiyomi.data.updater.TachiRisUpdateChecker.Update) -> Unit,
+     onFinish: () -> Unit,
+ ) {
+-    val updateChecker = context.appGraph.updateChecker
+     withContext(Dispatchers.Main) {
+         try {
+-            when (val result = updateChecker.checkForUpdate(forceCheck = true)) {
+-                is GetApplicationRelease.Result.NewUpdate -> {
+-                    onAvailableUpdate(result)
+-                }
+-                is GetApplicationRelease.Result.NoNewUpdate -> {
+-                    context.toast(MR.strings.update_check_no_new_updates)
+-                }
+-                is GetApplicationRelease.Result.OsTooOld -> {
+-                    context.toast(MR.strings.update_check_eol)
+-                }
++            val update = context.appGraph.tachirisUpdateChecker.check(force = true)
++            if (update != null) {
++                onAvailableUpdate(update)
++            } else {
++                context.toast(MR.strings.update_check_no_new_updates)
+             }
+         } catch (e: Exception) {
+             context.toast(e.message)
+@@ -266,6 +221,7 @@ private suspend fun checkVersion(
+         }
+     }
+ }
++// SY <--
+ 
+ fun getVersionName(buildTime: String?): String {
+     return when {
 diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/advanced/ClearDatabaseScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/advanced/ClearDatabaseScreen.kt
 index fb2a00265..ea0eb57e6 100644
 --- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/advanced/ClearDatabaseScreen.kt
@@ -834,154 +971,4 @@ index 78bce489e..6173ea03d 100644
  import androidx.compose.material3.IconButton
  import androidx.compose.material3.MaterialTheme
 +import androidx.compose.material3.Switch
-+import androidx.compose.foundation.layout.Column
- import androidx.compose.material3.Text
- import androidx.compose.runtime.Composable
- import androidx.compose.runtime.getValue
-@@ -32,6 +34,7 @@ import mihon.icons.materialsymbols.rounded.Public
- import mihon.icons.simpleicons.Discord
- import mihon.icons.simpleicons.SimpleIcons
- import tachiyomi.i18n.MR
-+import tachiyomi.i18n.sy.SYMR
- import tachiyomi.presentation.core.components.material.padding
- import tachiyomi.presentation.core.i18n.stringResource
- 
-@@ -45,6 +48,12 @@ fun ExtensionStoresContent(
-     onOpenDiscord: (ExtensionStore) -> Unit,
-     onClickDelete: (ExtensionStore) -> Unit,
-     modifier: Modifier = Modifier,
-+    // SY -->
-+    disabledStores: Set<String> = emptySet(),
-+    onSetStoreEnabled: (ExtensionStore, Boolean) -> Unit = { _, _ -> },
-+    autoUpdateExtensions: Boolean = true,
-+    onSetAutoUpdateExtensions: (Boolean) -> Unit = {},
-+    // SY <--
- ) {
-     LazyColumn(
-         state = lazyListState,
-@@ -52,6 +61,34 @@ fun ExtensionStoresContent(
-         verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-         modifier = modifier,
-     ) {
-+        // SY -->
-+        item {
-+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-+                Row(
-+                    modifier = Modifier
-+                        .fillMaxWidth()
-+                        .padding(MaterialTheme.padding.medium),
-+                    verticalAlignment = Alignment.CenterVertically,
-+                ) {
-+                    Column(modifier = Modifier.weight(1f)) {
-+                        Text(
-+                            text = stringResource(SYMR.strings.ext_auto_update),
-+                            style = MaterialTheme.typography.titleMedium,
-+                        )
-+                        Text(
-+                            text = stringResource(SYMR.strings.ext_auto_update_summary),
-+                            style = MaterialTheme.typography.bodySmall,
-+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-+                        )
-+                    }
-+                    Switch(
-+                        checked = autoUpdateExtensions,
-+                        onCheckedChange = onSetAutoUpdateExtensions,
-+                    )
-+                }
-+            }
-+        }
-+        // SY <--
-         repos.forEach {
-             item {
-                 ExtensionStoresListItem(
-@@ -61,6 +98,10 @@ fun ExtensionStoresContent(
-                     onOpenDiscord = { onOpenDiscord(it) },
-                     onCopy = { onCopy(it) },
-                     onDelete = { onClickDelete(it) },
-+                    // SY -->
-+                    enabled = it.indexUrl !in disabledStores,
-+                    onSetEnabled = { enabled -> onSetStoreEnabled(it, enabled) },
-+                    // SY <--
-                 )
-             }
-         }
-@@ -75,6 +116,10 @@ private fun ExtensionStoresListItem(
-     onCopy: () -> Unit,
-     onDelete: () -> Unit,
-     modifier: Modifier = Modifier,
-+    // SY -->
-+    enabled: Boolean = true,
-+    onSetEnabled: (Boolean) -> Unit = {},
-+    // SY <--
- ) {
-     ElevatedCard(
-         modifier = modifier,
-@@ -92,9 +137,23 @@ private fun ExtensionStoresListItem(
-             ExtensionStoreIcon(store = store)
-             Text(
-                 text = store.name,
--                modifier = Modifier.padding(start = MaterialTheme.padding.medium),
-+                modifier = Modifier
-+                    .padding(start = MaterialTheme.padding.medium)
-+                    .weight(1f),
-                 style = MaterialTheme.typography.titleMedium,
-             )
-+            // SY -->
-+            Text(
-+                text = stringResource(SYMR.strings.ext_store_enabled),
-+                style = MaterialTheme.typography.bodySmall,
-+                color = MaterialTheme.colorScheme.onSurfaceVariant,
-+            )
-+            Switch(
-+                checked = enabled,
-+                onCheckedChange = onSetEnabled,
-+                modifier = Modifier.padding(start = MaterialTheme.padding.small),
-+            )
-+            // SY <--
-         }
- 
-         Row(
-diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt
-index 684421a87..f19fa2acf 100644
---- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt
-+++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt
-@@ -30,6 +30,10 @@ fun ExtensionStoresScreen(
-     onOpenWebsite: (ExtensionStore) -> Unit,
-     onOpenDiscord: (ExtensionStore) -> Unit,
-     onClickDelete: (ExtensionStore) -> Unit,
-+    // SY -->
-+    onSetStoreEnabled: (ExtensionStore, Boolean) -> Unit = { _, _ -> },
-+    onSetAutoUpdateExtensions: (Boolean) -> Unit = {},
-+    // SY <--
-     onClickRefresh: () -> Unit,
-     navigateUp: () -> Unit,
- ) {
-@@ -74,6 +78,12 @@ fun ExtensionStoresScreen(
-             onOpenWebsite = onOpenWebsite,
-             onOpenDiscord = onOpenDiscord,
-             onClickDelete = onClickDelete,
-+            // SY -->
-+            disabledStores = state.disabledStores,
-+            onSetStoreEnabled = onSetStoreEnabled,
-+            autoUpdateExtensions = state.autoUpdateExtensions,
-+            onSetAutoUpdateExtensions = onSetAutoUpdateExtensions,
-+            // SY <--
-         )
-     }
- }
-diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt b/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
-index 28bd59815..bef85b86c 100644
---- a/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
-+++ b/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
-@@ -1,6 +1,5 @@
- package eu.kanade.presentation.more.settings.widget
- 
--import android.app.Activity
- import androidx.compose.foundation.background
- import androidx.compose.foundation.border
- import androidx.compose.foundation.clickable
-@@ -32,10 +31,8 @@ import androidx.compose.ui.Alignment
- import androidx.compose.ui.Modifier
- import androidx.compose.ui.draw.alpha
- import androidx.compose.ui.draw.clip
--import androidx.compose.ui.platfo
++import androidx.compose.foundation.layout.Colu
