@@ -1,0 +1,1300 @@
++            for u in units {
++                w.0.extend_from_slice(&u.to_le_bytes());
++            }
++        }
++        Value::Array(items) => {
++            w.tag(6);
++            w.count(items.len());
++            for x in items {
++                write_dyn(w, x);
++            }
++        }
++        Value::Object(o) => {
++            if marker(v, "$undefined").is_some() {
++                w.tag(0);
++            } else if let Some(x) = value_float(v).filter(|_| marker(v, "$num").is_some()) {
++                w.tag(4);
++                w.f64(x);
++            } else if let Some(units) = marker(v, "$utf16").and_then(Value::as_array) {
++                w.tag(5);
++                w.count(units.len());
++                for u in units {
++                    w.0.extend_from_slice(
++                        &u16::try_from(u.as_u64().unwrap_or(0xFFFD))
++                            .unwrap_or(0xFFFD)
++                            .to_le_bytes(),
++                    );
++                }
++            } else if let Some(t) = date_time(v) {
++                w.tag(9);
++                w.f64(t);
++            } else if JSON_TEXT && o.len() == 1 && o.keys().any(|k| REVIVED.contains(&k.as_str())) {
++                // A bigint, a Date, a Map, a Set, bytes or an escaped plain object has no tag of
++                // its own: it goes as JSON text, which JS revives as the JSON path does.
++                w.tag(8);
++                w.string16(&serde_json::to_string(v).unwrap_or_default());
++            } else {
++                w.tag(7);
++                w.count(o.len());
++                for (k, x) in o {
++                    let units: Vec<u16> = k.encode_utf16().collect();
++                    w.count(units.len());
++                    for u in units {
++                        w.0.extend_from_slice(&u.to_le_bytes());
++                    }
++                    write_dyn(w, x);
++                }
++            }
++        }
++    }
++}
++
++/// Writes a typed result's JSON value as a tagged JS value, as `to_plain_json` sends it on the JSON
++/// path: a typed value holds no markers, so an object shaped like one (`{"$date": "x"}` from a
++/// map) stays a plain object instead of becoming what the marker stands for.
++pub fn write_dyn_plain(w: &mut Writer, v: &Value) {
++    match v {
++        Value::Array(items) => {
++            w.tag(6);
++            w.count(items.len());
++            for x in items {
++                write_dyn_plain(w, x);
++            }
++        }
++        Value::Object(o) => {
++            w.tag(7);
++            w.count(o.len());
++            for (k, x) in o {
++                let units: Vec<u16> = k.encode_utf16().collect();
++                w.count(units.len());
++                for u in units {
++                    w.0.extend_from_slice(&u.to_le_bytes());
++                }
++                write_dyn_plain(w, x);
++            }
++        }
++        _ => write_dyn(w, v),
++    }
++}
++
++/// The start of the error a result of the wrong shape raises; JS bridges answer it by running
++/// the call through JSON instead.
++pub const MISMATCH: &str = "TypeError: the port returned ";
++
++fn mismatch(schema: &str, v: &Value) -> String {
++    format!("{MISMATCH}{v} where the original returns {schema}")
++}
++
++/// Writes a JSON value as `schema`; the port's value must fit the original's type.
++pub fn write_value(w: &mut Writer, v: &Value, schema: &Schema) -> Result<(), String> {
++    match schema {
++        Schema::I64 => w.i64(
++            v.as_i64()
++                .or_else(|| {
++                    v.as_f64()
++                        .filter(|&f| {
++                            f.is_finite()
++                                && f.fract() == 0.0
++                                && f >= (i64::MIN as f64)
++                                && f < 9_223_372_036_854_775_808.0
++                        })
++                        .map(|f| f as i64)
++                })
++                .ok_or_else(|| mismatch("an integer", v))?,
++        ),
++        Schema::F64 => w.f64(value_float(v).ok_or_else(|| mismatch("a float", v))?),
++        Schema::Bool => w.bool(v.as_bool().ok_or_else(|| mismatch("a bool", v))?),
++        Schema::Str => match v {
++            Value::Null => w.tag(0),
++            Value::String(s) => w.string(s),
++            _ => return Err(mismatch("a string", v)),
++        },
++        Schema::Opt(inner) => {
++            if v.is_null() {
++                w.tag(0);
++            } else {
++                w.tag(1);
++                write_value(w, v, inner)?;
++            }
++        }
++        Schema::List(item) => match v {
++            Value::Null => w.tag(0),
++            Value::Array(items) => {
++                w.tag(1);
++                w.count(items.len());
++                for x in items {
++                    write_value(w, x, item)?;
++                }
++            }
++            _ => return Err(mismatch("a list", v)),
++        },
++        Schema::Map(item) => match v {
++            Value::Null => w.tag(0),
++            Value::Object(o) => {
++                w.tag(1);
++                w.count(o.len());
++                for (k, x) in o {
++                    w.string(k);
++                    write_value(w, x, item)?;
++                }
++            }
++            _ => return Err(mismatch("a map", v)),
++        },
++        Schema::Struct(fields) => match v {
++            Value::Null => w.tag(0),
++            Value::Object(o) => {
++                w.tag(1);
++                for (key, field) in *fields {
++                    write_value(w, o.get(*key).unwrap_or(&Value::Null), field)?;
++                }
++            }
++            _ => return Err(mismatch("a struct", v)),
++        },
++        Schema::Tuple(items) => match v {
++            Value::Array(values) if values.len() == items.len() => {
++                for (x, s) in values.iter().zip(*items) {
++                    write_value(w, x, s)?;
++                }
++            }
++            _ => return Err(mismatch("several results", v)),
++        },
++        Schema::Num => w.f64(value_float(v).ok_or_else(|| mismatch("a number", v))?),
++        Schema::Str16 => write_units16(w, v).ok_or_else(|| mismatch("a string", v))?,
++        Schema::OptJs(inner) => {
++            if marker(v, "$undefined").is_some() {
++                w.tag(0);
++            } else if v.is_null() {
++                w.tag(2);
++            } else {
++                w.tag(1);
++                write_value(w, v, inner)?;
++            }
++        }
++        Schema::Obj(fields) => {
++            let o = v.as_object().ok_or_else(|| mismatch("an object", v))?;
++            w.tag(u8::try_from(o.len()).map_err(|_| mismatch("an object of at most 255 keys", v))?);
++            for (k, x) in o {
++                match fields.iter().position(|(key, _)| key == k) {
++                    Some(i) if i < 255 => {
++                        w.tag(i as u8);
++                        write_value(w, x, &fields[i].1)?;
++                    }
++                    _ => {
++                        w.tag(255);
++                        w.string16(k);
++                        write_dyn(w, x);
++                    }
++                }
++            }
++        }
++        Schema::Map16(item) => match v {
++            Value::Null => w.tag(0),
++            Value::Object(o) => {
++                w.tag(1);
++                w.count(o.len());
++                for (k, x) in o {
++                    w.string16(k);
++                    write_value(w, x, item)?;
++                }
++            }
++            _ => return Err(mismatch("a record", v)),
++        },
++        Schema::Dyn => write_dyn(w, v),
++    }
++    Ok(())
++}
++
++/// This language's side of the wire has no JSON text tag: every value goes by its own tags.
++const JSON_TEXT: bool = false;
++
++fn json_text(_: &[u16]) -> Result<Value, String> {
++    Err("TypeError: unknown value tag 8".to_string())
++}
++
++fn date_value(_: &mut Reader) -> Result<Value, String> {
++    Err("TypeError: unknown value tag 9".to_string())
++}
++
++/// No `Date` tag either: a `$date` marker is an object like any other.
++fn date_time(_: &Value) -> Option<f64> {
++    None
++}
+diff --git a/source-api/consumer-proguard.pro b/source-api/consumer-proguard.pro
+index 4574f2b38..4df3ff568 100644
+--- a/source-api/consumer-proguard.pro
++++ b/source-api/consumer-proguard.pro
+@@ -4,6 +4,8 @@
+ -keep class eu.kanade.tachiyomi.source.CatalogueSource { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.CatalogueSource$DefaultImpls { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.ConfigurableSource { public protected *; }
++-keep class eu.kanade.tachiyomi.source.ResolvableSource { public protected *; }
++-keep class eu.kanade.tachiyomi.source.ResolvableSource$Resource* { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.SourceFactory { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.UnmeteredSource { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.Filter { public protected *; }
+@@ -13,8 +15,18 @@
+ -keep class eu.kanade.tachiyomi.source.model.Page { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SChapter { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SChapter$Companion { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SChapter$ContentAccess* { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SChapter$Thumbnail { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SChapter$Stats { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SManga { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SManga$Companion { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ContentRating { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ReadingMode { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$Rating { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ExternalLink { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ExtraInfo { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$Tracker { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$Stats { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SMangaUpdate { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.UpdateStrategy { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.online.HttpSource { public protected *; }
+@@ -40,6 +52,7 @@
+ -keep,allowoptimization class eu.kanade.tachiyomi.network.RequestsKt { public protected *; }
+ -keep,allowoptimization class eu.kanade.tachiyomi.network.interceptor.RateLimitInterceptorKt { public protected *; }
+ -keep,allowoptimization class eu.kanade.tachiyomi.network.interceptor.SpecificHostRateLimitInterceptorKt { public protected *; }
++-keep,allowoptimization class eu.kanade.tachiyomi.util.ImageDecoder { public protected *; }
+ -keep,allowoptimization class eu.kanade.tachiyomi.util.JsoupExtensionsKt { public protected *; }
+ 
+ -keep class exh.metadata.** { public protected *; }
+\ No newline at end of file
+diff --git a/source-api/src/main/java/rustanything/MetadatautilRsNative.java b/source-api/src/main/java/rustanything/MetadatautilRsNative.java
+new file mode 100644
+index 000000000..83d61610d
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/MetadatautilRsNative.java
+@@ -0,0 +1,82 @@
++package rustanything;
++
++import java.lang.reflect.Type;
++import java.util.*;
++
++/** Generated by rust-anything: calls the Rust port of `src/main/kotlin/exh/metadata/MetadataUtil.kt` through JNI. */
++public final class MetadatautilRsNative {
++    private MetadatautilRsNative() {}
++
++    static {
++        String path = System.getProperty("rust-anything.lib.metadatautil_rs");
++        if (path != null) {
++            System.load(path);
++        } else {
++            System.loadLibrary("metadatautil_rs");
++        }
++    }
++
++    private static native String call(String name, String args);
++
++    // Typed methods: primitives and strings cross JNI directly, without JSON.
++    public static native String n_humanReadableByteCount(long arg0, boolean arg1, String[] slot);
++
++    public static String call_humanReadableByteCount(long arg0, boolean arg1) {
++        try {
++            String[] slot = RustAnythingError.slot();
++            String out = n_humanReadableByteCount(arg0, arg1, slot);
++            RustAnythingError.check(slot);
++            return out;
++        } catch (RustAnythingError e) {
++            throw e.real();
++        }
++    }
++
++    private static native byte[] w_parseHumanReadableByteCount(byte[] args, String[] slot);
++
++    @SuppressWarnings("unchecked")
++    public static Double call_parseHumanReadableByteCount(String arg0) {
++        try {
++        RustAnythingWire.Writer w = new RustAnythingWire.Writer();
++        w.str(arg0);
++        String[] slot = RustAnythingError.slot();
++        byte[] out = w_parseHumanReadableByteCount(w.bytes(), slot);
++        RustAnythingError.check(slot);
++        RustAnythingWire.Reader r = new RustAnythingWire.Reader(out);
++        return (r.tag() == 0 ? null : (Double) r.f64());
++        } catch (RustAnythingError e) {
++            throw e.real();
++        }
++    }
++
++
++    /**
++     * Calls the port of {@code name}, which changes arguments or prints: answers {@code ret},
++     * {@code after} (each changed argument), {@code error} and {@code stdout}.
++     */
++    @SuppressWarnings("unchecked")
++    public static Map<String, Object> effects(String name, Object... args) {
++        String answer = call(name, RustAnythingJson.write(java.util.Arrays.asList(args)));
++        Map<String, Object> parsed = (Map<String, Object>) RustAnythingJson.parse(answer);
++        if (parsed.containsKey("ok")) {
++            return (Map<String, Object>) parsed.get("ok");
++        }
++        throw RustAnythingError.from(parsed.containsKey("error")
++            ? String.valueOf(parsed.get("error"))
++            : "Rust panic: " + parsed.get("panic"));
++    }
++
++    /** Calls the port of {@code name}; its answer is converted to {@code type}. */
++    public static Object invoke(String name, Type type, Object... args) {
++        String answer = call(name, RustAnythingJson.write(java.util.Arrays.asList(args)));
++        @SuppressWarnings("unchecked")
++        Map<String, Object> parsed = (Map<String, Object>) RustAnythingJson.parse(answer);
++        if (parsed.containsKey("ok")) {
++            return type == void.class ? null : RustAnythingJson.convert(parsed.get("ok"), type);
++        }
++        String message = parsed.containsKey("error")
++            ? String.valueOf(parsed.get("error"))
++            : "Rust panic: " + parsed.get("panic");
++        throw RustAnythingError.from(message);
++    }
++}
+diff --git a/source-api/src/main/java/rustanything/RustAnythingError.java b/source-api/src/main/java/rustanything/RustAnythingError.java
+new file mode 100644
+index 000000000..1f6a3dfb6
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/RustAnythingError.java
+@@ -0,0 +1,175 @@
++package rustanything;
++
++import java.lang.reflect.Constructor;
++import java.lang.reflect.Method;
++import java.util.Objects;
++import java.util.Optional;
++import java.util.concurrent.ConcurrentHashMap;
++
++/** Generated by rust-anything: a port's error, thrown from Rust without a stack trace (cheap from native code). */
++public final class RustAnythingError extends RuntimeException {
++    private static final long serialVersionUID = 1L;
++    private static final String[] PREFIXES = {
++        "", "java.lang.", "java.util.", "java.io.", "java.time.", "java.util.concurrent.",
++        "java.time.format.", "java.util.regex.", "java.text.", "java.nio.file."
++    };
++    private static final ConcurrentHashMap<String, Optional<Class<? extends Throwable>>> CLASSES = new ConcurrentHashMap<>();
++
++    public final String type;
++
++    public RustAnythingError(String type, String message) {
++        super(message, null, false, false);
++        this.type = type;
++    }
++
++    // Plain reflection, not MethodHandle: Android only supports MethodHandle.invokeExact from
++    // API 26, and these libraries run on older phones too.
++    private static Optional<Class<? extends Throwable>> resolve(String type) {
++        for (String prefix : PREFIXES) {
++            try {
++                Class<?> c = Class.forName(prefix + type);
++                if (Throwable.class.isAssignableFrom(c)) {
++                    return Optional.of(c.asSubclass(Throwable.class));
++                }
++            } catch (ReflectiveOperationException | IllegalArgumentException | LinkageError e) {
++                // try the next package
++            }
++        }
++        return Optional.empty();
++    }
++
++    /**
++     * Turns {@code "Type: message"} into that exception, and a bare {@code "Type"} into it with
++     * no message; anything else is a RuntimeException. A checked exception is thrown from here.
++     */
++    public static RuntimeException from(String message) {
++        if (message != null) {
++            int colon = message.indexOf(": ");
++            if (colon > 0 && isTypeName(message, colon)) {
++                return make(message.substring(0, colon), message.substring(colon + 2));
++            }
++            if (colon < 0 && !message.isEmpty() && isTypeName(message, message.length())
++                && CLASSES.computeIfAbsent(message, RustAnythingError::resolve).isPresent()) {
++                return make(message, null);
++            }
++        }
++        return new RuntimeException(message);
++    }
++
++    /** Like {@link #from}, but returns a checked exception instead of throwing it. */
++    public static Throwable of(String message) {
++        try {
++            return from(message);
++        } catch (Throwable t) {
++            return t;
++        }
++    }
++
++    private static boolean isTypeName(String s, int end) {
++        char first = s.charAt(0);
++        if (!((first >= 'A' && first <= 'Z') || (first >= 'a' && first <= 'z'))) {
++            return false;
++        }
++        for (int i = 1; i < end; i++) {
++            char c = s.charAt(i);
++            boolean ok = (c >= 'A' && c <= 'Z')
++                || (c >= 'a' && c <= 'z')
++                || (c >= '0' && c <= '9')
++                || c == '.'
++                || c == '_'
++                || c == '$';
++            if (!ok) {
++                return false;
++            }
++        }
++        return true;
++    }
++
++    /** The exception the original throws: `type` with the message, else a RuntimeException. */
++    public RuntimeException real() {
++        return make(type, getMessage());
++    }
++
++    private static final ThreadLocal<String[]> SLOTS = ThreadLocal.withInitial(() -> new String[2]);
++
++    /** This thread's error slot: the Rust side writes a failed call's type and message there. */
++    public static String[] slot() {
++        return SLOTS.get();
++    }
++
++    /** Throws the error a call left in `slot`, if any. */
++    public static void check(String[] slot) {
++        if (slot[0] != null) {
++            String type = slot[0];
++            String message = slot[1];
++            slot[0] = null;
++            slot[1] = null;
++            throw make(type, message);
++        }
++    }
++
++    /**
++     * `type` with exactly `message`: built by its (String) or (String, Throwable) constructor
++     * when that keeps the message, else without running its constructors, with only Throwable's
++     * (so a constructor that takes other arguments or rewrites the message still works). A
++     * checked exception is thrown from here; an unknown type is a RuntimeException.
++     */
++    private static RuntimeException make(String type, String message) {
++        if (type.isEmpty()) {
++            return from(message);
++        }
++        Optional<Class<? extends Throwable>> c = CLASSES.computeIfAbsent(type, RustAnythingError::resolve);
++        Throwable t = c.isPresent() ? build(c.get(), message) : null;
++        if (t == null) {
++            return new RuntimeException(message == null ? type : type + ": " + message);
++        }
++        if (t instanceof RuntimeException) {
++            return (RuntimeException) t;
++        }
++        throw RustAnythingError.<RuntimeException>sneaky(t);
++    }
++
++    @SuppressWarnings("unchecked")
++    private static <T extends Throwable> T sneaky(Throwable t) throws T {
++        throw (T) t;
++    }
++
++    private static Throwable build(Class<? extends Throwable> c, String message) {
++        Throwable first = null;
++        Class<?>[][] signatures = {{String.class}, {String.class, Throwable.class}};
++        for (Class<?>[] signature : signatures) {
++            try {
++                Constructor<? extends Throwable> ctor = c.getConstructor(signature);
++                Throwable t = signature.length == 1 ? ctor.newInstance(message) : ctor.newInstance(message, null);
++                if (Objects.equals(t.getMessage(), message)) {
++                    return t;
++                }
++                if (first == null) {
++                    first = t;
++                }
++            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
++                // try the next way
++            }
++        }
++        Throwable bare = withoutConstructor(c, message);
++        if (first == null || (bare != null && Objects.equals(bare.getMessage(), message))) {
++            return bare;
++        }
++        return first;
++    }
++
++    /** `c` built by Throwable's (String) constructor alone, or null where the JVM has no way. */
++    private static Throwable withoutConstructor(Class<? extends Throwable> c, String message) {
++        try {
++            Class<?> factory = Class.forName("sun.reflect.ReflectionFactory");
++            Object rf = factory.getMethod("getReflectionFactory").invoke(null);
++            Method serial = factory.getMethod("newConstructorForSerialization", Class.class, Constructor.class);
++            Constructor<?> ctor = (Constructor<?>) serial.invoke(rf, c, Throwable.class.getDeclaredConstructor(String.class));
++            Throwable t = (Throwable) ctor.newInstance(message);
++            t.getMessage();
++            return t;
++        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
++            return null;
++        }
++    }
++}
+diff --git a/source-api/src/main/java/rustanything/RustAnythingJson.java b/source-api/src/main/java/rustanything/RustAnythingJson.java
+new file mode 100644
+index 000000000..c852fdb7e
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/RustAnythingJson.java
+@@ -0,0 +1,527 @@
++package rustanything;
++
++import java.lang.reflect.Array;
++import java.lang.reflect.GenericArrayType;
++import java.lang.reflect.ParameterizedType;
++import java.lang.reflect.Type;
++import java.lang.reflect.WildcardType;
++import java.math.BigInteger;
++import java.util.ArrayList;
++import java.util.Collection;
++import java.util.LinkedHashMap;
++import java.util.LinkedHashSet;
++import java.util.List;
++import java.util.Map;
++import java.util.NavigableSet;
++import java.util.Optional;
++import java.util.Set;
++import java.util.SortedSet;
++import java.util.TreeSet;
++
++/** Generated by rust-anything: a dependency-free JSON codec for the bridge. */
++public final class RustAnythingJson {
++    private RustAnythingJson() {}
++
++    /** Captures a generic type: {@code new TypeRef<List<String>>() {}.type()}. */
++    public abstract static class TypeRef<T> {
++        public Type type() {
++            return ((ParameterizedType) getClass().getGenericSuperclass()).getActualTypeArguments()[0];
++        }
++    }
++
++    /** A value that does not fit the declared type. */
++    public static final class Mismatch extends RuntimeException {
++        public Mismatch(String message) {
++            super(message);
++        }
++    }
++
++    // ---- parse ----
++
++    public static Object parse(String text) {
++        int[] pos = {0};
++        Object value = value(text, pos);
++        skip(text, pos);
++        if (pos[0] != text.length()) {
++            throw new IllegalArgumentException("trailing JSON at " + pos[0]);
++        }
++        return value;
++    }
++
++    private static void skip(String s, int[] pos) {
++        while (pos[0] < s.length() && Character.isWhitespace(s.charAt(pos[0]))) {
++            pos[0]++;
++        }
++    }
++
++    private static Object value(String s, int[] pos) {
++        skip(s, pos);
++        char c = s.charAt(pos[0]);
++        if (c == '{') {
++            Map<String, Object> map = new LinkedHashMap<>();
++            pos[0]++;
++            skip(s, pos);
++            if (s.charAt(pos[0]) == '}') {
++                pos[0]++;
++                return map;
++            }
++            while (true) {
++                skip(s, pos);
++                String key = string(s, pos);
++                skip(s, pos);
++                pos[0]++; // ':'
++                map.put(key, value(s, pos));
++                skip(s, pos);
++                if (s.charAt(pos[0]++) == '}') {
++                    return map;
++                }
++            }
++        }
++        if (c == '[') {
++            List<Object> list = new ArrayList<>();
++            pos[0]++;
++            skip(s, pos);
++            if (s.charAt(pos[0]) == ']') {
++                pos[0]++;
++                return list;
++            }
++            while (true) {
++                list.add(value(s, pos));
++                skip(s, pos);
++                if (s.charAt(pos[0]++) == ']') {
++                    return list;
++                }
++            }
++        }
++        if (c == '"') {
++            return string(s, pos);
++        }
++        if (s.startsWith("true", pos[0])) {
++            pos[0] += 4;
++            return Boolean.TRUE;
++        }
++        if (s.startsWith("false", pos[0])) {
++            pos[0] += 5;
++            return Boolean.FALSE;
++        }
++        if (s.startsWith("null", pos[0])) {
++            pos[0] += 4;
++            return null;
++        }
++        int start = pos[0];
++        while (pos[0] < s.length() && "+-0123456789.eE".indexOf(s.charAt(pos[0])) >= 0) {
++            pos[0]++;
++        }
++        String number = s.substring(start, pos[0]);
++        if (number.contains(".") || number.contains("e") || number.contains("E")) {
++            return Double.parseDouble(number);
++        }
++        BigInteger big = new BigInteger(number);
++        return big.bitLength() < 64 ? (Object) big.longValue() : big;
++    }
++
++    private static String string(String s, int[] pos) {
++        StringBuilder out = new StringBuilder();
++        pos[0]++; // opening quote
++        while (true) {
++            char c = s.charAt(pos[0]++);
++            if (c == '"') {
++                return out.toString();
++            }
++            if (c != '\\') {
++                out.append(c);
++                continue;
++            }
++            char e = s.charAt(pos[0]++);
++            switch (e) {
++                case 'n': out.append('\n'); break;
++                case 't': out.append('\t'); break;
++                case 'r': out.append('\r'); break;
++                case 'b': out.append('\b'); break;
++                case 'f': out.append('\f'); break;
++                case 'u':
++                    out.append((char) Integer.parseInt(s.substring(pos[0], pos[0] + 4), 16));
++                    pos[0] += 4;
++                    break;
++                default: out.append(e);
++            }
++        }
++    }
++
++    // ---- write ----
++
++    /** JSON text of a Java value; floats JSON cannot carry become {"$num": ...}. */
++    public static String write(Object v) {
++        StringBuilder out = new StringBuilder();
++        write(out, v);
++        return out.toString();
++    }
++
++    private static void write(StringBuilder out, Object v) {
++        if (v == null) {
++            out.append("null");
++        } else if (v instanceof CharSequence || v instanceof Character) {
++            String s = v.toString();
++            if (hasLoneSurrogate(s)) {
++                // JSON text cannot carry a lone half (a strict reader rejects "\ud83d" on its own),
++                // so the string goes as its UTF-16 code units, as the other languages do.
++                out.append("{\"$utf16\":[");
++                for (int i = 0; i < s.length(); i++) {
++                    if (i > 0) {
++                        out.append(',');
++                    }
++                    out.append((int) s.charAt(i));
++                }
++                out.append("]}");
++            } else {
++                quote(out, s);
++            }
++        } else if (v instanceof Double || v instanceof Float) {
++            double d = ((Number) v).doubleValue();
++            if (Double.isNaN(d)) {
++                out.append("{\"$num\":\"NaN\"}");
++            } else if (Double.isInfinite(d)) {
++                out.append(d > 0 ? "{\"$num\":\"Infinity\"}" : "{\"$num\":\"-Infinity\"}");
++            } else if (d == 0 && 1 / d < 0) {
++                out.append("{\"$num\":\"-0\"}");
++            } else if (d == Math.rint(d) && Math.abs(d) < 1e16) {
++                out.append(Long.toString((long) d)).append(".0");
++            } else {
++                out.append(Double.toString(d).replace("E", "e"));
++            }
++        } else if (v instanceof Number || v instanceof Boolean) {
++            out.append(v.toString());
++        } else if (v instanceof Optional) {
++            write(out, ((Optional<?>) v).orElse(null));
++        } else if (v instanceof Map) {
++            out.append('{');
++            boolean first = true;
++            for (Map.Entry<?, ?> e : ((Map<?, ?>) v).entrySet()) {
++                if (!first) {
++                    out.append(',');
++                }
++                first = false;
++                // A key cannot be a {"$utf16": ...} object: a lone half in it becomes U+FFFD.
++                quote(out, message(String.valueOf(e.getKey())));
++                out.append(':');
++                write(out, e.getValue());
++            }
++            out.append('}');
++        } else if (v instanceof Collection) {
++            out.append('[');
++            boolean first = true;
++            for (Object x : (Collection<?>) v) {
++                if (!first) {
++                    out.append(',');
++                }
++                first = false;
++                write(out, x);
++            }
++            out.append(']');
++        } else if (v.getClass().isArray()) {
++            List<Object> items = new ArrayList<>();
++            for (int i = 0; i < Array.getLength(v); i++) {
++                items.add(Array.get(v, i));
++            }
++            write(out, items);
++        } else {
++            out.append("{\"$object\":");
++            quote(out, v.getClass().getName());
++            out.append('}');
++        }
++    }
++
++    /** An error message as JSON text can hold it: a lone surrogate becomes U+FFFD. */
++    public static String message(String s) {
++        StringBuilder sb = new StringBuilder();
++        for (int i = 0; i < s.length(); i++) {
++            char c = s.charAt(i);
++            if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
++                sb.append(c).append(s.charAt(++i));
++            } else {
++                sb.append(Character.isSurrogate(c) ? (char) 0xFFFD : c);
++            }
++        }
++        return sb.toString();
++    }
++
++    private static boolean hasLoneSurrogate(String s) {
++        for (int i = 0; i < s.length(); i++) {
++            char c = s.charAt(i);
++            if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
++                i++;
++            } else if (Character.isSurrogate(c)) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    /** The string a {"$utf16": [code units]} marker stands for, or null when v is not one. */
++    private static String utf16(Object v) {
++        if (!(v instanceof Map) || !((Map<?, ?>) v).containsKey("$utf16")) {
++            return null;
++        }
++        Object units = ((Map<?, ?>) v).get("$utf16");
++        if (((Map<?, ?>) v).size() != 1 || !(units instanceof List)) {
++            return null;
++        }
++        StringBuilder sb = new StringBuilder();
++        for (Object u : (List<?>) units) {
++            if (!(u instanceof Long || u instanceof Integer)) {
++                return null;
++            }
++            long unit = ((Number) u).longValue();
++            if (unit < 0 || unit > 0xffff) {
++                return null;
++            }
++            sb.append((char) unit);
++        }
++        return sb.toString();
++    }
++
++    private static void quote(StringBuilder out, String s) {
++        out.append('"');
++        for (int i = 0; i < s.length(); i++) {
++            char c = s.charAt(i);
++            switch (c) {
++                case '"': out.append("\\\""); break;
++                case '\\': out.append("\\\\"); break;
++                case '\n': out.append("\\n"); break;
++                case '\t': out.append("\\t"); break;
++                case '\r': out.append("\\r"); break;
++                default:
++                    if (c < 0x20 || Character.isSurrogate(c)) {
++                        // Escaped surrogates keep lone halves intact through any UTF-8 layer.
++                        out.append(String.format("\\u%04x", (int) c));
++                    } else {
++                        out.append(c);
++                    }
++            }
++        }
++        out.append('"');
++    }
++
++    // ---- convert ----
++
++    private static double number(Object v) {
++        if (v instanceof Number) {
++            return ((Number) v).doubleValue();
++        }
++        if (v instanceof Map && ((Map<?, ?>) v).containsKey("$num")) {
++            switch (String.valueOf(((Map<?, ?>) v).get("$num"))) {
++                case "NaN": return Double.NaN;
++                case "Infinity": return Double.POSITIVE_INFINITY;
++                case "-Infinity": return Double.NEGATIVE_INFINITY;
++                case "-0": return -0.0;
++                default: break;
++            }
++        }
++        throw new Mismatch("not a number: " + v);
++    }
++
++    private static long integer(Object v, long min, long max) {
++        if (v instanceof Long || v instanceof Integer) {
++            long n = ((Number) v).longValue();
++            if (n >= min && n <= max) {
++                return n;
++            }
++        }
++        throw new Mismatch("not an integer in range: " + v);
++    }
++
++    /** Converts a parsed JSON value to {@code type}. */
++    @SuppressWarnings("unchecked")
++    public static Object convert(Object v, Type type) {
++        if (type instanceof WildcardType) {
++            WildcardType w = (WildcardType) type;
++            if (w.getLowerBounds().length > 0) {
++                throw new Mismatch("unsupported wildcard " + type);
++            }
++            Type[] upper = w.getUpperBounds();
++            return convert(v, upper.length > 0 ? upper[0] : Object.class);
++        }
++        if (type instanceof ParameterizedType) {
++            ParameterizedType p = (ParameterizedType) type;
++            Class<?> raw = (Class<?>) p.getRawType();
++            Type[] args = p.getActualTypeArguments();
++            if (Optional.class.equals(raw)) {
++                return v == null ? Optional.empty() : Optional.of(convert(v, args[0]));
++            }
++            if (v == null) {
++                return null;
++            }
++            if (Map.class.isAssignableFrom(raw)) {
++                if (!(v instanceof Map)) {
++                    throw new Mismatch("not an object");
++                }
++                Map<String, Object> out = new LinkedHashMap<>();
++                for (Map.Entry<?, ?> e : ((Map<?, ?>) v).entrySet()) {
++                    out.put((String) e.getKey(), convert(e.getValue(), args[1]));
++                }
++                return out;
++            }
++            if (Set.class.isAssignableFrom(raw)) {
++                if (!(v instanceof List)) {
++                    throw new Mismatch("not an array");
++                }
++                if (raw == SortedSet.class || raw == NavigableSet.class || raw == TreeSet.class) {
++                    TreeSet<Object> out = new TreeSet<>();
++                    Object prev = null;
++                    for (Object x : (List<?>) v) {
++                        Object item = convert(x, args[0]);
++                        try {
++                            out.add(item);
++                            if (prev != null && ((Comparable<Object>) prev).compareTo(item) >= 0) {
++                                throw new Mismatch(
++                                    "sorted set elements repeat or are not in natural order (custom comparators are not supported)");
++                            }
++                        } catch (NullPointerException | ClassCastException e) {
++                            throw new Mismatch("invalid element for " + raw.getSimpleName() + ": " + e.getMessage());
++                        }
++                        prev = item;
++                    }
++                    return out;
++                }
++                if (raw == LinkedHashSet.class) {
++                    Set<Object> out = new LinkedHashSet<>();
++                    for (Object x : (List<?>) v) {
++                        out.add(convert(x, args[0]));
++                    }
++                    if (out.size() != ((List<?>) v).size()) {
++                        throw new Mismatch("duplicate elements in a set");
++                    }
++                    return out;
++                }
++                throw new Mismatch("unsupported set type " + type);
++            }
++            if (Iterable.class.isAssignableFrom(raw)) {
++                if (!(v instanceof List)) {
++                    throw new Mismatch("not an array");
++                }
++                List<Object> out = new ArrayList<>();
++                for (Object x : (List<?>) v) {
++                    out.add(convert(x, args[0]));
++                }
++                return out;
++            }
++            throw new Mismatch("unsupported type " + type);
++        }
++        if (type instanceof GenericArrayType) {
++            return array(v, ((GenericArrayType) type).getGenericComponentType());
++        }
++        Class<?> c = (Class<?>) type;
++        if (c.isArray()) {
++            return array(v, c.getComponentType());
++        }
++        if (v == null) {
++            if (c.isPrimitive()) {
++                throw new Mismatch("null for " + c);
++            }
++            return null;
++        }
++        if (c == String.class || c == CharSequence.class) {
++            String units = utf16(v);
++            if (units != null) {
++                return units;
++            }
++            if (!(v instanceof String)) {
++                throw new Mismatch("not a string");
++            }
++            return v;
++        }
++        if (c == int.class || c == Integer.class) {
++            return (int) integer(v, Integer.MIN_VALUE, Integer.MAX_VALUE);
++        }
++        if (c == long.class || c == Long.class) {
++            return integer(v, Long.MIN_VALUE, Long.MAX_VALUE);
++        }
++        if (c == short.class || c == Short.class) {
++            return (short) integer(v, Short.MIN_VALUE, Short.MAX_VALUE);
++        }
++        if (c == byte.class || c == Byte.class) {
++            return (byte) integer(v, Byte.MIN_VALUE, Byte.MAX_VALUE);
++        }
++        if (c == double.class || c == Double.class) {
++            return number(v);
++        }
++        if (c == float.class || c == Float.class) {
++            return (float) number(v);
++        }
++        if (c == boolean.class || c == Boolean.class) {
++            if (!(v instanceof Boolean)) {
++                throw new Mismatch("not a boolean");
++            }
++            return v;
++        }
++        if (c == Object.class) {
++            return v;
++        }
++        throw new Mismatch("unsupported type " + c);
++    }
++
++    /**
++     * Writes {@code source} into the caller's own array, list, set or map, so the call's change is
++     * seen by whoever passed it. What the original could not change (an immutable collection)
++     * stays as it is.
++     */
++    @SuppressWarnings({"unchecked", "rawtypes"})
++    public static void writeBack(Object target, Object source) {
++        if (target == null || source == null) {
++            return;
++        }
++        try {
++            if (target.getClass().isArray() && source.getClass().isArray()) {
++                int n = Math.min(Array.getLength(target), Array.getLength(source));
++                for (int i = 0; i < n; i++) {
++                    Array.set(target, i, Array.get(source, i));
++                }
++            } else if (target instanceof Map && source instanceof Map) {
++                Map copy = new java.util.LinkedHashMap((Map) source);
++                ((Map) target).clear();
++                ((Map) target).putAll(copy);
++            } else if (target instanceof java.util.Collection && source instanceof java.util.Collection) {
++                List copy = new java.util.ArrayList((java.util.Collection) source);
++                ((java.util.Collection) target).clear();
++                ((java.util.Collection) target).addAll(copy);
++            }
++        } catch (UnsupportedOperationException e) {
++            // An immutable collection: the original could not change it either.
++        }
++    }
++
++    private static Class<?> rawType(Type type) {
++        if (type instanceof WildcardType) {
++            WildcardType w = (WildcardType) type;
++            if (w.getLowerBounds().length > 0) {
++                throw new Mismatch("unsupported wildcard " + type);
++            }
++            Type[] upper = w.getUpperBounds();
++            return rawType(upper.length > 0 ? upper[0] : Object.class);
++        }
++        if (type instanceof Class) {
++            return (Class<?>) type;
++        }
++        if (type instanceof ParameterizedType) {
++            return (Class<?>) ((ParameterizedType) type).getRawType();
++        }
++        if (type instanceof GenericArrayType) {
++            Class<?> elem = rawType(((GenericArrayType) type).getGenericComponentType());
++            return Array.newInstance(elem, 0).getClass();
++        }
++        throw new Mismatch("unsupported type " + type);
++    }
++
++    private static Object array(Object v, Type component) {
++        if (!(v instanceof List)) {
++            throw new Mismatch("not an array");
++        }
++        List<?> list = (List<?>) v;
++        Class<?> raw = rawType(component);
++        Object out = Array.newInstance(raw, list.size());
++        for (int i = 0; i < list.size(); i++) {
++            Array.set(out, i, convert(list.get(i), component));
++        }
++        return out;
++    }
++}
+diff --git a/source-api/src/main/java/rustanything/RustAnythingWire.java b/source-api/src/main/java/rustanything/RustAnythingWire.java
+new file mode 100644
+index 000000000..0aee02598
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/RustAnythingWire.java
+@@ -0,0 +1,226 @@
++package rustanything;
++
++import java.io.ByteArrayOutputStream;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.function.IntFunction;
++import java.util.function.Supplier;
++
++/** Generated by rust-anything: the binary wire to the Rust port. Little endian; nullable values start with 0 for null. */
++public final class RustAnythingWire {
++    private RustAnythingWire() {}
++
++    public static final class Writer {
++        private byte[] buf = new byte[64];
++        private int n;
++
++        private void ensure(int more) {
++            if (n + more > buf.length) {
++                buf = java.util.Arrays.copyOf(buf, Math.max(buf.length * 2, n + more));
++            }
++        }
++
++        public void tag(int t) {
++            ensure(1);
++            buf[n++] = (byte) t;
++        }
++
++        public void len(int v) {
++            ensure(4);
++            for (int i = 0; i < 4; i++) {
++                buf[n++] = (byte) (v >>> (8 * i));
++            }
++        }
++
++        public void i64(long v) {
++            ensure(8);
++            for (int i = 0; i < 8; i++) {
++                buf[n++] = (byte) (v >>> (8 * i));
++            }
++        }
++
++        public void f64(double v) {
++            i64(Double.doubleToRawLongBits(v));
++        }
++
++        public void bool(boolean v) {
++            tag(v ? 1 : 0);
++        }
++
++        public void str(CharSequence s) {
++            if (s == null) {
++                tag(0);
++                return;
++            }
++            byte[] b = s.toString().getBytes(StandardCharsets.UTF_8);
++            tag(1);
++            len(b.length);
++            ensure(b.length);
++            System.arraycopy(b, 0, buf, n, b.length);
++            n += b.length;
++        }
++
++        public byte[] bytes() {
++            return java.util.Arrays.copyOf(buf, n);
++        }
++    }
++
++    public static final class Reader {
++        private final byte[] b;
++        private int i;
++
++        public Reader(byte[] b) {
++            this.b = b;
++        }
++
++        public int tag() {
++            return b[i++] & 0xff;
++        }
++
++        public int len() {
++            int v = 0;
++            for (int k = 0; k < 4; k++) {
++                v |= (b[i++] & 0xff) << (8 * k);
++            }
++            return v;
++        }
++
++        public long i64() {
++            long v = 0;
++            for (int k = 0; k < 8; k++) {
++                v |= (long) (b[i++] & 0xff) << (8 * k);
++            }
++            return v;
++        }
++
++        public double f64() {
++            return Double.longBitsToDouble(i64());
++        }
++
++        public boolean bool() {
++            return tag() != 0;
++        }
++
++        public String str() {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            String s = new String(b, i, n, StandardCharsets.UTF_8);
++            i += n;
++            return s;
++        }
++
++        public <T> ArrayList<T> list(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            ArrayList<T> out = new ArrayList<>(n);
++            for (int k = 0; k < n; k++) {
++                out.add(item.get());
++            }
++            return out;
++        }
++
++        @SuppressWarnings("unchecked")
++        public <T> java.util.TreeSet<T> treeSet(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            java.util.TreeSet<T> out = new java.util.TreeSet<>();
++            T prev = null;
++            for (int k = 0; k < n; k++) {
++                T elem = item.get();
++                out.add(elem);
++                if (prev != null && ((Comparable<Object>) prev).compareTo(elem) >= 0) {
++                    throw new IllegalArgumentException(
++                        "sorted set elements repeat or are not in natural order (custom comparators are not supported)");
++                }
++                prev = elem;
++            }
++            return out;
++        }
++
++        public <T> java.util.LinkedHashSet<T> linkedHashSet(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            java.util.LinkedHashSet<T> out = new java.util.LinkedHashSet<>(n);
++            for (int k = 0; k < n; k++) {
++                out.add(item.get());
++            }
++            if (out.size() != n) {
++                throw new IllegalArgumentException("duplicate elements in a set");
++            }
++            return out;
++        }
++
++        public <T> T[] array(Supplier<T> item, IntFunction<T[]> make) {
++            List<T> items = list(item);
++            return items == null ? null : items.toArray(make.apply(items.size()));
++        }
++
++        public <T> LinkedHashMap<String, T> map(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            LinkedHashMap<String, T> out = new LinkedHashMap<>();
++            for (int k = 0; k < n; k++) {
++                String key = str();
++                out.put(key, item.get());
++            }
++            return out;
++        }
++
++        public int[] ints() {
++            if (tag() == 0) {
++                return null;
++            }
++            int[] out = new int[len()];
++            for (int k = 0; k < out.length; k++) {
++                out[k] = (int) i64();
++            }
++            return out;
++        }
++
++        public long[] longs() {
++            if (tag() == 0) {
++                return null;
++            }
++            long[] out = new long[len()];
++            for (int k = 0; k < out.length; k++) {
++                out[k] = i64();
++            }
++            return out;
++        }
++
++        public double[] doubles() {
++            if (tag() == 0) {
++                return null;
++            }
++            double[] out = new double[len()];
++            for (int k = 0; k < out.length; k++) {
++                out[k] = f64();
++            }
++            return out;
++        }
++
++        public boolean[] booleans() {
++            if (tag() == 0) {
++                return null;
++            }
++            boolean[] out = new boolean[len()];
++            for (int k = 0; k < out.length; k++) {
++                out[k] = bool();
++            }
++            return out;
++        }
++    }
++}
+diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt
+index 0aa0de3c4..bfb48f164 100755
+--- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt
++++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt
