@@ -1,661 +1,760 @@
--    <string name="file_select_cover">Seleccioneu la imatge de portada</string>
--    <string name="file_select_backup">Seleccioneu el fitxer de còpia de seguretat</string>
-     <string name="update_check_confirm">Baixa</string>
-     <string name="update_check_no_new_updates">No hi ha cap nova actualització disponible</string>
-     <string name="update_check_notification_update_available">Nova versió disponible!</string>
-@@ -362,7 +345,6 @@
-     <string name="sort_by_upload_date">Per data de pujada</string>
-     <string name="label_data">Dades</string>
-     <string name="backup_restore_missing_sources">Manquen fonts:</string>
--    <string name="invalid_backup_file_missing_manga">La còpia de seguretat no conté cap element de la biblioteca.</string>
-     <string name="invalid_backup_file">Fitxer de còpia de seguretat invàlid:</string>
-     <string name="pref_library_update_refresh_metadata_summary">Comprova si hi ha noves portades o detalls en actualitzar la biblioteca</string>
-     <string name="pref_library_update_refresh_metadata">Refresca les metadades automàticament</string>
-@@ -380,7 +362,6 @@
-     <string name="pref_read_with_tapping_inverted">Inverteix les zones de toc</string>
-     <string name="download_insufficient_space">No s’han pogut baixar els capítols perquè hi ha poc espai d’emmagatzematge</string>
-     <string name="loader_not_implemented_error">No s’ha trobat la font</string>
--    <string name="unknown_status">Estat desconegut</string>
-     <string name="unknown_author">Autor desconegut</string>
-     <string name="action_global_search_query">Cerca «%1$s» globalment</string>
-     <string name="whats_new">Novetats</string>
-@@ -393,7 +374,6 @@
-     <string name="action_disable">Desactiva</string>
-     <string name="action_start">Inicia</string>
-     <string name="action_sort_date_added">Data d’incorporació</string>
--    <string name="no_pinned_sources">No teniu cap origen fixat</string>
-     <string name="channel_complete">Completada</string>
-     <string name="channel_progress">Progrés</string>
-     <string name="channel_errors">Errors</string>
-@@ -419,7 +399,6 @@
-     <string name="spen_previous_page">Pàgina anterior</string>
-     <string name="migration_help_guide">Guia de migració de fonts</string>
-     <string name="file_picker_error">No s’ha trobat cap aplicació de selecció de fitxers</string>
--    <string name="myanimelist_relogin">Torneu a iniciar la sessió a MAL</string>
-     <string name="track_finished_reading_date">Data de finalització</string>
-     <string name="track_started_reading_date">Data d’inici</string>
-     <string name="pref_dump_crash_logs_summary">Desa els registres d’errors en un fitxer perquè el pugueu compartir amb els desenvolupadors</string>
-@@ -441,7 +420,6 @@
-     <string name="backup_restore_content_full">Caldrà que instal·leu les extensions que manquin i que després inicieu la sessió als serveis de seguiment per a utilitzar-los.</string>
-     <string name="update_check_eol">Aquesta versió d’Android ja no està suportada</string>
-     <string name="error_no_match">No s’ha trobat cap coincidència</string>
--    <string name="source_unsupported">La font no està suportada</string>
-     <string name="unread">No llegit</string>
-     <string name="clipboard_copy_error">No s’ha pogut copiar al porta-retalls</string>
-     <string name="notification_incognito_text">Desactiva el mode d’incògnit</string>
-@@ -519,7 +497,6 @@
-     <string name="restore_miui_warning">És possible que la còpia de seguretat i la restauració no funcionin correctament si l’Optimització del MIUI està desactivada.</string>
-     <string name="label_background_activity">Activitat en segon pla</string>
-     <string name="pref_tablet_ui_mode">Interfície de tauleta</string>
--    <string name="help_translate">Ajudeu a traduir</string>
-     <string name="getting_started_guide">Guia d’introducció</string>
-     <string name="privacy_policy">Política de privadesa</string>
-     <string name="ext_install_service_notif">S’està instal·lant l’extensió…</string>
-@@ -551,7 +528,6 @@
-     <string name="skipped_reason_completed">S’ha omès perquè la sèrie està completada</string>
-     <string name="skipped_reason_not_started">S’ha omès perquè no hi ha cap capítol llegit</string>
-     <string name="skipped_reason_not_caught_up">S’ha omès perquè hi ha capítols no llegits</string>
--    <string name="learn_more">Premeu per a obtenir més informació</string>
-     <string name="rotation_reverse_portrait">Vertical inversa</string>
-     <string name="action_move_to_top_all_for_series">Mou la sèrie a dalt de tot</string>
-     <string name="disabled_nav">Desactivat</string>
-@@ -565,9 +541,6 @@
-     <string name="source_empty_screen">No s’ha trobat cap font</string>
-     <string name="action_sort_unread_count">Nombre de no llegits</string>
-     <string name="action_sort_last_manga_update">Darrera comprovació d’actualitzacions</string>
--    <string name="split_tall_images_summary">Millora el rendiment del lector</string>
--    <string name="download_notifier_split_page_not_found">No s’ha trobat la pàgina %d en dividir</string>
--    <string name="download_notifier_split_page_path_not_found">No s’ha trobat el camí del fitxer de la pàgina %d</string>
-     <string name="pref_reset_viewer_flags">Restableix les opcions del lector per sèrie</string>
-     <string name="pref_reset_viewer_flags_summary">Restableix el mode de lectura i l’orientació de totes les sèries</string>
-     <string name="pref_reset_viewer_flags_success">S’han restablert tota la configuració del lector</string>
-@@ -581,7 +554,6 @@
-     <string name="on_hold_list">Llista de pausats</string>
-     <string name="unfinished_list">Llista d’inacabats</string>
-     <string name="network_not_metered">Només en xarxes sense límits de dades</string>
--    <string name="cant_open_last_read_chapter">No s’ha pogut obrir el darrer capítol llegit</string>
-     <string name="custom_cover">Portada personalitzada</string>
-     <string name="not_installed">No instal·lat</string>
-     <string name="pref_app_language">Llengua de l’aplicació</string>
-@@ -597,7 +569,6 @@
-     <string name="action_remove_everything">Elimina-ho tot</string>
-     <string name="update_already_running">Ja s’està executant una actualització</string>
-     <string name="theme_tidalwave">Tsunami</string>
--    <string name="error_user_agent_string_blank">La cadena de l’agent d’usuari no pot estar buida</string>
-     <string name="pref_appearance_summary">Tema, formats de data i hora</string>
-     <string name="pref_library_summary">Categories, actualitzacions globals i lliscament en capítols</string>
-     <string name="are_you_sure">N’esteu segur?</string>
-@@ -606,7 +577,6 @@
-     <string name="download_ahead_info">Només funciona si el capítol actual i el següent ja estan baixats.</string>
-     <string name="crash_screen_title">Ups!</string>
-     <string name="crash_screen_description">S’ha produït un error inesperat al %s. Us suggerim que compartiu el registre d’errors al nostre canal d’assistència al Discord.</string>
--    <string name="missing_storage_permission">No s’han concedit permisos d’emmagatzematge</string>
-     <string name="popular">Populars</string>
-     <string name="pref_backup_summary">Còpies de seguretat automàtiques i manuals i espai d’emmagatzematge</string>
-     <string name="pref_reader_summary">Mode de lectura, visualització i navegació</string>
-@@ -627,7 +597,6 @@
-     <string name="updates_last_update_info">Biblioteca actualitzada per darrera vegada: %s</string>
-     <string name="download_notifier_cache_renewal">S’estan comprovant les baixades</string>
-     <string name="action_open_random_manga">Obre un element aleatori</string>
--    <string name="fdroid_warning">Les compilacions de F-Droid no tenen assistència oficial.\nPremeu per a obtenir-ne més informació.</string>
-     <string name="information_no_entries_found">No s’ha trobat cap element en aquesta categoria</string>
-     <string name="action_display_show_continue_reading_button">Botó per a continuar llegint</string>
-     <string name="pref_invalidate_download_cache">Reindexa les baixades</string>
-@@ -639,7 +608,6 @@
-     <string name="label_local">Local</string>
-     <string name="label_downloaded">Baixats</string>
-     <string name="label_started">Començats</string>
--    <string name="copied_to_clipboard_plain">S’ha copiat al porta-retalls</string>
-     <string name="label_read_chapters">Llegits</string>
-     <string name="label_total_chapters">Totals</string>
-     <string name="pref_library_update_show_tab_badge">Mostra el recompte de no llegits a la icona d’Actualitzacions</string>
-@@ -666,7 +634,6 @@
-     <string name="pref_hide_in_library_items">Amaga els elements que ja són a la biblioteca</string>
-     <string name="action_copy_to_clipboard">Copia al porta-retalls</string>
-     <string name="action_update_category">Actualitza la categoria</string>
--    <string name="split_tall_images">Divideix les imatges altes</string>
-     <string name="pref_chapter_swipe_end">En lliscar cap a la dreta en un capítol</string>
-     <string name="pref_chapter_swipe_start">En lliscar cap a l’esquerra en un capítol</string>
-     <string name="pref_double_tap_zoom">Toca dues vegades per a ampliar</string>
-@@ -674,14 +641,9 @@
-     <string name="pref_page_rotate_invert">Inverteix l’orientació de les pàgines amples rotades</string>
-     <string name="pref_page_rotate">Rota les pàgines amples perquè s’ajustin a la pantalla</string>
-     <string name="pref_debug_info">Informació de depuració</string>
--    <string name="action_set_interval">Estableix l’interval</string>
-     <string name="action_filter_interval_custom">Freqüència d’actualització personalitzat</string>
--    <string name="action_sort_next_updated">Pròxima actualització prevista</string>
-     <string name="action_ok">D’acord</string>
-     <string name="pref_update_only_in_release_period">Preveu el moment de la pròxima publicació</string>
--    <string name="intervals_header">Intervals</string>
--    <string name="manga_display_interval_title">Estima cada</string>
--    <string name="manga_display_modified_interval_title">S’actualitzarà cada</string>
-     <string name="track_delete_title">Voleu deixar de seguir %s?</string>
-     <string name="track_delete_remote_text">Elimina també de %s</string>
-     <string name="track_delete_text">Se n’eliminarà el seguiment local.</string>
-@@ -728,10 +690,8 @@
-     <string name="pref_onboarding_guide">Guia de benvinguda</string>
-     <string name="onboarding_guides_new_user">No heu fet servir mai el %s? Us recomanem que reviseu la guia de benvinguda.</string>
-     <string name="onboarding_action_finish">Comença</string>
--    <string name="onboarding_storage_selection_required">Cal que seleccioneu una carpeta</string>
-     <string name="onboarding_heading">Et donem la benvinguda!</string>
-     <string name="onboarding_guides_returning_user">Heu reinstal·lat %s?</string>
--    <string name="onboarding_action_skip">Omet</string>
-     <string name="onboarding_action_next">Següent</string>
-     <string name="onboarding_description">Primer cal configurar unes quantes coses. Sempre podràs canviar aquestes opcions a la configuració.</string>
-     <string name="no_location_set">No s’ha definit una ubicació d’emmagatzematge</string>
-@@ -761,7 +721,6 @@
-     <string name="upcoming_calendar_next">Mes següent</string>
-     <string name="action_add_anyway">Afegeix igualment</string>
-     <string name="pref_webtoon_disable_zoom_out">Desactiva l’allunyament</string>
--    <string name="pref_display_profile">Perfil de visualització personalitzat</string>
-     <string name="action_view_upcoming">Mostra les pròximes actualitzacions</string>
-     <string name="upcoming_calendar_prev">Mes anterior</string>
-     <string name="pref_flash_duration">Durada del flaix</string>
-@@ -790,9 +749,6 @@
-     <string name="pref_incognito_mode_extension_summary">Pausa l’historial de lectura per a aquesta extensió</string>
-     <string name="trackers_updated_summary">Els serveis de seguiment s’han actualitzat al capítol %d</string>
-     <string name="pref_auto_update_manga_on_mark_read">Actualitza el progrés en marcar com a llegit</string>
--    <string name="ext_remove">Elimina</string>
--    <string name="ext_confirm_remove">Voleu eliminar l’extensió?</string>
--    <string name="remove_private_extension_message">Segur que voleu eliminar l’extensió «%s»?</string>
-     <string name="tracked_privately">En seguiment de manera privada</string>
-     <string name="export">Exporta</string>
-     <string name="library_exported">S’ha exportat la biblioteca</string>
-diff --git a/i18n/src/commonMain/moko-resources/ceb/strings.xml b/i18n/src/commonMain/moko-resources/ceb/strings.xml
-index b9e82b774..0ac70b81d 100644
---- a/i18n/src/commonMain/moko-resources/ceb/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/ceb/strings.xml
-@@ -44,7 +44,6 @@
-     <string name="label_help">Tabang</string>
-     <string name="label_warning">Pasidaan</string>
-     <string name="action_sort_latest_chapter">Pinakabag-o nga kapitulo</string>
--    <string name="action_filter_empty">Kuhaa ang filter</string>
-     <string name="action_sort_last_manga_update">Katapusan nga update sa manga</string>
-     <string name="all">Tanan</string>
-     <string name="information_no_recent">Walay bag-o nga mga update</string>
-@@ -101,7 +100,6 @@
-     <string name="action_install">Pag-instalar</string>
-     <string name="action_save">Tipigi</string>
-     <string name="action_reset">I-reset</string>
--    <string name="action_undo">I-undo</string>
-     <string name="action_close">Suod nga</string>
-     <string name="action_webview_back">Balik</string>
-     <string name="action_webview_refresh">I-refresh</string>
-@@ -132,7 +130,6 @@
-     <string name="relative_time_today">Karon</string>
-     <string name="pref_category_display">Pagpakita</string>
-     <string name="pref_library_columns">Mga butang kada laray</string>
--    <string name="portrait">Hulagway</string>
-     <string name="landscape">Landscape</string>
-     <string name="pref_category_library_update">Tibuok kalibutan nga update</string>
-     <string name="update_never">Off</string>
-@@ -156,7 +153,6 @@
-     <string name="action_show_errors">I-tap aron makita ang mga detalye</string>
-     <string name="action_asc">Pagsaka</string>
-     <string name="action_share">Ipaambit</string>
--    <string name="action_open_log">Bukas nga log</string>
-     <string name="action_restore">Iuli</string>
-     <string name="theme_light">Off</string>
-     <string name="pref_category_about">Mahitungod sa</string>
-@@ -323,18 +319,14 @@
-     <string name="tracking_info">Usa ka paagi nga pag-sync aron ma-update ang pag-uswag sa kapitulo sa mga serbisyo sa pagsubay. I-set up ang tracking para sa indibidwal nga manga entries gikan sa ilang tracking button.</string>
-     <string name="enhanced_services">Gipalambo nga mga serbisyo</string>
-     <string name="pref_auto_update_manga_sync">Ang pag-uswag sa pag-update pagkahuman sa pagbasa</string>
--    <string name="split_tall_images_summary">Nagpauswag sa pasundayag sa magbabasa pinaagi sa pagbahin sa taas nga na-download nga mga imahe.</string>
-     <string name="services">Mga serbisyo</string>
-     <string name="pref_viewer_nav">Pag-tap sa mga zone</string>
-     <string name="pref_create_backup">Paghimo og backup</string>
--    <string name="pref_create_backup_summ">Mahimong gamiton aron mapasig-uli ang kasamtangan nga librarya</string>
-     <string name="pref_image_scale_type">Uri sa sukdanan sa hulagway</string>
-     <string name="pref_restore_backup">Ibalik ang backup</string>
--    <string name="pref_restore_backup_summ">Ibalik ang librarya gikan sa backup file</string>
-     <string name="backup_created">Gihimo ang backup</string>
-     <string name="pref_backup_interval">Kadaghanon sa pag-backup</string>
-     <string name="invalid_backup_file">Dili balido nga backup file</string>
--    <string name="invalid_backup_file_missing_manga">Ang backup walay bisan unsang manga.</string>
-     <string name="backup_restore_missing_sources">Nawala nga mga tinubdan:</string>
-     <string name="empty_backup_error">Walay mga entri sa library nga i-back up</string>
-     <string name="restore_miui_warning">Ang pag-backup/pagpasig-uli mahimong dili molihok sa husto kung ang MIUI Optimization gi-disable.</string>
-@@ -348,7 +340,6 @@
-     <string name="requires_app_restart">Nagkinahanglan nga i-restart ang app aron ma-epekto</string>
-     <string name="backup_in_progress">Ang pag-backup nagpadayon na</string>
-     <string name="restore_duration">%1$02d minuto , %2$02d ikaduha</string>
--    <string name="backup_choice">Unsa ang gusto nimo i-backup?</string>
-     <string name="backup_restore_content_full">Ang datos gikan sa backup file mapasig-uli. \n \nKinahanglan nimo nga i-install ang bisan unsang nawala nga mga extension ug mag-log in sa mga serbisyo sa pagsubay pagkahuman aron magamit kini.</string>
-     <string name="restore_completed">Nakompleto ang pag-uli</string>
-     <string name="creating_backup">Paghimo og backup</string>
-@@ -396,10 +387,8 @@
-     <string name="pref_disable_battery_optimization_summary">Nagtabang sa mga update sa librarya sa background ug pag-backup</string>
-     <string name="pref_verbose_logging">Verbose logging</string>
-     <string name="whats_new">Unsay bag-o</string>
--    <string name="help_translate">Tabang sa paghubad</string>
-     <string name="privacy_policy">Polisiya sa pagkapribado</string>
-     <string name="downloaded_only_summary">Pagsala sa tanang manga sa imong library</string>
--    <string name="pref_acra_summary">Nakatabang sa pag-ayo sa bisan unsang mga bug. Walay sensitibo nga datos nga ipadala</string>
-     <string name="licenses">Mga lisensya sa open source</string>
-     <string name="label_downloaded_only">Na-download lang</string>
-     <string name="pref_incognito_mode_summary">Paghunong sa pagbasa sa kasaysayan</string>
-@@ -407,7 +396,6 @@
-     <string name="pref_incognito_mode">Incognito mode</string>
-     <string name="version">Bersyon</string>
-     <string name="check_for_updates">Susiha ang mga update</string>
--    <string name="pref_enable_acra">Ipadala ang mga taho sa pagkahagsa</string>
-     <string name="logout_success">Naka-log out ka na karon</string>
-     <string name="password">Password</string>
-     <string name="login">Login</string>
-diff --git a/i18n/src/commonMain/moko-resources/cs/strings.xml b/i18n/src/commonMain/moko-resources/cs/strings.xml
-index c6441e3ed..a9b892cc4 100644
---- a/i18n/src/commonMain/moko-resources/cs/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/cs/strings.xml
-@@ -14,7 +14,6 @@
-     <string name="action_settings">Nastavení</string>
-     <string name="action_filter">Filtr</string>
-     <string name="action_filter_unread">Nepřečteno</string>
--    <string name="action_filter_empty">Odstranit filtr</string>
-     <string name="action_sort_alpha">Abecedně</string>
-     <string name="action_sort_last_read">Naposledy čteno</string>
-     <string name="action_search">Vyhledávání</string>
-@@ -39,7 +38,6 @@
-     <string name="action_install">Instalovat</string>
-     <string name="action_share">Sdílet</string>
-     <string name="action_save">Uložit</string>
--    <string name="action_undo">Zpět</string>
-     <string name="action_restore">Obnovit</string>
-     <string name="loading">Načítání…</string>
-     <string name="app_not_available">Aplikace není k dispozici</string>
-@@ -88,12 +86,8 @@
-     <string name="login">Přihlásit se</string>
-     <string name="login_success">Přihlášení proběhlo úspěšně</string>
-     <string name="unknown_error">Neznámá chyba</string>
--    <string name="no_more_results">Žádné další výsledky</string>
-     <string name="action_global_search_hint">Globální vyhledávání…</string>
-     <string name="ongoing">Vycházející</string>
--    <string name="remove_from_library">Odstranit z knihovny</string>
--    <string name="manga_added_library">Přidáno do knihovny</string>
--    <string name="manga_removed_library">Odstraněno z knihovny</string>
-     <string name="delete_downloads_for_manga">Smazat stažené kapitoly?</string>
-     <string name="source_not_installed">Zdroj není nainstalován: %1$s</string>
-     <string name="display_mode_chapter">Kapitola %1$s</string>
-@@ -127,9 +121,7 @@
-     <string name="transition_pages_loading">Načítání stránek…</string>
-     <string name="migrate">Přesunout</string>
-     <string name="copy">Kopírovat</string>
--    <string name="download_queue_error">Došlo k chybě při stahování kapitol. Zkuste to znovu v sekci stahování</string>
-     <string name="notification_new_chapters">Nalezeny nové kapitoly</string>
--    <string name="file_select_backup">Vybrat záložní soubor</string>
-     <string name="update_check_confirm">Stáhnout</string>
-     <string name="update_check_no_new_updates">Žádné nové aktualizace</string>
-     <string name="update_check_notification_update_available">Dostupná aktualizace!</string>
-@@ -159,14 +151,12 @@
-     <string name="action_display_download_badge">Stažené kapitoly</string>
-     <string name="action_sort">Seřadit</string>
-     <string name="action_reset">Resetovat</string>
--    <string name="action_open_log">Otevřít log</string>
-     <string name="pref_category_general">Obecné</string>
-     <string name="pref_category_reader">Čtečka</string>
-     <string name="pref_category_tracking">Sledování</string>
-     <string name="pref_category_advanced">Pokročilé</string>
-     <string name="pref_category_about">O aplikaci</string>
-     <string name="pref_library_columns">Položek na řádek</string>
--    <string name="portrait">Na výšku</string>
-     <string name="landscape">Na šířku</string>
-     <string name="pref_library_update_interval">Automatické aktualizace</string>
-     <string name="update_never">Vyp.</string>
-@@ -202,7 +192,6 @@
-     <string name="pref_backup_interval">Frekvence automatických záloh</string>
-     <string name="backup_created">Záloha vytvořena</string>
-     <string name="restore_completed">Obnova dokončena</string>
--    <string name="backup_choice">Co chcete zálohovat?</string>
-     <string name="restoring_backup">Obnovování zálohy</string>
-     <string name="creating_backup">Vytváření zálohy</string>
-     <string name="pref_clear_chapter_cache">Vymazat mezipaměť kapitol</string>
-@@ -215,8 +204,6 @@
-     <string name="pref_clear_database_summary">Smazat historii položek, které nejsou uloženy ve vaší knihovně</string>
-     <string name="clear_database_completed">Položky byly smazány</string>
-     <string name="version">Verze</string>
--    <string name="pref_enable_acra">Odesílat hlášení o pádu</string>
--    <string name="pref_acra_summary">Pomáhá opravit chyby. Nebudou odeslány žádné citlivé údaje</string>
-     <string name="updating_category">Aktualizuji kategorie</string>
-     <string name="local_source">Lokální zdroj</string>
-     <string name="other_source">Ostatní</string>
-@@ -231,7 +218,6 @@
-     <string name="on_hold">Pozastaveno</string>
-     <string name="status">Stav</string>
-     <string name="track_status">Stav</string>
--    <string name="snack_categories_deleted">Kategorie smazány</string>
-     <string name="set_as_cover">Nastavit jako obal</string>
-     <string name="cover_updated">Obal aktualizován</string>
-     <string name="action_edit_cover">Upravit přebal</string>
-@@ -245,8 +231,6 @@
-     <string name="third_to_last">Třetí předposlední přečtená kapitola</string>
-     <string name="fourth_to_last">Čtvrtá předposlední přečtená kapitola</string>
-     <string name="fifth_to_last">Pátá předposlední přečtená kapitola</string>
--    <string name="pref_create_backup_summ">Lze použít k obnovení aktuální knihovny</string>
--    <string name="pref_restore_backup_summ">Obnovit knihovnu ze záložního souboru</string>
-     <string name="login_title">Přihlásit se do %1$s</string>
-     <string name="show_title">Název zdroje</string>
-     <string name="show_chapter_number">Číslo kapitoly</string>
-@@ -257,7 +241,6 @@
-     <string name="migration_dialog_what_to_include">Vyberte data, která chcete zahrnout</string>
-     <string name="notification_cover_update_failed">Chyba při aktualizaci obalu</string>
-     <string name="notification_first_add_to_library">Přidejte si prosím položku do knihovny před tím, než toto uděláte</string>
--    <string name="file_select_cover">Vybrat obrázek obalu</string>
-     <string name="information_no_downloads">Žádné stahování</string>
-     <string name="information_empty_library">Vaše knihovna je prázdná</string>
-     <string name="information_empty_category">Nemáte žádné kategorie. Klikněte na tlačítko plus a vytvořte nějakou pro zorganizování vaší knihovny.</string>
-@@ -312,9 +295,7 @@
-     <string name="manga_info_expand">Více</string>
-     <string name="in_library">V knihovně</string>
-     <string name="add_to_library">Přidat do knihovny</string>
--    <string name="unknown_status">Neznámý stav</string>
-     <string name="unknown_author">Neznámý autor</string>
--    <string name="no_pinned_sources">Nemáš žádné připnuté zdroje</string>
-     <string name="local_source_help_guide">Návod pro lokální zdroj</string>
-     <string name="action_global_search_query">Hledat \"%1$s\" globálně</string>
-     <string name="pinned_sources">Připnuté</string>
-@@ -350,7 +331,6 @@
-     <string name="backup_restore_content_full">Budeš poté muset doinstalovat jakékoliv chybějící rozšíření a přihlásit se do sledovacích služeb pro jejich použití.</string>
-     <string name="backup_restore_missing_trackers">Sledovače, ve kterých nejsi přihlášený/á:</string>
-     <string name="backup_restore_missing_sources">Chybějící zdroje:</string>
--    <string name="invalid_backup_file_missing_manga">Záloha neobsahuje žádné položky knihovny.</string>
-     <string name="invalid_backup_file">Neplatný soubor se zálohou:</string>
-     <string name="tracking_info">Jednosměrná synchronizace pro aktualizaci počtu přečtených kapitol v externích sledovacích službách. Nastavení sledování pro každou položku je možné z jejich tlačítka sledování.</string>
-     <string name="pref_remove_bookmarked_chapters">Povolení mazání kapitol se záložkami</string>
-@@ -404,7 +384,6 @@
-     <string name="updating_library">Aktualizuji knihovnu</string>
-     <string name="loader_not_implemented_error">Zdroj nenalezen</string>
-     <string name="page_list_empty_error">Žádné stránky nenalezeny</string>
--    <string name="myanimelist_relogin">Prosím přihlašte se do MAL znovu</string>
-     <string name="track_finished_reading_date">Datum dokončení čtení</string>
-     <string name="track_started_reading_date">Datum zahájení čtení</string>
-     <string name="pref_always_show_chapter_transition">Vždy zobrazovat přechod mezi kapitolami</string>
-@@ -466,7 +445,6 @@
-     <string name="pref_grayscale">Odstíny šedé</string>
-     <string name="cancel_all_for_series">Zrušit vše pro tuto sérii</string>
-     <string name="error_no_match">Žádná shoda nenalezena</string>
--    <string name="source_unsupported">Zdroj není podporován</string>
-     <string name="unread">Nepřečteno</string>
-     <string name="date">Datum</string>
-     <string name="local_filter_order_by">Seřadit podle</string>
-@@ -511,7 +489,6 @@
-     <string name="pref_category_appearance">Vzhled</string>
-     <string name="confirm_lock_change">Potvrďte změnu ověřením</string>
-     <string name="label_default">Výchozí</string>
--    <string name="help_translate">Pomozte s překladem</string>
-     <string name="pref_remove_exclude_categories">Vyloučené kategorie</string>
-     <string name="ext_installer_shizuku_unavailable_dialog">Nainstalujte a spusťte Shizuku, abyste jej mohli používat jako instalátor rozšíření.</string>
-     <string name="ext_installer_shizuku_stopped">Shizuku neběží</string>
-@@ -548,7 +525,6 @@
-     <string name="on_hiatus">Má pauzu</string>
-     <string name="skipped_reason_not_caught_up">Přeskočeno, protože obsahuje nepřečtené kapitoly</string>
-     <string name="action_move_to_top_all_for_series">Přesunout sérii na začátek</string>
--    <string name="learn_more">Klepnutím se dozvíte více</string>
-     <string name="skipped_reason_not_started">Přeskočeno, protože nebyly přečteny žádné kapitoly</string>
-     <string name="skipped_reason_completed">Přeskočeno, protože série je dokončena</string>
-     <string name="disabled_nav">Zakázáno</string>
-@@ -573,15 +549,11 @@
-     <string name="unfinished_list">Seznam nedokončených</string>
-     <string name="ext_info_language">Jazyk</string>
-     <string name="ext_info_version">Verze</string>
--    <string name="split_tall_images_summary">Zlepšuje výkon čtečky</string>
-     <string name="pref_reset_viewer_flags_error">Nastavení čtečky se nepodařilo resetovat</string>
-     <string name="empty_screen">No, tohle je trapné</string>
--    <string name="download_notifier_split_page_not_found">Stránka %d nebyla při rozdělení nalezena</string>
--    <string name="download_notifier_split_page_path_not_found">Nepodařilo se najít cestu k souboru stránky %d</string>
-     <string name="pref_navigate_pan">Posunutí širokých snímků</string>
-     <string name="action_sort_unread_count">Počet nepřečtených</string>
-     <string name="action_sort_last_manga_update">Poslední kontrola aktualizace</string>
--    <string name="cant_open_last_read_chapter">Nelze otevřít poslední přečtenou kapitolu</string>
-     <string name="custom_cover">Vlastní obal</string>
-     <string name="not_installed">Nenainstalováno</string>
-     <string name="pref_app_language">Jazyk aplikace</string>
-@@ -596,7 +568,6 @@
-     <string name="appwidget_unavailable_locked">Widget není k dispozici, když je povolen zámek aplikace</string>
-     <string name="appwidget_updates_description">Podívejte se na své nedávno aktualizované záznamy v knihovně</string>
-     <string name="update_already_running">Aktualizace již probíhá</string>
--    <string name="error_user_agent_string_blank">Řetězec uživatelského agenta nemůže být prázdný</string>
-     <string name="theme_tidalwave">Přílivová Vlna</string>
-     <string name="download_ahead">Stáhování dopředu</string>
-     <string name="auto_download_while_reading">Automatické stahování při čtení</string>
-@@ -606,7 +577,6 @@
-     <string name="multi_lang">Více</string>
-     <string name="updates_last_update_info">Poslední aktualizace knihovny: %s</string>
-     <string name="popular">Populární</string>
--    <string name="missing_storage_permission">Nebyla udělena oprávnění k úložišti</string>
-     <string name="skipped_reason_not_always_update">Přeskočeno, protože série nevyžaduje aktualizace</string>
-     <string name="action_search_hint">Vyhledat…</string>
-     <string name="pref_reader_summary">Režim čtení, displej, navigace</string>
-@@ -628,7 +598,6 @@
-     <string name="download_notifier_cache_renewal">Kontrola stahování</string>
-     <string name="information_no_entries_found">V této kategorii nebyly nalezeny žádné položky</string>
-     <string name="action_open_random_manga">Otevřít náhodnou položku</string>
--    <string name="fdroid_warning">F-Droid sestavení nejsou oficiálně podporovány. \nKlepnutím zobrazíte další informace.</string>
-     <string name="action_display_show_continue_reading_button">Tlačítko Pokračovat ve čtení</string>
-     <string name="track_remove_date_conf_title">Odstranit datum?</string>
-     <string name="track_remove_finish_date_conf_text">Tím se odstraní dříve vybrané datum ukončení z %s</string>
-@@ -658,7 +627,6 @@
-     <string name="action_not_now">Teď ne</string>
-     <string name="information_no_manga_category">Kategorie je prázdná</string>
-     <string name="pref_library_update_show_tab_badge">Zobrazit počet nepřečtených kapitol na ikoně Aktualizace</string>
--    <string name="copied_to_clipboard_plain">Zkopírováno do schránky</string>
-     <string name="enhanced_services_not_installed">K dispozici, ale zdroj není nainstalován: %s</string>
-     <string name="pref_skip_dupe_chapters">Přeskakovat duplicitní kapitoly</string>
-     <string name="track_error">%1$s chyba: %2$s</string>
-@@ -666,7 +634,6 @@
-     <string name="pref_hide_in_library_items">Skrýt položky, které jsou již v knihovně</string>
-     <string name="action_copy_to_clipboard">Zkopírovat do schránky</string>
-     <string name="action_update_category">Aktualizovat kategorii</string>
--    <string name="split_tall_images">Rozdělit vysoké obrázky</string>
-     <string name="overlay_header">Překrytí</string>
-     <string name="pref_page_rotate_invert">Překlopení orientace otočených širokých stránek</string>
-     <string name="pref_page_rotate">Otočení širokých stránek tak, aby se vešly</string>
-@@ -675,12 +642,7 @@
-     <string name="pref_chapter_swipe_start">Kapitola po přejetí doleva</string>
-     <string name="pref_double_tap_zoom">Přiblížení dvojitým klepnutím</string>
-     <string name="action_filter_interval_custom">Přizpůsobený interval aktualizace</string>
--    <string name="action_sort_next_updated">Další očekávaná aktualizace</string>
--    <string name="manga_display_interval_title">Odhadovat každý</string>
--    <string name="manga_display_modified_interval_title">Nastavit aktualizaci každých</string>
--    <string name="action_set_interval">Nastavit interval</string>
-     <string name="pref_update_only_in_release_period">Předpovědět čas příštího vydání</string>
--    <string name="intervals_header">Intervaly</string>
-     <string name="skipped_reason_not_in_release_period">Přeskočeno, protože dnes nebylo očekáváno žádné vydání</string>
-     <string name="track_delete_text">Tím se lokálně odstraní sledování.</string>
-     <string name="track_delete_remote_text">Odebrat také z %s</string>
-@@ -720,14 +682,12 @@
-     <string name="onboarding_storage_action_select">Vybrat složku</string>
-     <string name="onboarding_heading">Vítejte!</string>
-     <string name="action_menu_overflow_description">Více možností</string>
--    <string name="onboarding_action_skip">Přeskočit</string>
-     <string name="onboarding_action_next">Další</string>
-     <string name="pref_storage_location">Umístění úložiště</string>
-     <string name="pref_onboarding_guide">Nástupní průvodce</string>
-     <string name="pref_storage_location_info">Používá se pro automatické zálohování, stahování kapitol a lokální zdroj.</string>
-     <string name="onboarding_guides_new_user">Jste v %s noví? Doporučujeme se podívat se na průvodce pro začátečníky.</string>
-     <string name="onboarding_action_finish">Začínáme</string>
--    <string name="onboarding_storage_selection_required">Složka musí být vybrána</string>
-     <string name="onboarding_permission_notifications">Povolení oznámení</string>
-     <string name="onboarding_permission_install_apps">Povolení stahovat aplikace</string>
-     <string name="available_disk_space_info">Dostupné: %1$s / Celkem: %2$s</string>
-@@ -766,7 +726,6 @@
-     <string name="pref_flash_with">Bliknout</string>
-     <string name="pref_flash_style_black">Černou</string>
-     <string name="pref_flash_style_white_black">Bílou a Černou</string>
--    <string name="pref_display_profile">Vlastní profil zobrazení</string>
-     <string name="action_view_upcoming">Zobrazit nadcházející aktualizace</string>
-     <string name="file_picker_uri_permission_unsupported">Nepodařilo se získat trvalý přístup ke složce. Aplikace se může chovat zvláštně.</string>
-     <string name="pref_auto_update_manga_on_mark_read">Aktualizovat postup po přečtení</string>
-@@ -778,9 +737,6 @@
-     <string name="pref_firebase">Analytika a záznamy o pádech</string>
-     <string name="firebase_summary">Odesílání záznamů o pádech a analytických dat nám umožní identifikovat a opravit problémy, zlepšit výkon a přizpůsobit budoucí aktualizace vašim potřebám</string>
-     <string name="onboarding_permission_analytics">Povolit analytiku</string>
--    <string name="ext_remove">Odstranit</string>
--    <string name="ext_confirm_remove">Odstranit rozšíření?</string>
--    <string name="remove_private_extension_message">Opravdu chcete odstranit rozšíření \"%s\"?</string>
-     <string name="pref_download_new_unread_chapters_only">Přeskočit stahování duplicitních přečtených kapitol</string>
-     <string name="invalid_backup_file_json">Záloha do JSONu není podporována</string>
-     <string name="invalid_backup_file_unknown">Soubor se zálohou je poškozen</string>
-diff --git a/i18n/src/commonMain/moko-resources/cv/strings.xml b/i18n/src/commonMain/moko-resources/cv/strings.xml
-index 2fb2dd04a..20b9d3dae 100644
---- a/i18n/src/commonMain/moko-resources/cv/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/cv/strings.xml
-@@ -60,7 +60,6 @@
-     <string name="action_webview_refresh">Ҫӗнет</string>
-     <string name="action_webview_forward">Малалла</string>
-     <string name="action_webview_back">Кайалла</string>
--    <string name="action_undo">Пӑрахӑҫла</string>
-     <string name="action_save">Упра</string>
-     <string name="action_share">Пайлаш</string>
-     <string name="action_install">Ларт</string>
-@@ -108,7 +107,6 @@
-     <string name="action_sort_last_read">Йулашки вуланипе</string>
-     <string name="action_sort_total">Сыпӑк шучӗпе</string>
-     <string name="action_sort_alpha">Сас паллисен йӗркипе</string>
--    <string name="action_filter_empty">Алана катерт</string>
-     <string name="action_filter_unread">Вуламан</string>
-     <string name="action_filter_bookmarked">Картнӑ</string>
-     <string name="action_filter">Ала</string>
-@@ -144,13 +142,11 @@
-     <string name="action_select_inverse">Хирӗҫле суйла</string>
-     <string name="update_never">Сӳнтернӗ</string>
-     <string name="pref_library_columns">Йӗркере миҫе йапала</string>
--    <string name="portrait">Урлӑ</string>
-     <string name="landscape">Тӑрӑх</string>
-     <string name="secure_screen_summary">Ыкран сыхлавӗ тепӗр апсем ҫине куҫнӑ чух ку апӑн мӗн пуррине пытарать тата ыкрана сӑн ҫапма чарать</string>
-     <string name="hide_notification_content">Систерӳсенче мӗн ҫырнине пытарни</string>
-     <string name="lock_never">Нихӑҫан</string>
-     <string name="lock_always">Йаланах</string>
--    <string name="action_open_log">Тӑвӑм-пулӑм кӗнекине уҫ</string>
-     <string name="action_reset">Тасат</string>
-     <string name="action_sort">Уйӑр</string>
-     <string name="theme_system">Ҫиҫтемри пекех</string>
-@@ -237,9 +233,7 @@
-     <string name="add_tracking">Йӗрлев хуш</string>
-     <string name="manga_tracking_tab">Йӗрле</string>
-     <string name="custom_filter">Усӑҫ али</string>
--    <string name="pref_acra_summary">Кирек мӗнле йӑнӑшсене тӳрлетме пулӑшать. Нимӗнле харкам пӗлӗм те ярӑнмасть</string>
-     <string name="label_downloaded_only">Тиенӗсене ҫеҫ</string>
--    <string name="file_select_backup">Янтӑв файла суйла</string>
-     <string name="dialog_with_checkbox_reset">Ҫак манкӑн пур сыпӑка тасат</string>
-     <string name="pref_cutout_short">Каснӑ тӑрӑхра шалашне кӑтарт</string>
-     <string name="pref_read_with_tapping_inverted">Пусӑмсене вырӑнсемпе улӑштар</string>
-@@ -256,12 +250,10 @@
-     <string name="information_webview_required">TachiyomiSY валли WebView кирлӗ</string>
-     <string name="update_check_no_new_updates">Ҫӗнетӳ тупӑнман</string>
-     <string name="update_check_confirm">Тиесе ил</string>
--    <string name="file_select_cover">Хуплашка суйла</string>
-     <string name="notification_first_add_to_library">Ҫакна тӑвас умӗн манкка санӑн вулавӑша хуш-ха</string>
-     <string name="notification_cover_update_failed">Хуплашкана ҫӗнетеймерӗ</string>
-     <string name="notification_chapters_single_and_more">%1$s сыпӑкӗ тата ытти %2$d</string>
-     <string name="notification_chapters_multiple">%1$s сыпӑкӗсем</string>
--    <string name="download_queue_error">Сыпӑксене тийесе илме пулмасть. Тийевсем пайӗнче ҫӗнӗрен хӑтланса пӑхма пултаратӑн</string>
-     <string name="copy">Ӑтавла</string>
-     <string name="migrate">Куҫар</string>
-     <string name="migration_selection_prompt">Куҫарма ҫӑл куҫ суйла</string>
-@@ -288,7 +280,6 @@
-     <string name="set_as_cover">Хуплашка пек ларт</string>
-     <string name="picture_saved">Ӳкерчӗке упранӑ</string>
-     <string name="dialog_with_checkbox_remove_description">Ҫакӑ вара сыпӑка вулани вӑхӑта катертӗ. Чӑнах катертесшӗн-и?</string>
--    <string name="snack_categories_deleted">Пухмӑшсем катертнӗ</string>
-     <string name="error_category_exists">Ун пек ятпа пухмӑш пур ӗнтӗ!</string>
-     <string name="track_type">Тӗс</string>
-     <string name="track_status">Хал</string>
-@@ -319,13 +310,9 @@
-     <string name="delete_downloads_for_manga">Тиенӗ сыпӑксене катертмелле-и?</string>
-     <string name="manga_info_collapse">Сахалрах</string>
-     <string name="manga_info_expand">Ытларах</string>
--    <string name="manga_removed_library">Вулавӑшран катерт</string>
--    <string name="manga_added_library">Вулавӑша хуш</string>
--    <string name="remove_from_library">Вулавӑшран катерт</string>
-     <string name="in_library">Вулавăшра</string>
-     <string name="add_to_library">Вулавӑша хуш</string>
-     <string name="licensed">Лиссенсиленӗ</string>
--    <string name="unknown_status">Паллӑ мар хал</string>
-     <string name="unknown_author">Паллӑ мар хайлавҫӑ</string>
-     <string name="unknown">Паллă мар</string>
-     <string name="ongoing">Тухакан</string>
-@@ -338,7 +325,6 @@
-     <string name="other_source">Ыттисем</string>
-     <string name="local_source">Вырӑнти ҫӑл куҫ</string>
-     <string name="no_results_found">Пӗр тупсӑм та тупӑнман</string>
--    <string name="no_more_results">Урӑх тупсӑмсем ҫук</string>
-     <string name="tabs_header">Кантӑксем</string>
-     <string name="invalid_backup_file">Тӗрӗс мар йантӑлав хайӑлӗ:</string>
-     <string name="updating_category">Пухмӑша ҫӗнетни</string>
-@@ -353,7 +339,6 @@
-     <string name="username">Усӑҫ ячӗ</string>
-     <string name="login_title">%1$s кӗр</string>
-     <string name="downloaded_only_summary">Санӑн вулавӑшри манкка алат</string>
--    <string name="pref_enable_acra">Ӳкнисем ҫинчен тишереревсем ямалла</string>
-     <string name="check_for_updates">Ҫӗнетӳ пуррине тӗрӗсле</string>
-     <string name="licenses">Уҫӑ юмлӑ лиссенсисем</string>
-     <string name="version">Версси</string>
-@@ -378,13 +363,9 @@
-     <string name="restore_in_progress">Тавӑрни пурнӑҫланать ӗнтӗ</string>
-     <string name="creating_backup_error">Йантӑлав тунин йӑнӑшӗ</string>
-     <string name="creating_backup">Йантӑлав тӑвӑнать</string>
--    <string name="backup_choice">Мӗн йантӑлав тӑвасшӑн?</string>
-     <string name="backup_in_progress">Йантӑлав пурнӑҫланать ӗнтӗ</string>
-     <string name="restore_completed">Тавӑрни вӗҫленнӗ</string>
--    <string name="pref_create_backup_summ">Хальхи вулавăша тавӑрма усӑ курма пулать</string>
--    <string name="invalid_backup_file_missing_manga">Йантӑлавра манкасем ҫук.</string>
-     <string name="backup_created">Йантӑлав тӑвӑннӑ</string>
--    <string name="pref_restore_backup_summ">Вулавӑша йантӑлавран тавӑр</string>
-     <string name="pref_restore_backup">Йантӑлав тавӑр</string>
-     <string name="pref_create_backup">Йантӑлав ту</string>
-     <string name="whats_new">Мӗн ҫӗнни</string>
-@@ -393,7 +374,6 @@
-     <string name="download_insufficient_space">Тиск ҫинче вырӑн ҫитмен пирки сыпӑксем тийенеймерӗҫ</string>
-     <string name="action_global_search_query">\"%1$s\" пур ҫӗрте шыра</string>
-     <string name="pref_category_reading_mode">Вулав тытӑмӗ</string>
--    <string name="no_pinned_sources">Санӑн ҫакнӑ ҫӑл куҫ ҫук</string>
-     <string name="channel_complete">Вӗҫленӗ</string>
-     <string name="channel_progress">Ӳсӗм</string>
-     <string name="channel_errors">Йӑнӑшсем</string>
-@@ -419,7 +399,6 @@
-     <string name="spen_previous_page">Умӗнхи эл</string>
-     <string name="migration_help_guide">Ҫӑл куҫ куҫарассипе пулӑшу</string>
-     <string name="file_picker_error">Файлсене суйламалли хушӑм тупӑнман</string>
--    <string name="myanimelist_relogin">Тархасшӑн MAL-а ҫӗнӗрен кӗр</string>
-     <string name="track_finished_reading_date">Вулама вӗҫленӗ вӑхӑчӗ</string>
-     <string name="track_started_reading_date">Вулама пуҫланӑ вӑхӑчӗ</string>
-     <string name="edge_nav">Хӗррипе</string>
-@@ -526,12 +505,8 @@
-     <string name="extension_api_error">Хушмасен йат-йышне илесси пулаймарӗ</string>
-     <string name="categorized_display_settings">Кашни пухмӑшӑн хӑйӗн ала ӗнерӗвӗсем</string>
-     <string name="ext_app_info">Ап ҫинчен</string>
--    <string name="split_tall_images_summary">Вулӑшӑн тухӑҫа лайӑхлатать</string>
--    <string name="error_user_agent_string_blank">User agent пушӑ пулмалла мар</string>
-     <string name="ext_info_language">Чӗлхе</string>
-     <string name="pref_navigate_pan">Пуснӑ чухне анлӑ сӑнсене сарӑмлатни</string>
--    <string name="split_tall_images">Вӑрӑм сӑнсене пайлани</string>
--    <string name="missing_storage_permission">Управ ирӗкӗсене паман</string>
-     <string name="ext_info_version">Верҫҫи</string>
-     <string name="ext_update_all">Пурне те ҫӗнет</string>
-     <string name="delete_downloaded">Тийесе илнисене катерт</string>
-@@ -540,9 +515,7 @@
-     <string name="pref_chapter_swipe_start">Сулахайалла туртсан сыпӑк</string>
-     <string name="ext_installer_pref">Ларткӑч</string>
-     <string name="ext_installer_shizuku_stopped">Shizuku ӗҫлемест</string>
--    <string name="action_sort_next_updated">Тепӗр кӗтӗнекен ҫӗнетӳпе</string>
-     <string name="ext_install_service_notif">Хушма лартни…</string>
--    <string name="action_set_interval">Тӑтӑшлӑх палӑрт</string>
-     <string name="action_filter_interval_custom">Ӗнерӳллӗ илӳ тӑтӑшлӑхӗ</string>
-     <string name="ext_installer_legacy">Малтанхилле</string>
-     <string name="ext_installer_shizuku_unavailable_dialog">Shizuku-н хушма ларткӑча усӑ курма Shizuku ларт тата ҫут.</string>
-@@ -563,9 +536,7 @@
-     <string name="onboarding_description">Айтӑр темиҫе йапала ӗнерӗпӗр. Есӗ вӗсене йаланах кайран ӗнерӳсенче улӑштарма пултаратӑн.</string>
-     <string name="onboarding_action_next">Малалла</string>
-     <string name="onboarding_action_finish">Пуҫла</string>
--    <string name="onboarding_action_skip">Ирттер</string>
-     <string name="onboarding_storage_action_select">Папкӑ суйла</string>
--    <string name="onboarding_storage_selection_required">Папкӑ суйламалла</string>
-     <string name="onboarding_storage_help_action">Усрав пӗлкӗчӗ</string>
-     <string name="onboarding_permission_install_apps">Апсене лартма ирӗк</string>
-     <string name="onboarding_permission_install_apps_description">Ҫӑл куҫсен хушмисене лартма ирӗк парӗ.</string>
-@@ -605,9 +576,6 @@
-     <string name="pref_mark_duplicate_read_chapter_read_existing">Сыпӑк вуланӑ хыҫҫӑн</string>
-     <string name="pref_mark_duplicate_read_chapter_read_new">Ҫӗнӗ сыпӑк илнӗ хыҫҫӑн</string>
-     <string name="pref_hide_missing_chapter_indicators">Ҫук сыпӑксен палӑрткӑчне кӑтартмалла мар</string>
--    <string name="ext_remove">Катерт</string>
--    <string name="ext_confirm_remove">Хушмана катертмелле</string>
+z)^q;Rt;8|Z`<fnv#W9o7jm*Yc%f>z^Z=n9BaKi0R$e;BvIi3L#E-Wk@SzX__w$abO
+z;un-JI0govsBGpA1`~vW1k&Yw%aA4-SgLdbA1C}fye3{7#xRPlc$tl@o{e?zKv#S+
+z+fYa+2b{`03Zy0-ln^a0FP~Cf*SNkh5ZvSC#b04p0VnA++sIp>IN1f}$~S+>0=^3h
+zZ*LOSukf6BZoCFw3$MxCN|BDm<oU9+{rl$`5T(?gE-CS`NE&yAfr<ecF|?{`4z5rL
+z?Cx&}1Yd0Agtx$(`q(e1|AyVhO``V4fUNxqh5j4f!_Rzz^syI?h41Xe?+&kTycN%d
+z=VVGZ*tK|e?cr=J=e^=n*$8@10&*@Iy&}_d5?Fp6l@$TSHG{MwUBGIcSXNef@z9}F
+zbA}EZei;?`H@*j-O~7N=vCWLr4R$U8&&>>LExTsX`M~kn0HT0#ZV{t_D!ic?eQ!op
+zJS%jIZ1pNkRGTR5Gm#z3<9Dh5Zr&VS#m-&Cu2t}DSG*HIhOjCeDz1`s8q`p}Mx}O^
+zdit4pOeOnH2|LFHh4&H=3l!@X|3OTtcCp?s$jj#Mc)9%ge-3vffLagnEC2ui07*qo
+IM6N<$f==$bKL7v#
+
+diff --git a/app/src/main/res/mipmap-xxhdpi/ic_launcher.png b/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+index 34de3e6b5e5a30406bf51e08a8a08cec56ce0e18..9c1f6f47bf6baa8246599c84730dbac4028a8b10 100755
+GIT binary patch
+literal 3987
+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
+LRTo;WY!~()5xT8s
+
+literal 4581
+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
+ISGErOKPQN47ytkO
+
+diff --git a/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png b/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+index 7d9bbad2efad558321409ef3175e2572cd0dd7e4..19ff236fc01922d40d55b0d13d97b29828409301 100644
+GIT binary patch
+literal 7022
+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
+M07*qoM6N<$f+Mm``Tzg`
+
+literal 8660
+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
+
+diff --git a/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png b/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+index 67389e92182c631d454a3d5e01c7d662abe20b95..5d3396ff9ce8410046e1a8281e26f44bc46e8d49 100755
+GIT binary patch
+literal 5202
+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
+
+literal 6310
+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
+
+diff --git a/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png b/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+index ef88f5a3ebe4f734851467eea4d0d9d7340361b6..8ccb58cda2f017c152a9f6b2eb53277f4996d9d5 100644
+GIT binary patch
+literal 9407
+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
