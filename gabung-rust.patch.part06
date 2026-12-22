@@ -1,4 +1,480 @@
-a05d 100644
+             manualFetch = false,
+-                    fetchDetails = needRefreshInfo,
+-                    fetchChapters = needRefreshChapter,
++                    updateDetails = needRefreshInfo,
++                    updateChapters = needRefreshChapter,
+                 )
+                 isRefreshingData.value = false
+             }
+@@ -562,8 +563,8 @@ class MangaViewModel(
+             fetchAllFromSource(
+                 manga = getMangaAndChapters.awaitManga(mangaId),
+                 manualFetch = manualFetch,
+-                fetchDetails = true,
+-                fetchChapters = true,
++                updateDetails = true,
++                updateChapters = true,
+             )
+             isRefreshingData.value = false
+         }
+@@ -572,15 +573,15 @@ class MangaViewModel(
+     private suspend fun fetchAllFromSource(
+         manga: Manga,
+         manualFetch: Boolean,
+-        fetchDetails: Boolean,
+-        fetchChapters: Boolean,
++        updateDetails: Boolean,
++        updateChapters: Boolean,
+     ) {
+         try {
+             val update = updateMangaFromRemote(
+                 source = sourceManager.getOrStub(manga.source),
+                 manga = manga,
+-                fetchDetails = fetchDetails,
+-                fetchChapters = fetchChapters,
++                updateDetails = updateDetails,
++                updateChapters = updateChapters,
+                 manualFetch = manualFetch,
+             )
+                 .getOrThrow()
+@@ -589,7 +590,7 @@ class MangaViewModel(
+                 downloadNewChapters(update.newChapters)
+             }
+             // SY -->
+-            if (fetchChapters) {
++            if (updateChapters) {
+                 getPagePreviews(manga, sourceManager.getOrStub(manga.source), refresh = true)
+             }
+             // SY <--
+@@ -655,7 +656,18 @@ class MangaViewModel(
+                             thumbnailUrl = newThumbnailUrl,
+                             description = newDesc,
+                             genre = tags,
+-                            status = status ?: 0,
++                            status = MangaStatus.fromCode((status ?: 0).toInt()),
++                            altTitles = manga.altTitles,
++                            banner = manga.banner,
++                            language = manga.language,
++                            originalLanguage = manga.originalLanguage,
++                            contentRating = manga.contentRating,
++                            rating = manga.rating,
++                            preferredReadingMode = manga.preferredReadingMode,
++                            externalLinks = manga.externalLinks,
++                            extraInfo = manga.extraInfo,
++                            trackers = manga.trackers,
++                            stats = manga.stats,
+                             updateStrategy = manga.updateStrategy,
+                             memo = manga.memo,
+                             initialized = manga.initialized,
+@@ -1324,6 +1336,16 @@ class MangaViewModel(
+         }
+     }
+ 
++    fun setChapterThumbnail(enabled: Boolean) {
++        val manga = successState?.manga ?: return
++        appScope.launch {
++            setMangaChapterFlags.awaitSetChapterThumbnail(
++                manga = manga,
++                flag = if (enabled) Manga.CHAPTER_THUMBNAIL_MASK else 0L,
++            )
++        }
++    }
++
+     /**
+      * Sets the sorting method and requests an UI update.
+      * @param sort the sorting mode.
+@@ -1545,6 +1567,11 @@ class MangaViewModel(
+                 chapters.applyFilters(manga).toList()
+             }
+ 
++            val chapterThumbnailRatio by lazy {
++                val ratios = chapters.mapNotNull { it.chapter.thumbnail?.aspectRatio }.sorted()
++                ratios.getOrNull(ratios.size / 2)?.coerceIn(0.5, 2.0)?.toFloat() ?: 1f
++            }
++
+             val isAnySelected by lazy {
+                 chapters.fastAny { it.selected }
+             }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt
+index 017880f60..abc1fc27d 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt
+@@ -14,7 +14,9 @@ import android.view.View
+ import android.view.ViewConfiguration
+ import android.view.WindowManager
+ import android.widget.Toast
++import androidx.activity.compose.rememberLauncherForActivityResult
+ import androidx.activity.enableEdgeToEdge
++import androidx.activity.result.contract.ActivityResultContracts
+ import androidx.activity.viewModels
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.focusable
+@@ -87,6 +89,8 @@ import eu.kanade.presentation.reader.ReadingModeSelectDialog
+ import eu.kanade.presentation.reader.appbars.ReaderAppBars
+ import eu.kanade.presentation.reader.components.ChapterNavigatorType
+ import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
++import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
++import eu.kanade.presentation.util.hasLegacyStoragePermission
+ import eu.kanade.tachiyomi.R
+ import eu.kanade.tachiyomi.data.download.DownloadManager
+ import eu.kanade.tachiyomi.data.notification.NotificationReceiver
+@@ -265,6 +269,17 @@ class ReaderActivity : BaseActivity() {
+             val colorOverlay by readerPreferences.colorFilterValue.collectAsState()
+             val colorOverlayMode by readerPreferences.colorFilterMode.collectAsState()
+             val brightness by settingsViewModel.brightness.collectAsState()
++            var pageToSave by remember { mutableStateOf<ReaderPage?>(null) }
++            val requestStoragePermission =
++                rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
++                    val page = pageToSave ?: return@rememberLauncherForActivityResult
++                    pageToSave = null
++                    if (granted) {
++                        viewModel.saveImage(page)
++                    } else {
++                        toast(MR.strings.missing_storage_permission)
++                    }
++                }
+             val navigation = settingsViewModel.navigation.collectAsState().value
+ 
+             val backgroundColor = remember(general.theme) { Color(baseContext.readerBackgroundColor(general.theme)) }
+@@ -371,7 +386,7 @@ class ReaderActivity : BaseActivity() {
+             }
+ 
+             val onDismissRequest = viewModel::closeDialog
+-            when (state.dialog) {
++            when (val dialog = state.dialog) {
+                 is ReaderViewModel.Dialog.Settings -> {
+                     ReaderSettingsDialog(
+                         onDismissRequest = onDismissRequest,
+@@ -407,7 +422,19 @@ class ReaderActivity : BaseActivity() {
+                         onDismissRequest = onDismissRequest,
+                         onSetAsCover = viewModel::setAsCover,
+                         onShare = viewModel::shareImage,
+-                        onSave = viewModel::saveImage,
++                        onSave = { useExtraPage ->
++                            // SY -->
++                            val page = if (useExtraPage) dialog.extraPage else dialog.page
++                            // SY <--
++                            if (page != null) {
++                                if (hasLegacyStoragePermission()) {
++                                    viewModel.saveImage(page)
++                                } else {
++                                    pageToSave = page
++                                    requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
++                                }
++                            }
++                        },
+                         // SY -->
+                         onShareCombined = { viewModel.shareImages(viewer, it) },
+                         onSaveCombined = { viewModel.saveImages(viewer) },
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt
+index f7e63db10..348c5196a 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt
+@@ -800,7 +800,7 @@ class ReaderViewModel(
+      */
+     private fun updateChapterProgress(
+         readerChapter: ReaderChapter,
+-        page: Page/* SY --> */,
++        page: ReaderPage/* SY --> */,
+         hasExtraPage: Boolean, /* SY <-- */
+     ) {
+         val pageIndex = page.index
+@@ -1193,15 +1193,19 @@ class ReaderViewModel(
+      * Saves the image of the selected page on the pictures directory and notifies the UI of the result.
+      * There's also a notification to allow sharing the image somewhere else or deleting it.
+      */
++    // SY -->
+     fun saveImage(useExtraPage: Boolean) {
+-        // SY -->
+         val page = if (useExtraPage) {
+             (state.value.dialog as? Dialog.PageActions)?.extraPage
+         } else {
+             (state.value.dialog as? Dialog.PageActions)?.page
+-        }
+-        // SY <--
+-        if (page?.status != Page.State.Ready) return
++        } ?: return
++        saveImage(page)
++    }
++    // SY <--
++
++    fun saveImage(page: ReaderPage) {
++        if (page.status != Page.State.Ready) return
+         val manga = manga ?: return
+ 
+         val notifier = SaveImageNotifier(context)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
+index 99296bdab..66b451269 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
+@@ -1,7 +1,6 @@
+ package eu.kanade.tachiyomi.ui.reader.loader
+ 
+ import android.content.Context
+-import android.net.Uri
+ import com.hippo.unifile.UniFile
+ import eu.kanade.tachiyomi.data.download.DownloadManager
+ import eu.kanade.tachiyomi.data.download.DownloadProvider
+@@ -61,11 +60,9 @@ internal class DownloadPageLoader(
+     }
+ 
+     private suspend fun getPagesFromDirectory(): List<ReaderPage> {
+-        val pages = downloadManager.buildPageList(source, manga, chapter.chapter)
+-        return pages.map { page ->
+-            ReaderPage(page.index, page.url, page.imageUrl) {
+-                context.contentResolver.openInputStream(page.uri ?: Uri.EMPTY)!!
+-            }.apply {
++        val files = downloadManager.getPageFiles(source, manga, chapter.chapter)
++        return files.mapIndexed { index, file ->
++            ReaderPage(index) { file.openInputStream() }.apply {
+                 status = Page.State.Ready
+             }
+         }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
+index c3a3d2f93..8748f5052 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
+@@ -68,7 +68,7 @@ internal class HttpPageLoader(
+             ?: source.getPageList(chapter.chapter.toSChapter())
+         return pages.mapIndexed { index, page ->
+             // Don't trust sources and use our own indexing
+-            ReaderPage(index, page.url, page.imageUrl)
++            ReaderPage(index, page.url, page.imageUrl, page.musicKey)
+         }
+             .also {
+                 // Nothing loads ahead until the chapter is read, so a preloaded one only loads what the viewer asks
+@@ -164,7 +164,7 @@ internal class HttpPageLoader(
+             appScope.launch(Dispatchers.IO) {
+                 try {
+                     // Convert to pages without reader information
+-                    val pagesToSave = pages.map { Page(it.index, it.url, it.imageUrl) }
++                    val pagesToSave = pages.map { Page(it.index, it.url, it.imageUrl, it.musicKey) }
+                     chapterCache.putPageList(chapter.chapter, pagesToSave)
+                 } catch (e: Throwable) {
+                     if (e is CancellationException) {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
+index 53b6ea114..e80bcd579 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
+@@ -8,6 +8,8 @@ import java.io.InputStream
+  * closed, it stops keeping them; [append] never throws, so the download itself carries on.
+  */
+ class DownloadStream {
++    // wait() and notify() are only on java.lang.Object
++    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
+     private val lock = Object()
+     private var data = ByteArray(1 shl 16)
+     private var size = 0
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
+index 40bb702f1..69a318cd2 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
+@@ -1,6 +1,6 @@
+ package eu.kanade.tachiyomi.ui.reader.model
+ 
+-class InsertPage(val parent: ReaderPage) : ReaderPage(parent.index, parent.url, parent.imageUrl) {
++class InsertPage(val parent: ReaderPage) : ReaderPage(parent.index, parent.url, parent.imageUrl, parent.musicKey) {
+ 
+     override var chapter: ReaderChapter = parent.chapter
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
+index 879e0d678..7ab3e371d 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
+@@ -4,9 +4,11 @@ import eu.kanade.tachiyomi.source.model.Page
+ import java.io.InputStream
+ 
+ open class ReaderPage(
+-    index: Int,
++    @Suppress("OVERRIDE_DEPRECATION")
++    override val index: Int,
+     url: String = "",
+     imageUrl: String? = null,
++    musicKey: String? = null,
+     // SY -->
+     /** Value to check if this page is used to as if it was too wide */
+     var shiftedPage: Boolean = false,
+@@ -14,8 +16,10 @@ open class ReaderPage(
+     var isolatedPage: Boolean = false,
+     // SY <--
+     var stream: (() -> InputStream)? = null,
++) : Page(url, imageUrl, musicKey)/* SY --> */, ReaderItem/* SY <-- */ {
+ 
+-) : Page(index, url, imageUrl, null)/* SY --> */, ReaderItem/* SY <-- */ {
++    val number: Int
++        get() = index + 1
+ 
+     open lateinit var chapter: ReaderChapter
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
+index 898f98a45..f6a10a113 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
+@@ -128,6 +128,8 @@ open class WebGpuViewer(
+     private val animationDispatcher = Dispatchers.Default.limitedParallelism(2)
+ 
+     // Guards pageCache, decodeQueue, deferredCleanup and chapterPreloadsInFlight.
++    // wait() and notify() are only on java.lang.Object
++    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
+     private val lock = Object()
+ 
+     /** Without it the worker parks in [lock].wait() after [destroy], keeping the activity alive. */
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
+index 5305fe308..fa72d849f 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
+@@ -35,8 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+-import androidx.compose.ui.platform.LocalConfiguration
+ import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.platform.LocalWindowInfo
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.text.input.KeyboardType
+@@ -98,11 +98,11 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
+     val isPaged = resolved.type is ReadingMode.ViewerType.Pager
+ 
+     val dualPageView by viewModel.preferences.dualPageView.collectAsState()
+-    val configuration = LocalConfiguration.current
++    val windowSize = LocalWindowInfo.current.containerSize
+     val isDual = isPaged && when (dualPageView) {
+         ReaderPreferences.DualPageView.NEVER -> false
+         ReaderPreferences.DualPageView.ALWAYS -> true
+-        ReaderPreferences.DualPageView.WIDE -> configuration.screenWidthDp > configuration.screenHeightDp
++        ReaderPreferences.DualPageView.WIDE -> windowSize.width > windowSize.height
+     }
+     val isSingle = isPaged && !isDual
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
+index da8bd0fea..fc4f8de85 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
+@@ -14,7 +14,6 @@ import eu.kanade.presentation.more.stats.StatsScreenState
+ import eu.kanade.presentation.more.stats.data.StatsData
+ import eu.kanade.tachiyomi.data.download.DownloadManager
+ import eu.kanade.tachiyomi.data.track.TrackerManager
+-import eu.kanade.tachiyomi.source.model.SManga
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.StateFlow
+@@ -31,6 +30,7 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_C
+ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_READ
+ import tachiyomi.domain.manga.interactor.GetLibraryManga
+ import tachiyomi.domain.manga.interactor.GetReadMangaNotInLibraryView
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.track.interactor.GetTracksPerManga
+ import tachiyomi.domain.track.model.Track
+ import tachiyomi.source.local.isLocal
+@@ -81,7 +81,7 @@ class StatsViewModel(
+             val overviewStatData = StatsData.Overview(
+                 libraryMangaCount = distinctLibraryManga.size,
+                 completedMangaCount = distinctLibraryManga.count {
+-                    it.manga.status.toInt() == SManga.COMPLETED && it.unreadCount == 0L
++                    it.manga.status == MangaStatus.Completed && it.unreadCount == 0L
+                 },
+                 totalReadDuration = getTotalReadDuration.await(),
+             )
+@@ -130,7 +130,7 @@ class StatsViewModel(
+             included && !excluded
+         }
+             .fastCountNot {
+-                (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status.toInt() == SManga.COMPLETED) ||
++                (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status == MangaStatus.Completed) ||
+                     (MANGA_HAS_UNREAD in updateRestrictions && it.unreadCount != 0L) ||
+                     (MANGA_NON_READ in updateRestrictions && it.totalChapters > 0 && !it.hasStarted)
+             }
+diff --git a/app/src/main/java/exh/GalleryAdder.kt b/app/src/main/java/exh/GalleryAdder.kt
+index fe5e59767..1c1d9437c 100755
+--- a/app/src/main/java/exh/GalleryAdder.kt
++++ b/app/src/main/java/exh/GalleryAdder.kt
+@@ -167,8 +167,8 @@ class GalleryAdder(
+             manga = retry(retry) {
+                 updateMangaFromRemote(
+                     manga,
+-                    fetchDetails = true,
+-                    fetchChapters = true,
++                    updateDetails = true,
++                    updateChapters = true,
+                     manualFetch = false,
+                     throttleFunc = throttleFunc,
+                 ).getOrThrow().manga
+diff --git a/app/src/main/java/exh/debug/DebugFunctions.kt b/app/src/main/java/exh/debug/DebugFunctions.kt
+index 55a5a508c..a7b9451d1 100644
+--- a/app/src/main/java/exh/debug/DebugFunctions.kt
++++ b/app/src/main/java/exh/debug/DebugFunctions.kt
+@@ -108,8 +108,8 @@ class DebugFunctions(
+                         else -> return@forEach
+                     },
+                     manga,
+-                    fetchDetails = true,
+-                    fetchChapters = false,
++                    updateDetails = true,
++                    updateChapters = false,
+                 )
+             }
+         }
+diff --git a/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt b/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
+index d2591481d..ae7d77dc1 100644
+--- a/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
++++ b/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
+@@ -17,6 +17,8 @@ import tachiyomi.domain.category.interactor.SetMangaCategories
+ import tachiyomi.domain.chapter.interactor.GetChapterByUrl
+ import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
+ import tachiyomi.domain.chapter.model.Chapter
++import tachiyomi.domain.chapter.model.ContentAccess
++import tachiyomi.domain.chapter.model.ChapterStats
+ import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
+ import tachiyomi.domain.chapter.repository.ChapterRepository
+ import tachiyomi.domain.history.interactor.GetHistory
+@@ -253,8 +255,15 @@ class EHentaiUpdateHelper(
+                         },
+                         dateFetch = chapter.dateFetch,
+                         dateUpload = chapter.dateUpload,
+-                        chapterNumber = -1.0,
+-                        scanlator = null,
++                        volume = null,
++                        number = null,
++                        scanlators = emptyList(),
++                        language = null,
++                        contentAccess = ContentAccess.Open,
++                        note = null,
++                        thumbnail = null,
++                        stats = ChapterStats(),
++                        hasMusic = false,
+                         sourceOrder = -1,
+                         lastModifiedAt = 0,
+                         version = 0,
+@@ -277,7 +286,7 @@ class EHentaiUpdateHelper(
+                 -1L -> newChapters.add(
+                     chapter.copy(
+                         name = name,
+-                        chapterNumber = chapterNumber,
++                        number = chapterNumber.toString(),
+                         sourceOrder = sourceOrder,
+                     ),
+                 )
+@@ -285,8 +294,15 @@ class EHentaiUpdateHelper(
+                     ChapterRemoteUpdate(
+                         id = chapter.id,
+                         name = name,
+-                        scanlator = chapter.scanlator,
+-                        chapterNumber = chapterNumber,
++                        volume = chapter.volume,
++                        number = chapterNumber.toString(),
++                        scanlators = chapter.scanlators,
++                        language = chapter.language,
++                        contentAccess = chapter.contentAccess,
++                        note = chapter.note,
++                        thumbnail = chapter.thumbnail,
++                        stats = chapter.stats,
++                        hasMusic = chapter.hasMusic,
+                         dateUpload = chapter.dateUpload,
+                         sourceOrder = sourceOrder,
+                         memo = chapter.memo,
+diff --git a/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt b/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
+index 35dd4a966..608c5a05d 100644
 --- a/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
 +++ b/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
 @@ -260,8 +260,8 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
@@ -497,368 +973,3 @@ g0}5SVYa7I>*@Sc(9|c`B1tA5U(I2aXf`_#a0H8_}>Hq)$
 
 literal 930
 zcmV;T16}-5Nk&GR0{{S5MM6+kP&iDD0{{RoOaK@VhaeVA<}clu!u-#_Kp=%1T%rbp
-zK{=8nN0Q``7>D!EZdGSw<sA4%^nU_ez(1$=nC#jA14wF%9)TpaCHI$Nog`TRRKBko
-z<uCX=_`U>y=-YFaaFt6<xf$?`JI|i|6%y;@e#iSTkW~3D(X8^rsfqQ?#nQ)XFD3XL
-zr?!mW#l`^1U1=WKzjc}icBgGYlxJ5KK&H)a1se<UAySI~Sq%mI)kcSTiqs6av9-h?
-zY8&w9$mxK*6JU)tW|R-83Gn)(!#->(m>-Z0@cN>1z^REH?h_7yj7P@FVq--4gv$e2
-zIdFE`mSB-O#u#U)36SOw1sf}z$GgO)HnIntuQmp3OIkLvofEaqJwVC<rbF2w+E@&L
-zpSE>K8!&8id!-7RiTOw(9h}<6Rv@Qfm{?DAasb7~ydjHZg?rNtPO&M;2uz#GugYh@
-zcxe)wzA>9TNva^&*nb4R4y4B%1CXLG#S|Xwz_2mC%{O{1l0#+%FdizV{K5pMwk40k
-zpB3c+Pv`mwnL}VMZ|V_ktN=WJD;&uQ)CTz80uKJ53X+Whm>Y~}Bmq&u>G*?FkZco$
-zyA6S40BSlGesK!?vaoSmfkk$}uVb>oDUfQhMii3W`B6_{Zcqc@#}@;#NLKMHo~k=!
-z0pQy?21qF$fIsH;xB>u4^OQP#-uK860KlcLCkDQE7II~WXDGv>?gCU3$yozlL+-kf
-zaih!w&rzep)91Dx19v(-^VCs-0Dwzvxl7>n*z2rOaJ8SGJbRLhAoVMfJ>CO^`5C#2
-zTmz)_8L9amAoS13F82T~&#yTBMF3px-%$Nk&sgUNRCgNyiDjJPl)JPi!87ExPO#lY
-zlC$L?03fkU6T@|{t7i`Yu36UKcxq1q__@dQXP!Mk=H5J%E+IW+ZqXf)aZLdHUOp1n
-zO(<LANTuB5w)Dtgya{uMN62<n*$QVU|19O7h5o?$OH*v)*x16!L6ZF%;jSKO4>q}^
-zY>gx7h0|Rjx>b(I8#Uk1x$Tdjy^$+@*0{ZJ*8L(^ao=!19YWh6xoY%xsGJhrdd)Xv
-z9FMkg!NiC4KJ{OqU6=4}Gt|#2zOH-YtA_8B-cxX+8<%LrrAdGEFNVXlQuL*qTM<`F
-znqTyU`+c3q{_g*#d|=8SLR3o^{AoY;3jVtE4UPB*EI*dVKVsC!5d1^>MK=6%N>8{G
-E0Dc6-r2qf`
-
-diff --git a/app/src/main/res/drawable-xhdpi/splash_icon.webp b/app/src/main/res/drawable-xhdpi/splash_icon.webp
-index 10e7a194150ce76a8b2e3e9b1806b944c295f000..24f87caa5b681fbff616e701592b40b71050943a 100644
-GIT binary patch
-literal 3308
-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
-
-literal 1652
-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
-
-diff --git a/app/src/main/res/drawable-xxhdpi/splash_icon.webp b/app/src/main/res/drawable-xxhdpi/splash_icon.webp
-index 88cc5378e06bf3f07d12b49bf9bf149b844c6b9b..09d67a1897bf87f34f9bce8c97e431721c304d38 100644
-GIT binary patch
-literal 4408
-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
-
-literal 2362
-zcmV-A3B~qONk&F82><|BMM6+kP&iB_2><{uumCs^haeVA<}clu!u-#_Kp=%1T%rbp
-z0ZFp0sM39OA_DL3f4lH)o>-$AMD%|G`muTZnI)DU0?A&I`vZmCNEV=Q+V&`a7{48y
-zssN&svF7j>kyJW=Cjdw%Nb0fqKSkUdPghLqsj-*j{sexjyzFM~(%AMWpXO3g-k9+-
-z-!ax4zDeTVcyGtaeiKPOHvcg`SKc4ag!{%`lKTjk4&{>tr^_Q_+oLQ_V(ENX<(%kK
-zW6ge9AvYRKxR@-E)MInYaoeFZS#i1AAgQt#QCfA^oEh$mIcPQG#%zY+CLgw(OPwA$
-z=e&jB3<O&3xV4+<mn7t)^KPvrNB@9yGvS_KhWU)dz0qRbqujI8YQfFL4E;pn-e|e)
-z;aZ?omAgdE)X72nTH-nBW)f~sX1ERR1tfKMXNr}I2df!%0I<J;WQ{+7&}_IToEaX2
-z=u60+egK;q$aplHVFZBq8nUM!aK~dE4>vO^08rmU)-VI2J`|n`X1EVdUqlv}L5@cX
-z9^cI{0KoPtYMcR4?^AhB)Jz*tUqv1=gKM`X7>s6^2dD3%#u-p<sxVp2&;h{qGIIZc
-zbdR&))Jz?4yp7Gx5cGx&quC6%LG*3ZFoV}i9cG&u6#$5@Bexm6UI})B86E?U_p!_%
-z?OcK3-3;R(`aU+9K*|{vOQL4F06<y*)lYz^zY<JGGu#K%1(0b5DYFXW)eOVnmcV@m
-zgf=*9PR+Cdc?oQ82Bgjm^VtmZAo`=$TKBxyTJ;6g_ydyh!e)jJ08-6c@VMyH-i(pE
-z%-$L7)Zu<fhb{Ib@4;?{+amxZbxWk?_lTNNc?dwLmdNhkf@p@vb3mw;sQxXeW*7|s
-zu^XbwTb!EdVgbm8nBRhIhPw^;W=F+b$P+X(^frKOhS}UfHwku{75HvN#h4?@1iKmL
-z$F?E^q#0p0R!F*us2Oz+c~a8=X-4QxiIS`nL^G@pHIm#1NHe0|QsNjUsAiZR$()t}
-z-Uzvionz8xPR*!1;Q2ERC|1~m72!Njkj?OTp#7pBoEb71i9gg$(9AI0mU*%bDCcSj
-zDc8FgZ0tXH%z~XRH#t4SZHVXC1OQ^uTe^+*i(!IdhWkyGr&R!;pQCzAW4(bkc(TjH
-z*`dE><HbDWQ@K<91aRdQ;SBc)c0273r&m+}$SKG{^)tZL3*AII#V`>y!+b;K<qZJJ
-zDM(|JA3!~qOyqN225ffJUD|lP58)g{dHixbU10J!$76zOhV_cm8yEnfpF<?$k4p9&
-z^Q6FLy}&eaYKG}T<(*~NPIv$~*ky2y%mDnb;T`G+L^~>{Hr^`$M1O_BDKmggTX6t3
-zlGWiQY%*Xs!{dz8n-Tz&UvWUD3Vw!49szc*u}pB7VK`BFa~<5TJdw^cbCq>-uzUma
-zM4Fi{KN4?u08oFF2_oCfdsx4NX@E2<%rnvZwjutgGgSJ?3vW?BK$;c$$-(>EfIj1o
-zz<nW9KR~LLHbg$@hV&!M(Dg0*EmS`M#RxY*^pS0lAN!Au=_UCdHkn{Eq7DZiZ3B*(
-z{&1`>2{*C%34Axf8u_pr(u~^-2g5tuT~t4T>?WvBZG-5HTXI8UeFyX|s-FO%TX?(=
-zC_lJk+L_;R+(u0^AnWTG2B$v);$8%a+~p11ePsRt*<V)%<R7GN08rTu{{sI6tIPmb
-zUPd>d{5Tv&X@}sA{RwLL0Z7(Yl?k$vS^|DbuKo@CBjheW0HpRJ`pKQ{4elZKa02kV
-zzNX7v@2n4zhdTiv7JUbsTS$70%yI@mEcynOg`hu2&2kDr+`GAml_mqE?(Q4_w;gKf
-zz*?IHl1IEShFq<vEG8Hs`|hudAy*3#t39lc?7P1-hFl*yuv}3)BzuW+Y4qEnx2dcL
-z(bU-XD3?Z;O1~vy#l_m#O7fRRiF><pV9C;6Flx=wT^S|r?S#sjAo`A}9y!Q`QR3bv
-z5v%t4o@p;zxG+lG`+;?Peb=<+DCd^%^?hU8<9ER862`jukAQEhAldiu36Q!Dl3L;i
-z0C^=O`|j5V-<CqMC0QM?=~_rFesz$t7?L$D4)Ap~WKW9&LR}51adChzt050r9N>0c
-z3^l9{Kx%6t^ZEd{_ocAP`T)eD3t@9#03a4!2GxH9fVlTXQ2kc`@LOF1)qlqr_x3)j
-z{}cc&mHslS|CrIGy}gM|zGsw}>uXp)!=0Ok?dY#y{tC7|Tp3-=)gHrFkkpdo%G7VA
-z+3NBgW80&<G)l;an&JK}qt+b#m8naI5r)s1*Rq8x03>x2?W3lxB!3P-YzCM<Y}8}(
-zr+}o-^^Y6%*xU)o@fg$hjcxZofbFsVHz3(JnIY*zOn(KE#ZBP#p=!^qi_8;*hv=-u
-zurh8Fq=z<Z$J+7?<(Xzo_zlt@p|h1f0^ylt>tOl@)JG0mWd4ZoNH-P8`Vpv4&{@i)
-zenomDSgIu5N8picNl9*BaXhgb5|TW=Vtb+*3IpXM!W!ZveFUCRLwVA^LLZ<xhL5N#
-zIsRS@f3N!YVzi|1;aXG-)z`=q^$k2eAgm#tU|L^(q8JKi=$BWY$cE&Uy2S~fjE10R
-z*ko<nBi_<+icOZ*AA#k3j?FJD@yTk+U!eMR^+&QP=mm0H)y7AIt#XNnEXnC33fu7-
-zHLfK7sC={-L%&8IZXIE^^Vw)E-$7<sOX9N%>+T+EmW3ofT+E@|Luzr$;M3loyNhH^
-z@&y$yEccN-k}NO0!RZquYYt26cx8TQtU3Bsg?FGmH*H5=P{m7w5t0iEZ$UQWm$T!&
-z%}Q8}%8Q(SQ^cG7Cl$OqeNdB^A%Bi~yuN%*!UD^;WGu0KNx>qw?<iPi`ig>udi{ig
-zrAm9OETCYu`&0RS3F{5IG!0m>91Cj>iw=EN8S9p;D{3A~cV#)6v3y_GQXIZ8)OFN=
-zuXJS%N5Gd#?kD6OS{yz%6rJH6f=`xoyy(MYIsRHd|E)=;{NDh{j(YqRy&7qPzoRr0
-z1%Jz8V8dTCJ*5GEPp^+OkH4t22M)m>wcM8RciryMguiUi8@k8e*0oDj@Yj`cq2MpP
-gol5u{2mPTQe`VJu&EfAX2gxG%Q)h1YYdb6(030ELDgXcg
-
-diff --git a/app/src/main/res/drawable-xxxhdpi/splash_icon.webp b/app/src/main/res/drawable-xxxhdpi/splash_icon.webp
-index 643f5d0d77e76d474c1f2f286fd37ccb5cf42303..2a69b74f6e817a9d0e6e544beb33e72050646c50 100644
-GIT binary patch
-literal 5762
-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
-zqUl}E

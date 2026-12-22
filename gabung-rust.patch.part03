@@ -1,4 +1,244 @@
-i.data.cache.CoverCache
+                   trailingIcon = {
+-                        if (textFieldValue.text.isBlank()) {
++                        if (text.isBlank()) {
+                             Icon(imageVector = MaterialSymbols.RoundedFilled.Error, contentDescription = null)
+                         } else {
+-                            IconButton(onClick = { textFieldValue = TextFieldValue("") }) {
++                            IconButton(onClick = { textFieldState.clearText() }) {
+                                 Icon(imageVector = MaterialSymbols.RoundedFilled.Cancel, contentDescription = null)
+                             }
+                         }
+                     },
+-                    isError = textFieldValue.text.isBlank(),
+-                    singleLine = true,
++                    isError = text.isBlank(),
++                    lineLimits = TextFieldLineLimits.SingleLine,
+                     modifier = Modifier.fillMaxWidth(),
+                 )
+             },
+@@ -80,10 +79,10 @@ fun EditTextPreferenceWidget(
+             ),
+             confirmButton = {
+                 TextButton(
+-                    enabled = textFieldValue.text != value && textFieldValue.text.isNotBlank(),
++                    enabled = text != value && text.isNotBlank(),
+                     onClick = {
+                         scope.launch {
+-                            if (onConfirm(textFieldValue.text)) {
++                            if (onConfirm(text)) {
+                                 onDismissRequest()
+                             }
+                         }
+diff --git a/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt b/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt
+index 08101ac3f..6d834d351 100644
+--- a/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt
++++ b/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt
+@@ -102,6 +102,8 @@ fun ChapterListDialog(
+                     readProgress = null,
+                     scanlator = chapterItem.chapter.scanlator,
+                     sourceName = null,
++                    thumbnail = null,
++                    thumbnailRatio = 1f,
+                     read = chapterItem.chapter.read,
+                     bookmark = chapterItem.chapter.bookmark,
+                     selected = false,
+diff --git a/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt b/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
+index abf158d94..ff4b6a99d 100644
+--- a/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
++++ b/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
+@@ -249,7 +249,7 @@ private fun ChapterText(
+             ),
+         )
+ 
+-        scanlator?.let {
++        scanlator?.takeIf { it.isNotEmpty() }?.let {
+             Text(
+                 text = it,
+                 modifier = Modifier
+@@ -273,23 +273,23 @@ private val CardColor: CardColors
+ private val VerticalSpacerSize = 24.dp
+ private const val DOWNLOADED_ICON_ID = "downloaded"
+ 
+-private fun previewChapter(name: String, scanlator: String, chapterNumber: Double) = Chapter.create().copy(
++private fun previewChapter(name: String, scanlator: String, number: String) = Chapter.create().copy(
+     id = 0L,
+     mangaId = 0L,
+     url = "",
+     name = name,
+-    scanlator = scanlator,
+-    chapterNumber = chapterNumber,
++    scanlators = listOf(scanlator),
++    number = number,
+ )
+ private val FakeChapter = previewChapter(
+     name = "Vol.1, Ch.1 - Fake Chapter Title",
+     scanlator = "Scanlator Name",
+-    chapterNumber = 1.0,
++    number = "1",
+ )
+ private val FakeGapChapter = previewChapter(
+     name = "Vol.5, Ch.44 - Fake Gap Chapter Title",
+     scanlator = "Scanlator Name",
+-    chapterNumber = 44.0,
++    number = "44",
+ )
+ private val FakeChapterLongTitle = previewChapter(
+     name = "Vol.1, Ch.0 - The Mundane Musings of a Metafictional Manga: A Chapter About a Chapter, Featuring" +
+@@ -298,7 +298,7 @@ private val FakeChapterLongTitle = previewChapter(
+         "Fictional Realities and Reality-Bending Fiction, Where the Fourth Wall is Always in Danger of Being Broken " +
+         "and the Line Between Author and Character is Forever Blurred.",
+     scanlator = "Long Long Funny Scanlator Sniper Group Name Reborn",
+-    chapterNumber = 1.0,
++    number = "1",
+ )
+ 
+ @PreviewLightDark
+diff --git a/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt b/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt
+index 16cff64c7..99832cd6b 100644
+--- a/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt
++++ b/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt
+@@ -17,10 +17,14 @@ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.WindowInsets
++import androidx.compose.foundation.layout.WindowInsetsSides
++import androidx.compose.foundation.layout.displayCutout
+ import androidx.compose.foundation.layout.fillMaxHeight
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.navigationBars
++import androidx.compose.foundation.layout.only
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.union
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.layout.windowInsetsPadding
+ import androidx.compose.material3.MaterialTheme
+@@ -39,6 +43,7 @@ import eu.kanade.presentation.reader.components.ChapterNavigator
+ import eu.kanade.presentation.reader.components.ChapterNavigatorType
+ import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
+ import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
++import mihon.presentation.core.util.isTabletUi
+ import tachiyomi.presentation.core.components.material.padding
+ 
+ private val readerBarsSlideAnimationSpec = tween<IntOffset>(200)
+@@ -103,6 +108,7 @@ fun ReaderAppBars(
+     val backgroundColor = MaterialTheme.colorScheme
+         .surfaceColorAtElevation(3.dp)
+         .copy(alpha = if (isSystemInDarkTheme()) 0.9f else 0.95f)
++    val navigatorInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
+ 
+     Column(modifier = Modifier.fillMaxHeight()) {
+         AnimatedVisibility(
+@@ -147,7 +153,12 @@ fun ReaderAppBars(
+             CompositionLocalProvider(
+                 LocalLayoutDirection provides if (sliderOnLeft) LayoutDirection.Ltr else LayoutDirection.Rtl,
+             ) {
+-                Row(modifier = Modifier.weight(1f)) {
++                Row(
++                    modifier = Modifier
++                        .weight(1f)
++                        .fillMaxWidth()
++                        .windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Horizontal)),
++                ) {
+                     AnimatedVisibility(
+                         visible = visible,
+                         enter = slideInHorizontally(readerBarsSlideAnimationSpec) { if (sliderOnLeft) -it else it } +
+@@ -195,6 +206,7 @@ fun ReaderAppBars(
+                                 onFaster = onAutoScrollFaster,
+                                 onStart = onStartAutoScroll,
+                                 onSlower = onAutoScrollSlower,
++                                modifier = Modifier.padding(bottom = if (isTabletUi()) 24.dp else 8.dp),
+                             )
+                         }
+                     }
+@@ -215,11 +227,14 @@ fun ReaderAppBars(
+                         onFaster = onAutoScrollFaster,
+                         onStart = onStartAutoScroll,
+                         onSlower = onAutoScrollSlower,
+-                        modifier = Modifier.align(AbsoluteAlignment.Right),
++                        modifier = Modifier
++                            .align(AbsoluteAlignment.Right)
++                            .windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Right)),
+                     )
+                 }
+                 if (chapterNavigatorType.isHorizontal()) {
+                     ChapterNavigator(
++                        modifier = Modifier.windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Horizontal)),
+                         type = chapterNavigatorType,
+                         onNextChapter = onNextChapter,
+                         enabledNext = enabledNext,
+diff --git a/app/src/main/java/eu/kanade/presentation/util/Permissions.kt b/app/src/main/java/eu/kanade/presentation/util/Permissions.kt
+index 80c2f90b9..f2c1db216 100644
+--- a/app/src/main/java/eu/kanade/presentation/util/Permissions.kt
++++ b/app/src/main/java/eu/kanade/presentation/util/Permissions.kt
+@@ -1,5 +1,9 @@
+ package eu.kanade.presentation.util
+ 
++import android.Manifest
++import android.content.Context
++import android.content.pm.PackageManager
++import android.os.Build
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.getValue
+@@ -7,10 +11,13 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.platform.LocalContext
++import androidx.core.content.ContextCompat
+ import androidx.lifecycle.DefaultLifecycleObserver
+ import androidx.lifecycle.LifecycleOwner
+ import androidx.lifecycle.compose.LocalLifecycleOwner
+ 
++const val LEGACY_STORAGE_PERMISSION = Manifest.permission.WRITE_EXTERNAL_STORAGE
++
+ @Composable
+ fun rememberRequestPackageInstallsPermissionState(initialValue: Boolean = false): Boolean {
+     val context = LocalContext.current
+@@ -32,3 +39,8 @@ fun rememberRequestPackageInstallsPermissionState(initialValue: Boolean = false)
+ 
+     return installGranted
+ }
++
++fun Context.hasLegacyStoragePermission(): Boolean {
++    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
++        ContextCompat.checkSelfPermission(this, LEGACY_STORAGE_PERMISSION) == PackageManager.PERMISSION_GRANTED
++}
+diff --git a/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt b/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt
+index 70ae77c39..2dfe87571 100644
+--- a/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt
++++ b/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt
+@@ -151,7 +151,7 @@ fun WebViewScreenContent(
+                 if (url.startsWith("intent://")) return true
+ 
+                 // Only send source headers to the source itself
+-                if (request.url.host != headersHost) return false
++                if (!request.url.host.equals(headersHost, ignoreCase = true)) return false
+ 
+                 // Only open valid web urls
+                 if (url.startsWith("http") || url.startsWith("https")) {
+@@ -318,7 +318,7 @@ fun WebViewScreenContent(
+                                     .clip(MaterialTheme.shapes.small)
+                                     .clickable {
+                                         uriHandler.openUri(
+-                                            "https://mihon.app/docs/guides/troubleshooting/#cloudflare",
++                                            "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug",
+                                         )
+                                     },
+                             )
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/App.kt b/app/src/main/java/eu/kanade/tachiyomi/App.kt
+index 3c34d7c8f..958573288 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/App.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/App.kt
+@@ -18,6 +18,7 @@ import androidx.work.Configuration
+ import androidx.work.WorkManager
+ import coil3.ImageLoader
+ import coil3.SingletonImageLoader
++import coil3.key.Keyer
+ import coil3.memory.MemoryCache
+ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+ import coil3.request.allowRgb565
+@@ -42,6 +43,7 @@ import eu.kanade.tachiyomi.crash.GlobalExceptionHandler
+ import eu.kanade.tachiyomi.data.cache.CoverCache
  import eu.kanade.tachiyomi.data.cache.PagePreviewCache
  import eu.kanade.tachiyomi.data.coil.BufferedSourceFetcher
 +import eu.kanade.tachiyomi.data.coil.ChapterThumbnailImage
@@ -755,292 +995,4 @@ index eda811c3f..e9c42591c 100755
                      }
 @@ -376,6 +376,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
          val hasDownloads = AtomicBoolean(false)
-         val timeZone = TimeZone.currentSystemDefault()
-         val fetchWindow = fetchInterval.getWindow(Clock.System.now().toLocalDateTime(timeZone).date, timeZone)
-+        val updateDetails = libraryPreferences.autoUpdateMetadata.get()
-         // SY -->
-         val mdlistLogged = mdList.isLoggedIn
-         // SY <--
-@@ -429,7 +430,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
-                                     manga,
-                                 ) {
-                                     try {
--                                        val newChapters = updateManga(manga, fetchWindow)
-+                                        val newChapters = updateManga(manga, updateDetails, fetchWindow)
-                                             .sortedByDescending { it.sourceOrder }
- 
-                                         if (newChapters.isNotEmpty()) {
-@@ -515,14 +516,18 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
-      * @param manga the manga to update.
-      * @return a pair of the inserted and removed chapters.
-      */
--    private suspend fun updateManga(manga: Manga, fetchWindow: ClosedRange<Instant>): List<Chapter> {
-+    private suspend fun updateManga(
-+        manga: Manga,
-+        updateDetails: Boolean,
-+        fetchWindow: ClosedRange<Instant>,
-+    ): List<Chapter> {
-         val source = sourceManager.getOrStub(manga.source)
- 
-         val update = updateMangaFromRemote(
-             source = source,
-             manga = manga,
--            fetchDetails = libraryPreferences.autoUpdateMetadata.get(),
--            fetchChapters = true,
-+            updateDetails = updateDetails,
-+            updateChapters = true,
-             fetchWindow = fetchWindow,
-         )
-             .getOrThrow()
-@@ -574,8 +579,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
- 
-                 updateMangaFromRemote(
-                     dbManga,
--                    fetchDetails = false,
--                    fetchChapters = false,
-+                    updateDetails = false,
-+                    updateChapters = false,
-                 )
- 
-                 mangaRepository.update(
-@@ -700,7 +705,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
-         private const val WORK_NAME_AUTO = "LibraryUpdate-auto"
-         private const val WORK_NAME_MANUAL = "LibraryUpdate-manual"
- 
--        private const val ERROR_LOG_HELP_URL = "https://mihon.app/docs/guides/troubleshooting/"
-+        private const val ERROR_LOG_HELP_URL = "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug"
- 
-         /**
-          * Key for category to update.
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/library/MetadataUpdateWorker.kt b/app/src/main/java/eu/kanade/tachiyomi/data/library/MetadataUpdateWorker.kt
-deleted file mode 100644
-index 9df1017cc..000000000
---- a/app/src/main/java/eu/kanade/tachiyomi/data/library/MetadataUpdateWorker.kt
-+++ /dev/null
-@@ -1,190 +0,0 @@
--package eu.kanade.tachiyomi.data.library
--
--import android.content.Context
--import android.content.pm.ServiceInfo
--import android.os.Build
--import androidx.work.CoroutineWorker
--import androidx.work.ExistingWorkPolicy
--import androidx.work.ForegroundInfo
--import androidx.work.OneTimeWorkRequestBuilder
--import androidx.work.WorkManager
--import androidx.work.WorkerParameters
--import dev.zacsweers.metro.Inject
--import eu.kanade.tachiyomi.data.notification.Notifications
--import eu.kanade.tachiyomi.util.system.isRunning
--import eu.kanade.tachiyomi.util.system.setForegroundSafely
--import kotlinx.coroutines.CancellationException
--import kotlinx.coroutines.Dispatchers
--import kotlinx.coroutines.async
--import kotlinx.coroutines.awaitAll
--import kotlinx.coroutines.coroutineScope
--import kotlinx.coroutines.ensureActive
--import kotlinx.coroutines.sync.Semaphore
--import kotlinx.coroutines.sync.withPermit
--import kotlinx.coroutines.withContext
--import logcat.LogPriority
--import mihon.app.di.AppGraph
--import mihon.core.metro.metroGraph
--import mihon.domain.source.interactor.UpdateMangaFromRemote
--import tachiyomi.core.common.util.system.logcat
--import tachiyomi.domain.library.model.LibraryManga
--import tachiyomi.domain.manga.interactor.GetLibraryManga
--import tachiyomi.domain.manga.model.Manga
--import tachiyomi.domain.source.service.SourceManager
--import java.util.concurrent.CopyOnWriteArrayList
--import kotlin.concurrent.atomics.AtomicInt
--import kotlin.concurrent.atomics.ExperimentalAtomicApi
--import kotlin.concurrent.atomics.fetchAndIncrement
--
--@OptIn(ExperimentalAtomicApi::class)
--class MetadataUpdateWorker(context: Context, workerParams: WorkerParameters) :
--    CoroutineWorker(context, workerParams) {
--
--    private val graph: AppGraph = context.metroGraph()
--
--    @Inject private lateinit var sourceManager: SourceManager
--
--    @Inject private lateinit var getLibraryManga: GetLibraryManga
--
--    @Inject private lateinit var updateMangaFromRemote: UpdateMangaFromRemote
--
--    @Inject private lateinit var notifier: LibraryUpdateNotifier
--
--    private var mangaToUpdate: List<LibraryManga> = mutableListOf()
--
--    override suspend fun doWork(): Result {
--        graph.inject(this)
--
--        setForegroundSafely()
--
--        addMangaToQueue()
--
--        return withContext(Dispatchers.IO) {
--            try {
--                updateMetadata()
--                Result.success()
--            } catch (e: Exception) {
--                if (e is CancellationException) {
--                    // Assume success although cancelled
--                    Result.success()
--                } else {
--                    logcat(LogPriority.ERROR, e)
--                    Result.failure()
--                }
--            } finally {
--                notifier.cancelProgressNotification()
--            }
--        }
--    }
--
--    override suspend fun getForegroundInfo(): ForegroundInfo {
--        return ForegroundInfo(
--            Notifications.ID_LIBRARY_PROGRESS,
--            notifier.progressNotificationBuilder.build(),
--            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
--                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
--            } else {
--                0
--            },
--        )
--    }
--
--    /**
--     * Adds list of manga to be updated.
--     */
--    private suspend fun addMangaToQueue() {
--        mangaToUpdate = getLibraryManga.await()
--        notifier.showQueueSizeWarningNotificationIfNeeded(mangaToUpdate)
--    }
--
--    private suspend fun updateMetadata() {
--        val semaphore = Semaphore(5)
--        val progressCount = AtomicInt(0)
--        val currentlyUpdatingManga = CopyOnWriteArrayList<Manga>()
--
--        coroutineScope {
--            mangaToUpdate.groupBy { it.manga.source }
--                .values
--                .map { mangaInSource ->
--                    async {
--                        semaphore.withPermit {
--                            mangaInSource.forEach { libraryManga ->
--                                val manga = libraryManga.manga
--                                ensureActive()
--
--                                withUpdateNotification(
--                                    currentlyUpdatingManga,
--                                    progressCount,
--                                    manga,
--                                ) {
--                                    val source = sourceManager.get(manga.source) ?: return@withUpdateNotification
--                                    try {
--                                        updateMangaFromRemote(
--                                            source = source,
--                                            manga = manga,
--                                            fetchDetails = true,
--                                        ).getOrThrow()
--                                    } catch (e: Throwable) {
--                                        // Ignore errors and continue
--                                        logcat(LogPriority.ERROR, e)
--                                    }
--                                }
--                            }
--                        }
--                    }
--                }
--                .awaitAll()
--        }
--
--        notifier.cancelProgressNotification()
--    }
--
--    private suspend fun withUpdateNotification(
--        updatingManga: CopyOnWriteArrayList<Manga>,
--        completed: AtomicInt,
--        manga: Manga,
--        block: suspend () -> Unit,
--    ) = coroutineScope {
--        ensureActive()
--
--        updatingManga.add(manga)
--        notifier.showProgressNotification(
--            updatingManga,
--            completed.load(),
--            mangaToUpdate.size,
--        )
--
--        block()
--
--        ensureActive()
--
--        updatingManga.remove(manga)
--        completed.fetchAndIncrement()
--        notifier.showProgressNotification(
--            updatingManga,
--            completed.load(),
--            mangaToUpdate.size,
--        )
--    }
--
--    companion object {
--        private const val TAG = "MetadataUpdate"
--        private const val WORK_NAME_MANUAL = "MetadataUpdate"
--
--        private const val MANGA_PER_SOURCE_QUEUE_WARNING_THRESHOLD = 60
--
--        suspend fun startNow(workManager: WorkManager): Boolean {
--            if (workManager.isRunning(TAG)) {
--                // Already running either as a scheduled or manual job
--                return false
--            }
--            val request = OneTimeWorkRequestBuilder<MetadataUpdateWorker>()
--                .addTag(TAG)
--                .addTag(WORK_NAME_MANUAL)
--                .build()
--            workManager.enqueueUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, request)
--
--            return true
--        }
--    }
--}
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/sync/service/SyncYomiApi.kt b/app/src/main/java/eu/kanade/tachiyomi/data/sync/service/SyncYomiApi.kt
-index 82e4b5fed..845460ba6 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/sync/service/SyncYomiApi.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/sync/service/SyncYomiApi.kt
-@@ -47,7 +47,7 @@ private val CLIENT_HEADER_NAMES = setOf(
- )
- private const val CLIENT_HEADER_PREFIX = "X-Sync-"
- 
--private const val APP_NAME = "TachiyomiSY"
-+private const val APP_NAME = "TachiRis"
- 
- internal fun syncAppVersion(versionName: String, previewRevision: String?): String =
-     previewRevision?.let { "r$it" } ?: versionName
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/bangumi/BangumiInterceptor.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/bangumi/BangumiInterceptor.kt
-index aac40d0b6..b3e9d43f4 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/track/bangumi/BangumiInterceptor.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/bangumi/BangumiInterceptor.kt
-@@ -30,7 +30,7 @@ class BangumiInterceptor(
-         return originalRequest.newBuilder()
-             .header(
-                 "User-Agent",
--                /* SY --> */ "jobobby04/TachiyomiSY/v${BuildConfig.VERSION_NAME} (Android) (http://github.com/jobobby04/tachiyomisy)", /* SY <-- */
-+                /* SY --> */ "riskiozora12/TachiRis/v${BuildConfig.VERSION_NAME} (Android) (https://github.com/riskiozora12/makefun-git-forge-01)", /* SY <-- */
-             )
-             .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
-             .build()
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/track/comick/ComickApi.kt b/app/src/main/java/eu/kanade/tachiyomi/data/track/comick/ComickApi.kt
-index e4256f371..3e6ddfdc8 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/track/comick/ComickApi.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/track/comick/ComickApi.kt
-@@ -54,7 +54,7 @@ class ComickApi(
-                 .header(
-                     "User-Agent",
-                     buildString {
--                        append(/* SY --> */"TachiyomiSY/v${BuildConfig.VERSION_NAME} " /* SY <-- */)
-+                        append(/* SY --> */"TachiRis/v${BuildConfig.VERSION_NAME} " 
+         val timeZone = TimeZone.currentS

@@ -1,4 +1,25 @@
-4
+ Unit,
++    thumbnailRatio: Float,
+ ) {
+     items(
+         items = chapters,
+@@ -997,6 +1002,14 @@ private fun LazyListScope.sharedChapterItems(
+                     // SY -->
+                     sourceName = item.sourceName,
+                     // SY <--
++                    thumbnail = if (manga.showChapterThumbnail) {
++                        item.chapter.thumbnail
++                            ?.let { ChapterThumbnailImage(manga.source, it.url) }
++                            ?: manga.asMangaCover()
++                    } else {
++                        null
++                    },
++                    thumbnailRatio = thumbnailRatio,
+                     read = item.chapter.read,
+                     bookmark = item.chapter.bookmark,
+                     selected = item.selected,
+diff --git a/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt b/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt
+index ba78b27ff..a827015db 100644
 --- a/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt
 +++ b/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt
 @@ -4,6 +4,7 @@ import androidx.compose.foundation.combinedClickable
@@ -637,6 +658,256 @@ index fb2a00265..ea0eb57e6 100644
          }
          Checkbox(
              checked = isSelected,
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresScreen.kt
+index 0ba63c188..dcd37e2bd 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresScreen.kt
+@@ -41,6 +41,10 @@ fun ExtensionStoresScreen() {
+         onOpenWebsite = { it.contact.website.let(context::openInBrowser) },
+         onOpenDiscord = { it.contact.discord?.let(context::openInBrowser) },
+         onClickDelete = { viewModel.showDialog(ExtensionStoreDialog.Delete(it)) },
++        // SY -->
++        onSetStoreEnabled = viewModel::setStoreEnabled,
++        onSetAutoUpdateExtensions = viewModel::setAutoUpdateExtensions,
++        // SY <--
+         onClickRefresh = { viewModel.refreshRepos() },
+         navigateUp = navigator::pop,
+     )
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresViewModel.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresViewModel.kt
+index b0f225c72..06f7e874c 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresViewModel.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresViewModel.kt
+@@ -8,6 +8,9 @@ import dev.zacsweers.metro.ContributesIntoMap
+ import dev.zacsweers.metro.Inject
+ import dev.zacsweers.metro.binding
+ import dev.zacsweers.metrox.viewmodel.ViewModelKey
++import android.content.Context
++import eu.kanade.domain.source.service.SourcePreferences
++import eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker
+ import eu.kanade.tachiyomi.extension.ExtensionManager
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.flow.MutableStateFlow
+@@ -35,6 +38,10 @@ class ExtensionStoresViewModel(
+     private val removeExtensionStore: RemoveExtensionStore,
+     private val updateExtensionStores: UpdateExtensionStores,
+     private val extensionManager: ExtensionManager,
++    // SY -->
++    private val preferences: SourcePreferences,
++    private val context: Context,
++    // SY <--
+ ) : ViewModel() {
+ 
+     private val dialog = MutableStateFlow<ExtensionStoreDialog?>(null)
+@@ -42,8 +49,19 @@ class ExtensionStoresViewModel(
+     val state: StateFlow<ExtensionStoreScreenState> = combine(
+         getExtensionStores.subscribe(),
+         dialog,
+-    ) { stores, dialog ->
+-        ExtensionStoreScreenState.Success(stores = stores, dialog = dialog)
++        // SY -->
++        preferences.disabledExtensionStores.changes(),
++        preferences.autoUpdateExtensions.changes(),
++        // SY <--
++    ) { stores, dialog, disabledStores, autoUpdate ->
++        ExtensionStoreScreenState.Success(
++            stores = stores,
++            dialog = dialog,
++            // SY -->
++            disabledStores = disabledStores,
++            autoUpdateExtensions = autoUpdate,
++            // SY <--
++        )
+     }
+         .flowOn(Dispatchers.IO)
+         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), ExtensionStoreScreenState.Loading)
+@@ -90,7 +108,7 @@ class ExtensionStoresViewModel(
+      */
+     fun refreshRepos() {
+         viewModelScope.launch(Dispatchers.IO) {
+-            updateExtensionStores()
++            updateExtensionStores(preferences.disabledExtensionStores.get())
+         }
+     }
+ 
+@@ -104,6 +122,23 @@ class ExtensionStoresViewModel(
+         }
+     }
+ 
++    // SY -->
++    fun setStoreEnabled(store: ExtensionStore, enabled: Boolean) {
++        val disabled = preferences.disabledExtensionStores.get()
++        preferences.disabledExtensionStores.set(
++            if (enabled) disabled - store.indexUrl else disabled + store.indexUrl,
++        )
++        viewModelScope.launch(Dispatchers.IO) {
++            extensionManager.findAvailableExtensions()
++        }
++    }
++
++    fun setAutoUpdateExtensions(enabled: Boolean) {
++        preferences.autoUpdateExtensions.set(enabled)
++        ExtensionAutoUpdateWorker.setupTask(context)
++    }
++    // SY <--
++
+     fun addFromDeeplink(storeIndexUrl: String) {
+         viewModelScope.launch(Dispatchers.IO) {
+             val alreadyExists = getExtensionStores.get().any { it.indexUrl == storeIndexUrl }
+@@ -140,6 +175,10 @@ sealed class ExtensionStoreScreenState {
+     data class Success(
+         val stores: List<ExtensionStore>,
+         val dialog: ExtensionStoreDialog? = null,
++        // SY -->
++        val disabledStores: Set<String> = emptySet(),
++        val autoUpdateExtensions: Boolean = true,
++        // SY <--
+     ) : ExtensionStoreScreenState() {
+ 
+         val isEmpty: Boolean
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresContent.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresContent.kt
+index 78bce489e..6173ea03d 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresContent.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresContent.kt
+@@ -12,6 +12,8 @@ import androidx.compose.material3.ElevatedCard
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.IconButton
+ import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Switch
++import androidx.compose.foundation.layout.Column
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+@@ -32,6 +34,7 @@ import mihon.icons.materialsymbols.rounded.Public
+ import mihon.icons.simpleicons.Discord
+ import mihon.icons.simpleicons.SimpleIcons
+ import tachiyomi.i18n.MR
++import tachiyomi.i18n.sy.SYMR
+ import tachiyomi.presentation.core.components.material.padding
+ import tachiyomi.presentation.core.i18n.stringResource
+ 
+@@ -45,6 +48,12 @@ fun ExtensionStoresContent(
+     onOpenDiscord: (ExtensionStore) -> Unit,
+     onClickDelete: (ExtensionStore) -> Unit,
+     modifier: Modifier = Modifier,
++    // SY -->
++    disabledStores: Set<String> = emptySet(),
++    onSetStoreEnabled: (ExtensionStore, Boolean) -> Unit = { _, _ -> },
++    autoUpdateExtensions: Boolean = true,
++    onSetAutoUpdateExtensions: (Boolean) -> Unit = {},
++    // SY <--
+ ) {
+     LazyColumn(
+         state = lazyListState,
+@@ -52,6 +61,34 @@ fun ExtensionStoresContent(
+         verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+         modifier = modifier,
+     ) {
++        // SY -->
++        item {
++            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
++                Row(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .padding(MaterialTheme.padding.medium),
++                    verticalAlignment = Alignment.CenterVertically,
++                ) {
++                    Column(modifier = Modifier.weight(1f)) {
++                        Text(
++                            text = stringResource(SYMR.strings.ext_auto_update),
++                            style = MaterialTheme.typography.titleMedium,
++                        )
++                        Text(
++                            text = stringResource(SYMR.strings.ext_auto_update_summary),
++                            style = MaterialTheme.typography.bodySmall,
++                            color = MaterialTheme.colorScheme.onSurfaceVariant,
++                        )
++                    }
++                    Switch(
++                        checked = autoUpdateExtensions,
++                        onCheckedChange = onSetAutoUpdateExtensions,
++                    )
++                }
++            }
++        }
++        // SY <--
+         repos.forEach {
+             item {
+                 ExtensionStoresListItem(
+@@ -61,6 +98,10 @@ fun ExtensionStoresContent(
+                     onOpenDiscord = { onOpenDiscord(it) },
+                     onCopy = { onCopy(it) },
+                     onDelete = { onClickDelete(it) },
++                    // SY -->
++                    enabled = it.indexUrl !in disabledStores,
++                    onSetEnabled = { enabled -> onSetStoreEnabled(it, enabled) },
++                    // SY <--
+                 )
+             }
+         }
+@@ -75,6 +116,10 @@ private fun ExtensionStoresListItem(
+     onCopy: () -> Unit,
+     onDelete: () -> Unit,
+     modifier: Modifier = Modifier,
++    // SY -->
++    enabled: Boolean = true,
++    onSetEnabled: (Boolean) -> Unit = {},
++    // SY <--
+ ) {
+     ElevatedCard(
+         modifier = modifier,
+@@ -92,9 +137,23 @@ private fun ExtensionStoresListItem(
+             ExtensionStoreIcon(store = store)
+             Text(
+                 text = store.name,
+-                modifier = Modifier.padding(start = MaterialTheme.padding.medium),
++                modifier = Modifier
++                    .padding(start = MaterialTheme.padding.medium)
++                    .weight(1f),
+                 style = MaterialTheme.typography.titleMedium,
+             )
++            // SY -->
++            Text(
++                text = stringResource(SYMR.strings.ext_store_enabled),
++                style = MaterialTheme.typography.bodySmall,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++            )
++            Switch(
++                checked = enabled,
++                onCheckedChange = onSetEnabled,
++                modifier = Modifier.padding(start = MaterialTheme.padding.small),
++            )
++            // SY <--
+         }
+ 
+         Row(
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt
+index 684421a87..f19fa2acf 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt
+@@ -30,6 +30,10 @@ fun ExtensionStoresScreen(
+     onOpenWebsite: (ExtensionStore) -> Unit,
+     onOpenDiscord: (ExtensionStore) -> Unit,
+     onClickDelete: (ExtensionStore) -> Unit,
++    // SY -->
++    onSetStoreEnabled: (ExtensionStore, Boolean) -> Unit = { _, _ -> },
++    onSetAutoUpdateExtensions: (Boolean) -> Unit = {},
++    // SY <--
+     onClickRefresh: () -> Unit,
+     navigateUp: () -> Unit,
+ ) {
+@@ -74,6 +78,12 @@ fun ExtensionStoresScreen(
+             onOpenWebsite = onOpenWebsite,
+             onOpenDiscord = onOpenDiscord,
+             onClickDelete = onClickDelete,
++            // SY -->
++            disabledStores = state.disabledStores,
++            onSetStoreEnabled = onSetStoreEnabled,
++            autoUpdateExtensions = state.autoUpdateExtensions,
++            onSetAutoUpdateExtensions = onSetAutoUpdateExtensions,
++            // SY <--
+         )
+     }
+ }
 diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt b/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
 index 28bd59815..bef85b86c 100644
 --- a/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
@@ -722,244 +993,4 @@ index 21e568d4f..279887e88 100644
 -                    value = textFieldValue,
 -                    onValueChange = { textFieldValue = it },
 +                    state = textFieldState,
-                     trailingIcon = {
--                        if (textFieldValue.text.isBlank()) {
-+                        if (text.isBlank()) {
-                             Icon(imageVector = MaterialSymbols.RoundedFilled.Error, contentDescription = null)
-                         } else {
--                            IconButton(onClick = { textFieldValue = TextFieldValue("") }) {
-+                            IconButton(onClick = { textFieldState.clearText() }) {
-                                 Icon(imageVector = MaterialSymbols.RoundedFilled.Cancel, contentDescription = null)
-                             }
-                         }
-                     },
--                    isError = textFieldValue.text.isBlank(),
--                    singleLine = true,
-+                    isError = text.isBlank(),
-+                    lineLimits = TextFieldLineLimits.SingleLine,
-                     modifier = Modifier.fillMaxWidth(),
-                 )
-             },
-@@ -80,10 +79,10 @@ fun EditTextPreferenceWidget(
-             ),
-             confirmButton = {
-                 TextButton(
--                    enabled = textFieldValue.text != value && textFieldValue.text.isNotBlank(),
-+                    enabled = text != value && text.isNotBlank(),
-                     onClick = {
-                         scope.launch {
--                            if (onConfirm(textFieldValue.text)) {
-+                            if (onConfirm(text)) {
-                                 onDismissRequest()
-                             }
-                         }
-diff --git a/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt b/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt
-index 08101ac3f..6d834d351 100644
---- a/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt
-+++ b/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt
-@@ -102,6 +102,8 @@ fun ChapterListDialog(
-                     readProgress = null,
-                     scanlator = chapterItem.chapter.scanlator,
-                     sourceName = null,
-+                    thumbnail = null,
-+                    thumbnailRatio = 1f,
-                     read = chapterItem.chapter.read,
-                     bookmark = chapterItem.chapter.bookmark,
-                     selected = false,
-diff --git a/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt b/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
-index abf158d94..ff4b6a99d 100644
---- a/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
-+++ b/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
-@@ -249,7 +249,7 @@ private fun ChapterText(
-             ),
-         )
- 
--        scanlator?.let {
-+        scanlator?.takeIf { it.isNotEmpty() }?.let {
-             Text(
-                 text = it,
-                 modifier = Modifier
-@@ -273,23 +273,23 @@ private val CardColor: CardColors
- private val VerticalSpacerSize = 24.dp
- private const val DOWNLOADED_ICON_ID = "downloaded"
- 
--private fun previewChapter(name: String, scanlator: String, chapterNumber: Double) = Chapter.create().copy(
-+private fun previewChapter(name: String, scanlator: String, number: String) = Chapter.create().copy(
-     id = 0L,
-     mangaId = 0L,
-     url = "",
-     name = name,
--    scanlator = scanlator,
--    chapterNumber = chapterNumber,
-+    scanlators = listOf(scanlator),
-+    number = number,
- )
- private val FakeChapter = previewChapter(
-     name = "Vol.1, Ch.1 - Fake Chapter Title",
-     scanlator = "Scanlator Name",
--    chapterNumber = 1.0,
-+    number = "1",
- )
- private val FakeGapChapter = previewChapter(
-     name = "Vol.5, Ch.44 - Fake Gap Chapter Title",
-     scanlator = "Scanlator Name",
--    chapterNumber = 44.0,
-+    number = "44",
- )
- private val FakeChapterLongTitle = previewChapter(
-     name = "Vol.1, Ch.0 - The Mundane Musings of a Metafictional Manga: A Chapter About a Chapter, Featuring" +
-@@ -298,7 +298,7 @@ private val FakeChapterLongTitle = previewChapter(
-         "Fictional Realities and Reality-Bending Fiction, Where the Fourth Wall is Always in Danger of Being Broken " +
-         "and the Line Between Author and Character is Forever Blurred.",
-     scanlator = "Long Long Funny Scanlator Sniper Group Name Reborn",
--    chapterNumber = 1.0,
-+    number = "1",
- )
- 
- @PreviewLightDark
-diff --git a/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt b/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt
-index 16cff64c7..99832cd6b 100644
---- a/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt
-+++ b/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt
-@@ -17,10 +17,14 @@ import androidx.compose.foundation.layout.Column
- import androidx.compose.foundation.layout.Row
- import androidx.compose.foundation.layout.Spacer
- import androidx.compose.foundation.layout.WindowInsets
-+import androidx.compose.foundation.layout.WindowInsetsSides
-+import androidx.compose.foundation.layout.displayCutout
- import androidx.compose.foundation.layout.fillMaxHeight
- import androidx.compose.foundation.layout.fillMaxWidth
- import androidx.compose.foundation.layout.navigationBars
-+import androidx.compose.foundation.layout.only
- import androidx.compose.foundation.layout.padding
-+import androidx.compose.foundation.layout.union
- import androidx.compose.foundation.layout.width
- import androidx.compose.foundation.layout.windowInsetsPadding
- import androidx.compose.material3.MaterialTheme
-@@ -39,6 +43,7 @@ import eu.kanade.presentation.reader.components.ChapterNavigator
- import eu.kanade.presentation.reader.components.ChapterNavigatorType
- import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
- import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
-+import mihon.presentation.core.util.isTabletUi
- import tachiyomi.presentation.core.components.material.padding
- 
- private val readerBarsSlideAnimationSpec = tween<IntOffset>(200)
-@@ -103,6 +108,7 @@ fun ReaderAppBars(
-     val backgroundColor = MaterialTheme.colorScheme
-         .surfaceColorAtElevation(3.dp)
-         .copy(alpha = if (isSystemInDarkTheme()) 0.9f else 0.95f)
-+    val navigatorInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
- 
-     Column(modifier = Modifier.fillMaxHeight()) {
-         AnimatedVisibility(
-@@ -147,7 +153,12 @@ fun ReaderAppBars(
-             CompositionLocalProvider(
-                 LocalLayoutDirection provides if (sliderOnLeft) LayoutDirection.Ltr else LayoutDirection.Rtl,
-             ) {
--                Row(modifier = Modifier.weight(1f)) {
-+                Row(
-+                    modifier = Modifier
-+                        .weight(1f)
-+                        .fillMaxWidth()
-+                        .windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Horizontal)),
-+                ) {
-                     AnimatedVisibility(
-                         visible = visible,
-                         enter = slideInHorizontally(readerBarsSlideAnimationSpec) { if (sliderOnLeft) -it else it } +
-@@ -195,6 +206,7 @@ fun ReaderAppBars(
-                                 onFaster = onAutoScrollFaster,
-                                 onStart = onStartAutoScroll,
-                                 onSlower = onAutoScrollSlower,
-+                                modifier = Modifier.padding(bottom = if (isTabletUi()) 24.dp else 8.dp),
-                             )
-                         }
-                     }
-@@ -215,11 +227,14 @@ fun ReaderAppBars(
-                         onFaster = onAutoScrollFaster,
-                         onStart = onStartAutoScroll,
-                         onSlower = onAutoScrollSlower,
--                        modifier = Modifier.align(AbsoluteAlignment.Right),
-+                        modifier = Modifier
-+                            .align(AbsoluteAlignment.Right)
-+                            .windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Right)),
-                     )
-                 }
-                 if (chapterNavigatorType.isHorizontal()) {
-                     ChapterNavigator(
-+                        modifier = Modifier.windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Horizontal)),
-                         type = chapterNavigatorType,
-                         onNextChapter = onNextChapter,
-                         enabledNext = enabledNext,
-diff --git a/app/src/main/java/eu/kanade/presentation/util/Permissions.kt b/app/src/main/java/eu/kanade/presentation/util/Permissions.kt
-index 80c2f90b9..f2c1db216 100644
---- a/app/src/main/java/eu/kanade/presentation/util/Permissions.kt
-+++ b/app/src/main/java/eu/kanade/presentation/util/Permissions.kt
-@@ -1,5 +1,9 @@
- package eu.kanade.presentation.util
- 
-+import android.Manifest
-+import android.content.Context
-+import android.content.pm.PackageManager
-+import android.os.Build
- import androidx.compose.runtime.Composable
- import androidx.compose.runtime.DisposableEffect
- import androidx.compose.runtime.getValue
-@@ -7,10 +11,13 @@ import androidx.compose.runtime.mutableStateOf
- import androidx.compose.runtime.remember
- import androidx.compose.runtime.setValue
- import androidx.compose.ui.platform.LocalContext
-+import androidx.core.content.ContextCompat
- import androidx.lifecycle.DefaultLifecycleObserver
- import androidx.lifecycle.LifecycleOwner
- import androidx.lifecycle.compose.LocalLifecycleOwner
- 
-+const val LEGACY_STORAGE_PERMISSION = Manifest.permission.WRITE_EXTERNAL_STORAGE
-+
- @Composable
- fun rememberRequestPackageInstallsPermissionState(initialValue: Boolean = false): Boolean {
-     val context = LocalContext.current
-@@ -32,3 +39,8 @@ fun rememberRequestPackageInstallsPermissionState(initialValue: Boolean = false)
- 
-     return installGranted
- }
-+
-+fun Context.hasLegacyStoragePermission(): Boolean {
-+    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
-+        ContextCompat.checkSelfPermission(this, LEGACY_STORAGE_PERMISSION) == PackageManager.PERMISSION_GRANTED
-+}
-diff --git a/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt b/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt
-index 70ae77c39..2dfe87571 100644
---- a/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt
-+++ b/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt
-@@ -151,7 +151,7 @@ fun WebViewScreenContent(
-                 if (url.startsWith("intent://")) return true
- 
-                 // Only send source headers to the source itself
--                if (request.url.host != headersHost) return false
-+                if (!request.url.host.equals(headersHost, ignoreCase = true)) return false
- 
-                 // Only open valid web urls
-                 if (url.startsWith("http") || url.startsWith("https")) {
-@@ -318,7 +318,7 @@ fun WebViewScreenContent(
-                                     .clip(MaterialTheme.shapes.small)
-                                     .clickable {
-                                         uriHandler.openUri(
--                                            "https://mihon.app/docs/guides/troubleshooting/#cloudflare",
-+                                            "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug",
-                                         )
-                                     },
-                             )
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/App.kt b/app/src/main/java/eu/kanade/tachiyomi/App.kt
-index 3c34d7c8f..958573288 100755
---- a/app/src/main/java/eu/kanade/tachiyomi/App.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/App.kt
-@@ -18,6 +18,7 @@ import androidx.work.Configuration
- import androidx.work.WorkManager
- import coil3.ImageLoader
- import coil3.SingletonImageLoader
-+import coil3.key.Keyer
- import coil3.memory.MemoryCache
- import coil3.network.okhttp.OkHttpNetworkFetcherFactory
- import coil3.request.allowRgb565
-@@ -42,6 +43,7 @@ import eu.kanade.tachiyomi.crash.GlobalExceptionHandler
- import eu.kanade.tachiyom
+  
