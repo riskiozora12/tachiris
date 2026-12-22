@@ -124,6 +124,17 @@ index 187085214..8f2751b11 100644
  
              matchingFallbacks.add("release")
  
+diff --git a/app/proguard-rules.pro b/app/proguard-rules.pro
+index bd8de1452..1fd46bf98 100644
+--- a/app/proguard-rules.pro
++++ b/app/proguard-rules.pro
+@@ -312,3 +312,6 @@
+ -dontwarn org.ietf.jgss.Oid
+ -dontwarn com.google.re2j.Matcher
+ -dontwarn com.google.re2j.Pattern
++
++# Rust JNI bridge: native method names must survive R8 shrinking
++-keep class rustanything.** { *; }
 diff --git a/app/src/main/graphql/mihon/graphql/shikimori/shikimori.graphqls b/app/src/main/graphql/mihon/graphql/shikimori/shikimori.graphqls
 index 17713f5a9..4263b810b 100644
 --- a/app/src/main/graphql/mihon/graphql/shikimori/shikimori.graphqls
@@ -1032,12 +1043,3 @@ index 6d2370528..3fef317ce 100644
 +                    MangaStatus.Upcoming -> stringResource(MR.strings.upcoming)
                      else -> stringResource(MR.strings.unknown)
                  },
-                 overflow = TextOverflow.Ellipsis,
-@@ -625,7 +631,7 @@ private fun ColumnScope.MangaContentInfo(
-     }
- }
- 
--private fun Source.query(): String = """src:"$name" lang:$lang""".takeIf { name.isNotBlank() } ?: "srcid:$id"
-+private fun Source.query(): String = """src:"$name" lang:$legacyLang""".takeIf { name.isNotBlank() } ?: "srcid:$id"
- 
- @Composable
