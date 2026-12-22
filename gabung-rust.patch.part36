@@ -1,3 +1,47 @@
++        "parseHumanReadableByteCount" => {
++            let out = port::parse_human_readable_byte_count(arg(args, 0)?)?;
++            Ok(out.map_or(Value::Null, out_num))
++        }
++        _ => Err(format!("no function `{name}`")),
++    }
++}
++
++/// Runs `name` on the JSON array `args`; never unwinds into the caller.
++pub fn call_json(name: &str, args: &str) -> String {
++    let result = std::panic::catch_unwind(|| {
++        let args: Vec<Value> = serde_json::from_str(args).map_err(|e| e.to_string())?;
++        dispatch(name, &args)
++    });
++    match result {
++        Ok(Ok(value)) => json!({"ok": value}),
++        Ok(Err(message)) => json!({"error": message}),
++        Err(panic) => {
++            let message = panic
++                .downcast_ref::<&str>()
++                .map(ToString::to_string)
++                .or_else(|| panic.downcast_ref::<String>().cloned())
++                .unwrap_or_else(|| "panic".into());
++            json!({"panic": message})
++        }
++    }
++    .to_string()
++}
++
++/// `static native String call(String name, String args)` of `rustanything.MetadatautilRsNative`.
++// SAFETY: the JNI symbol name of that method; nothing else defines it.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_MetadatautilRsNative_call<'local>(
++    mut env: jni::JNIEnv<'local>,
++    _class: jni::objects::JClass<'local>,
++    name: jni::objects::JString<'local>,
++    args: jni::objects::JString<'local>,
++) -> jni::sys::jstring {
++    let read = |env: &mut jni::JNIEnv<'local>, s: &jni::objects::JString<'local>| -> String {
++        env.get_string(s).map(Into::into).unwrap_or_default()
++    };
++    let name = read(&mut env, &name);
++    let args = read(&mut env, &args);
++    env.new_string(call_json(&name, &args))
 +        .map_or(std::ptr::null_mut(), jni::objects::JString::into_raw)
 +}
 +
@@ -1299,53 +1343,3 @@ index 000000000..1f6a3dfb6
 +        if (message != null) {
 +            int colon = message.indexOf(": ");
 +            if (colon > 0 && isTypeName(message, colon)) {
-+                return make(message.substring(0, colon), message.substring(colon + 2));
-+            }
-+            if (colon < 0 && !message.isEmpty() && isTypeName(message, message.length())
-+                && CLASSES.computeIfAbsent(message, RustAnythingError::resolve).isPresent()) {
-+                return make(message, null);
-+            }
-+        }
-+        return new RuntimeException(message);
-+    }
-+
-+    /** Like {@link #from}, but returns a checked exception instead of throwing it. */
-+    public static Throwable of(String message) {
-+        try {
-+            return from(message);
-+        } catch (Throwable t) {
-+            return t;
-+        }
-+    }
-+
-+    private static boolean isTypeName(String s, int end) {
-+        char first = s.charAt(0);
-+        if (!((first >= 'A' && first <= 'Z') || (first >= 'a' && first <= 'z'))) {
-+            return false;
-+        }
-+        for (int i = 1; i < end; i++) {
-+            char c = s.charAt(i);
-+            boolean ok = (c >= 'A' && c <= 'Z')
-+                || (c >= 'a' && c <= 'z')
-+                || (c >= '0' && c <= '9')
-+                || c == '.'
-+                || c == '_'
-+                || c == '$';
-+            if (!ok) {
-+                return false;
-+            }
-+        }
-+        return true;
-+    }
-+
-+    /** The exception the original throws: `type` with the message, else a RuntimeException. */
-+    public RuntimeException real() {
-+        return make(type, getMessage());
-+    }
-+
-+    private static final ThreadLocal<String[]> SLOTS = ThreadLocal.withInitial(() -> new String[2]);
-+
-+    /** This thread's error slot: the Rust side writes a failed call's type and message there. */
-+    public static String[] slot() {
-+        return SLOTS.get();
-+    }
