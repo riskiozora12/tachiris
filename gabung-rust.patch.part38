@@ -1,3 +1,73 @@
+     var author: String?
+ 
+     var status: Int
+ 
++    /**
++     * Primary language of the manga.
++     *
++     * Expected to be a valid IETF BCP 47 language tag, for example:
++     * * `"en"` → English
++     * * `"en-US"` → English (United States)
++     * * `"zh-Hant"` → Traditional Chinese
++     * * `"es-419"` → Spanish (Latin America)
++     * * `"mul"` → Multiple languages
++     * * `"und"` → Undetermined
++     *
++     * If [Source.language] is not `"mul"`, any non-null value must match it.
++     * A `null` value should be treated as [Source.language].
++     *
++     * @see Source.language
++     * @see SChapter.language
++     * @since tachiyomix 1.7
++     */
++    var language: String?
++
++    /**
++     * Language the manga was originally published in.
++     *
++     * Expected to be a valid IETF BCP 47 language tag, following the same format as [language].
++     * `null` if unknown.
++     *
++     * @see language
++     * @since tachiyomix 1.7
++     */
++    var originalLanguage: String?
++
++    /**
++     * Age-based content rating of the manga.
++     *
++     * `null` if unknown.
++     *
++     * @since tachiyomix 1.7
++     */
++    var contentRating: ContentRating?
++
++    /**
++     * Source-provided rating of the manga.
++     *
++     * `null` if the source has no rating for it.
++     *
++     * @see Rating
++     * @since tachiyomix 1.7
++     */
++    var rating: Rating?
++
+     var description: String?
+ 
++    @Deprecated("Provide SManga.genres instead")
+     var genre: String?
+ 
++    var genres: List<String>
++
++    /**
++     * Links to other sites about the manga, such as its official site or where to buy it.
++     *
++     * @see ExternalLink
++     * @since tachiyomix 1.7
++     */
++    var externalLinks: List<ExternalLink>
++
++    /**
 +     * Labelled information about the manga that has no property of its own. Defaults to an empty list.
 +     *
 +     * @see ExtraInfo
