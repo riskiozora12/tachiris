@@ -1,3 +1,45 @@
++    RightToLeft(0),
++    LeftToRight(1),
++    LongStrip(2),
++    ;
++
++    companion object {
++        fun fromCode(code: Int): PreferredReadingMode? = entries.find { it.code == code }
++    }
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt b/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
+index 52b03e23f..45b2399a7 100644
+--- a/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
++++ b/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
+@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
+ import tachiyomi.domain.library.model.LibraryManga
+ import tachiyomi.domain.manga.model.Manga
+ import tachiyomi.domain.manga.model.MangaRemoteUpdate
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.manga.model.MangaUpdate
+ import tachiyomi.domain.manga.model.MangaUserInfoUpdate
+ import tachiyomi.domain.manga.model.MangaWithChapterCount
+@@ -32,7 +33,7 @@ interface MangaRepository {
+     suspend fun getDuplicateLibraryManga(id: Long, title: String): List<MangaWithChapterCount>
+ 
+     suspend fun getUpcomingManga(
+-        statuses: Set<Long>,
++        statuses: Set<MangaStatus>,
+         excludedCategories: List<Long>,
+         includedCategories: List<Long>,
+     ): Flow<List<Manga>>
+diff --git a/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt b/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt
+new file mode 100644
+index 000000000..c30eb5660
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt
+@@ -0,0 +1,23 @@
++package tachiyomi.domain.source.model
++
++import eu.kanade.tachiyomi.source.Source
++
++/**
++ * The source's language in the form the app filters and groups by: [Source.lang], or for a source that only gives
 + * [Source.language], that with `"mul"` and `"und"` as `"all"` and `"other"`.
 + */
 +@Suppress("DEPRECATION")
@@ -642,23 +684,3 @@ index aac426b90..ea7841c4f 100644
      <string name="has_results">ফলাফল আছে</string>
      <string name="popular">জনপ্ৰিয়</string>
      <string name="local_source_help_guide">স্থানীয় উৎস গাইড</string>
--    <string name="no_pinned_sources">আপোনাৰ কোনো পিন কৰা উৎস নাই</string>
-     <string name="chapter_not_found">অধ্যায় পোৱা নগ\'ল</string>
-     <string name="local_invalid_format">অবৈধ অধ্যায় বিন্যাস</string>
-     <string name="local_filter_order_by">অনুসৰি সজাওক</string>
--    <string name="unknown_status">অজ্ঞাত স্থিতি</string>
-     <string name="licensed">লাইচেন্সপ্ৰাপ্ত</string>
-     <string name="publishing_finished">প্ৰকাশ সমাপ্ত</string>
-     <string name="cancelled">বাতিল কৰা হৈছে</string>
-@@ -574,21 +547,16 @@
-     <string name="unknown_author">অজ্ঞাত লেখক</string>
-     <string name="on_hiatus">বিৰতিৰ মাজত</string>
-     <string name="add_to_library">পুথিভঁৰাললৈ যোগ কৰক</string>
--    <string name="remove_from_library">পুথিভঁৰালৰ পৰা আঁতৰাওক</string>
--    <string name="manga_removed_library">পুথিভঁৰালৰ পৰা আঁতৰোৱা হৈছে</string>
-     <string name="unknown_title">অজ্ঞাত শিৰোনাম</string>
-     <string name="manga_info_expand">অধিক</string>
-     <string name="manga_info_collapse">সংক্ষেপ</string>
-     <string name="delete_downloads_for_manga">ডাউনলোড কৰা অধ্যায় মচিব নেকি?</string>
--    <string name="copied_to_clipboard_plain">ক্লিপব\'ৰ্ডলৈ কপি কৰা হৈছে</string>
-     <string name="copied_to_clipboard">ক্লিপব\'ৰ্ডলৈ কপি কৰা হৈছে:\n%1$s</string>
