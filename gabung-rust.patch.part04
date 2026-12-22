@@ -1,3 +1,24 @@
+ import eu.kanade.tachiyomi.data.track.model.TrackSearch
+ import eu.kanade.tachiyomi.source.Source
++import eu.kanade.tachiyomi.source.online.HttpSource
+ import kotlinx.serialization.json.Json
+-import okhttp3.Dns
+-import okhttp3.OkHttpClient
++import tachiyomi.domain.manga.interactor.GetManga
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.source.service.SourceManager
+ import tachiyomi.i18n.MR
+ import tachiyomi.domain.track.model.Track as DomainTrack
+ 
+@@ -23,6 +24,8 @@ import tachiyomi.domain.track.model.Track as DomainTrack
+ class Komga(
+     dependencies: TrackerDependencies,
+     private val json: Json,
++    private val getManga: Lazy<GetManga>,
++    private val sourceManager: Lazy<SourceManager>,
+ ) : BaseTracker(6L, "Komga", dependencies),
+     EnhancedTracker {
+ 
 @@ -32,13 +35,7 @@ class Komga(
          const val COMPLETED = 3L
      }
@@ -985,17 +1006,3 @@ index 0f0a166f6..9bfc54c77 100644
 @@ -80,7 +65,7 @@ class DeepLinkViewModel(
          val localChapter = getChapterByUrlAndMangaId.await(sChapter.url, manga.id)
  
-         if (localChapter != null) return localChapter
--        updateMangaFromRemote(manga, fetchChapters = true).getOrElse { return null }
-+        val _ = updateMangaFromRemote(manga, updateChapters = true).getOrElse { return null }
-         return getChapterByUrlAndMangaId.await(sChapter.url, manga.id)
-     }
- 
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
-index 08bd19a86..77b8bd90e 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
-@@ -59,7 +59,9 @@ import mihon.core.navigation.LocalNavigator
- import mihon.core.navigation.MangaRoute
- import mihon.core.navigation.Navigator
- import mihon.core.navigation.NavigatorDisplay
