@@ -1,4 +1,1089 @@
-et class: &jni::objects::JClass = class.as_obj().into();
+�程到第%d章</string>
+@@ -963,4 +919,29 @@
+     <string name="update_check_skip_title">略過 %s？</string>
+     <string name="update_check_skip_message">更新通常包含錯誤修復與安全性改善。您不會再收到關於此版本的提醒，但當有較新版本釋出時，您仍會收到通知。</string>
+     <string name="information_webview_crashed">WebView 停止運作，且頁面已關閉</string>
++    <string name="action_start_auto_scroll">開始自動捲動</string>
++    <string name="action_auto_scroll_faster">加快</string>
++    <string name="action_auto_scroll_slower">放慢</string>
++    <string name="ext_confirm_uninstall">要解除安裝這個擴充套件嗎？</string>
++    <string name="pref_auto_scroll">自動捲動</string>
++    <string name="pref_auto_scroll_controls">在閱讀器選單中顯示控制項</string>
++    <string name="pref_auto_scroll_controls_summary">自動捲動或翻頁，直到你觸控螢幕為止</string>
++    <string name="pref_crop_instead_of_zoom">以裁切取代縮放</string>
++    <string name="pref_fast_rendering_only">停用圖塊</string>
++    <string name="pref_hold_until_final">一次顯示所有圖塊</string>
++    <string name="pref_read_with_volume_keys_summary">用音量鍵翻頁或捲動；在長條模式下，按住可持續捲動</string>
++    <string name="pref_image_filters">圖片濾鏡</string>
++    <string name="pref_tile_filters">圖塊濾鏡</string>
++    <string name="pref_upscaler">放大演算法</string>
++    <string name="pref_downscaler">縮小演算法</string>
++    <string name="action_choose_shader">選擇著色器</string>
++    <string name="pref_disable_double_tap_gestures">停用雙擊手勢</string>
++    <string name="action_add_shader">新增著色器</string>
++    <string name="image_filter_invalid">無法新增著色器</string>
++    <string name="shader_parameters">參數</string>
++    <string name="shader_param_range">%1$s 到 %2$s，預設 %3$s</string>
++    <string name="shader_param_default">預設 %1$s</string>
++    <string name="pref_redact_sensitive_headers">遮蔽敏感標頭</string>
++    <string name="pref_redact_sensitive_headers_summary">在紀錄中遮蔽特定的敏感內容。與他人分享紀錄時，請保持開啟以維護自身安全。</string>
++    <string name="no_app_found">找不到可開啟此內容的應用程式</string>
+ </resources>
+diff --git a/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt b/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt
+index 1f1175167..50cc400a9 100644
+--- a/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt
++++ b/presentation-core/src/main/java/tachiyomi/presentation/core/components/AdaptiveSheet.kt
+@@ -1,53 +1,32 @@
+ package tachiyomi.presentation.core.components
+ 
+ import androidx.activity.compose.BackHandler
+-import androidx.compose.animation.core.animateFloatAsState
++import androidx.compose.animation.core.Animatable
+ import androidx.compose.animation.core.tween
+ import androidx.compose.foundation.clickable
+-import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
+-import androidx.compose.foundation.gestures.AnchoredDraggableState
+-import androidx.compose.foundation.gestures.DraggableAnchors
+-import androidx.compose.foundation.gestures.Orientation
+-import androidx.compose.foundation.gestures.anchoredDraggable
+-import androidx.compose.foundation.gestures.animateTo
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.fillMaxSize
+-import androidx.compose.foundation.layout.navigationBarsPadding
+-import androidx.compose.foundation.layout.offset
+ import androidx.compose.foundation.layout.padding
+-import androidx.compose.foundation.layout.requiredWidthIn
+-import androidx.compose.foundation.layout.statusBarsPadding
+-import androidx.compose.foundation.layout.systemBarsPadding
++import androidx.compose.foundation.layout.safeDrawingPadding
+ import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.ModalBottomSheet
++import androidx.compose.material3.ModalBottomSheetProperties
++import androidx.compose.material3.SheetValue
+ import androidx.compose.material3.Surface
++import androidx.compose.material3.rememberBottomSheetState
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.derivedStateOf
+-import androidx.compose.runtime.getValue
+-import androidx.compose.runtime.mutableFloatStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+-import androidx.compose.runtime.saveable.rememberSaveable
+-import androidx.compose.runtime.setValue
+-import androidx.compose.runtime.snapshotFlow
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.alpha
+-import androidx.compose.ui.geometry.Offset
+-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+-import androidx.compose.ui.input.nestedscroll.nestedScroll
+-import androidx.compose.ui.layout.onSizeChanged
+-import androidx.compose.ui.platform.LocalDensity
+-import androidx.compose.ui.unit.IntOffset
+-import androidx.compose.ui.unit.Velocity
+ import androidx.compose.ui.unit.dp
+-import kotlinx.coroutines.flow.collectLatest
+-import kotlinx.coroutines.flow.drop
+-import kotlinx.coroutines.flow.filter
++import androidx.compose.ui.window.Dialog
++import androidx.compose.ui.window.DialogProperties
+ import kotlinx.coroutines.launch
+-import kotlin.math.roundToInt
+ 
+ @Composable
+ fun AdaptiveSheet(
+@@ -57,204 +36,87 @@ fun AdaptiveSheet(
+     modifier: Modifier = Modifier,
+     content: @Composable () -> Unit,
+ ) {
+-    val density = LocalDensity.current
+     val scope = rememberCoroutineScope()
+     if (isTabletUi) {
+-        var targetAlpha by remember { mutableFloatStateOf(0f) }
+-        val alpha by animateFloatAsState(
+-            targetValue = targetAlpha,
+-            animationSpec = sheetAnimationSpec,
+-            label = "alpha",
+-        )
+-        val internalOnDismissRequest: () -> Unit = {
+-            scope.launch {
+-                targetAlpha = 0f
+-                onDismissRequest()
+-            }
+-        }
+-        Box(
+-            modifier = Modifier
+-                .clickable(
+-                    interactionSource = null,
+-                    indication = null,
+-                    enabled = enableImplicitDismiss,
+-                    onClick = internalOnDismissRequest,
+-                )
+-                .fillMaxSize()
+-                .alpha(alpha),
+-            contentAlignment = Alignment.Center,
++        Dialog(
++            onDismissRequest = onDismissRequest,
++            properties = dialogProperties,
+         ) {
+-            Surface(
++            val alpha = remember { Animatable(0f) }
++            val internalOnDismissRequest: () -> Unit = {
++                if (alpha.targetValue > 0f) {
++                    scope.launch {
++                        alpha.animateTo(0f, sheetAnimationSpec)
++                        onDismissRequest()
++                    }
++                }
++            }
++            Box(
+                 modifier = Modifier
+-                    .requiredWidthIn(max = 460.dp)
+                     .clickable(
+                         interactionSource = null,
+                         indication = null,
+-                        onClick = {},
+-                    )
+-                    .systemBarsPadding()
+-                    .padding(vertical = 16.dp)
+-                    .then(modifier),
+-                shape = MaterialTheme.shapes.extraLarge,
+-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+-                content = {
+-                    BackHandler(
+-                        enabled = enableImplicitDismiss && remember { derivedStateOf { alpha > 0f } }.value,
+-                        onBack = internalOnDismissRequest,
++                        enabled = enableImplicitDismiss,
++                        onClick = internalOnDismissRequest,
+                     )
+-                    content()
+-                },
+-            )
++                    .fillMaxSize()
++                    .alpha(alpha.value),
++                contentAlignment = Alignment.Center,
++            ) {
++                Surface(
++                    modifier = Modifier
++                        .widthIn(max = 460.dp)
++                        .clickable(
++                            interactionSource = null,
++                            indication = null,
++                            onClick = {},
++                        )
++                        .safeDrawingPadding()
++                        .padding(vertical = 16.dp)
++                        .then(modifier),
++                    shape = MaterialTheme.shapes.extraLarge,
++                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
++                    content = {
++                        BackHandler(
++                            enabled =
++                            enableImplicitDismiss && remember { derivedStateOf { alpha.targetValue > 0f } }.value,
++                            onBack = internalOnDismissRequest,
++                        )
++                        content()
++                    },
++                )
+ 
+-            LaunchedEffect(Unit) {
+-                targetAlpha = 1f
++                LaunchedEffect(Unit) {
++                    alpha.animateTo(1f, sheetAnimationSpec)
++                }
+             }
+         }
+     } else {
+-        val anchoredDraggableState = rememberSaveable(saver = AnchoredDraggableState.Saver()) {
+-            AnchoredDraggableState(initialValue = 1)
+-        }
+-        val flingBehavior = AnchoredDraggableDefaults.flingBehavior(
+-            state = anchoredDraggableState,
+-            positionalThreshold = { _: Float -> with(density) { 56.dp.toPx() } },
+-            animationSpec = sheetAnimationSpec,
+-        )
+-        val internalOnDismissRequest = {
+-            if (anchoredDraggableState.settledValue == 0) {
+-                scope.launch { anchoredDraggableState.animateTo(1) }
+-            }
+-        }
+-        Box(
+-            modifier = Modifier
+-                .clickable(
+-                    interactionSource = null,
+-                    indication = null,
+-                    onClick = internalOnDismissRequest,
+-                )
+-                .fillMaxSize()
+-                .onSizeChanged {
+-                    val anchors = DraggableAnchors {
+-                        0 at 0f
+-                        1 at it.height.toFloat()
+-                    }
+-                    anchoredDraggableState.updateAnchors(anchors)
+-                },
+-            contentAlignment = Alignment.BottomCenter,
++        ModalBottomSheet(
++            onDismissRequest = onDismissRequest,
++            sheetState = rememberBottomSheetState(
++                initialValue = SheetValue.Hidden,
++                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
++            ),
++            sheetMaxWidth = 460.dp,
++            sheetGesturesEnabled = enableImplicitDismiss,
++            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
++            dragHandle = null,
++            properties = ModalBottomSheetProperties(
++                shouldDismissOnBackPress = enableImplicitDismiss,
++                shouldDismissOnClickOutside = enableImplicitDismiss,
++            ),
+         ) {
+-            Surface(
+-                modifier = Modifier
+-                    .widthIn(max = 460.dp)
+-                    .clickable(
+-                        interactionSource = null,
+-                        indication = null,
+-                        onClick = {},
+-                    )
+-                    .then(
+-                        if (enableImplicitDismiss) {
+-                            Modifier.nestedScroll(
+-                                remember(anchoredDraggableState) {
+-                                    anchoredDraggableState.preUpPostDownNestedScrollConnection {
+-                                        scope.launch { anchoredDraggableState.settle(sheetAnimationSpec) }
+-                                    }
+-                                },
+-                            )
+-                        } else {
+-                            Modifier
+-                        },
+-                    )
+-                    .then(modifier)
+-                    .offset {
+-                        IntOffset(
+-                            0,
+-                            anchoredDraggableState.offset
+-                                .takeIf { it.isFinite() }
+-                                ?.roundToInt()
+-                                ?: 0,
+-                        )
+-                    }
+-                    .anchoredDraggable(
+-                        state = anchoredDraggableState,
+-                        orientation = Orientation.Vertical,
+-                        enabled = enableImplicitDismiss,
+-                        flingBehavior = flingBehavior,
+-                    )
+-                    .navigationBarsPadding()
+-                    .statusBarsPadding(),
+-                shape = MaterialTheme.shapes.extraLarge,
+-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+-                content = {
+-                    BackHandler(
+-                        enabled = enableImplicitDismiss && anchoredDraggableState.targetValue == 0,
+-                        onBack = internalOnDismissRequest,
+-                    )
+-                    content()
+-                },
+-            )
+-
+-            LaunchedEffect(anchoredDraggableState) {
+-                scope.launch { anchoredDraggableState.animateTo(0) }
+-                snapshotFlow { anchoredDraggableState.settledValue }
+-                    .drop(1)
+-                    .filter { it == 1 }
+-                    .collectLatest {
+-                        onDismissRequest()
+-                    }
++            Box(modifier = modifier) {
++                content()
+             }
+         }
+     }
+ }
+ 
+-private fun <T> AnchoredDraggableState<T>.preUpPostDownNestedScrollConnection(
+-    onFling: (velocity: Float) -> Unit,
+-) = object : NestedScrollConnection {
+-    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+-        val delta = available.toFloat()
+-        return if (delta < 0 && source == NestedScrollSource.UserInput) {
+-            dispatchRawDelta(delta).toOffset()
+-        } else {
+-            Offset.Zero
+-        }
+-    }
+-
+-    override fun onPostScroll(
+-        consumed: Offset,
+-        available: Offset,
+-        source: NestedScrollSource,
+-    ): Offset {
+-        return if (source == NestedScrollSource.UserInput) {
+-            dispatchRawDelta(available.toFloat()).toOffset()
+-        } else {
+-            Offset.Zero
+-        }
+-    }
+-
+-    override suspend fun onPreFling(available: Velocity): Velocity {
+-        val toFling = available.toFloat()
+-        return if (toFling < 0 && offset > anchors.minPosition()) {
+-            onFling(toFling)
+-            // since we go to the anchor with tween settling, consume all for the best UX
+-            available
+-        } else {
+-            Velocity.Zero
+-        }
+-    }
+-
+-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+-        onFling(available.toFloat())
+-        return if (targetValue != settledValue) {
+-            available
+-        } else {
+-            Velocity.Zero
+-        }
+-    }
+-
+-    private fun Float.toOffset(): Offset = Offset(0f, this)
+-
+-    @JvmName("velocityToFloat")
+-    private fun Velocity.toFloat() = this.y
+-
+-    @JvmName("offsetToFloat")
+-    private fun Offset.toFloat(): Float = this.y
+-}
++private val dialogProperties = DialogProperties(
++    usePlatformDefaultWidth = false,
++    decorFitsSystemWindows = false,
++)
+ 
+ private val sheetAnimationSpec = tween<Float>(durationMillis = 350)
+diff --git a/presentation-core/src/main/java/tachiyomi/presentation/core/components/SettingsItems.kt b/presentation-core/src/main/java/tachiyomi/presentation/core/components/SettingsItems.kt
+index 6496ee78c..808f72ee5 100644
+--- a/presentation-core/src/main/java/tachiyomi/presentation/core/components/SettingsItems.kt
++++ b/presentation-core/src/main/java/tachiyomi/presentation/core/components/SettingsItems.kt
+@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.lazy.grid.GridCells
+ import androidx.compose.foundation.lazy.grid.LazyGridScope
+ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
++import androidx.compose.foundation.text.input.TextFieldLineLimits
++import androidx.compose.foundation.text.input.rememberTextFieldState
+ import androidx.compose.material3.Checkbox
+ import androidx.compose.material3.DropdownMenuItem
+ import androidx.compose.material3.ExposedDropdownMenu
+@@ -30,11 +32,14 @@ import androidx.compose.material3.Text
+ import androidx.compose.material3.darkColorScheme
+ import androidx.compose.material3.lightColorScheme
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableIntStateOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberUpdatedState
+ import androidx.compose.runtime.setValue
++import androidx.compose.runtime.snapshotFlow
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.Color
+@@ -46,6 +51,7 @@ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.tooling.preview.PreviewLightDark
+ import androidx.compose.ui.unit.dp
+ import dev.icerock.moko.resources.StringResource
++import kotlinx.coroutines.flow.drop
+ import mihon.icons.materialsymbols.MaterialSymbols
+ import mihon.icons.materialsymbols.rounded.ArrowDownward
+ import mihon.icons.materialsymbols.rounded.ArrowUpward
+@@ -371,15 +377,21 @@ fun TriStateItem(
+ }
+ 
+ @Composable
+-fun TextItem(label: String, value: String, onChange: (String) -> Unit) {
++fun TextItem(label: String, initialValue: String, onChange: (String) -> Unit) {
++    val state = rememberTextFieldState(initialValue)
++    val currentOnChange by rememberUpdatedState(onChange)
++    LaunchedEffect(state) {
++        snapshotFlow { state.text.toString() }
++            .drop(1)
++            .collect { currentOnChange(it) }
++    }
+     OutlinedTextField(
+         modifier = Modifier
+             .fillMaxWidth()
+             .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
+         label = { Text(text = label) },
+-        value = value,
+-        onValueChange = onChange,
+-        singleLine = true,
++        state = state,
++        lineLimits = TextFieldLineLimits.SingleLine,
+     )
+ }
+ 
+diff --git a/presentation-core/src/main/res/values/colors.xml b/presentation-core/src/main/res/values/colors.xml
+index d95de2c4a..7a00484ed 100755
+--- a/presentation-core/src/main/res/values/colors.xml
++++ b/presentation-core/src/main/res/values/colors.xml
+@@ -26,6 +26,6 @@
+     <color name="md_black_1000_12">#1F000000</color>
+     <color name="md_white_1000_12">#1FFFFFFF</color>
+ 
+-    <color name="ic_launcher_background">#232B30</color>
++    <color name="ic_launcher_background">#0B0E11</color>
+ 
+ </resources>
+diff --git a/rust/metadatautil/.gitignore b/rust/metadatautil/.gitignore
+new file mode 100644
+index 000000000..2f7896d1d
+--- /dev/null
++++ b/rust/metadatautil/.gitignore
+@@ -0,0 +1 @@
++target/
+diff --git a/rust/metadatautil/Cargo.lock b/rust/metadatautil/Cargo.lock
+new file mode 100644
+index 000000000..b93526f2e
+--- /dev/null
++++ b/rust/metadatautil/Cargo.lock
+@@ -0,0 +1,397 @@
++# This file is automatically @generated by Cargo.
++# It is not intended for manual editing.
++version = 4
++
++[[package]]
++name = "bytes"
++version = "1.12.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
++
++[[package]]
++name = "cc"
++version = "1.15.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
++dependencies = [
++ "find-msvc-tools",
++ "shlex",
++]
++
++[[package]]
++name = "cesu8"
++version = "1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6d43a04d8753f35258c91f8ec639f792891f748a1edbd759cf1dcea3382ad83c"
++
++[[package]]
++name = "cfg-if"
++version = "1.0.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
++
++[[package]]
++name = "combine"
++version = "4.6.10"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4975c25ba6a0c525b83d1595ce81a38c8fdfe494c9d54a16d4b5509c57f8dc22"
++dependencies = [
++ "bytes",
++ "memchr",
++]
++
++[[package]]
++name = "equivalent"
++version = "1.0.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
++
++[[package]]
++name = "find-msvc-tools"
++version = "0.1.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
++
++[[package]]
++name = "foldhash"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
++
++[[package]]
++name = "hashbrown"
++version = "0.17.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
++
++[[package]]
++name = "indexmap"
++version = "2.15.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
++dependencies = [
++ "equivalent",
++ "hashbrown",
++]
++
++[[package]]
++name = "itoa"
++version = "1.0.19"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
++
++[[package]]
++name = "jni"
++version = "0.21.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1a87aa2bb7d2af34197c04845522473242e1aa17c12f4935d5856491a7fb8c97"
++dependencies = [
++ "cesu8",
++ "cfg-if",
++ "combine",
++ "jni-sys 0.3.1",
++ "log",
++ "thiserror",
++ "walkdir",
++ "windows-sys 0.45.0",
++]
++
++[[package]]
++name = "jni-sys"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "41a652e1f9b6e0275df1f15b32661cf0d4b78d4d87ddec5e0c3c20f097433258"
++dependencies = [
++ "jni-sys 0.4.1",
++]
++
++[[package]]
++name = "jni-sys"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c6377a88cb3910bee9b0fa88d4f42e1d2da8e79915598f65fb0c7ee14c878af2"
++dependencies = [
++ "jni-sys-macros",
++]
++
++[[package]]
++name = "jni-sys-macros"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "38c0b942f458fe50cdac086d2f946512305e5631e720728f2a61aabcd47a6264"
++dependencies = [
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "libmimalloc-sys"
++version = "0.1.49"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6a45a52f43e1c16f667ccfe4dd8c85b7f7c204fd5e3bf46c5b0db9a5c3c0b8e9"
++dependencies = [
++ "cc",
++]
++
++[[package]]
++name = "log"
++version = "0.4.35"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
++
++[[package]]
++name = "memchr"
++version = "2.8.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
++
++[[package]]
++name = "metadatautil-rs"
++version = "0.1.0"
++dependencies = [
++ "jni",
++ "mimalloc",
++ "serde",
++ "serde_json",
++]
++
++[[package]]
++name = "mimalloc"
++version = "0.1.52"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2d4139bb28d14ad1facf21d5eb8825051b326e172d216b39f6d31df53cc97862"
++dependencies = [
++ "libmimalloc-sys",
++]
++
++[[package]]
++name = "proc-macro2"
++version = "1.0.107"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
++dependencies = [
++ "unicode-ident",
++]
++
++[[package]]
++name = "quote"
++version = "1.0.47"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
++dependencies = [
++ "proc-macro2",
++]
++
++[[package]]
++name = "same-file"
++version = "1.0.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502"
++dependencies = [
++ "winapi-util",
++]
++
++[[package]]
++name = "serde"
++version = "1.0.230"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
++dependencies = [
++ "serde_core",
++ "serde_derive",
++]
++
++[[package]]
++name = "serde_core"
++version = "1.0.230"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
++dependencies = [
++ "serde_derive",
++]
++
++[[package]]
++name = "serde_derive"
++version = "1.0.230"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.10",
++]
++
++[[package]]
++name = "serde_json"
++version = "1.0.157"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
++dependencies = [
++ "foldhash",
++ "indexmap",
++ "itoa",
++ "memchr",
++ "serde",
++ "serde_core",
++ "zmij",
++]
++
++[[package]]
++name = "shlex"
++version = "2.0.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
++
++[[package]]
++name = "syn"
++version = "2.0.119"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
++[[package]]
++name = "syn"
++version = "3.0.10"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
++[[package]]
++name = "thiserror"
++version = "1.0.69"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b6aaf5339b578ea85b50e080feb250a3e8ae8cfcdff9a461c9ec2904bc923f52"
++dependencies = [
++ "thiserror-impl",
++]
++
++[[package]]
++name = "thiserror-impl"
++version = "1.0.69"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4fee6c4efc90059e10f81e6d42c60a18f76588c3d74cb83a0b242a2b6c7504c1"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "unicode-ident"
++version = "1.0.27"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
++
++[[package]]
++name = "walkdir"
++version = "2.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b42e295b7452c4604982280d8586001fcad9b8b201cac67bca9771e7a7475403"
++dependencies = [
++ "same-file",
++ "winapi-util",
++]
++
++[[package]]
++name = "winapi-util"
++version = "0.1.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
++dependencies = [
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "windows-link"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
++
++[[package]]
++name = "windows-sys"
++version = "0.45.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "75283be5efb2831d37ea142365f009c02ec203cd29a3ebecbc093d52315b66d0"
++dependencies = [
++ "windows-targets",
++]
++
++[[package]]
++name = "windows-sys"
++version = "0.61.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
++dependencies = [
++ "windows-link",
++]
++
++[[package]]
++name = "windows-targets"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8e5180c00cd44c9b1c88adb3693291f1cd93605ded80c250a75d472756b4d071"
++dependencies = [
++ "windows_aarch64_gnullvm",
++ "windows_aarch64_msvc",
++ "windows_i686_gnu",
++ "windows_i686_msvc",
++ "windows_x86_64_gnu",
++ "windows_x86_64_gnullvm",
++ "windows_x86_64_msvc",
++]
++
++[[package]]
++name = "windows_aarch64_gnullvm"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "597a5118570b68bc08d8d59125332c54f1ba9d9adeedeef5b99b02ba2b0698f8"
++
++[[package]]
++name = "windows_aarch64_msvc"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e08e8864a60f06ef0d0ff4ba04124db8b0fb3be5776a5cd47641e942e58c4d43"
++
++[[package]]
++name = "windows_i686_gnu"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c61d927d8da41da96a81f029489353e68739737d3beca43145c8afec9a31a84f"
++
++[[package]]
++name = "windows_i686_msvc"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "44d840b6ec649f480a41c8d80f9c65108b92d89345dd94027bfe06ac444d1060"
++
++[[package]]
++name = "windows_x86_64_gnu"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8de912b8b8feb55c064867cf047dda097f92d51efad5b491dfb98f6bbb70cb36"
++
++[[package]]
++name = "windows_x86_64_gnullvm"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "26d41b46a36d453748aedef1486d5c7a85db22e56aff34643984ea85514e94a3"
++
++[[package]]
++name = "windows_x86_64_msvc"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9aec5da331524158c6d1a4ac0ab1541149c0b9505fde06423b02f5ef0106b9f0"
++
++[[package]]
++name = "zmij"
++version = "1.0.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+diff --git a/rust/metadatautil/Cargo.toml b/rust/metadatautil/Cargo.toml
+new file mode 100644
+index 000000000..3f4a9d106
+--- /dev/null
++++ b/rust/metadatautil/Cargo.toml
+@@ -0,0 +1,35 @@
++[package]
++name = "metadatautil-rs"
++version = "0.1.0"
++edition = "2024"
++rust-version = "1.97"
++publish = false
++description = "Rust port of `src/main/kotlin/exh/metadata/MetadataUtil.kt`, generated by rust-anything"
++
++[lib]
++crate-type = ["cdylib", "rlib"]
++
++[dependencies]
++serde = { version = "1", features = ["derive"] }
++serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
++jni = "0.21"
++mimalloc = { version = "0.1", features = ["local_dynamic_tls"] }
++
++[profile.release]
++lto = true
++
++[lints.clippy]
++all = { level = "warn", priority = -1 }
++
++[lints.rust]
++unused_lifetimes = "warn"
++trivial_numeric_casts = "warn"
++
++[target.'cfg(target_vendor = "apple")'.dependencies]
++mimalloc = { version = "0.1.49", features = ["v2"] }
++
++[features]
++global-allocator = []
++default = ["global-allocator"]
++
++[workspace]
+diff --git a/rust/metadatautil/src/lib.rs b/rust/metadatautil/src/lib.rs
+new file mode 100644
+index 000000000..e17082407
+--- /dev/null
++++ b/rust/metadatautil/src/lib.rs
+@@ -0,0 +1,330 @@
++//! The Kotlin bridge for `src/main/kotlin/exh/metadata/MetadataUtil.kt`, generated by rust-anything from `src/port.rs`: a JSON
++//! dispatcher over the port, and its entry point. Regenerate with `rust-anything refresh`.
++
++use serde_json::{Value, json};
++
++pub mod port;
++
++/// mimalloc: faster than the system allocator per call, and batches on all cores do not
++/// serialize on it.
++#[cfg(feature = "global-allocator")]
++#[global_allocator]
++static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
++
++pub mod wire;
++
++/// Argument `i`, decoded from JSON into the port's parameter type.
++fn arg<T: serde::de::DeserializeOwned>(args: &[Value], i: usize) -> Result<T, String> {
++    serde_json::from_value(args.get(i).cloned().unwrap_or(Value::Null))
++        .map_err(|e| format!("argument {i}: {e}"))
++}
++
++/// A float argument: JSON has no NaN or infinities, so they arrive as `{"$num": "NaN"}`.
++#[allow(dead_code)]
++fn num(args: &[Value], i: usize) -> Result<f64, String> {
++    match args.get(i) {
++        Some(Value::Object(o)) => match o.get("$num").and_then(Value::as_str) {
++            Some("NaN") => Ok(f64::NAN),
++            Some("Infinity") => Ok(f64::INFINITY),
++            Some("-Infinity") => Ok(f64::NEG_INFINITY),
++            Some("-0") => Ok(-0.0),
++            _ => Err(format!("argument {i}: not a number")),
++        },
++        _ => arg(args, i),
++    }
++}
++
++#[allow(dead_code)]
++fn num_vec(args: &[Value], i: usize) -> Result<Vec<f64>, String> {
++    match args.get(i) {
++        Some(Value::Array(items)) => (0..items.len()).map(|j| num(items, j)).collect(),
++        _ => arg(args, i),
++    }
++}
++
++#[allow(dead_code)]
++fn opt_num_vec(args: &[Value], i: usize) -> Result<Option<Vec<f64>>, String> {
++    match args.get(i) {
++        None | Some(Value::Null) => Ok(None),
++        Some(_) => num_vec(args, i).map(Some),
++    }
++}
++
++#[allow(dead_code)]
++fn opt_num(args: &[Value], i: usize) -> Result<Option<f64>, String> {
++    match args.get(i) {
++        None | Some(Value::Null) => Ok(None),
++        Some(_) => num(args, i).map(Some),
++    }
++}
++
++#[allow(dead_code)]
++fn out_num(x: f64) -> Value {
++    if x.is_nan() {
++        json!({"$num": "NaN"})
++    } else if x.is_infinite() {
++        json!({"$num": if x > 0.0 { "Infinity" } else { "-Infinity" }})
++    } else if x == 0.0 && x.is_sign_negative() {
++        json!({"$num": "-0"})
++    } else {
++        json!(x)
++    }
++}
++
++fn dispatch(name: &str, args: &[Value]) -> Result<Value, String> {
++    match name {
++        "humanReadableByteCount" => {
++            let out = port::human_readable_byte_count(arg(args, 0)?, arg(args, 1)?)?;
++            Ok(serde_json::to_value(out).map_err(|e| e.to_string())?)
++        }
++        "parseHumanReadableByteCount" => {
++            let out = port::parse_human_readable_byte_count(arg(args, 0)?)?;
++            Ok(out.map_or(Value::Null, out_num))
++        }
++        _ => Err(format!("no function `{name}`")),
++    }
++}
++
++/// Runs `name` on the JSON array `args`; never unwinds into the caller.
++pub fn call_json(name: &str, args: &str) -> String {
++    let result = std::panic::catch_unwind(|| {
++        let args: Vec<Value> = serde_json::from_str(args).map_err(|e| e.to_string())?;
++        dispatch(name, &args)
++    });
++    match result {
++        Ok(Ok(value)) => json!({"ok": value}),
++        Ok(Err(message)) => json!({"error": message}),
++        Err(panic) => {
++            let message = panic
++                .downcast_ref::<&str>()
++                .map(ToString::to_string)
++                .or_else(|| panic.downcast_ref::<String>().cloned())
++                .unwrap_or_else(|| "panic".into());
++            json!({"panic": message})
++        }
++    }
++    .to_string()
++}
++
++/// `static native String call(String name, String args)` of `rustanything.MetadatautilRsNative`.
++// SAFETY: the JNI symbol name of that method; nothing else defines it.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_MetadatautilRsNative_call<'local>(
++    mut env: jni::JNIEnv<'local>,
++    _class: jni::objects::JClass<'local>,
++    name: jni::objects::JString<'local>,
++    args: jni::objects::JString<'local>,
++) -> jni::sys::jstring {
++    let read = |env: &mut jni::JNIEnv<'local>, s: &jni::objects::JString<'local>| -> String {
++        env.get_string(s).map(Into::into).unwrap_or_default()
++    };
++    let name = read(&mut env, &name);
++    let args = read(&mut env, &args);
++    env.new_string(call_json(&name, &args))
++        .map_or(std::ptr::null_mut(), jni::objects::JString::into_raw)
++}
++
++/// `rustanything.RustAnythingError` and its `(String, String)` constructor, resolved once per process.
++type Exception = (jni::objects::GlobalRef, jni::objects::JMethodID);
++static RUST_ANYTHING_ERROR: std::sync::OnceLock<Option<Exception>> = std::sync::OnceLock::new();
++
++fn rust_anything_error(env: &mut jni::JNIEnv) -> Option<Exception> {
++    RUST_ANYTHING_ERROR
++        .get_or_init(|| {
++            let class = env.find_class("rustanything/RustAnythingError").ok()?;
++            let ctor = env
++                .get_method_id(&class, "<init>", "(Ljava/lang/String;Ljava/lang/String;)V")
++                .ok()?;
++            Some((env.new_global_ref(class).ok()?, ctor))
++        })
++        .clone()
++}
++
++/// Splits `"Type: message"`; anything else has no type, and Java decides from the whole message
++/// (a bare `"Type"` is that exception, the rest a RuntimeException).
++fn split_error(message: &str) -> (&str, &str) {
++    message
++        .split_once(": ")
++        .filter(|(k, _)| {
++            k.starts_with(|c: char| c.is_ascii_alphabetic())
++                && k.chars()
++                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '$'))
++        })
++        .unwrap_or(("", message))
++}
++
++#[allow(dead_code)]
++/// Hands an error back through the caller's `String[2]` slot: type and message. The Java side
++/// throws it, which is much cheaper than an exception raised from native code.
++fn report(env: &mut jni::JNIEnv, slot: &jni::objects::JObjectArray, message: &str) {
++    let (kind, text) = split_error(message);
++    let Ok(kind) = env.new_string(kind) else {
++        return;
++    };
++    let Ok(text) = env.new_string(text) else {
++        return;
++    };
++    if env.set_object_array_element(slot, 0, &kind).is_err() {
++        return;
++    }
++    let _ = env.set_object_array_element(slot, 1, &text);
++}
++
++#[allow(dead_code)]
++/// Throws `"Type: message"` as a `RustAnythingError` without a stack trace, which is cheap from
++/// native code; the generated Java turns it into a `Type` exception, built in Java.
++fn throw(env: &mut jni::JNIEnv, message: &str) {
++    let (kind, text) = split_error(message);
++    let Some((class, ctor)) = rust_anything_error(env) else {
++        let _ = env.exception_clear();
++        let _ = env.throw_new("java/lang/RuntimeException", message);
++        return;
++    };
++    let Ok(kind) = env.new_string(kind) else {
++        return;
++    };
++    let Ok(text) = env.new_string(text) else {
++        return;
++    };
++    let class: &jni::objects::JClass = class.as_obj().into();
 +    let args = [
 +        jni::objects::JValue::Object(&kind).as_jni(),
 +        jni::objects::JValue::Object(&text).as_jni(),
@@ -271,1079 +1356,4 @@ index 000000000..d9daae6df
 +/// without the Java form, underscores in some positions); keep to the
 +/// decimal grammar both share: sign, digits, '.', exponent.
 +fn is_decimal_literal(text: &str) -> bool {
-+    let bytes = text.as_bytes();
-+    let mut i = 0;
-+    if i < bytes.len() && (bytes[i] == b'+' || bytes[i] == b'-') {
-+        i += 1;
-+    }
-+    let mut digits = 0;
-+    while i < bytes.len() && bytes[i].is_ascii_digit() {
-+        i += 1;
-+        digits += 1;
-+    }
-+    if i < bytes.len() && bytes[i] == b'.' {
-+        i += 1;
-+        while i < bytes.len() && bytes[i].is_ascii_digit() {
-+            i += 1;
-+            digits += 1;
-+        }
-+    }
-+    if digits == 0 {
-+        return false;
-+    }
-+    if i < bytes.len() && (bytes[i] == b'e' || bytes[i] == b'E') {
-+        i += 1;
-+        if i < bytes.len() && (bytes[i] == b'+' || bytes[i] == b'-') {
-+            i += 1;
-+        }
-+        let mut exp_digits = 0;
-+        while i < bytes.len() && bytes[i].is_ascii_digit() {
-+            i += 1;
-+            exp_digits += 1;
-+        }
-+        if exp_digits == 0 {
-+            return false;
-+        }
-+    }
-+    i == bytes.len()
-+}
-diff --git a/rust/metadatautil/src/wire.rs b/rust/metadatautil/src/wire.rs
-new file mode 100644
-index 000000000..3e8455e28
---- /dev/null
-+++ b/rust/metadatautil/src/wire.rs
-@@ -0,0 +1,738 @@
-+//! The binary wire between the source language and the port. Generated by rust-anything.
-+
-+#![forbid(unsafe_code)]
-+#![allow(dead_code)]
-+
-+use serde_json::{Map, Value, json};
-+
-+/// A wire type, for converting `serde_json::Value`s.
-+pub enum Schema {
-+    I64,
-+    F64,
-+    Bool,
-+    Str,
-+    List(&'static Schema),
-+    Map(&'static Schema),
-+    Opt(&'static Schema),
-+    Struct(&'static [(&'static str, Schema)]),
-+    Tuple(&'static [Schema]),
-+    Num,
-+    Str16,
-+    OptJs(&'static Schema),
-+    Obj(&'static [(&'static str, Schema)]),
-+    Map16(&'static Schema),
-+    Dyn,
-+}
-+
-+impl Schema {
-+    /// The item type of a list, map or option.
-+    pub const fn inner(&self) -> &Schema {
-+        match self {
-+            Self::List(s) | Self::Map(s) | Self::Opt(s) | Self::OptJs(s) | Self::Map16(s) => s,
-+            _ => self,
-+        }
-+    }
-+}
-+
-+pub struct Reader<'a> {
-+    bytes: &'a [u8],
-+    at: usize,
-+}
-+
-+const SHORT: &str = "TypeError: wire data ended early";
-+
-+impl<'a> Reader<'a> {
-+    pub fn new(bytes: &'a [u8]) -> Self {
-+        Self { bytes, at: 0 }
-+    }
-+
-+    fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
-+        let end = self
-+            .at
-+            .checked_add(n)
-+            .filter(|&e| e <= self.bytes.len())
-+            .ok_or(SHORT)?;
-+        let out = &self.bytes[self.at..end];
-+        self.at = end;
-+        Ok(out)
-+    }
-+
-+    pub fn tag(&mut self) -> Result<u8, String> {
-+        Ok(self.take(1)?[0])
-+    }
-+
-+    pub fn count(&mut self) -> Result<usize, String> {
-+        let b = self.take(4)?;
-+        Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize)
-+    }
-+
-+    pub fn i64(&mut self) -> Result<i64, String> {
-+        let b = self.take(8)?;
-+        Ok(i64::from_le_bytes(b.try_into().map_err(|_| SHORT)?))
-+    }
-+
-+    pub fn f64(&mut self) -> Result<f64, String> {
-+        let b = self.take(8)?;
-+        Ok(f64::from_le_bytes(b.try_into().map_err(|_| SHORT)?))
-+    }
-+
-+    pub fn bool(&mut self) -> Result<bool, String> {
-+        Ok(self.tag()? != 0)
-+    }
-+
-+    /// A string; `None` for null.
-+    pub fn opt_string(&mut self) -> Result<Option<String>, String> {
-+        if self.tag()? == 0 {
-+            return Ok(None);
-+        }
-+        let n = self.count()?;
-+        Ok(Some(String::from_utf8_lossy(self.take(n)?).into_owned()))
-+    }
-+
-+    pub fn string(&mut self) -> Result<String, String> {
-+        self.opt_string()?
-+            .ok_or_else(|| "NullPointerException: null string".to_string())
-+    }
-+
-+    pub fn opt<T>(
-+        &mut self,
-+        item: impl FnOnce(&mut Self) -> Result<T, String>,
-+    ) -> Result<Option<T>, String> {
-+        if self.tag()? == 0 {
-+            Ok(None)
-+        } else {
-+            item(self).map(Some)
-+        }
-+    }
-+
-+    pub fn required<T>(
-+        &mut self,
-+        item: impl FnOnce(&mut Self) -> Result<T, String>,
-+    ) -> Result<T, String> {
-+        self.opt(item)?
-+            .ok_or_else(|| "NullPointerException: null value".to_string())
-+    }
-+
-+    /// A JS string as UTF-16 code units.
-+    pub fn units(&mut self) -> Result<Vec<u16>, String> {
-+        if self.tag()? == 0 {
-+            return Err("TypeError: expected a string".into());
-+        }
-+        let n = self.count()?;
-+        let bytes = self.take(n.checked_mul(2).ok_or(SHORT)?)?;
-+        Ok(bytes
-+            .as_chunks::<2>()
-+            .0
-+            .iter()
-+            .map(|b| u16::from_le_bytes(*b))
-+            .collect())
-+    }
-+
-+    /// A JS string; lone surrogates become U+FFFD, as napi's own conversion does.
-+    pub fn string16(&mut self) -> Result<String, String> {
-+        Ok(String::from_utf16_lossy(&self.units()?))
-+    }
-+
-+    /// A JS optional value: 0 `undefined`, 1 a value, 2 `null`.
-+    pub fn opt_js<T>(
-+        &mut self,
-+        item: impl FnOnce(&mut Self) -> Result<T, String>,
-+    ) -> Result<Option<T>, String> {
-+        if self.tag()? == 1 {
-+            item(self).map(Some)
-+        } else {
-+            Ok(None)
-+        }
-+    }
-+
-+    pub fn required_js<T>(
-+        &mut self,
-+        item: impl FnOnce(&mut Self) -> Result<T, String>,
-+    ) -> Result<T, String> {
-+        self.opt_js(item)?
-+            .ok_or_else(|| "TypeError: expected a value, got undefined or null".to_string())
-+    }
-+
-+    /// A string-keyed record (keys as JS strings).
-+    pub fn map16<T>(
-+        &mut self,
-+        mut item: impl FnMut(&mut Self) -> Result<T, String>,
-+    ) -> Result<Vec<(String, T)>, String> {
-+        if self.tag()? == 0 {
-+            return Ok(Vec::new());
-+        }
-+        let n = self.count()?;
-+        let mut out = Vec::with_capacity(n.min(1 << 16));
-+        for _ in 0..n {
-+            let key = self.string16()?;
-+            out.push((key, item(self)?));
-+        }
-+        Ok(out)
-+    }
-+
-+    /// A list; nil reads as empty.
-+    pub fn list<T>(
-+        &mut self,
-+        mut item: impl FnMut(&mut Self) -> Result<T, String>,
-+    ) -> Result<Vec<T>, String> {
-+        if self.tag()? == 0 {
-+            return Ok(Vec::new());
-+        }
-+        let n = self.count()?;
-+        let mut out = Vec::with_capacity(n.min(1 << 16));
-+        for _ in 0..n {
-+            out.push(item(self)?);
-+        }
-+        Ok(out)
-+    }
-+
-+    /// A map's entries; nil reads as empty.
-+    pub fn map<T>(
-+        &mut self,
-+        mut item: impl FnMut(&mut Self) -> Result<T, String>,
-+    ) -> Result<Vec<(String, T)>, String> {
-+        if self.tag()? == 0 {
-+            return Ok(Vec::new());
-+        }
-+        let n = self.count()?;
-+        let mut out = Vec::with_capacity(n.min(1 << 16));
-+        for _ in 0..n {
-+            let key = self.string()?;
-+            out.push((key, item(self)?));
-+        }
-+        Ok(out)
-+    }
-+}
-+
-+#[derive(Default)]
-+pub struct Writer(pub Vec<u8>);
-+
-+impl Writer {
-+    pub fn tag(&mut self, t: u8) {
-+        self.0.push(t);
-+    }
-+
-+    pub fn count(&mut self, n: usize) {
-+        self.0
-+            .extend_from_slice(&u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes());
-+    }
-+
-+    pub fn i64(&mut self, v: i64) {
-+        self.0.extend_from_slice(&v.to_le_bytes());
-+    }
-+
-+    pub fn f64(&mut self, v: f64) {
-+        self.0.extend_from_slice(&v.to_le_bytes());
-+    }
-+
-+    pub fn bool(&mut self, v: bool) {
-+        self.0.push(u8::from(v));
-+    }
-+
-+    pub fn string(&mut self, s: &str) {
-+        self.tag(1);
-+        self.count(s.len());
-+        self.0.extend_from_slice(s.as_bytes());
-+    }
-+
-+    /// A JS string from a Rust one (well-formed: tag 1).
-+    pub fn string16(&mut self, s: &str) {
-+        self.tag(1);
-+        let at = self.0.len();
-+        self.count(0);
-+        let mut n = 0usize;
-+        for u in s.encode_utf16() {
-+            self.0.extend_from_slice(&u.to_le_bytes());
-+            n += 1;
-+        }
-+        self.0[at..at + 4].copy_from_slice(&u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes());
-+    }
-+
-+    /// A JS string from code units, lone surrogates included (tag 4).
-+    pub fn units(&mut self, units: &[u16]) {
-+        self.tag(4);
-+        self.count(units.len());
-+        for u in units {
-+            self.0.extend_from_slice(&u.to_le_bytes());
-+        }
-+    }
-+}
-+
-+fn float_value(x: f64) -> Value {
-+    if x.is_nan() {
-+        json!({"$num": "NaN"})
-+    } else if x.is_infinite() {
-+        json!({"$num": if x > 0.0 { "Infinity" } else { "-Infinity" }})
-+    } else if x == 0.0 && x.is_sign_negative() {
-+        json!({"$num": "-0"})
-+    } else {
-+        json!(x)
-+    }
-+}
-+
-+fn value_float(v: &Value) -> Option<f64> {
-+    match v {
-+        Value::Number(n) => n.as_f64(),
-+        Value::Object(o) => match o.get("$num")?.as_str()? {
-+            "NaN" => Some(f64::NAN),
-+            "Infinity" => Some(f64::INFINITY),
-+            "-Infinity" => Some(f64::NEG_INFINITY),
-+            "-0" => Some(-0.0),
-+            _ => None,
-+        },
-+        _ => None,
-+    }
-+}
-+
-+/// Reads a value of `schema` as JSON: null for nil, `{"$num": ...}` for NaN and infinities.
-+pub fn read_value(r: &mut Reader, schema: &Schema) -> Result<Value, String> {
-+    Ok(match schema {
-+        Schema::I64 => json!(r.i64()?),
-+        Schema::F64 => float_value(r.f64()?),
-+        Schema::Bool => Value::Bool(r.bool()?),
-+        Schema::Str => r.opt_string()?.map_or(Value::Null, Value::String),
-+        Schema::Opt(inner) => r.opt(|r| read_value(r, inner))?.unwrap_or(Value::Null),
-+        Schema::List(item) => {
-+            if r.tag()? == 0 {
-+                Value::Null
-+            } else {
-+                let n = r.count()?;
-+                let mut out = Vec::with_capacity(n.min(1 << 16));
-+                for _ in 0..n {
-+                    out.push(read_value(r, item)?);
-+                }
-+                Value::Array(out)
-+            }
-+        }
-+        Schema::Map(item) => {
-+            if r.tag()? == 0 {
-+                Value::Null
-+            } else {
-+                let n = r.count()?;
-+                let mut out = Map::new();
-+                for _ in 0..n {
-+                    let key = r.string()?;
-+                    out.insert(key, read_value(r, item)?);
-+                }
-+                Value::Object(out)
-+            }
-+        }
-+        Schema::Struct(fields) => {
-+            if r.tag()? == 0 {
-+                Value::Null
-+            } else {
-+                let mut out = Map::new();
-+                for (key, field) in *fields {
-+                    out.insert((*key).to_string(), read_value(r, field)?);
-+                }
-+                Value::Object(out)
-+            }
-+        }
-+        Schema::Tuple(items) => Value::Array(
-+            items
-+                .iter()
-+                .map(|s| read_value(r, s))
-+                .collect::<Result<_, _>>()?,
-+        ),
-+        Schema::Num => js_number(r.f64()?),
-+        Schema::Str16 => js_string(r.units()?),
-+        Schema::OptJs(inner) => match r.tag()? {
-+            1 => read_value(r, inner)?,
-+            2 => Value::Null,
-+            _ => json!({"$undefined": true}),
-+        },
-+        Schema::Obj(fields) => {
-+            let n = r.tag()?;
-+            let mut out = Map::new();
-+            for _ in 0..n {
-+                let index = usize::from(r.tag()?);
-+                if index < 255
-+                    && let Some((key, field)) = fields.get(index)
-+                {
-+                    out.insert((*key).to_string(), read_value(r, field)?);
-+                } else {
-+                    let key = r.string16()?;
-+                    out.insert(key, read_dyn(r)?);
-+                }
-+            }
-+            Value::Object(out)
-+        }
-+        Schema::Map16(item) => {
-+            if r.tag()? == 0 {
-+                Value::Null
-+            } else {
-+                let n = r.count()?;
-+                let mut out = Map::new();
-+                for _ in 0..n {
-+                    let key = r.string16()?;
-+                    out.insert(key, read_value(r, item)?);
-+                }
-+                Value::Object(out)
-+            }
-+        }
-+        Schema::Dyn => read_dyn(r)?,
-+    })
-+}
-+
-+/// A JS number as JSON, as the JSON bridge reads it: integers as integers, markers for the rest.
-+///
-+/// `JSON.stringify` writes an integral number below `1e21` as its shortest round-trip digits, and
-+/// `serde_json` reads those digits back as an `i64`, a `u64` above that, or a float past
-+/// `u64::MAX`. Rust's `Display` for `f64` writes the same shortest digits without an exponent, so
-+/// parsing them gives the port the `Value` the JSON bridge gives it, digit for digit: the nearest
-+/// `f64` to `1000000000000000100` reads as `1000000000000000100`, not the `…128` a cast gives.
-+fn js_number(x: f64) -> Value {
-+    if x.is_finite() && !(x == 0.0 && x.is_sign_negative()) && x.fract() == 0.0 {
-+        let digits = x.to_string();
-+        if let Ok(n) = digits.parse::<i64>() {
-+            return json!(n);
-+        }
-+        if let Ok(n) = digits.parse::<u64>() {
-+            return json!(n);
-+        }
-+    }
-+    float_value(x)
-+}
-+
-+/// A JS string as JSON: lone surrogates as `{"$utf16": [...]}`.
-+fn js_string(units: Vec<u16>) -> Value {
-+    match String::from_utf16(&units) {
-+        Ok(s) => Value::String(s),
-+        Err(_) => json!({"$utf16": units}),
-+    }
-+}
-+
-+/// A JS number for a scalar float port: tag 4's bits as they are, so NaN, the infinities and
-+/// -0 reach the port. Any other value goes through a `Value`, for serde's own message.
-+pub fn read_dyn_f64(r: &mut Reader) -> Result<f64, String> {
-+    if matches!(r.bytes.get(r.at), Some(4)) {
-+        r.at += 1;
-+        return r.f64();
-+    }
-+    serde_json::from_value(read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))
-+}
-+
-+/// The same for an `f32` port: tag 4's bits are cast, so its message still names `f32`.
-+pub fn read_dyn_f32(r: &mut Reader) -> Result<f32, String> {
-+    if matches!(r.bytes.get(r.at), Some(4)) {
-+        r.at += 1;
-+        return Ok(r.f64()? as f32);
-+    }
-+    serde_json::from_value(read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))
-+}
-+
-+/// An optional JS value: `undefined` and `null` are `None`, as JSON gives for an `Option`.
-+pub fn read_dyn_opt(r: &mut Reader) -> Result<Option<Value>, String> {
-+    if matches!(r.bytes.get(r.at), Some(0 | 1)) {
-+        r.at += 1;
-+        return Ok(None);
-+    }
-+    read_dyn(r).map(Some)
-+}
-+
-+/// Any JS value, tagged: 0 undefined, 1 null, 2 false, 3 true, 4 number, 5 string, 6 array,
-+/// 7 object, and from JS only 8 JSON text with markers and 9 a `Date`'s time value.
-+pub fn read_dyn(r: &mut Reader) -> Result<Value, String> {
-+    let units = |r: &mut Reader| -> Result<Vec<u16>, String> {
-+        let n = r.count()?;
-+        let bytes = r.take(n.checked_mul(2).ok_or(SHORT)?)?;
-+        Ok(bytes
-+            .as_chunks::<2>()
-+            .0
-+            .iter()
-+            .map(|b| u16::from_le_bytes(*b))
-+            .collect())
-+    };
-+    Ok(match r.tag()? {
-+        0 => json!({"$undefined": true}),
-+        1 => Value::Null,
-+        2 => Value::Bool(false),
-+        3 => Value::Bool(true),
-+        4 => js_number(r.f64()?),
-+        5 => js_string(units(r)?),
-+        6 => {
-+            let n = r.count()?;
-+            let mut out = Vec::with_capacity(n.min(1 << 16));
-+            for _ in 0..n {
-+                out.push(read_dyn(r)?);
-+            }
-+            Value::Array(out)
-+        }
-+        7 => {
-+            let n = r.count()?;
-+            let mut out = Map::new();
-+            for _ in 0..n {
-+                let key = String::from_utf16_lossy(&units(r)?);
-+                out.insert(key, read_dyn(r)?);
-+            }
-+            Value::Object(out)
-+        }
-+        // A bigint, Date, Map, Set or bytes: the JSON text, markers included, that the JSON path
-+        // would have sent for it (JS only; see `JSON_TEXT`).
-+        8 => json_text(&units(r)?)?,
-+        // A `Date` as its time value (JS only): the marker the JSON path gives the port for it.
-+        9 => date_value(r)?,
-+        t => return Err(format!("TypeError: unknown value tag {t}")),
-+    })
-+}
-+
-+/// The markers `write_dyn` sends as JSON text (tag 8) for the JS codec's `revive`, where the
-+/// language's side of the wire reads that tag (`JSON_TEXT`).
-+const REVIVED: [&str; 8] = [
-+    "$bigint", "$date", "$regexp", "$bytes", "$buffer", "$map", "$set", "$object",
-+];
-+
-+fn marker<'v>(v: &'v Value, key: &str) -> Option<&'v Value> {
-+    v.as_object()
-+        .filter(|o| o.len() == 1)
-+        .and_then(|o| o.get(key))
-+}
-+
-+fn write_units16(w: &mut Writer, v: &Value) -> Option<()> {
-+    if let Value::String(s) = v {
-+        w.string16(s);
-+        return Some(());
-+    }
-+    let units: Vec<u16> = marker(v, "$utf16")?
-+        .as_array()?
-+        .iter()
-+        .map(|u| u.as_u64().and_then(|u| u16::try_from(u).ok()))
-+        .collect::<Option<_>>()?;
-+    w.units(&units);
-+    Some(())
-+}
-+
-+/// Writes any JSON value as a tagged JS value; markers become what they stand for.
-+pub fn write_dyn(w: &mut Writer, v: &Value) {
-+    match v {
-+        Value::Null => w.tag(1),
-+        Value::Bool(b) => w.tag(if *b { 3 } else { 2 }),
-+        Value::Number(n) => {
-+            w.tag(4);
-+            w.f64(n.as_f64().unwrap_or(f64::NAN));
-+        }
-+        Value::String(s) => {
-+            w.tag(5);
-+            let units: Vec<u16> = s.encode_utf16().collect();
-+            w.count(units.len());
-+            for u in units {
-+                w.0.extend_from_slice(&u.to_le_bytes());
-+            }
-+        }
-+        Value::Array(items) => {
-+            w.tag(6);
-+            w.count(items.len());
-+            for x in items {
-+                write_dyn(w, x);
-+            }
-+        }
-+        Value::Object(o) => {
-+            if marker(v, "$undefined").is_some() {
-+                w.tag(0);
-+            } else if let Some(x) = value_float(v).filter(|_| marker(v, "$num").is_some()) {
-+                w.tag(4);
-+                w.f64(x);
-+            } else if let Some(units) = marker(v, "$utf16").and_then(Value::as_array) {
-+                w.tag(5);
-+                w.count(units.len());
-+                for u in units {
-+                    w.0.extend_from_slice(
-+                        &u16::try_from(u.as_u64().unwrap_or(0xFFFD))
-+                            .unwrap_or(0xFFFD)
-+                            .to_le_bytes(),
-+                    );
-+                }
-+            } else if let Some(t) = date_time(v) {
-+                w.tag(9);
-+                w.f64(t);
-+            } else if JSON_TEXT && o.len() == 1 && o.keys().any(|k| REVIVED.contains(&k.as_str())) {
-+                // A bigint, a Date, a Map, a Set, bytes or an escaped plain object has no tag of
-+                // its own: it goes as JSON text, which JS revives as the JSON path does.
-+                w.tag(8);
-+                w.string16(&serde_json::to_string(v).unwrap_or_default());
-+            } else {
-+                w.tag(7);
-+                w.count(o.len());
-+                for (k, x) in o {
-+                    let units: Vec<u16> = k.encode_utf16().collect();
-+                    w.count(units.len());
-+                    for u in units {
-+                        w.0.extend_from_slice(&u.to_le_bytes());
-+                    }
-+                    write_dyn(w, x);
-+                }
-+            }
-+        }
-+    }
-+}
-+
-+/// Writes a typed result's JSON value as a tagged JS value, as `to_plain_json` sends it on the JSON
-+/// path: a typed value holds no markers, so an object shaped like one (`{"$date": "x"}` from a
-+/// map) stays a plain object instead of becoming what the marker stands for.
-+pub fn write_dyn_plain(w: &mut Writer, v: &Value) {
-+    match v {
-+        Value::Array(items) => {
-+            w.tag(6);
-+            w.count(items.len());
-+            for x in items {
-+                write_dyn_plain(w, x);
-+            }
-+        }
-+        Value::Object(o) => {
-+            w.tag(7);
-+            w.count(o.len());
-+            for (k, x) in o {
-+                let units: Vec<u16> = k.encode_utf16().collect();
-+                w.count(units.len());
-+                for u in units {
-+                    w.0.extend_from_slice(&u.to_le_bytes());
-+                }
-+                write_dyn_plain(w, x);
-+            }
-+        }
-+        _ => write_dyn(w, v),
-+    }
-+}
-+
-+/// The start of the error a result of the wrong shape raises; JS bridges answer it by running
-+/// the call through JSON instead.
-+pub const MISMATCH: &str = "TypeError: the port returned ";
-+
-+fn mismatch(schema: &str, v: &Value) -> String {
-+    format!("{MISMATCH}{v} where the original returns {schema}")
-+}
-+
-+/// Writes a JSON value as `schema`; the port's value must fit the original's type.
-+pub fn write_value(w: &mut Writer, v: &Value, schema: &Schema) -> Result<(), String> {
-+    match schema {
-+        Schema::I64 => w.i64(
-+            v.as_i64()
-+                .or_else(|| {
-+                    v.as_f64()
-+                        .filter(|&f| {
-+                            f.is_finite()
-+                                && f.fract() == 0.0
-+                                && f >= (i64::MIN as f64)
-+                                && f < 9_223_372_036_854_775_808.0
-+                        })
-+                        .map(|f| f as i64)
-+                })
-+                .ok_or_else(|| mismatch("an integer", v))?,
-+        ),
-+        Schema::F64 => w.f64(value_float(v).ok_or_else(|| mismatch("a float", v))?),
-+        Schema::Bool => w.bool(v.as_bool().ok_or_else(|| mismatch("a bool", v))?),
-+        Schema::Str => match v {
-+            Value::Null => w.tag(0),
-+            Value::String(s) => w.string(s),
-+            _ => return Err(mismatch("a string", v)),
-+        },
-+        Schema::Opt(inner) => {
-+            if v.is_null() {
-+                w.tag(0);
-+            } else {
-+                w.tag(1);
-+                write_value(w, v, inner)?;
-+            }
-+        }
-+        Schema::List(item) => match v {
-+            Value::Null => w.tag(0),
-+            Value::Array(items) => {
-+                w.tag(1);
-+                w.count(items.len());
-+                for x in items {
-+                    write_value(w, x, item)?;
-+                }
-+            }
-+            _ => return Err(mismatch("a list", v)),
-+        },
-+        Schema::Map(item) => match v {
-+            Value::Null => w.tag(0),
-+            Value::Object(o) => {
-+                w.tag(1);
-+                w.count(o.len());
-+                for (k, x) in o {
-+                    w.string(k);
-+                    write_value(w, x, item)?;
-+                }
-+            }
-+            _ => return Err(mismatch("a map", v)),
-+        },
-+        Schema::Struct(fields) => match v {
-+            Value::Null => w.tag(0),
-+            Value::Object(o) => {
-+                w.tag(1);
-+                for (key, field) in *fields {
-+                    write_value(w, o.get(*key).unwrap_or(&Value::Null), field)?;
-+                }
-+            }
-+            _ => return Err(mismatch("a struct", v)),
-+        },
-+        Schema::Tuple(items) => match v {
-+            Value::Array(values) if values.len() == items.len() => {
-+                for (x, s) in values.iter().zip(*items) {
-+                    write_value(w, x, s)?;
-+                }
-+            }
-+            _ => return Err(mismatch("several results", v)),
-+        },
-+        Schema::Num => w.f64(value_float(v).ok_or_else(|| mismatch("a number", v))?),
-+        Schema::Str16 => write_units16(w, v).ok_or_else(|| mismatch("a string", v))?,
-+        Schema::OptJs(inner) => {
-+            if marker(v, "$undefined").is_some() {
-+                w.tag(0);
-+            } else if v.is_null() {
-+                w.tag(2);
-+            } else {
-+                w.tag(1);
-+                write_value(w, v, inner)?;
-+            }
-+        }
-+        Schema::Obj(fields) => {
-+            let o = v.as_object().ok_or_else(|| mismatch("an object", v))?;
-+            w.tag(u8::try_from(o.len()).map_err(|_| mismatch("an object of at most 255 keys", v))?);
-+            for (k, x) in o {
-+                match fields.iter().position(|(key, _)| key == k) {
-+                    Some(i) if i < 255 => {
-+                        w.tag(i as u8);
-+                        write_value(w, x, &fields[i].1)?;
-+                    }
-+                    _ => {
-+                        w.tag(255);
-+                        w.string16(k);
-+                        write_dyn(w, x);
-+                    }
-+                }
-+            }
-+        }
-+        Schema::Map16(item) => match v {
-+            Value::Null => w.tag(0),
-+            Value::Object(o) => {
-+                w.tag(1);
-+                w.count(o.len());
-+                for (k, x) in o {
-+                    w.string16(k);
-+                    write_value(w, x, item)?;
-+                }
-+            }
-+            _ => return Err(mismatch("a record", v)),
-+        },
-+        Schema::Dyn => write_dyn(w, v),
-+    }
-+    Ok(())
-+}
-+
-+/// This language's side of the wire has no JSON text tag: every value goes by its own tags.
-+const JSON_TEXT: bool = false;
-+
-+fn json_text(_: &[u16]) -> Result<Value, String> {
-+    Err("TypeError: unknown value tag 8".to_string())
-+}
-+
-+fn date_value(_: &mut Reader) -> Result<Value, String> {
-+    Err("TypeError: unknown value tag 9".to_string())
-+}
-+
-+/// No `Date` tag either: a `$date` marker is an object like any other.
-+fn date_time(_: &Value) -> Option<f64> {
-+    None
-+}
-diff --git a/source-api/consumer-proguard.pro b/source-api/consumer-proguard.pro
-index 4574f2b38..4df3ff568 100644
---- a/source-api/consumer-proguard.pro
-+++ b/source-api/consumer-proguard.pro
-@@ -4,6 +4,8 @@
- -keep class eu.kanade.tachiyomi.source.CatalogueSource { public protected *; }
- -keep class eu.kanade.tachiyomi.source.CatalogueSource$DefaultImpls { public protected *; }
- -keep class eu.kanade.tachiyomi.source.ConfigurableSource { public protected *; }
-+-keep class eu.kanade.tachiyomi.source.ResolvableSource { public protected *; }
-+-keep class eu.kanade.tachiyomi.source.ResolvableSource$Resource* { public protected *; }
- -keep class eu.kanade.tachiyomi.source.SourceFactory { public protected *; }
- -keep class eu.kanade.tachiyomi.source.UnmeteredSource { public protected *; }
- -keep class eu.kanade.tachiyomi.source.model.Filter { public protected *; }
-@@ -13,8 +15,18 @@
- -keep class eu.kanade.tachiyomi.source.model.Page { public protected *; }
- -keep class eu.kanade.tachiyomi.source.model.SChapter { public protected *; }
- -keep class eu.kanade.tachiyomi.source.model.SChapter$Companion { public protected *; }
-+-keep class eu.kanade.tachiyomi.source.model.SChapter$ContentAccess* { public protected *; }
-+-keep class eu.kanade.tachiyomi.source.model.SChapter$Thumbnail { public protected *; }
-+-keep class eu.kanade.tachiyomi.source.model.SChapter$Stats { public protected *; }
- -keep class eu.kanade.tachiyomi.source.model.SManga { public protected *; }
- -keep class eu.kanade.tachiyomi.source.model.SManga$Companion { public protected *; }
-+-keep class eu.kanade.tachiyomi.source.model.SManga$ContentRating { public protected *; }
-+-keep class eu.kanade.tachiyomi.source.model.SManga$ReadingMode { public protected *; }
-+-keep class eu.kanade.tachiyomi.source.model.SManga$Rating { public protected *; }
-+-keep class eu.kanade.tachiyomi.source.model.SManga$ExternalLink { public protected *; }
-+-keep class eu.kanade.tachiyomi.source.model.SManga$ExtraInfo { public protected *; }
-+-keep class eu.kanade.tachiyomi.source.model.SManga$Tracker { public protected *; }
-+-keep class eu.kanade.tachiyomi.source.model.SManga$Stats { public protected *; }
- -keep class eu.kanade.tachiyomi.source.model.SMangaUpdate { public protected *; }
- -keep class eu.kanade.tachiyomi.source.model.UpdateStrategy { public protected *; }
- -keep class eu.kanade.tachiyomi.source.online.HttpSource { public protected *; }
-@@ -40,6 +52,7 @@
- -keep,allowoptimization class eu.kanade.tachiyomi.network.RequestsKt { public protected *; }
- -keep,allowoptimization class eu.kanade.tachiyomi.network.interceptor.RateLimitInterceptorKt { public protected *; }
- -keep,allowoptimization class eu.kanade.tachiyomi.network.interceptor.SpecificHostRateLimitInterceptorKt { public protected *; }
-+-keep,allowoptimization class eu.kanade.tachiyomi.util.ImageDecoder { public protected *; }
- -keep,allowoptimization class eu.kanade.tachiyomi.util.JsoupExtensionsKt { public protected *; }
- 
- -keep class exh.metadata.** { public protected *; }
-\ No newline at end of file
-diff --git a/source-api/src/main/java/rustanything/MetadatautilRsNative.java b/source-api/src/main/java/rustanything/MetadatautilRsNative.java
-new file mode 100644
-index 000000000..83d61610d
---- /dev/null
-+++ b/source-api/src/main/java/rustanything/MetadatautilRsNative.java
-@@ -0,0 +1,82 @@
-+package rustanything;
-+
-+import java.lang.reflect.Type;
-+import java.util.*;
-+
-+/** Generated by rust-anything: calls the Rust port of `src/main/kotlin/exh/metadata/MetadataUtil.kt` through JNI. */
-+public final class MetadatautilRsNative {
-+    private MetadatautilRsNative() {}
-+
-+    static {
-+        String path = System.getProperty("rust-anything.lib.metadatautil_rs");
-+        if (path != null) {
-+            System.load(path);
-+        } else {
-+            System.loadLibrary("metadatautil_rs");
-+        }
-+    }
-+
-+    private static native String call(String name, String args);
-+
-+    // Typed methods: primitives and strings cross JNI directly, without JSON.
-+    public static native String n_humanReadableByteCount(long arg0, boolean arg1, String[] slot);
-+
-+    public static String call_humanReadableByteCount(long arg0, boolean arg1) {
-+        try {
-+            String[] slot = RustAnythingError.slot();
-+            String out = n_humanReadableByteCount(arg0, arg1, slot);
-+            RustAnythingError.check(slot);
-+            return out;
-+        } catch (RustAnythingError e) {
-+            throw e.real();
-+        }
-+    }
-+
-+    private static native byte[] w_parseHumanReadableByteCount(byte[] args, String[] slot);
-+
-+    @SuppressWarnings("unchecked")
-+    public static Double call_parseHumanReadableByteCount(String arg0) {
-+        try {
-+        RustAnythingWire.Writer w = new RustAnythingWire.Writer();
-+        w.str(arg0);
-+        String[] slot = RustAnythingError.slot();
-+        byte[] out = w_parseHumanReadableByteCount(w.bytes(), slot);
-+        RustAnythingError.check(slot);
-+        RustAnythingWire.Reader r = new RustAnythingWire.Reader(out);
-+        return (r.tag() == 0 ? null : (Double) r.f64());
-+        } catch (RustAnythingError e) {
-+            throw e.real();
-+        }
-+    }
-+
-+
-+    /**
-+     * Calls the port of {@code name}, which changes arguments or prints: answers {@code ret},
-+     * {@code after} (each changed argument), {@code error} and {@code stdout}.
-+     */
-+    @SuppressWarnings("unchecked")
-+    public static Map<String, Object> effects(String name, Object... args) {
-+        String answer = call(name, RustAnythingJson.write(java.util.Arrays.asList(args)));
-+        Map<String, Object> parsed = (Map<String, Object>) RustAnythingJson.parse(answer);
-+        if (parsed.containsKey("ok")) {
-+            return (Map<String, Object>) parsed.get("ok");
-+        }
-+        throw RustAnythingError.from(parsed.containsKey("error")
-+            ? String.valueOf(parsed.get("error"))
-+            : "Rust panic: " + parsed.get("panic"));
-+    }
-+
-+    /** Calls the port of {@code name}; its answer is converted to {@code type}. */
-+    public static Object invoke(String name, Type type, Object... args) {
-+        String answer = call(name, RustAnythingJson.write(java.util.Arrays.asList(args)));
-+        @SuppressWarnings("unchecked")
-+        Map<String, Object> parsed = (Map<String, Object>) RustAnythingJson.parse(answer);
-+        if (parsed.containsKey("ok")) {
-+            return type == void.class ? null : RustAnythingJson.convert(parsed.get("ok"), type);
-+        }
-+        String message = parsed.containsKey("error")
-+            ? String.valueOf(parsed.get("error"))
-+            : "Rust panic: " + parsed.get("panic");
-+        throw RustAnythingError.from(message);
-+    }
-+}
-diff --git a/source-api/src/main/java/rustanything/RustAnythingError.java b/source-api/src/main/java/rustanything/RustAnythingError.java
-new file mode 100644
-index 000000000..1f6a3dfb6
---- /dev/null
-+++ b/source-api/src/main/java/rustanything/RustAnythingError.java
-@@ -0,0 +1,175 @@
-+package rustanything;
-+
-+import java.lang.reflect.Constructor;
-+import java.lang.reflect.Method;
-+import java.util.Objects;
-+import java.util.Optional;
-+import java.util.concurrent.ConcurrentHashMap;
-+
-+/** Generated by rust-anything: a port's error, thrown from Rust without a stack trace (cheap from native code). */
-+public final class RustAnythingError extends RuntimeException {
-+    private static final long serialVersionUID = 1L;
-+    private static final String[] PREFIXES = {
-+        "", "java.lang.", "java.util.", "java.io.", "java.time.", "java.util.concurrent.",
-+        "java.time.format.", "java.util.regex.", "java.text.", "java.nio.file."
-+    };
-+    private static final ConcurrentHashMap<String, Optional<Class<? extends Throwable>>> CLASSES = new ConcurrentHashMap<>();
-+
-+    public final String type;
-+
-+    public RustAnythingError(String type, String message) {
-+        super(message, null, false, false);
-+        this.type = type;
-+    }
-+
-+    // Plain reflection, not MethodHandle: Android only supports MethodHandle.invokeExact from
-+    // API 26, and these libraries run on older phones too.
-+    private static Optional<Class<? extends Throwable>> resolve(String type) {
-+        for (String prefix : PREFIXES) {
-+            try {
-+                Class<?> c = Class.forName(prefix + type);
-+                if (Throwable.class.isAssignableFrom(c)) {
-+                    return Optional.of(c.asSubclass(Throwable.class));
-+                }
-+            } catch (ReflectiveOperationException | IllegalArgumentException | LinkageError e) {
-+                // try the next package
-+            }
-+        }
-+        return Optional.empty();
-+    }
-+
-+    /**
-+     * Turns {@code "Type: message"} into that exception, and a bare {@code "Type"} into it with
-+     * no message; anything else is a RuntimeException. A checked exception is thrown from here.
-+     */
-+    public static RuntimeException from(String message) {
-+        if (message != null) {
-+            int colon = message.indexOf(": ");
-+            if (colon > 0 && isTypeName(message, colon)) {
-+                return make(message.substring(0, colon), message.substring(colon + 2));
-+            }
-+            if (colon < 0 && !message.isEmpty() && isTypeName(message, message.length())
-+                && CLASSES.computeIfAbsent(message, RustAnythingError::resolve).isPresent()) {
-+                return make(message, null);
-+            }
-+        }
-+        return new RuntimeException(message);
-+    }
-+
-+    /** Like {@link #from}, but returns a checked exception instead of throwing it. */
-+    public static Throwable of(String message) {
-+        try {
-+            return from(message);
-+        } catch (Throwable t) {
-+            return t;
-+        }
-+    }
-+
-+    private static boolean isTypeName(String s, int end) {
-+        char first = s.charAt(0);
-+        if (!((first >= 'A' && first <= 'Z') || (first >= 'a' && first <= 'z'))) {
-+            return false;
-+        }
-+        for (int i = 1; i < end; i++) {
-+            char c = s.charAt(i);
-+            boolean ok = (c >= 'A' && c <= 'Z')
-+                || (c >= 'a' && c <= 'z')
-+                || (c >= '0' && c <= '9')
-+                || c == '.'
-+                || c == '_'
-+                || c == '$';
-+            if (!ok) {
-+                return false;
-+            }
-+        }
-+        return true;
-+    }
-+
-+    /** The exception the original throws: `type` with the message, else a RuntimeException. */
-+    public RuntimeException real() {
-+        return make(type, getMessage());
-+    }
-+
-+    private static final ThreadLocal<String[]> SLOTS = ThreadLocal.withInitial(() -> new String[2]);
-+
-+    /** This thread's error slot: the Rust side writes a failed call's type and message there. */
-+    public static String[] slot() {
-+        return SLOTS.get();
-+    }
-+
-+    /** Throws the error a call left in `slot`, if any. */
-+    public static void check(String[] slot) {
-+        if (slot[0] != null) {
-+            String type = slot[0];
-+            String message = slot[1];
-+            slot[0] = null;
-+            slot[1] = null;
-+            throw make(type, message);
-+        }
-+    }
-+
-+    /**
-+     * `type` with exactly `message`: built by its (String) or (String, Throwable) constructor
-+     * when that keeps the message, else without running its constructors, with only Throwable's
-+     * (so a constructor that takes other arguments or rewrites the message still works). A
-+     * checked exception is thrown from here; an unknown type is a RuntimeException.
-+     */
-+    private static RuntimeException make(String type, String message) {
-+        if (type.isEmpty()) {
-+            return from(message);
-+        }
-+        Optional<Class<? extends Throwable>> c = CLASSES.computeIfAbsent(type, RustAnythingError::resolve);
-+        Throwable t = c.isPresent() ? build(c.get(), message) : null;
-+        if (t == null) {
-+            return new RuntimeException(message == null ? type : type + ": " + message);
-+        }
-+        if (t instanceof RuntimeException) {
-+            return (RuntimeException) t;
-+        }
-+        throw RustAnythingError.<RuntimeException>sneaky(t);
-+    }
-+
-+    @SuppressWarnings("unchecked")
-+    private static <T extends Throwable> T sneaky(Throwable t) throws T {
-+        throw (T) t;
-+    }
-+
-+    private static Throwable build(Class<? extends Throwable> c, String message) {
-+        Throwable first = null;
-+        Class<?>[][] signatures = {{String.class}, {String.class, Throwable.class}};
-+        for (Class<?>[] signature : signatures) {
-+            try {
-+                Constructor<? extends Throwable> ctor = c.getConstructor(signature);
-+                Throwable t = signature.length == 1 ? ctor.newInstance(message) : ctor.newInstance(message, null);
-+                if (Objects.equals(t.getMessage(), message)) {
-+                    return t;
-+                }
-+                if (first == null) {
-+                    first = t;
-+                }
-+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-+                // try the next way
-+            }
-+        }
-+        Throwable bare = withoutConstructor(c, message);
-+        if (first == null || (bare != null && Objects.equals(bare.getMessage(), message))) {
-+            return bare;
-+        }
-+        return first;
-+    }
-+
-+    /** `c` built by Throwable's (String) constr
++    let bytes = text.as_by

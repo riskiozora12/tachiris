@@ -267,727 +267,410 @@ zYu)s{dgyz1($8w6pWVW&@c97mfZn-kLWW#I<Rirt3dX6-j?v1Hq@CG8@(ttnZOrSY
 zF(98xKO-O5^8wxgy>r!#6uHDO$T5i_Ni##1e1rWP_O%lW0Nnw*b6JiMg~&0!09o>Z
 idVCR(JAkj@_5T5dEH{B~js&*=0000<MNUMnLSTZNQolC<
 
-diff --git a/app/src/main/res/values-night/colors.xml b/app/src/main/res/values-night/colors.xml
-index c3c1f6340..3036ca108 100644
---- a/app/src/main/res/values-night/colors.xml
-+++ b/app/src/main/res/values-night/colors.xml
-@@ -1,4 +1,4 @@
+diff --git a/app/src/main/res/raw/changelog_debug.xml b/app/src/main/res/raw/changelog_debug.xml
+index ccfc3b134..857defe17 100755
+--- a/app/src/main/res/raw/changelog_debug.xml
++++ b/app/src/main/res/raw/changelog_debug.xml
+@@ -1,46 +1,18 @@
  <?xml version="1.0" encoding="utf-8"?>
- <resources>
--    <color name="splash">#202125</color>
-+    <color name="splash">#0B0E11</color>
- </resources>
-diff --git a/app/src/test/java/eu/kanade/tachiyomi/data/download/DownloadProviderTest.kt b/app/src/test/java/eu/kanade/tachiyomi/data/download/DownloadProviderTest.kt
-index a15aa2a7b..b05926a47 100644
---- a/app/src/test/java/eu/kanade/tachiyomi/data/download/DownloadProviderTest.kt
-+++ b/app/src/test/java/eu/kanade/tachiyomi/data/download/DownloadProviderTest.kt
-@@ -55,9 +55,23 @@ class DownloadProviderTest {
-             dirName0210(name, scanlator, URL, disallowNonAscii)
-     }
- 
-+    @ParameterizedTest
-+    @MethodSource("blankScanlators")
-+    fun `names chapters with a blank scanlator as ones without`(scanlator: String) {
-+        val provider = provider(disallowNonAscii = false)
-+
-+        provider.getChapterDirName("Chapter 1", scanlator, URL) shouldBe
-+            provider.getChapterDirName("Chapter 1", null, URL)
-+        provider.getValidChapterDirNames("Chapter 1", scanlator, URL) shouldBe
-+            provider.getValidChapterDirNames("Chapter 1", null, URL)
-+    }
-+
-     companion object {
-         private const val URL = "/chapter/1"
- 
-+        @JvmStatic
-+        fun blankScanlators() = listOf("", "  ")
-+
-         @JvmStatic
-         fun chapters() = listOf(
-             Arguments.of("Chapter 1", "Group", false),
-diff --git a/core-metadata/src/main/java/tachiyomi/core/metadata/comicinfo/ComicInfo.kt b/core-metadata/src/main/java/tachiyomi/core/metadata/comicinfo/ComicInfo.kt
-index d2581e85b..0b71be198 100644
---- a/core-metadata/src/main/java/tachiyomi/core/metadata/comicinfo/ComicInfo.kt
-+++ b/core-metadata/src/main/java/tachiyomi/core/metadata/comicinfo/ComicInfo.kt
-@@ -13,13 +13,16 @@ fun SManga.getComicInfo() = ComicInfo(
-     summary = description?.let { ComicInfo.Summary(it) },
-     writer = author?.let { ComicInfo.Writer(it) },
-     penciller = artist?.let { ComicInfo.Penciller(it) },
--    genre = genre?.let { ComicInfo.Genre(it) },
-+    genre = genres.joinToString().ifEmpty { null }?.let { ComicInfo.Genre(it) },
-     publishingStatus = ComicInfo.PublishingStatusTachiyomi(
-         ComicInfoPublishingStatus.toComicInfoValue(status.toLong()),
-     ),
-     title = null,
-     number = null,
-+    volume = null,
-     web = null,
-+    languageISO = language?.let { ComicInfo.LanguageISO(it) },
-+    manga = readingMode?.toComicInfoManga(),
-     translator = null,
-     inker = null,
-     colorist = null,
-@@ -46,10 +49,12 @@ fun SManga.copyFromComicInfo(comicInfo: ComicInfo) {
-         comicInfo.tags?.value,
-         comicInfo.categories?.value,
-     )
-+        .flatMap { it.split(", ") }
-+        .map { it.trim() }
-+        .filter { it.isNotEmpty() }
-         .distinct()
--        .joinToString(", ") { it.trim() }
-         .takeIf { it.isNotEmpty() }
--        ?.let { genre = it }
-+        ?.let { genres = it }
- 
-     listOfNotNull(
-         comicInfo.penciller?.value,
-@@ -64,9 +69,24 @@ fun SManga.copyFromComicInfo(comicInfo: ComicInfo) {
-         .takeIf { it.isNotEmpty() }
-         ?.let { artist = it }
- 
-+    comicInfo.languageISO?.value?.trim()?.takeIf { it.isNotEmpty() }?.let { language = it }
-+    comicInfo.manga?.toReadingMode()?.let { readingMode = it }
-+
-     status = ComicInfoPublishingStatus.toSMangaValue(comicInfo.publishingStatus?.value)
- }
- 
-+/** Only right to left has a value of its own; "Yes" says the entry is manga without telling its direction. */
-+fun ComicInfo.Manga.toReadingMode(): SManga.ReadingMode? =
-+    SManga.ReadingMode.RightToLeft.takeIf { value == COMIC_INFO_MANGA_RIGHT_TO_LEFT }
-+
-+fun SManga.ReadingMode.toComicInfoManga(): ComicInfo.Manga? =
-+    ComicInfo.Manga(COMIC_INFO_MANGA_RIGHT_TO_LEFT).takeIf { this == SManga.ReadingMode.RightToLeft }
-+
-+private const val COMIC_INFO_MANGA_RIGHT_TO_LEFT = "YesAndRightToLeft"
-+
-+fun ComicInfo.Translator.toScanlators(): List<String> =
-+    value.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-+
- // https://anansi-project.github.io/docs/comicinfo/schemas/v2.0
- @Suppress("UNUSED")
- @Serializable
-@@ -75,6 +95,7 @@ data class ComicInfo(
-     val title: Title?,
-     val series: Series?,
-     val number: Number?,
-+    val volume: Volume?,
-     val summary: Summary?,
-     val writer: Writer?,
-     val penciller: Penciller?,
-@@ -86,6 +107,8 @@ data class ComicInfo(
-     val genre: Genre?,
-     val tags: Tags?,
-     val web: Web?,
-+    val languageISO: LanguageISO?,
-+    val manga: Manga?,
-     val year: Year?,
-     val month: Month?,
-     val day: Day?,
-@@ -116,6 +139,11 @@ data class ComicInfo(
-     @XmlSerialName("Number", "", "")
-     data class Number(@XmlValue(true) val value: String = "")
- 
-+    // An integer in the spec, read as text so a volume like 1.5 doesn't fail the whole file
-+    @Serializable
-+    @XmlSerialName("Volume", "", "")
-+    data class Volume(@XmlValue(true) val value: String = "")
-+
-     @Serializable
-     @XmlSerialName("Summary", "", "")
-     data class Summary(@XmlValue(true) val value: String = "")
-@@ -160,6 +188,14 @@ data class ComicInfo(
-     @XmlSerialName("Web", "", "")
-     data class Web(@XmlValue(true) val value: String = "")
- 
-+    @Serializable
-+    @XmlSerialName("LanguageISO", "", "")
-+    data class LanguageISO(@XmlValue(true) val value: String = "")
-+
-+    @Serializable
-+    @XmlSerialName("Manga", "", "")
-+    data class Manga(@XmlValue(true) val value: String = "")
-+
-     @Serializable
-     @XmlSerialName("Year", "", "")
-     data class Year(@XmlValue(true) val value: Int = -1)
-@@ -202,6 +238,8 @@ enum class ComicInfoPublishingStatus(
-     PUBLISHING_FINISHED("Publishing finished", SManga.PUBLISHING_FINISHED),
-     CANCELLED("Cancelled", SManga.CANCELLED),
-     ON_HIATUS("On hiatus", SManga.ON_HIATUS),
-+    DROPPED("Dropped", SManga.DROPPED),
-+    UPCOMING("Upcoming", SManga.UPCOMING),
-     UNKNOWN("Unknown", SManga.UNKNOWN),
-     ;
- 
-diff --git a/core/archive/src/main/kotlin/mihon/core/archive/ArchiveInputStream.kt b/core/archive/src/main/kotlin/mihon/core/archive/ArchiveInputStream.kt
-index 44771edfe..57d127701 100644
---- a/core/archive/src/main/kotlin/mihon/core/archive/ArchiveInputStream.kt
-+++ b/core/archive/src/main/kotlin/mihon/core/archive/ArchiveInputStream.kt
-@@ -47,9 +47,11 @@ class ArchiveInputStream(
-     }
- 
-     override fun read(b: ByteArray, off: Int, len: Int): Int {
-+        if (len == 0) return 0
-         val buffer = ByteBuffer.wrap(b, off, len)
--        read(buffer)
--        return if (buffer.hasRemaining()) buffer.remaining() else -1
-+        Archive.readData(archive, buffer)
-+        val read = buffer.position() - off
-+        return if (read > 0) read else -1
-     }
- 
-     private fun read(buffer: ByteBuffer) {
-diff --git a/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt b/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt
-index cfaebc88f..c0da96901 100755
---- a/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt
-+++ b/core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt
-@@ -128,7 +128,6 @@ class CloudflareInterceptor(
-         var challengeFound = false
-         var cloudflareBypassed = false
-         var challengeFailed = false
--        var isWebViewOutdated = false
-         var isRenderProcessGone = false
- 
-         val origRequestUrl = originalRequest.url.toString()
-@@ -175,7 +174,7 @@ class CloudflareInterceptor(
-                     object {
-                         @Suppress("unused")
-                         @JavascriptInterface
--                        fun postMessage(event: String) = onChallengeEvent(event)
-+                        fun postMessage(event: String) = executor.execute { onChallengeEvent(event) }
-                     },
-                     "mihon",
-                 )
-@@ -233,8 +232,9 @@ class CloudflareInterceptor(
- 
-         executor.execute {
-             // Only destroy can be called on a WebView whose renderer is gone
--            if (!cloudflareBypassed && !isRenderProcessGone) {
--                isWebViewOutdated = webview?.isOutdated() == true
-+            if (!cloudflareBypassed && !isRenderProcessGone && webview?.isOutdated() == true) {
-+                // Prompt user to update WebView if it seems too outdated
-+                context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
-             }
- 
-             webview?.run {
-@@ -259,11 +259,6 @@ class CloudflareInterceptor(
-         if (!cloudflareBypassed) {
-             // A clearance from a failed challenge would only be rejected again
-             cookieManager.remove(originalRequest.url, COOKIE_NAMES, 0)
--            // Prompt user to update WebView if it seems too outdated
--            if (isWebViewOutdated) {
--                context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
--            }
+-<changelog bulletedList="false">
+-    <!--
 -
-             throw CloudflareBypassException()
-         }
-     }
-diff --git a/core/common/src/main/kotlin/eu/kanade/tachiyomi/util/ImageDecoder.kt b/core/common/src/main/kotlin/eu/kanade/tachiyomi/util/ImageDecoder.kt
-new file mode 100644
-index 000000000..07e26cde6
---- /dev/null
-+++ b/core/common/src/main/kotlin/eu/kanade/tachiyomi/util/ImageDecoder.kt
-@@ -0,0 +1,53 @@
-+package eu.kanade.tachiyomi.util
-+
-+import android.graphics.Bitmap
-+import android.graphics.Canvas
-+import android.graphics.ColorSpace
-+import androidx.core.graphics.createBitmap
-+import java.io.IOException
-+import java.io.InputStream
-+import ca.mpreg.imagedecoder.ImageDecoder as NativeImageDecoder
-+
-+/**
-+ * Decodes images with the app's own image decoder, for formats Android can't decode on every
-+ * version (AVIF, JPEG XL, HEIF).
-+ */
-+@Suppress("UNUSED")
-+object ImageDecoder {
-+
-+    /**
-+     * Decode an image, or the first frame of an animated one. Blocking; safe to call from
-+     * several threads.
-+     *
-+     * @since tachiyomix 1.7
-+     * @param stream the encoded image, read to the end. The caller closes it.
-+     * @return a new sRGB [Bitmap.Config.ARGB_8888] bitmap, recycled by the caller.
-+     * @throws IOException if the image can't be decoded.
-+     */
-+    fun decode(stream: InputStream): Bitmap = try {
-+        NativeImageDecoder.open(stream).use { decoder ->
-+            decoder.decodeNext().use { frame -> frame.toBitmap(decoder.isHdr) }
-+        }
-+    } catch (e: IOException) {
-+        throw e
-+    } catch (e: Exception) {
-+        throw IOException(e)
-+    }
-+
-+    private fun NativeImageDecoder.Frame.toBitmap(hdr: Boolean): Bitmap {
-+        val decoded = createBitmap(width, height, if (hdr) Bitmap.Config.RGBA_F16 else Bitmap.Config.ARGB_8888)
-+        try {
-+            decoded.copyPixelsFromBuffer(image)
-+        } catch (e: Exception) {
-+            decoded.recycle()
-+            throw e
-+        }
-+        if (!hdr) return decoded
-+        return try {
-+            createBitmap(width, height, Bitmap.Config.ARGB_8888, colorSpace = ColorSpace.get(ColorSpace.Named.SRGB))
-+                .also { Canvas(it).drawBitmap(decoded, 0f, 0f, null) }
-+        } finally {
-+            decoded.recycle()
-+        }
-+    }
-+}
-diff --git a/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt b/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt
-index fec10930c..bb9a04e4f 100644
---- a/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt
-+++ b/core/common/src/test/kotlin/mihon/core/common/cache/TtlDiskCacheTest.kt
-@@ -219,7 +219,7 @@ class TtlDiskCacheTest {
-     fun `deletes writes left unfinished`() = runTest {
-         directory.mkdirs()
-         File(directory, "abc.tmp-1").writeText("partial")
--        index.parentFile.mkdirs()
-+        index.parentFile!!.mkdirs()
-         val unfinished = File(index.parentFile, "cache.index.tmp-1").apply { writeText("partial") }
- 
-         cache().totalSize() shouldBe 0
-diff --git a/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt b/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt
-index f1a87a350..5037285d8 100644
---- a/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt
-+++ b/core/navigation/src/main/kotlin/mihon/core/navigation/Navigator.kt
-@@ -73,7 +73,7 @@ class Navigator internal constructor(internal val backStack: NavBackStack<NavKey
-     }
- 
-     fun popToRoot() {
--        while (pop()) Unit
-+        while (pop()) continue
-     }
- 
-     /**
-diff --git a/core/navigation/src/main/kotlin/mihon/core/navigation/PredictiveBackNavEntryDecorator.kt b/core/navigation/src/main/kotlin/mihon/core/navigation/PredictiveBackNavEntryDecorator.kt
-new file mode 100644
-index 000000000..b3ad13ae9
---- /dev/null
-+++ b/core/navigation/src/main/kotlin/mihon/core/navigation/PredictiveBackNavEntryDecorator.kt
-@@ -0,0 +1,277 @@
-+/*
-+ * Copyright (C) 2007-2023 The Android Open Source Project
-+ *
-+ * Licensed under the Apache License, Version 2.0 (the "License");
-+ * you may not use this file except in compliance with the License.
-+ * You may obtain a copy of the License at
-+ *
-+ *      http://www.apache.org/licenses/LICENSE-2.0
-+ *
-+ * Unless required by applicable law or agreed to in writing, software
-+ * distributed under the License is distributed on an "AS IS" BASIS,
-+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-+ * See the License for the specific language governing permissions and
-+ * limitations under the License.
-+ *
-+ * Adapted from AOSP:
-+ * - https://android.googlesource.com/platform/packages/apps/Launcher3 at 2663cf0a414bd603d6a833cb691cea76eb1897b7
-+ *   quickstep/src/com/android/quickstep/LauncherBackAnimationController.java
-+ *   quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
-+ *   quickstep/res/values/dimens.xml
-+ * - https://android.googlesource.com/platform/frameworks/libs/systemui at 89da99e2435efec403883849efac27a137ae56f3
-+ *   animationlib/src/com/android/app/animation/Interpolators.java
-+ * - https://android.googlesource.com/platform/frameworks/base at 1cdfff555f4a21f71ccc978290e2e212e2f8b168
-+ *   core/java/android/view/animation/AccelerateDecelerateInterpolator.java
-+ */
-+
-+package mihon.core.navigation
-+
-+import android.os.Build
-+import android.view.RoundedCorner
-+import android.view.View
-+import androidx.compose.animation.ContentTransform
-+import androidx.compose.animation.EnterExitState
-+import androidx.compose.animation.core.Animatable
-+import androidx.compose.animation.core.CubicBezierEasing
-+import androidx.compose.animation.core.Easing
-+import androidx.compose.animation.core.LinearEasing
-+import androidx.compose.animation.core.Transition
-+import androidx.compose.animation.core.animate
-+import androidx.compose.animation.core.tween
-+import androidx.compose.animation.fadeIn
-+import androidx.compose.animation.fadeOut
-+import androidx.compose.animation.togetherWith
-+import androidx.compose.foundation.layout.Box
-+import androidx.compose.foundation.shape.RoundedCornerShape
-+import androidx.compose.material3.MaterialTheme
-+import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.LaunchedEffect
-+import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableFloatStateOf
-+import androidx.compose.runtime.mutableStateOf
-+import androidx.compose.runtime.remember
-+import androidx.compose.runtime.setValue
-+import androidx.compose.runtime.snapshotFlow
-+import androidx.compose.ui.Modifier
-+import androidx.compose.ui.draw.drawWithContent
-+import androidx.compose.ui.graphics.Color
-+import androidx.compose.ui.graphics.CompositingStrategy
-+import androidx.compose.ui.graphics.GraphicsLayerScope
-+import androidx.compose.ui.graphics.drawscope.DrawScope
-+import androidx.compose.ui.graphics.graphicsLayer
-+import androidx.compose.ui.graphics.luminance
-+import androidx.compose.ui.platform.LocalView
-+import androidx.compose.ui.unit.dp
-+import androidx.compose.ui.util.lerp
-+import androidx.navigation3.runtime.NavEntryDecorator
-+import androidx.navigation3.runtime.NavKey
-+import androidx.navigation3.ui.LocalNavAnimatedContentScope
-+import androidx.navigationevent.NavigationEvent
-+import androidx.navigationevent.NavigationEventTransitionState
-+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-+import kotlinx.coroutines.Job
-+import kotlinx.coroutines.coroutineScope
-+import kotlinx.coroutines.flow.StateFlow
-+import kotlinx.coroutines.flow.first
-+import kotlinx.coroutines.launch
-+import kotlin.math.PI
-+import kotlin.math.abs
-+import kotlin.math.cos
-+import kotlin.math.max
-+import kotlin.math.min
-+import kotlin.math.pow
-+import kotlin.math.sign
-+
-+private const val MIN_SCALE = 0.85f
-+private const val SCRIM_FADE_DURATION_MILLIS = 233
-+private const val MAX_SCRIM_ALPHA_DARK = 0.8f
-+private const val MAX_SCRIM_ALPHA_LIGHT = 0.2f
-+
-+private const val CLOSING_DURATION_MILLIS = 250
-+private const val CLOSING_FADE_START_MILLIS = 25
-+private const val CLOSING_FADE_END_MILLIS = 125
-+private val ClosingTranslationY = 115.dp
-+
-+// Matches the emulator, as the launcher resource holding it isn't in AOSP
-+private val WindowMargin = 8.dp
-+
-+private val GestureEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
-+private val ClosingEasing = Easing { 1f - (1f - it).pow(3.4f) }
-+private val ScrimEasing = Easing { (cos((it + 1) * PI) / 2 + 0.5).toFloat() }
-+
-+// NavDisplay settles a released gesture over this long times the progress left, and the leaving screen needs it to
-+// outlast its fade out
-+private const val SETTLE_DURATION_MILLIS = 1000
-+
-+/**
-+ * Keeps both screens of a back gesture as they are, for [rememberPredictiveBackNavEntryDecorator] to move them.
-+ */
-+fun predictiveBackPop(): ContentTransform {
-+    val enter = fadeIn(tween(SETTLE_DURATION_MILLIS), initialAlpha = 1f)
-+    val exit = fadeOut(tween(SETTLE_DURATION_MILLIS), targetAlpha = 1f)
-+    return enter togetherWith exit
-+}
-+
-+/**
-+ * Moves the screens of a back gesture like the system does when going back to the home screen: the leaving one
-+ * shrinks toward the side and follows the finger over the dimmed previous one, then drops away once the gesture
-+ * finishes. Needs [predictiveBackPop] as the predictive pop transition of the [NavigatorDisplay] showing [navigator].
-+ */
-+@Composable
-+fun <T : Any> rememberPredictiveBackNavEntryDecorator(navigator: Navigator): NavEntryDecorator<T> {
-+    val gestures = LocalNavigationEventDispatcherOwner.current!!.navigationEventDispatcher.transitionState
-+    return remember(gestures, navigator) {
-+        NavEntryDecorator { entry ->
-+            PredictiveBack(gestures, navigator) { entry.Content() }
-+        }
-+    }
-+}
-+
-+private class GestureMotion {
-+    var closing by mutableStateOf(false)
-+    var startY = Float.NaN
-+    var startRoute: NavKey? = null
-+    var event: NavigationEvent? by mutableStateOf(null)
-+    var progress by mutableFloatStateOf(0f)
-+    val commit = Animatable(0f)
-+
-+    suspend fun reset() {
-+        event = null
-+        progress = 0f
-+        commit.snapTo(0f)
-+    }
-+}
-+
-+/**
-+ * Follows the settle animation of NavDisplay back to the start, ending with the transition in case NavDisplay settles
-+ * sooner than this expects.
-+ */
-+private suspend fun settle(motion: GestureMotion, transition: Transition<EnterExitState>) = coroutineScope {
-+    val settleMillis = (motion.progress * SETTLE_DURATION_MILLIS).toInt()
-+    val follow = launch {
-+        animate(motion.progress, 0f, animationSpec = tween(settleMillis)) { value, _ ->
-+            motion.progress = value
-+        }
-+    }
-+    snapshotFlow { transition.currentState == transition.targetState }.first { it }
-+    follow.cancel()
-+}
-+
-+@Composable
-+private fun PredictiveBack(
-+    gestures: StateFlow<NavigationEventTransitionState>,
-+    navigator: Navigator,
-+    content: @Composable () -> Unit,
-+) {
-+    val transition = LocalNavAnimatedContentScope.current.transition
-+    val motion = remember { GestureMotion() }
-+
-+    LaunchedEffect(motion) {
-+        // Runs apart from the collector so the next gesture takes over right away instead of waiting for it
-+        var ending: Job? = null
-+        gestures.collect { gesture ->
-+            if (gesture is NavigationEventTransitionState.InProgress) {
-+                ending?.takeIf { it.isActive }?.let {
-+                    it.cancel()
-+                    motion.reset()
-+                }
-+                if (motion.event == null) {
-+                    val closing = transition.targetState == EnterExitState.PostExit
-+                    val entering = transition.currentState == EnterExitState.PreEnter &&
-+                        transition.targetState == EnterExitState.Visible
-+                    // Only the screens the gesture seeks between take part, once the seek has started
-+                    if (!closing && !entering) return@collect
-+                    motion.closing = closing
-+                    motion.startY = gesture.latestEvent.touchY
-+                    motion.startRoute = navigator.current
-+                }
-+                motion.event = gesture.latestEvent
-+                motion.progress = gesture.latestEvent.progress
-+                return@collect
-+            }
-+            if (motion.event == null || ending?.isActive == true) return@collect
-+            ending = launch {
-+                // The state only says that the gesture ended, but a finished one has popped the back stack by now
-+                if (navigator.current != motion.startRoute) {
-+                    motion.commit.animateTo(1f, tween(CLOSING_DURATION_MILLIS, easing = LinearEasing))
-+                    // Stays faded out until the transition removes it
-+                    if (motion.closing) return@launch
-+                } else {
-+                    settle(motion, transition)
-+                }
-+                motion.reset()
-+            }
-+        }
-+    }
-+
-+    val view = LocalView.current
-+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-+    val maxScrimAlpha = if (dark) MAX_SCRIM_ALPHA_DARK else MAX_SCRIM_ALPHA_LIGHT
-+
-+    Box(
-+        modifier = Modifier
-+            .drawWithContent {
-+                drawContent()
-+                if (!motion.closing && motion.event != null) drawScrim(motion, maxScrimAlpha)
-+            }
-+            .graphicsLayer {
-+                val event = motion.event ?: return@graphicsLayer
-+                if (motion.closing) applyClosingMotion(motion, event, view)
-+            },
-+        propagateMinConstraints = true,
-+    ) {
-+        content()
-+    }
-+}
-+
-+private fun DrawScope.drawScrim(motion: GestureMotion, maxScrimAlpha: Float) {
-+    val closingMillis = motion.commit.value * CLOSING_DURATION_MILLIS
-+    val scrimFade = min(closingMillis / SCRIM_FADE_DURATION_MILLIS, 1f)
-+    drawRect(Color.Black, alpha = maxScrimAlpha * (1f - ScrimEasing.transform(scrimFade)))
-+}
-+
-+private fun GraphicsLayerScope.applyClosingMotion(motion: GestureMotion, event: NavigationEvent, view: View) {
-+    val width = size.width
-+    val height = size.height
-+    val margin = WindowMargin.toPx()
-+    val progress = GestureEasing.transform(motion.progress)
-+    val scale = lerp(1f, MIN_SCALE, progress)
-+    val scaledWidth = width * scale
-+    val scaledHeight = height * scale
-+
-+    val halfHeight = height / 2
-+    val deltaY = event.touchY - motion.startY
-+    val deltaYRatio = min(halfHeight, abs(deltaY)) / halfHeight
-+    val easedYRatio = 1f - (1f - deltaYRatio).pow(2)
-+    val gestureTranslationY = sign(deltaY) * easedYRatio * max(0f, (height - scaledHeight) / 2 - margin)
-+
-+    val left = when (event.swipeEdge) {
-+        NavigationEvent.EDGE_RIGHT -> progress * margin
-+        NavigationEvent.EDGE_LEFT -> width - progress * margin - scaledWidth
-+        else -> (width - scaledWidth) / 2
-+    }
-+
-+    val closingMillis = motion.commit.value * CLOSING_DURATION_MILLIS
-+    val fadeFraction =
-+        (closingMillis - CLOSING_FADE_START_MILLIS) / (CLOSING_FADE_END_MILLIS - CLOSING_FADE_START_MILLIS)
-+    val closingTranslationY = ClosingEasing.transform(motion.commit.value) * ClosingTranslationY.toPx()
-+
-+    // Starts square, as the screen fills the window, and the shape is drawn before the scale shrinks it
-+    val cornerRadius = progress * displayCornerRadius(view) / scale
-+
-+    scaleX = scale
-+    scaleY = scale
-+    translationX = left - (width - scaledWidth) / 2
-+    translationY = gestureTranslationY + closingTranslationY
-+    alpha = 1f - fadeFraction.coerceIn(0f, 1f)
-+    shape = RoundedCornerShape(cornerRadius)
-+    clip = true
-+    // Moves the drawn screen as one image, like the system moves a window, so its parts can't snap to pixels apart
-+    compositingStrategy = CompositingStrategy.Offscreen
-+}
-+
-+private fun displayCornerRadius(view: View): Float {
-+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 0f
-+    val corner = view.rootWindowInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT) ?: return 0f
-+    return corner.radius.toFloat()
-+}
-diff --git a/data/build.gradle.kts b/data/build.gradle.kts
-index b5ed25983..105940bb8 100644
---- a/data/build.gradle.kts
-+++ b/data/build.gradle.kts
-@@ -15,6 +15,7 @@ android {
-             create("Database") {
-                 packageName.set("tachiyomi.data")
-                 dialect(libs.sqldelight.sqliteDialect338)
-+                module(libs.sqldelight.sqliteJsonModule)
-                 schemaOutputDirectory.set(project.file("./src/main/sqldelight"))
-                 generateAsync.set(true)
-             }
-diff --git a/data/src/main/java/mihon/data/extension/model/NetworkExtensionStore.kt b/data/src/main/java/mihon/data/extension/model/NetworkExtensionStore.kt
-index 186273a80..dedf0691b 100644
---- a/data/src/main/java/mihon/data/extension/model/NetworkExtensionStore.kt
-+++ b/data/src/main/java/mihon/data/extension/model/NetworkExtensionStore.kt
-@@ -7,6 +7,7 @@ import kotlinx.serialization.protobuf.ProtoNumber
- import mihon.data.extension.model.NetworkExtensionStore.ContentWarning
- import mihon.data.extension.model.NetworkExtensionStore.ExtensionList
- import mihon.domain.extension.model.ExtensionStore
-+import tachiyomi.domain.source.model.legacyLangOf
- import eu.kanade.tachiyomi.extension.model.Extension as TachiyomiExtension
- import mihon.domain.extension.model.ContentWarning as DomainContentWarning
- 
-@@ -97,7 +98,7 @@ data class NetworkExtensionStore(
- 
- fun ExtensionList.toAvailableExtensions(store: ExtensionStore): List<TachiyomiExtension.Available> {
-     return extensions.map { extension ->
--        val lang = extension.sources.map { it.language }.toSet()
-+        val lang = extension.sources.map { legacyLangOf(it.language) }.toSet()
-         TachiyomiExtension.Available(
-             name = extension.name,
-             pkgName = extension.packageName,
-@@ -117,7 +118,7 @@ fun ExtensionList.toAvailableExtensions(store: ExtensionStore): List<TachiyomiEx
-                 TachiyomiExtension.Available.Source(
-                     id = source.id,
-                     name = source.name,
--                    lang = source.language,
-+                    lang = legacyLangOf(source.language),
-                     baseUrl = source.homeUrl,
-                 )
-             },
-diff --git a/data/src/main/java/mihon/data/extension/repository/ExtensionStoreRepositoryImpl.kt b/data/src/main/java/mihon/data/extension/repository/ExtensionStoreRepositoryImpl.kt
-index c4262cb30..41a160181 100644
---- a/data/src/main/java/mihon/data/extension/repository/ExtensionStoreRepositoryImpl.kt
-+++ b/data/src/main/java/mihon/data/extension/repository/ExtensionStoreRepositoryImpl.kt
-@@ -71,9 +71,11 @@ class ExtensionStoreRepositoryImpl(
-         )
-     }
- 
--    override suspend fun refreshAll() {
-+    override suspend fun refreshAll(disabledIndexUrls: Set<String>) {
-         try {
--            val refreshed = stores.first().mapNotNull { store ->
-+            val refreshed = stores.first()
-+                .filterNot { it.indexUrl in disabledIndexUrls }
-+                .mapNotNull { store ->
-                 service.fetch(store.indexUrl)
-                     .onFailure {
-                         logcat(LogPriority.ERROR, it) {
-@@ -113,10 +115,12 @@ class ExtensionStoreRepositoryImpl(
-         )
-     }
- 
--    override suspend fun fetchExtensions(): List<Extension.Available> {
-+    override suspend fun fetchExtensions(disabledIndexUrls: Set<String>): List<Extension.Available> {
-         return try {
-             supervisorScope {
--                database.extension_storeQueries.getAll(::extensionStoreMapper).awaitAsList().map { store ->
-+                database.extension_storeQueries.getAll(::extensionStoreMapper).awaitAsList()
-+                    .filterNot { it.indexUrl in disabledIndexUrls }
-+                    .map { store ->
-                     async {
-                         service.getExtensions(store).onFailure {
-                             this@ExtensionStoreRepositoryImpl.logcat(LogPriority.ERROR, it) {
-diff --git a/data/src/main/java/tachiyomi/data/DatabaseAdapter.kt b/data/src/main/java/tachiyomi/data/DatabaseAdapter.kt
-index 807099e6b..ae29c40bc 100644
---- a/data/src/main/java/tachiyomi/data/DatabaseAdapter.kt
-+++ b/data/src/main/java/tachiyomi/data/DatabaseAdapter.kt
-@@ -2,26 +2,35 @@ package tachiyomi.data
- 
- import app.cash.sqldelight.ColumnAdapter
- import eu.kanade.tachiyomi.source.model.UpdateStrategy
-+import kotlinx.serialization.json.Json
- import kotlinx.serialization.json.JsonObject
- import mihon.core.common.extensions.toByteArray
- import mihon.core.common.extensions.toJsonObject
-+import tachiyomi.domain.chapter.model.ChapterStats
-+import tachiyomi.domain.chapter.model.ChapterThumbnail
-+import tachiyomi.domain.manga.model.ContentRating
-+import tachiyomi.domain.manga.model.ExternalLink
-+import tachiyomi.domain.manga.model.ExtraInfo
-+import tachiyomi.domain.manga.model.MangaRating
-+import tachiyomi.domain.manga.model.MangaStats
-+import tachiyomi.domain.manga.model.MangaStatus
-+import tachiyomi.domain.manga.model.MangaTracker
- import kotlin.time.Instant
- 
-+private val json = Json { ignoreUnknownKeys = true }
-+
- object InstantColumnAdapter : ColumnAdapter<Instant, Long> {
-     override fun decode(databaseValue: Long): Instant = Instant.fromEpochMilliseconds(databaseValue)
-     override fun encode(value: Instant): Long = value.toEpochMilliseconds()
- }
- 
--private const val LIST_OF_STRINGS_SEPARATOR = ", "
- object StringListColumnAdapter : ColumnAdapter<List<String>, String> {
--    override fun decode(databaseValue: String) = if (databaseValue.isEmpty()) {
-+    override fun decode(databaseValue: String): List<String> = if (databaseValue.isEmpty()) {
-         emptyList()
-     } else {
--        databaseValue.split(LIST_OF_STRINGS_SEPARATOR)
-+        json.decodeFromString(databaseValue)
-     }
--    override fun encode(value: List<String>) = value.joinToString(
--        separator = LIST_OF_STRINGS_SEPARATOR,
--    )
-+    override fun encode(value: List<String>): String = json.encodeToString(value)
- }
- 
- object UpdateStrategyColumnAdapter : ColumnAdapter<UpdateStrategy, Long> {
-@@ -31,6 +40,57 @@ object UpdateStrategyColumnAdapter : ColumnAdapter<UpdateStrategy, Long> {
-     override fun encode(value: UpdateStrategy): Long = value.ordinal.toLong()
- }
- 
-+object ContentRatingColumnAdapter : ColumnAdapter<ContentRating, Long> {
-+    override fun decode(databaseValue: Long): ContentRating =
-+        ContentRating.fromCode(databaseValue.toInt()) ?: ContentRating.Everyone
-+
-+    override fun encode(value: ContentRating): Long = value.code.toLong()
-+}
-+
-+object MangaStatusColumnAdapter : ColumnAdapter<MangaStatus, Long> {
-+    override fun decode(databaseValue: Long): MangaStatus = MangaStatus.fromCode(databaseValue.toInt())
-+    override fun encode(value: MangaStatus): Long = value.code.toLong()
-+}
-+
-+object ExternalLinksColumnAdapter : ColumnAdapter<List<ExternalLink>, String> {
-+    override fun decode(databaseValue: String): List<ExternalLink> = json.decodeFromString(databaseValue)
-+    override fun enc
+-    <changelogversion changeDate="" versionName="r1810">
+-        <changelogtext>Background jobs were migrated to a new system. You may need to toggle the settings to ensure they
+-            run properly. This includes app updates, library updates, and automatic backups.
+-        </changelogtext>
++<changelog bulletedList="true">
++    <changelogversion versionName="1.0.1" changeDate="December 22, 2026">
++        <changelogtext>[b]Tombol Percayai semua[/b] untuk ekstensi yang belum terpercaya, sekali tekan dengan konfirmasi</changelogtext>
++        <changelogtext>Store Keiyoushi sudah terpasang dan aktif sejak instalasi pertama</changelogtext>
++        <changelogtext>Repo ekstensi lain bisa dinyalakan atau dimatikan dari pengaturan store</changelogtext>
++        <changelogtext>Ekstensi terpasang diperbarui otomatis di latar belakang dari store yang aktif, bisa dimatikan di pengaturan store</changelogtext>
++        <changelogtext>Filter bahasa ekstensi tidak kosong lagi sebelum store dimuat</changelogtext>
++        <changelogtext>Lebih ringan di HP kentang: katalog ekstensi tidak diunduh ulang terus-menerus, ikon ekstensi lebih kecil, animasi daftar dimatikan</changelogtext>
+     </changelogversion>
+-
+-    <changelogversion changeDate="" versionName="r1340">
+-        <changelogtext>A new screen for managing extensions was added. If you previously installed extensions from FDroid,
+-            you will have to uninstall all of them first (tap on the extension then uninstall), otherwise you won't be able
+-            to update them due to signature mismatch. You won't lose anything in this process as the extensions themselves
+-            don't store anything.
+-        </changelogtext>
++    <changelogversion versionName="1.0.0" changeDate="December 22, 2026">
++        <changelogtext>[b]Rilis pertama TachiRis[/b]</changelogtext>
++        <changelogtext>Nama dan logo TR baru, tanpa branding lama</changelogtext>
++        <changelogtext>Build release teroptimasi, ukuran APK lebih kecil, tersedia versi 64-bit dan 32-bit</changelogtext>
++        <changelogtext>Sebagian logika berjalan di Rust, dengan cadangan otomatis bila gagal dimuat</changelogtext>
++        <changelogtext>Restore backup .tachibk tetap didukung</changelogtext>
+     </changelogversion>
+-
+-    <changelogversion changeDate="" versionName="r959">
+-        <changelogtext>The download manager has been rewritten and it's possible some of your downloads
+-            aren't recognized anymore. You may have to check your downloads folder and manually delete those.
+-        </changelogtext>
+-        <changelogtext>You can now download to any folder in your SD card.</changelogtext>
+-        <changelogtext>The download directory setting has been reset.</changelogtext>
+-    </changelogversion>
+-
+-    <changelogversion changeDate="" versionName="r857">
+-        <changelogtext>[b]Important![/b] Delete after read has been updated.
+-            This means the value has been reset set to disabled.
+-            This can be changed in Settings > Downloads
+-        </changelogtext>
+-    </changelogversion>
+-
+-    <changelogversion changeDate="" versionName="r736">
+-        <changelogtext>[b]Important![/b] Now chapters follow the order of the sources. [b]It's required that you update your entire library
+-            before reading in order for them to be synced.[/b] Old behavior can be restored for a manga in the overflow menu of the chapters tab.
+-        </changelogtext>
+-    </changelogversion>
+-
+-    <changelogversion changeDate="" versionName="r724">
+-        <changelogtext>Kissmanga covers may not load anymore. The only workaround is to update the details of the manga
+-            from the info tab, or clearing the database (the latter won't fix covers from library manga).
+-        </changelogtext>
+-    </changelogversion>-->
+-
+ </changelog>
+diff --git a/app/src/main/res/raw/changelog_release.xml b/app/src/main/res/raw/changelog_release.xml
+index 568a277b6..857defe17 100755
+--- a/app/src/main/res/raw/changelog_release.xml
++++ b/app/src/main/res/raw/changelog_release.xml
+@@ -1,387 +1,18 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <changelog bulletedList="true">
+-    <changelogversion versionName="1.13.2" changeDate="July 13,2026">
+-        <changelogtext>[b]Based on Mihon stable 0.20.1[/b]</changelogtext>
+-        <changelogtext>[b]Dropped support for Android 6-7[/b]</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.13.1" changeDate="July 13,2026">
+-        <changelogtext>[b]Based on Mihon stable 0.20.1[/b]</changelogtext>
+-        <changelogtext>[b]Disabled the update checker for Android 6-7, this is the last version that supports them![/b]</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.13.0" changeDate="July 9,2026">
+-        <changelogtext>[b]Based on Mihon stable 0.20.1(from 0.18.0)[/b]</changelogtext>
+-        <changelogtext>Fixes screen staying on when in Library (Thanks @NGB-Was-Taken)</changelogtext>
+-        <changelogtext>Fix jump to notification settings for Android SDK 23-25</changelogtext>
+-        <changelogtext>Remove the unused mark duplicate as read preference (Thanks @NGB-Was-Taken)</changelogtext>
+-        <changelogtext>Fix deletion of duplicate downloaded chapters when automatically marked as read (Thanks @NGB-Was-Taken)</changelogtext>
+-        <changelogtext>Add preference to toggle chapter URL hash for downloads (Thanks @NGB-Was-Taken)</changelogtext>
+-        <changelogtext>Add sync events to SyncYomi (Thanks @kaiserbh)</changelogtext>
+-        <changelogtext>Improve sync merging categories (Thanks @kaiserbh)</changelogtext>
+-        <changelogtext>Prevent deleted "ghost chapters" from reappearing during sync (Thanks @kaiserbh)</changelogtext>
+-        <changelogtext>Fix infinite sync loops caused by metadata conflicts (Thanks @Lolle2000la)</changelogtext>
+-        <changelogtext>Copy last page read on migrate</changelogtext>
+-        <changelogtext>Migrate chapters read history (Thanks @BrutuZ)</changelogtext>
+-        <changelogtext>Delegate Lanraragi</changelogtext>
+-        <changelogtext>Fix E-Hentai Jump/Seek match for detailed date (Thanks @NendoZen)</changelogtext>
+-        <changelogtext>Fix blank page on E-Hentai Cloudflare guard</changelogtext>
+-        <changelogtext>Fix MangaDex Manga Info and Chapter requests</changelogtext>
+-        <changelogtext>Add handling for previously unhandled MangaDex preferences (Thanks @NGB-Was-Taken)</changelogtext>
+-        <changelogtext>Migrate NHentai to the v2 API (Thanks @MediocreLegion)</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.12.0" changeDate="May 11,2025">
+-        <changelogtext>[b]Based on Mihon stable 0.18.0(from 0.17.0)[/b]</changelogtext>
+-        <changelogtext>Use Complete Category for sync completion(Thanks @lord-ne)</changelogtext>
+-        <changelogtext>Maintain sort order when receiving chapters from sync (Thanks @Lolle2000la)</changelogtext>
+-        <changelogtext>Don't sync when not connected to a network (Thanks @NGB-Was-Taken)</changelogtext>
+-        <changelogtext>Add QR code scan button for sync API key (Thanks @65-7a)</changelogtext>
+-        <changelogtext>Update NHentai Subdomain for cdn (Thanks @BrutuZ)</changelogtext>
+-        <changelogtext>Use the NHentai t1 cdn subdomain (Thanks @cfouche3005)</changelogtext>
+-        <changelogtext>Fix crash with migration list screen going into the background</changelogtext>
+-        <changelogtext>Improve recommendation screens for multi-recommendations (Thanks @timschneeb)</changelogtext>
+-        <changelogtext>Add global search shortcut to SmartSearch for merge (Thanks @timschneeb)</changelogtext>
+-        <changelogtext>Add notifications to the gallery updater</changelogtext>
+-        <changelogtext>Fix the gallery updater never updating in the background</changelogtext>
+-        <changelogtext>Update E-Hentai tags list</changelogtext>
+-        <changelogtext>Populate Author field and clear Description on a couple sources (Thanks @BrutuZ)</changelogtext>
+-        <changelogtext>Use Mangadex tracker links to associate mangas automatically with trackers (Thanks @timschneeb)</changelogtext>
+-        <changelogtext>Fix Mangadex alt title being removed by cleanDescription (Thanks @spicemace)</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.11.0" changeDate="Oct 27,2024">
+-        <changelogtext>[b]Based on Mihon stable 0.17.0(from 0.16.4)[/b]</changelogtext>
+-        <changelogtext>[b]Add Cross-Device Sync (Thanks @kaiserbh)[/b]</changelogtext>
+-        <changelogtext>Add mature to the lewd tag filter(Thanks @gelionexists)</changelogtext>
+-        <changelogtext>Add reset custom manga info (Thanks @LetrixZ)</changelogtext>
+-        <changelogtext>Add multiple tags at once in edit manga info(Thanks @NGB-Was-Taken)</changelogtext>
+-        <changelogtext>Fix sources loading too late for some screens</changelogtext>
+-        <changelogtext>Show Downloaded stage in reader chapter list(Thanks @NGB-Was-Taken)</changelogtext>
+-        <changelogtext>Fix Anilist</changelogtext>
+-        <changelogtext>Fix MAL</changelogtext>
+-        <changelogtext>Add an option to only show entries with new chapters(Thanks @timschneeb)</changelogtext>
+-        <changelogtext>Fix Merged Source chapters not showing source name</changelogtext>
+-        <changelogtext>Use DownloadChapters merged manga setting(Thanks @cuong-tran)</changelogtext>
+-        <changelogtext>Show local chapters as downloaded in Merged Manga(Thanks @NGB-Was-Taken)</changelogtext>
+-        <changelogtext>Fix ExHentai Page List errors</changelogtext>
+-        <changelogtext>Improve E-H/Exh chapter downloading</changelogtext>
+-        <changelogtext>Make manga page preview rows configurable(Thanks @LetrixZ)</changelogtext>
+-        <changelogtext>Use more of Mangadex Extension settings(Thanks @NGB-Was-Taken)</changelogtext>
+-        <changelogtext>Improve Encrypted Downloads(Thanks @Shamicen)</changelogtext>
+-        <changelogtext>Delete duplicate chapters when they are marked as read(Thanks @NGB-Was-Taken)</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.10.5" changeDate="Mar 2,2024">
+-        <changelogtext>[b]Based on Mihon stable 0.16.4(from 0.16.3)[/b]</changelogtext>
+-        <changelogtext>Minor fix for mark duplicate chapters as read</changelogtext>
+-        <changelogtext>Include the delayed tracker update fix</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.10.4" changeDate="Jan 17,2024">
+-        <changelogtext>Hotfix for 1.10.3</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.10.3" changeDate="Feb 17,2024">
+-        <changelogtext>[b]Based on Mihon stable 0.16.3(from 0.16.1)[/b]</changelogtext>
+-        <changelogtext>Use Mihon.app website</changelogtext>
+-        <changelogtext>Add hide feed tab option(Thanks @Riztard)</changelogtext>
+-        <changelogtext>Add mark dupes as read option(Thanks @Riztard)</changelogtext>
+-        <changelogtext>Add custom Thumbnail url(Thanks @Riztard)</changelogtext>
+-        <changelogtext>Improve Chinese translation(Thanks @ouovouo)</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.10.2" changeDate="Jan 17,2024">
+-        <changelogtext>[b]Based on Mihon stable 0.16.1(from Tachiyomi 0.15.3)[/b]</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.10.1" changeDate="Jan 13,2024">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.15.3(from 0.15.2)[/b]</changelogtext>
+-        <changelogtext>Fix MangaDex auth spamming the refresh login endpoint</changelogtext>
+-        <changelogtext>Cleanup links to Tachiyomi and change some to Mihon</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.10.0" changeDate="Jan 09,2024">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.15.2(from 0.14.7)[/b]</changelogtext>
+-        <changelogtext>Use ReadableAt for MangaDex dates</changelogtext>
+-        <changelogtext>Add Exh source icon</changelogtext>
+-        <changelogtext>Allow seeing all read manga statistics</changelogtext>
+-        <changelogtext>Add exceeded page quota error</changelogtext>
+-        <changelogtext>Add encrypted database(Thanks @Shamicen)</changelogtext>
+-        <changelogtext>Add encrypted local covers(Thanks @Shamicen)</changelogtext>
+-        <changelogtext>Add encrypted cbz archives(Thanks @Shamicen)</changelogtext>
+-        <changelogtext>Center the Exh Utils(Thanks @Koranir)</changelogtext>
+-        <changelogtext>Shorter chapter list in reader(Thanks @Riztard)</changelogtext>
+-        <changelogtext>So much other stuff that I give up, I'm just going to make the release</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.9.4" changeDate="Oct 29,2023">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.14.7(from 0.14.6)[/b]</changelogtext>
+-        <changelogtext>Use ReadableAt for MangaDex dates</changelogtext>
+-        <changelogtext>Fix E-H/Exh page previews</changelogtext>
+-        <changelogtext>Fix page previews cache</changelogtext>
+-        <changelogtext>Fix E-H/Exh browse thumbnails</changelogtext>
+-        <changelogtext>Fix crash on Chinese</changelogtext>
+-        <changelogtext>Fix Mangadex Recommendations when Delegation is off</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.9.3" changeDate="Apr 18,2023">
+-        <changelogtext>Hotfix for 1.9.2, fix backup restore</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.9.2" changeDate="Apr 17,2023">
+-        <changelogtext>Hotfix for 1.9.1, fix tag editing</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.9.1" changeDate="Apr 16,2023">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.14.6(from 0.14.3)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] Add support for wsrv.nl data saver</changelogtext>
+-        <changelogtext>[b]New[/b] Add MangaDex Data Saver support to MangaPlus Chapters</changelogtext>
+-        <changelogtext>[b]New[/b] Add Smooth Scrolling for auto-scroll in Webtoon format</changelogtext>
+-        <changelogtext>Handle refreshing Feed properly and allow manual refresh</changelogtext>
+-        <changelogtext>Fix open in webview for some sources</changelogtext>
+-        <changelogtext>Fix common crashes</changelogtext>
+-        <changelogtext>Fix library tag sorting</changelogtext>
+-        <changelogtext>Fix library category selection</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.9.0" changeDate="Jan 7,2023">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.14.3(from 0.13.6)[/b]</changelogtext>
+-        <changelogtext>Support new E-H/EXH search engine</changelogtext>
+-        <changelogtext>[b]New[/b] Add custom igneous cookie option</changelogtext>
+-        <changelogtext>[b]New[/b] Add page previews</changelogtext>
+-        <changelogtext>[b]New[/b] Deduplication for chapters</changelogtext>
+-        <changelogtext>Update Autofill E-Hentai tags</changelogtext>
+-        <changelogtext>Support external extension repos better</changelogtext>
+-        <changelogtext>Improve E-H/Exh toplist support</changelogtext>
+-        <changelogtext>Remove links from MangaDex manga</changelogtext>
+-        <changelogtext>Use new MangaDex OAuth Login</changelogtext>
+-        <changelogtext>Removed AutoCaptcha solver</changelogtext>
+-        <changelogtext>Removed Drag &amp; Drop</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.8.5" changeDate="Aug 14,2022">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.13.6(from 0.13.5)[/b]</changelogtext>
+-        <changelogtext>Update EH tags for auto-complete filter</changelogtext>
+-        <changelogtext>Update supported MangaDex languages</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.8.4" changeDate="Jul 13,2022">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.13.5(from 0.13.4)[/b]</changelogtext>
+-        <changelogtext>Fix On Hiatus dynamic category</changelogtext>
+-        <changelogtext>Fix group by tracking</changelogtext>
+-        <changelogtext>Migrate custom covers</changelogtext>
+-        <changelogtext>Improve sheet selection items</changelogtext>
+-        <changelogtext>Use Tachiyomi Image decoder for double pages, fixes certain image types not loading for double pages</changelogtext>
+-        <changelogtext>Only use auto-scroll when app is in focus</changelogtext>
+-        <changelogtext>Stop ddos when updating a merge manga</changelogtext>
+-        <changelogtext>Fix auto-downloading for merge manga</changelogtext>
+-        <changelogtext>Fix mangadex blocked uploaders</changelogtext>
+-        <changelogtext>Add visibility virtual tag for E-Hentai, you can now search for expunged in the library</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.8.3" changeDate="Apr 22,2022">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.13.4(from 0.13.3)[/b]</changelogtext>
+-        <changelogtext>Added chinese simplified translation(By Howard20181)</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.8.2" changeDate="Apr 15,2022">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.13.3(from 0.13.1)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] Replace Latest tab with Feed menu for using saved searches</changelogtext>
+-        <changelogtext>[b]New[/b] Add Sources feed to combined Browse/Latest menu by long clicking a saved search</changelogtext>
+-        <changelogtext>Support Mangadex blocked groups and uploaders extension setting</changelogtext>
+-        <changelogtext>Improve E-H redirect to existing galleries</changelogtext>
+-        <changelogtext>Fix Tsumino Email Protected issues</changelogtext>
+-        <changelogtext>Fix HBrowse new galleries</changelogtext>
+-        <changelogtext>Improve migration sheet, by CrepeTF</changelogtext>
+-        <changelogtext>Fix rounded corners for migration menu</changelogtext>
+-        <changelogtext>Only show scanlator filter if there are 2 or over scanlators</changelogtext>
+-        <changelogtext>Fix renamed manga delete after read</changelogtext>
+-        <changelogtext>Save combined image now respects folderPerManga, by curche</changelogtext>
+-        <changelogtext>Fix clear database keep read setting</changelogtext>
+-        <changelogtext>Updated Russian translations (By D3xron and e-shl)</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.8.1" changeDate="Feb 1,2022">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.13.1(from 0.13.0)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] Use MangaDex blocked groups and uploaders from the extension settings</changelogtext>
+-        <changelogtext>Fixed delete after read for renamed manga</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.8.0" changeDate="Jan 31,2022">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.13.0(from 0.11.1)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] When Favorites sync takes longer then 5 seconds for a gallery, display the gallery name</changelogtext>
+-        <changelogtext>[b]Improved[/b] Replace Favorites Sync realm database with the regular database</changelogtext>
+-        <changelogtext>Fix some sources not updating when grouping by source</changelogtext>
+-        <changelogtext>[b]New[/b] Search EHentai uploader on click</changelogtext>
+-        <changelogtext>Fix EH/ExhHentai duplicate results in search</changelogtext>
+-        <changelogtext>[b]New[/b] Add EH/ExhHentai popular as the default browse menu</changelogtext>
+-        <changelogtext>[b]New[/b] Add a toplists filter for E-Hentai</changelogtext>
+-        <changelogtext>[b]Improved[/b] Throw error when ExHentai igneous cookie is mystery</changelogtext>
+-        <changelogtext>[b]Improved[/b] Updated E-Hentai tag list for autocomplete view</changelogtext>
+-        <changelogtext>[b]Improved[/b] Replace Icon with a better one</changelogtext>
+-        <changelogtext>[b]New[/b] Add way to open merged mangas in webview</changelogtext>
+-        <changelogtext>Fix merged manga delete after read</changelogtext>
+-        <changelogtext>[b]Improved[/b] Improve Hitomi tag list</changelogtext>
+-        <changelogtext>[b]Improved[/b] Better support tag search</changelogtext>
+-        <changelogtext>Stop excluding Tsumino from library updates</changelogtext>
+-        <changelogtext>[b]New[/b] Re-Add MangaDex delegation, includes many features</changelogtext>
+-        <changelogtext>[b]Improved[/b] Improve filter by scanlator to handle all sources</changelogtext>
+-        <changelogtext>[b]New[/b] Rename manga directory if title changes</changelogtext>
+-        <changelogtext>[b]New[/b] Add duel page viewer</changelogtext>
+-        <changelogtext>[b]New[/b] Add cancel button in reader chapters dialog</changelogtext>
+-        <changelogtext>[b]Improved[/b] Add new websites for Webtoon mode trigger (By @joseph619)</changelogtext>
+-        <changelogtext>Fix chapter navigation for pager reader</changelogtext>
+-        <changelogtext>Bugfix reader chapter list</changelogtext>
+-        <changelogtext>Fix crash when opening reader or webview during migration</changelogtext>
+-        <changelogtext>[b]New[/b] Add way to keep the manga when canceling migration</changelogtext>
+-        <changelogtext>[b]Improved[/b] Handle the + for configurable sources better(By @curche)</changelogtext>
+-        <changelogtext>[b]Removed[/b] Remove pure red theme</changelogtext>
+-        <changelogtext>[b]New[/b] Add option to backup all read manga in addition your library</changelogtext>
+-        <changelogtext>Sync edited info fields with J2k (By @null-dev)</changelogtext>
+-        <changelogtext>[b]New[/b] Add a way to exclude sources from data saver</changelogtext>
+-        <changelogtext>[b]New[/b] Add a way to exclude the downloader from data saver</changelogtext>
+-        <changelogtext>[b]New[/b] Add biometric time range</changelogtext>
+-        <changelogtext>[b]Improved[/b] Updated PT-BR translations(By @Sam-Oak)</changelogtext>
+-        <changelogtext>[b]Improved[/b] Updated Russian translations (By @D3xron and @e-shl)</changelogtext>
+-        <changelogtext>[b]New[/b] Add Indonesian translation (By @HaruSasaki)</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.7.0" changeDate="Jun 1,2021">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.11.1(from 0.10.12)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] Add reader bottom button customization (by E-SHL)</changelogtext>
+-        <changelogtext>Add more lewd tag checks (Jobobby04, E-SHL)</changelogtext>
+-        <changelogtext>Convert chapter bottom sheet to a dialog</changelogtext>
+-        <changelogtext>Exh login menu now supports a custom igneous cookie</changelogtext>
+-        <changelogtext>Exh sync fixes, now doesn't stop on missing galleries</changelogtext>
+-        <changelogtext>Browse source from migration now properly adds it as a result</changelogtext>
+-        <changelogtext>Drop support for Android 5</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.6.2" changeDate="Apr 28,2021">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.10.12(from 0.10.11)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] Add Dark Blue AMOLED theme (by E-SHL)</changelogtext>
+-        <changelogtext>Fix bug with clean orphaned downloads deleting manga downloads it shouldn't have</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.6.1" changeDate="Apr 19,2021">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.10.11(from 0.10.10)[/b]</changelogtext>
+-        <changelogtext>Add a debug function to address really old SY full backups reader mode bug</changelogtext>
+-        <changelogtext>Block merged manga from migration</changelogtext>
+-        <changelogtext>Remove useless source migration action from overflow</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.6.0" changeDate="Apr 11,2021">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.10.10(from 0.10.9)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] Edit manga status</changelogtext>
+-        <changelogtext>[b]New[/b] Backup custom manga info</changelogtext>
+-        <changelogtext>[b]New[/b] Logs now output to file, logging to file is now useful, and can be used to debug</changelogtext>
+-        <changelogtext>[b]New[/b] Vertical Seekbar for webtoon and vertical</changelogtext>
+-        <changelogtext>[b]New[/b] Hot Pink theme by OncePunchedBot</changelogtext>
+-        <changelogtext>[b]Removed[/b] Mangadex delegation and tracking</changelogtext>
+-        <changelogtext>Clear db now has a option to keep read manga</changelogtext>
+-        <changelogtext>Clear db now works properly with merged manga</changelogtext>
+-        <changelogtext>EHentai updater should now die less</changelogtext>
+-        <changelogtext>Fix 8Muses delegation</changelogtext>
+-        <changelogtext>Logs now output to file, logging to file is now useful, and can be used to debug</changelogtext>
+-        <changelogtext>In the browse/latest menu errors now populate instead of just saying no results found</changelogtext>
+-        <changelogtext>Fix download issue with scanlator for merged manga</changelogtext>
+-        <changelogtext>Fix Migration getting stuck</changelogtext>
+-        <changelogtext>Fix crash when opening chapter from manual search in migration</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.5.0" changeDate="Feb 12,2021">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.10.9(from 0.10.7)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] Clicking the title now takes you to the manga page</changelogtext>
+-        <changelogtext>[b]New[/b] Enhanced Reader Bottom menu</changelogtext>
+-        <changelogtext>[b]New[/b] MDList now works for all manga, not just mangadex manga</changelogtext>
+-        <changelogtext>[b]New[/b] Backup now backs up read manga not in library</changelogtext>
+-        <changelogtext>[b]New[/b] Library update now updates manga from different sources in parallel</changelogtext>
+-        <changelogtext>[b]New[/b] Use new Mangadex API server and API v2</changelogtext>
+-        <changelogtext>[b]New[/b] Deeplink Mangadex chapters</changelogtext>
+-        <changelogtext>Fix Mangadex Deeplink errors</changelogtext>
+-        <changelogtext>Fix Mangadex login autofill saving wrong info</changelogtext>
+-        <changelogtext>Fix Merged manga chapters not being marked as read on the manga page after reading</changelogtext>
+-        <changelogtext>Fix Merged manga downloads</changelogtext>
+-        <changelogtext>Fix Similar Manga notification</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.4.1" changeDate="Dec 14,2020">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.10.7(from 0.10.6)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] Add separate crop borders setting for Continues Vertical</changelogtext>
+-        <changelogtext>[b]New[/b] Add simple external repo support</changelogtext>
+-        <changelogtext>Fix crashes with Merge Settings</changelogtext>
+-        <changelogtext>Maybe fix push to Mangadex</changelogtext>
+-        <changelogtext>Improve Anilist rec names(thanks She11sh0cked)</changelogtext>
+-        <changelogtext>Deeplink and Batch add will now only search enabled sources</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.4.0" changeDate="Dec 12,2020">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.10.6(from 0.10.5)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] NEW ICON! Thanks to Aytox who made it!</changelogtext>
+-        <changelogtext>[b]New[/b] Add french translation, thanks to Adam-sama</changelogtext>
+-        <changelogtext>[b]New[/b] Double clicking the updates bottom bar button will open downloads</changelogtext>
+-        <changelogtext>[b]New[/b] Add a way to exclude manga in certain categories from auto delete</changelogtext>
+-        <changelogtext>[b]New[/b] Add Sort by Tags library sorting method, adds a customizable list of tags that manga will by sorted by the position of the tag in the list</changelogtext>
+-        <changelogtext>Update Lewd manga filter to include new sources and tags</changelogtext>
+-        <changelogtext>Enhance More Info menu</changelogtext>
+-        <changelogtext>Cleanup the looks of manga extra info</changelogtext>
+-        <changelogtext>Fix Smart background so it works properly(it half worked before)</changelogtext>
+-        <changelogtext>Community recommendations enhancements, errors now properly show</changelogtext>
+-        <changelogtext>Add ability to use Neko similar manga for Mangadex manga</changelogtext>
+-        <changelogtext>Support the short title NHentai source setting</changelogtext>
+-        <changelogtext>Switch to the Mangadex extension for the low quality cover setting</changelogtext>
+-        <changelogtext>[b]New[/b] Add push to Mangadex in Mangadex settings</changelogtext>
+-        <changelogtext>Fix Mangadex settings inconsistencies</changelogtext>
+-        <changelogtext>[b]New[/b] If the E-Hentai download limit exceeded image is sent, stop downloading</changelogtext>
+-        <changelogtext>EHentai options will be hidden instead of greyed out when not logged in</changelogtext>
+-        <changelogtext>Fix MDList tracking stalling when it thinks its logged in but its not</changelogtext>
+-        <changelogtext>Fix MDList tracking getting set to complete when its not</changelogtext>
+-        <changelogtext>E-Hentai migrations will be throttled so that you dont get banned</changelogtext>
+-        <changelogtext>Migrating will migrate viewer, chapter sort, and other stuff</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.3.1" changeDate="Sept 14,2020">
+-        <changelogtext>[b]New[/b] Share manga info when you share a page</changelogtext>
+-        <changelogtext>Tweak preload settings, make the max 20, defaults to 10</changelogtext>
+-        <changelogtext>Set the new browse + latest view as default</changelogtext>
+-        <changelogtext>Fix Mangadex 2FA input</changelogtext>
+-        <changelogtext>Fix backup for merged manga</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.3.0" changeDate="Sept 14,2020">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.10.5(from 0.10.4)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] Delegate MangaDex, add Mangadex Follows browse, import, push, and tracking, as well as a custom manga view!</changelogtext>
+-        <changelogtext>[b]New[/b] No title grid option</changelogtext>
+-        <changelogtext>[b]New[/b] Started filter</changelogtext>
+-        <changelogtext>[b]New[/b] Grab J2k chapters bottom sheet</changelogtext>
+-        <changelogtext>[b]New[/b] Add data saver proxy server support</changelogtext>
+-        <changelogtext>[b]New[/b] Long click to copy metadata information</changelogtext>
+-        <changelogtext>[b]New[/b] Expand manga thumbnails(Inspired by J2k)</changelogtext>
+-        <changelogtext>[b]Rewritten[/b] Overhaul merge manga, its actually usable now</changelogtext>
+-        <changelogtext>[b]New[/b] Always display read progress on E-Hentai chapters when preserve reading positon is enabled</changelogtext>
+-        <changelogtext>[b]New[/b] Add combined latest/browse page as a option</changelogtext>
+-        <changelogtext>[b]New[/b] Add download as CBZ</changelogtext>
+-        <changelogtext>Network logging to file fixes</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.2.0" 

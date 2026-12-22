@@ -1,4 +1,1154 @@
- if unknown.
+) {
++            if (!(u instanceof Long || u instanceof Integer)) {
++                return null;
++            }
++            long unit = ((Number) u).longValue();
++            if (unit < 0 || unit > 0xffff) {
++                return null;
++            }
++            sb.append((char) unit);
++        }
++        return sb.toString();
++    }
++
++    private static void quote(StringBuilder out, String s) {
++        out.append('"');
++        for (int i = 0; i < s.length(); i++) {
++            char c = s.charAt(i);
++            switch (c) {
++                case '"': out.append("\\\""); break;
++                case '\\': out.append("\\\\"); break;
++                case '\n': out.append("\\n"); break;
++                case '\t': out.append("\\t"); break;
++                case '\r': out.append("\\r"); break;
++                default:
++                    if (c < 0x20 || Character.isSurrogate(c)) {
++                        // Escaped surrogates keep lone halves intact through any UTF-8 layer.
++                        out.append(String.format("\\u%04x", (int) c));
++                    } else {
++                        out.append(c);
++                    }
++            }
++        }
++        out.append('"');
++    }
++
++    // ---- convert ----
++
++    private static double number(Object v) {
++        if (v instanceof Number) {
++            return ((Number) v).doubleValue();
++        }
++        if (v instanceof Map && ((Map<?, ?>) v).containsKey("$num")) {
++            switch (String.valueOf(((Map<?, ?>) v).get("$num"))) {
++                case "NaN": return Double.NaN;
++                case "Infinity": return Double.POSITIVE_INFINITY;
++                case "-Infinity": return Double.NEGATIVE_INFINITY;
++                case "-0": return -0.0;
++                default: break;
++            }
++        }
++        throw new Mismatch("not a number: " + v);
++    }
++
++    private static long integer(Object v, long min, long max) {
++        if (v instanceof Long || v instanceof Integer) {
++            long n = ((Number) v).longValue();
++            if (n >= min && n <= max) {
++                return n;
++            }
++        }
++        throw new Mismatch("not an integer in range: " + v);
++    }
++
++    /** Converts a parsed JSON value to {@code type}. */
++    @SuppressWarnings("unchecked")
++    public static Object convert(Object v, Type type) {
++        if (type instanceof WildcardType) {
++            WildcardType w = (WildcardType) type;
++            if (w.getLowerBounds().length > 0) {
++                throw new Mismatch("unsupported wildcard " + type);
++            }
++            Type[] upper = w.getUpperBounds();
++            return convert(v, upper.length > 0 ? upper[0] : Object.class);
++        }
++        if (type instanceof ParameterizedType) {
++            ParameterizedType p = (ParameterizedType) type;
++            Class<?> raw = (Class<?>) p.getRawType();
++            Type[] args = p.getActualTypeArguments();
++            if (Optional.class.equals(raw)) {
++                return v == null ? Optional.empty() : Optional.of(convert(v, args[0]));
++            }
++            if (v == null) {
++                return null;
++            }
++            if (Map.class.isAssignableFrom(raw)) {
++                if (!(v instanceof Map)) {
++                    throw new Mismatch("not an object");
++                }
++                Map<String, Object> out = new LinkedHashMap<>();
++                for (Map.Entry<?, ?> e : ((Map<?, ?>) v).entrySet()) {
++                    out.put((String) e.getKey(), convert(e.getValue(), args[1]));
++                }
++                return out;
++            }
++            if (Set.class.isAssignableFrom(raw)) {
++                if (!(v instanceof List)) {
++                    throw new Mismatch("not an array");
++                }
++                if (raw == SortedSet.class || raw == NavigableSet.class || raw == TreeSet.class) {
++                    TreeSet<Object> out = new TreeSet<>();
++                    Object prev = null;
++                    for (Object x : (List<?>) v) {
++                        Object item = convert(x, args[0]);
++                        try {
++                            out.add(item);
++                            if (prev != null && ((Comparable<Object>) prev).compareTo(item) >= 0) {
++                                throw new Mismatch(
++                                    "sorted set elements repeat or are not in natural order (custom comparators are not supported)");
++                            }
++                        } catch (NullPointerException | ClassCastException e) {
++                            throw new Mismatch("invalid element for " + raw.getSimpleName() + ": " + e.getMessage());
++                        }
++                        prev = item;
++                    }
++                    return out;
++                }
++                if (raw == LinkedHashSet.class) {
++                    Set<Object> out = new LinkedHashSet<>();
++                    for (Object x : (List<?>) v) {
++                        out.add(convert(x, args[0]));
++                    }
++                    if (out.size() != ((List<?>) v).size()) {
++                        throw new Mismatch("duplicate elements in a set");
++                    }
++                    return out;
++                }
++                throw new Mismatch("unsupported set type " + type);
++            }
++            if (Iterable.class.isAssignableFrom(raw)) {
++                if (!(v instanceof List)) {
++                    throw new Mismatch("not an array");
++                }
++                List<Object> out = new ArrayList<>();
++                for (Object x : (List<?>) v) {
++                    out.add(convert(x, args[0]));
++                }
++                return out;
++            }
++            throw new Mismatch("unsupported type " + type);
++        }
++        if (type instanceof GenericArrayType) {
++            return array(v, ((GenericArrayType) type).getGenericComponentType());
++        }
++        Class<?> c = (Class<?>) type;
++        if (c.isArray()) {
++            return array(v, c.getComponentType());
++        }
++        if (v == null) {
++            if (c.isPrimitive()) {
++                throw new Mismatch("null for " + c);
++            }
++            return null;
++        }
++        if (c == String.class || c == CharSequence.class) {
++            String units = utf16(v);
++            if (units != null) {
++                return units;
++            }
++            if (!(v instanceof String)) {
++                throw new Mismatch("not a string");
++            }
++            return v;
++        }
++        if (c == int.class || c == Integer.class) {
++            return (int) integer(v, Integer.MIN_VALUE, Integer.MAX_VALUE);
++        }
++        if (c == long.class || c == Long.class) {
++            return integer(v, Long.MIN_VALUE, Long.MAX_VALUE);
++        }
++        if (c == short.class || c == Short.class) {
++            return (short) integer(v, Short.MIN_VALUE, Short.MAX_VALUE);
++        }
++        if (c == byte.class || c == Byte.class) {
++            return (byte) integer(v, Byte.MIN_VALUE, Byte.MAX_VALUE);
++        }
++        if (c == double.class || c == Double.class) {
++            return number(v);
++        }
++        if (c == float.class || c == Float.class) {
++            return (float) number(v);
++        }
++        if (c == boolean.class || c == Boolean.class) {
++            if (!(v instanceof Boolean)) {
++                throw new Mismatch("not a boolean");
++            }
++            return v;
++        }
++        if (c == Object.class) {
++            return v;
++        }
++        throw new Mismatch("unsupported type " + c);
++    }
++
++    /**
++     * Writes {@code source} into the caller's own array, list, set or map, so the call's change is
++     * seen by whoever passed it. What the original could not change (an immutable collection)
++     * stays as it is.
++     */
++    @SuppressWarnings({"unchecked", "rawtypes"})
++    public static void writeBack(Object target, Object source) {
++        if (target == null || source == null) {
++            return;
++        }
++        try {
++            if (target.getClass().isArray() && source.getClass().isArray()) {
++                int n = Math.min(Array.getLength(target), Array.getLength(source));
++                for (int i = 0; i < n; i++) {
++                    Array.set(target, i, Array.get(source, i));
++                }
++            } else if (target instanceof Map && source instanceof Map) {
++                Map copy = new java.util.LinkedHashMap((Map) source);
++                ((Map) target).clear();
++                ((Map) target).putAll(copy);
++            } else if (target instanceof java.util.Collection && source instanceof java.util.Collection) {
++                List copy = new java.util.ArrayList((java.util.Collection) source);
++                ((java.util.Collection) target).clear();
++                ((java.util.Collection) target).addAll(copy);
++            }
++        } catch (UnsupportedOperationException e) {
++            // An immutable collection: the original could not change it either.
++        }
++    }
++
++    private static Class<?> rawType(Type type) {
++        if (type instanceof WildcardType) {
++            WildcardType w = (WildcardType) type;
++            if (w.getLowerBounds().length > 0) {
++                throw new Mismatch("unsupported wildcard " + type);
++            }
++            Type[] upper = w.getUpperBounds();
++            return rawType(upper.length > 0 ? upper[0] : Object.class);
++        }
++        if (type instanceof Class) {
++            return (Class<?>) type;
++        }
++        if (type instanceof ParameterizedType) {
++            return (Class<?>) ((ParameterizedType) type).getRawType();
++        }
++        if (type instanceof GenericArrayType) {
++            Class<?> elem = rawType(((GenericArrayType) type).getGenericComponentType());
++            return Array.newInstance(elem, 0).getClass();
++        }
++        throw new Mismatch("unsupported type " + type);
++    }
++
++    private static Object array(Object v, Type component) {
++        if (!(v instanceof List)) {
++            throw new Mismatch("not an array");
++        }
++        List<?> list = (List<?>) v;
++        Class<?> raw = rawType(component);
++        Object out = Array.newInstance(raw, list.size());
++        for (int i = 0; i < list.size(); i++) {
++            Array.set(out, i, convert(list.get(i), component));
++        }
++        return out;
++    }
++}
+diff --git a/source-api/src/main/java/rustanything/RustAnythingWire.java b/source-api/src/main/java/rustanything/RustAnythingWire.java
+new file mode 100644
+index 000000000..0aee02598
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/RustAnythingWire.java
+@@ -0,0 +1,226 @@
++package rustanything;
++
++import java.io.ByteArrayOutputStream;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.function.IntFunction;
++import java.util.function.Supplier;
++
++/** Generated by rust-anything: the binary wire to the Rust port. Little endian; nullable values start with 0 for null. */
++public final class RustAnythingWire {
++    private RustAnythingWire() {}
++
++    public static final class Writer {
++        private byte[] buf = new byte[64];
++        private int n;
++
++        private void ensure(int more) {
++            if (n + more > buf.length) {
++                buf = java.util.Arrays.copyOf(buf, Math.max(buf.length * 2, n + more));
++            }
++        }
++
++        public void tag(int t) {
++            ensure(1);
++            buf[n++] = (byte) t;
++        }
++
++        public void len(int v) {
++            ensure(4);
++            for (int i = 0; i < 4; i++) {
++                buf[n++] = (byte) (v >>> (8 * i));
++            }
++        }
++
++        public void i64(long v) {
++            ensure(8);
++            for (int i = 0; i < 8; i++) {
++                buf[n++] = (byte) (v >>> (8 * i));
++            }
++        }
++
++        public void f64(double v) {
++            i64(Double.doubleToRawLongBits(v));
++        }
++
++        public void bool(boolean v) {
++            tag(v ? 1 : 0);
++        }
++
++        public void str(CharSequence s) {
++            if (s == null) {
++                tag(0);
++                return;
++            }
++            byte[] b = s.toString().getBytes(StandardCharsets.UTF_8);
++            tag(1);
++            len(b.length);
++            ensure(b.length);
++            System.arraycopy(b, 0, buf, n, b.length);
++            n += b.length;
++        }
++
++        public byte[] bytes() {
++            return java.util.Arrays.copyOf(buf, n);
++        }
++    }
++
++    public static final class Reader {
++        private final byte[] b;
++        private int i;
++
++        public Reader(byte[] b) {
++            this.b = b;
++        }
++
++        public int tag() {
++            return b[i++] & 0xff;
++        }
++
++        public int len() {
++            int v = 0;
++            for (int k = 0; k < 4; k++) {
++                v |= (b[i++] & 0xff) << (8 * k);
++            }
++            return v;
++        }
++
++        public long i64() {
++            long v = 0;
++            for (int k = 0; k < 8; k++) {
++                v |= (long) (b[i++] & 0xff) << (8 * k);
++            }
++            return v;
++        }
++
++        public double f64() {
++            return Double.longBitsToDouble(i64());
++        }
++
++        public boolean bool() {
++            return tag() != 0;
++        }
++
++        public String str() {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            String s = new String(b, i, n, StandardCharsets.UTF_8);
++            i += n;
++            return s;
++        }
++
++        public <T> ArrayList<T> list(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            ArrayList<T> out = new ArrayList<>(n);
++            for (int k = 0; k < n; k++) {
++                out.add(item.get());
++            }
++            return out;
++        }
++
++        @SuppressWarnings("unchecked")
++        public <T> java.util.TreeSet<T> treeSet(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            java.util.TreeSet<T> out = new java.util.TreeSet<>();
++            T prev = null;
++            for (int k = 0; k < n; k++) {
++                T elem = item.get();
++                out.add(elem);
++                if (prev != null && ((Comparable<Object>) prev).compareTo(elem) >= 0) {
++                    throw new IllegalArgumentException(
++                        "sorted set elements repeat or are not in natural order (custom comparators are not supported)");
++                }
++                prev = elem;
++            }
++            return out;
++        }
++
++        public <T> java.util.LinkedHashSet<T> linkedHashSet(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            java.util.LinkedHashSet<T> out = new java.util.LinkedHashSet<>(n);
++            for (int k = 0; k < n; k++) {
++                out.add(item.get());
++            }
++            if (out.size() != n) {
++                throw new IllegalArgumentException("duplicate elements in a set");
++            }
++            return out;
++        }
++
++        public <T> T[] array(Supplier<T> item, IntFunction<T[]> make) {
++            List<T> items = list(item);
++            return items == null ? null : items.toArray(make.apply(items.size()));
++        }
++
++        public <T> LinkedHashMap<String, T> map(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            LinkedHashMap<String, T> out = new LinkedHashMap<>();
++            for (int k = 0; k < n; k++) {
++                String key = str();
++                out.put(key, item.get());
++            }
++            return out;
++        }
++
++        public int[] ints() {
++            if (tag() == 0) {
++                return null;
++            }
++            int[] out = new int[len()];
++            for (int k = 0; k < out.length; k++) {
++                out[k] = (int) i64();
++            }
++            return out;
++        }
++
++        public long[] longs() {
++            if (tag() == 0) {
++                return null;
++            }
++            long[] out = new long[len()];
++            for (int k = 0; k < out.length; k++) {
++                out[k] = i64();
++            }
++            return out;
++        }
++
++        public double[] doubles() {
++            if (tag() == 0) {
++                return null;
++            }
++            double[] out = new double[len()];
++            for (int k = 0; k < out.length; k++) {
++                out[k] = f64();
++            }
++            return out;
++        }
++
++        public boolean[] booleans() {
++            if (tag() == 0) {
++                return null;
++            }
++            boolean[] out = new boolean[len()];
++            for (int k = 0; k < out.length; k++) {
++                out[k] = bool();
++            }
++            return out;
++        }
++    }
++}
+diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt
+index 0aa0de3c4..bfb48f164 100755
+--- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt
++++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt
+@@ -11,11 +11,13 @@ import kotlinx.coroutines.supervisorScope
+ import rx.Observable
+ import tachiyomi.core.common.util.lang.awaitSingle
+ 
++@Deprecated("Use Source interface directly", ReplaceWith("Source"))
+ interface CatalogueSource : Source {
+ 
+     /**
+      * An ISO 639-1 compliant language code (two letters in lower case).
+      */
++    @Deprecated("Use the language API instead", ReplaceWith("language"))
+     override val lang: String
+ 
+     @Suppress("DEPRECATION")
+diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/ResolvableSource.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/ResolvableSource.kt
+new file mode 100644
+index 000000000..9e2334647
+--- /dev/null
++++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/ResolvableSource.kt
+@@ -0,0 +1,41 @@
++package eu.kanade.tachiyomi.source
++
++import eu.kanade.tachiyomi.source.model.SChapter
++import eu.kanade.tachiyomi.source.model.SManga
++
++/**
++ * Represents a source that can resolve a URL into a specific type of [Resource].
++ */
++interface ResolvableSource {
++
++    /**
++     * Checks whether the given [url] can be resolved by this source.
++     *
++     * @param url The URL to test.
++     * @return `true` if this source can resolve the URL, `false` otherwise.
++     */
++    fun isResolvable(url: String): Boolean
++
++    /**
++     * Resolves the given [url] into a [Resource].
++     *
++     * @param url The URL to resolve.
++     * @return The resolved [Resource].
++     * @throws Exception if the resource cannot be resolved.
++     */
++    suspend fun resolve(url: String): Resource
++
++    sealed interface Resource {
++
++        /**
++         * A manga resource, optionally containing a specific chapter.
++         *
++         * @property manga The resolved manga metadata.
++         * @property chapter An optional specific chapter of the manga.
++         */
++        class Manga(
++            val manga: SManga,
++            val chapter: SChapter? = null,
++        ) : Resource
++    }
++}
+diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/Source.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/Source.kt
+index 708012a8f..21ea5ba3b 100755
+--- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/Source.kt
++++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/Source.kt
+@@ -23,9 +23,40 @@ interface Source {
+      */
+     val name: String
+ 
++    @Deprecated("Use the language API instead", ReplaceWith("language"))
+     val lang: String
+         get() = ""
+ 
++    /**
++     * Primary language of the source.
++     *
++     * Expected to be a valid IETF BCP 47 language tag, for example:
++     * * `"en"` → English
++     * * `"en-US"` → English (United States)
++     * * `"zh-Hant"` → Traditional Chinese
++     * * `"es-419"` → Spanish (Latin America)
++     * * `"mul"` → Multiple languages
++     * * `"und"` → Undetermined
++     *
++     * Sources containing multiple languages should use the language tag `"mul"`.
++     * Sources with language-independent content or content without readable text
++     * should use the language tag `"und"`.
++     *
++     * For backward compatibility, sources built before it existed fall back to [lang], with the legacy values
++     * `"all"` and `"other"` normalized to `"mul"` and `"und"`, respectively.
++     *
++     * @see SManga.language
++     * @see SChapter.language
++     * @since tachiyomix 1.7
++     */
++    @Suppress("DEPRECATION")
++    val language: String
++        get() = when (lang) {
++            "all" -> "mul"
++            "", "other" -> "und"
++            else -> lang
++        }
++
+     /**
+      * Whether the source has support for latest updates.
+      */
+@@ -72,6 +103,8 @@ interface Source {
+      * The host app may apply any returned updates regardless of the flags,
+      * so care should be taken to only return accurate and intentional changes.
+      *
++     * [SMangaUpdate.related] should be set whenever the source supports related manga.
++     *
+      * @since tachiyomix 1.6
+      * @param manga The manga to fetch updates for.
+      * @param chapters Existing chapters of the manga
+diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/Page.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/Page.kt
+index 164a63816..ef5d86869 100755
+--- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/Page.kt
++++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/Page.kt
+@@ -4,20 +4,56 @@ import android.net.Uri
+ import eu.kanade.tachiyomi.network.ProgressListener
+ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.asStateFlow
++import kotlinx.serialization.SerialName
+ import kotlinx.serialization.Serializable
+ import kotlinx.serialization.Transient
+ 
+ @Serializable
+ open class Page(
+-    val index: Int,
+     /* SY --> */
+     var /* SY <-- */ url: String = "",
+     var imageUrl: String? = null,
+-    @Transient var uri: Uri? = null, // Deprecated but can't be deleted due to extensions
++    /**
++     * Key of the music playing while this page is shown, turned into a request with
++     * [musicRequest][eu.kanade.tachiyomi.source.online.HttpSource.musicRequest] right before it's played or
++     * downloaded. It must stay valid as long as the page list is cached, so it can't be a url that expires.
++     *
++     * Consecutive pages with the same key are one track; a different key starts a new one. `null` for no
++     * music, which stops the track playing when the page is shown.
++     *
++     * @see SChapter.hasMusic
++     * @since tachiyomix 1.7
++     */
++    var musicKey: String? = null,
+ ) : ProgressListener {
+ 
+-    val number: Int
+-        get() = index + 1
++    @SerialName("index")
++    private var legacyIndex: Int? = null
++
++    @Deprecated("Not used by the app")
++    open val index: Int
++        get() = legacyIndex ?: error(LEGACY_ONLY)
++
++    @Deprecated("Not used by sources")
++    @Transient
++    var uri: Uri? = null
++
++    /** For the app, which numbers pages itself. */
++    constructor(index: Int, url: String, imageUrl: String?, musicKey: String?) : this(url, imageUrl, musicKey) {
++        legacyIndex = index
++    }
++
++    @Suppress("DEPRECATION")
++    @Deprecated("The app doesn't utilize the index and uri fields", ReplaceWith("Page(url, imageUrl)"))
++    constructor(
++        index: Int,
++        url: String = "",
++        imageUrl: String? = null,
++        uri: Uri? = null,
++    ) : this(url, imageUrl) {
++        legacyIndex = index
++        this.uri = uri
++    }
+ 
+     @Transient
+     private val _statusFlow = MutableStateFlow<State>(State.Queue)
+@@ -57,3 +93,5 @@ open class Page(
+         data class Error(val error: Throwable) : State
+     }
+ }
++
++private const val LEGACY_ONLY = "Only available for a Page made with an index, as before tachiyomix 1.7"
+diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapter.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapter.kt
+index 96df1795a..7e2d068f8 100755
+--- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapter.kt
++++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapter.kt
+@@ -2,8 +2,10 @@
+ 
+ package eu.kanade.tachiyomi.source.model
+ 
++import eu.kanade.tachiyomi.source.Source
+ import kotlinx.serialization.json.JsonObject
+ import java.io.Serializable
++import kotlin.time.Instant
+ 
+ interface SChapter : Serializable {
+ 
+@@ -11,12 +13,134 @@ interface SChapter : Serializable {
+ 
+     var name: String
+ 
++    /**
++     * Thumbnail image of the chapter.
++     *
++     * `null` if the source has none for it.
++     *
++     * @see Thumbnail
++     * @since tachiyomix 1.7
++     */
++    var thumbnail: Thumbnail?
++
++    /**
++     * Volume number in string format.
++     *
++     * Typically validated using the pattern:
++     * ```
++     * ^(?:-?\d+(?:\.\d+)?[a-z]?|nan)$
++     * ```
++     *
++     * This format supports:
++     * * Whole numbers → `"1"`
++     * * Decimal numbers → `"1.5"`
++     * * Optional trailing lowercase letters → `"1a"`, `"1.5b"`
++     * * Negative values → `"-1"`
++     * * `null` for unnumbered volumes
++     * * Literal `"nan"` for unknown or ambiguous values
++     *
++     * When encountering `"nan"`, the app may attempt to infer a volume number manually.
++     * If parsing still fails, it is recommended to treat the value as `null`.
++     *
++     * @see number
++     * @since tachiyomix 1.7
++     */
++    var volume: String?
++
++    @Deprecated("Provide SChapter.number instead")
+     var chapter_number: Float
+ 
++    /**
++     * Chapter number in string format.
++     *
++     * Typically validated using the pattern:
++     * ```
++     * ^(?:-?\d+(?:\.\d+)?[a-z]?|nan)$
++     * ```
++     *
++     * This format supports:
++     * * Whole numbers → `"1"`
++     * * Decimal numbers → `"1.5"`
++     * * Optional trailing lowercase letters → `"1a"`, `"1.5b"`
++     * * Negative values → `"-1"`
++     * * `null` for unnumbered chapters
++     * * Literal `"nan"` for unknown or ambiguous values
++     *
++     * When encountering `"nan"`, the app may attempt to infer a chapter number manually.
++     * If parsing still fails, it is recommended to treat the value as `null`.
++     *
++     * @see volume
++     * @since tachiyomix 1.7
++     */
++    var number: String?
++
++    @Deprecated("Provide SChapter.scanlators instead")
+     var scanlator: String?
+ 
++    var scanlators: List<String>
++
+     var date_upload: Long
+ 
++    /**
++     * Language of the chapter content.
++     *
++     * Expected to be a valid IETF BCP 47 language tag, for example:
++     * * `"en"` → English
++     * * `"en-US"` → English (United States)
++     * * `"zh-Hant"` → Traditional Chinese
++     * * `"es-419"` → Spanish (Latin America)
++     * * `"mul"` → Multiple languages
++     * * `"und"` → Undetermined
++     *
++     * If [SManga.language] is not inferred as `"mul"`, any non-null value must match it.
++     * A `null` value should be treated as [SManga.language].
++     *
++     * @see Source.language
++     * @see SManga.language
++     * @since tachiyomix 1.7
++     */
++    var language: String?
++
++    /**
++     * Access state of the chapter.
++     *
++     * Indicates whether the chapter is currently accessible: open, unlocked by the user, locked, or scheduled to unlock
++     * on its own. A locked chapter may need payment, waiting, authentication, or another action before it can be read.
++     *
++     * Defaults to [ContentAccess.Open].
++     *
++     * @see note
++     * @since tachiyomix 1.7
++     */
++    var contentAccess: ContentAccess
++
++    /**
++     * Optional note associated with the chapter.
++     *
++     * This can include date of availability, locked status, or other context shown to the user
++     * alongside the chapter. Content is free-form and source-defined.
++     *
++     * @since tachiyomix 1.7
++     */
++    var note: String?
++
++    /**
++     * Counts for the chapter. Defaults to [Stats] with all counts unknown.
++     *
++     * @since tachiyomix 1.7
++     */
++    var stats: Stats
++
++    /**
++     * Whether the chapter has background music.
++     *
++     * Defaults to `false`.
++     *
++     * @see Page.musicKey
++     * @since tachiyomix 1.7
++     */
++    var hasMusic: Boolean
++
+     /**
+      * Extra metadata associated with the chapter.
+      *
+@@ -30,13 +154,61 @@ interface SChapter : Serializable {
+      */
+     var memo: JsonObject
+ 
++    @Suppress("DEPRECATION")
+     fun copyFrom(other: SChapter) {
+         name = other.name
+         url = other.url
+         date_upload = other.date_upload
++        volume = other.volume
+         chapter_number = other.chapter_number
++        number = other.number
+         scanlator = other.scanlator
++        scanlators = other.scanlators
++        language = other.language
++        contentAccess = other.contentAccess
++        note = other.note
++        stats = other.stats
++        hasMusic = other.hasMusic
+         memo = other.memo
++        thumbnail = other.thumbnail
++    }
++
++    /**
++     * Thumbnail image of a chapter.
++     *
++     * @property url Absolute URL of the image.
++     * @property aspectRatio Width divided by height of the image. The app clamps it between `0.5` and `2.0`.
++     * @since tachiyomix 1.7
++     */
++    class Thumbnail(
++        val url: String,
++        val aspectRatio: Double = 1.0,
++    )
++
++    /**
++     * Counts for a chapter on the source. A count is `null` if the source does not provide it.
++     *
++     * @property views Number of times the chapter was viewed or read.
++     * @property likes Number of likes the chapter received.
++     * @since tachiyomix 1.7
++     */
++    data class Stats(
++        val views: Long? = null,
++        val likes: Long? = null,
++    )
++
++    sealed interface ContentAccess {
++        /** Readable without unlocking. */
++        data object Open : ContentAccess
++
++        /** Unlocked by the user. */
++        data object Unlocked : ContentAccess
++
++        /** Needs unlocking before it can be read. */
++        data object Locked : ContentAccess
++
++        /** Locked, and unlocks on its own at [unlockAt]. */
++        data class Scheduled(val unlockAt: Instant) : ContentAccess
+     }
+ 
+     companion object {
+diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapterImpl.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapterImpl.kt
+index 2ee6d7d23..93fe032d2 100755
+--- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapterImpl.kt
++++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SChapterImpl.kt
+@@ -4,6 +4,7 @@ package eu.kanade.tachiyomi.source.model
+ 
+ import kotlinx.serialization.json.JsonObject
+ import mihon.core.common.extensions.EMPTY
++import java.math.RoundingMode
+ 
+ class SChapterImpl : SChapter {
+ 
+@@ -11,11 +12,52 @@ class SChapterImpl : SChapter {
+ 
+     override lateinit var name: String
+ 
+-    override var chapter_number: Float = -1f
+-
+-    override var scanlator: String? = null
++    override var volume: String? = "nan"
++
++    // Backed by number, so an extension that edits only chapter_number on a chapter the app passed in still updates it.
++    @Deprecated("Provide SChapter.number instead")
++    override var chapter_number: Float
++        get() {
++            val numberString = number?.ifEmpty { null } ?: return -1f
++            val letter = numberString.last().takeIf { it.isLetter() }
++            val value = numberString.removeSuffix(letter?.toString().orEmpty()).toFloatOrNull() ?: return -1f
++            val tenths = letter?.let { it - 'a' + 1 }
++            return if (tenths != null && tenths < 10 && '.' !in numberString) value + tenths / 10f else value
++        }
++        set(value) {
++            val isKnown = value.isFinite() && (value > -1f || value == -2f)
++            number = if (isKnown) {
++                value.toBigDecimal().setScale(3, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
++            } else {
++                "nan"
++            }
++        }
++
++    override var number: String? = "nan"
++
++    // Backed by scanlators, so an extension that edits only scanlator on a chapter the app passed in still updates them
++    @Deprecated("Provide SChapter.scanlators instead")
++    override var scanlator: String?
++        get() = scanlators.joinToString().ifEmpty { null }
++        set(value) {
++            scanlators = listOfNotNull(value?.trim()?.ifEmpty { null })
++        }
++
++    override var scanlators: List<String> = emptyList()
+ 
+     override var date_upload: Long = 0
+ 
++    override var language: String? = null
++
++    override var contentAccess: SChapter.ContentAccess = SChapter.ContentAccess.Open
++
++    override var note: String? = null
++
++    override var stats: SChapter.Stats = SChapter.Stats()
++
++    override var hasMusic: Boolean = false
++
+     override var memo: JsonObject = JsonObject.EMPTY
++
++    override var thumbnail: SChapter.Thumbnail? = null
+ }
+diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SManga.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SManga.kt
+index aa8e74c52..caba3cdae 100755
+--- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SManga.kt
++++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SManga.kt
+@@ -2,6 +2,7 @@
+ 
+ package eu.kanade.tachiyomi.source.model
+ 
++import eu.kanade.tachiyomi.source.Source
+ import kotlinx.serialization.json.JsonObject
+ import mihon.core.common.extensions.EMPTY
+ import java.io.Serializable
+@@ -12,18 +13,137 @@ interface SManga : Serializable {
+ 
+     var title: String
+ 
++    /**
++     * Alternative titles for the manga.
++     *
++     * This list can include official translations, romanizations,
++     * or other titles the series is known by in different regions or languages.
++     *
++     * @since tachiyomix 1.7
++     */
++    var altTitles: List<String>
++
+     var thumbnail_url: String?
+ 
++    /**
++     * URL of the manga's banner image.
++     *
++     * Typically, a wide image shown in headers or detailed views.
++     * May be `null` if the source does not provide one.
++     *
++     * @since tachiyomix 1.7
++     */
++    var banner: String?
++
+     var artist: String?
+ 
+     var author: String?
+ 
+     var status: Int
+ 
++    /**
++     * Primary language of the manga.
++     *
++     * Expected to be a valid IETF BCP 47 language tag, for example:
++     * * `"en"` → English
++     * * `"en-US"` → English (United States)
++     * * `"zh-Hant"` → Traditional Chinese
++     * * `"es-419"` → Spanish (Latin America)
++     * * `"mul"` → Multiple languages
++     * * `"und"` → Undetermined
++     *
++     * If [Source.language] is not `"mul"`, any non-null value must match it.
++     * A `null` value should be treated as [Source.language].
++     *
++     * @see Source.language
++     * @see SChapter.language
++     * @since tachiyomix 1.7
++     */
++    var language: String?
++
++    /**
++     * Language the manga was originally published in.
++     *
++     * Expected to be a valid IETF BCP 47 language tag, following the same format as [language].
++     * `null` if unknown.
++     *
++     * @see language
++     * @since tachiyomix 1.7
++     */
++    var originalLanguage: String?
++
++    /**
++     * Age-based content rating of the manga.
++     *
++     * `null` if unknown.
++     *
++     * @since tachiyomix 1.7
++     */
++    var contentRating: ContentRating?
++
++    /**
++     * Source-provided rating of the manga.
++     *
++     * `null` if the source has no rating for it.
++     *
++     * @see Rating
++     * @since tachiyomix 1.7
++     */
++    var rating: Rating?
++
+     var description: String?
+ 
++    @Deprecated("Provide SManga.genres instead")
+     var genre: String?
+ 
++    var genres: List<String>
++
++    /**
++     * Links to other sites about the manga, such as its official site or where to buy it.
++     *
++     * @see ExternalLink
++     * @since tachiyomix 1.7
++     */
++    var externalLinks: List<ExternalLink>
++
++    /**
++     * Labelled information about the manga that has no property of its own. Defaults to an empty list.
++     *
++     * @see ExtraInfo
++     * @since tachiyomix 1.7
++     */
++    var extraInfo: List<ExtraInfo>
++
++    /**
++     * Ids of the manga on trackers, keyed by tracker.
++     *
++     * Lets the app link the manga to its tracker entries directly, instead of asking the user to
++     * search for them. Each value must be a unique identifier of the manga on the tracker, as used
++     * primarily by its API, or otherwise on its site.
++     *
++     * Only include trackers the source knows the id for. Defaults to an empty map.
++     *
++     * @see Tracker
++     * @since tachiyomix 1.7
++     */
++    var trackers: Map<Tracker, String>
++
++    /**
++     * Counts for the whole manga. Defaults to [Stats] with all counts unknown.
++     *
++     * @since tachiyomix 1.7
++     */
++    var stats: Stats
++
++    /**
++     * Preferred reading mode provided by the source, or the majority from the source.
++     *
++     * Leave it `null` if the source provides entries of various modes and doesn't provide explicit data.
++     *
++     * @since tachiyomix 1.7
++     */
++    var readingMode: ReadingMode?
++
+     var update_strategy: UpdateStrategy
+ 
+     var initialized: Boolean
+@@ -41,12 +161,13 @@ interface SManga : Serializable {
+      */
+     var memo: JsonObject
+ 
+-    fun getGenres(): List<String>? {
++    // SY -->
++    fun getGenresOrNull(): List<String>? {
++        if (genres.isNotEmpty()) return genres
+         if (genre.isNullOrBlank()) return null
+         return genre?.split(", ")?.map { it.trim() }?.filterNot { it.isBlank() }?.distinct()
+     }
+ 
+-    // SY -->
+     val originalTitle: String
+     val originalAuthor: String?
+     val originalArtist: String?
+@@ -67,20 +188,147 @@ interface SManga : Serializable {
+         it.genre = originalGenre
+         it.status = originalStatus
+         // SY <--
++        it.altTitles = altTitles
++        it.banner = banner
++        it.language = language
++        it.originalLanguage = originalLanguage
++        it.contentRating = contentRating
++        it.rating = rating
++        it.externalLinks = externalLinks
++        it.extraInfo = extraInfo
++        it.trackers = trackers
++        it.stats = stats
++        it.readingMode = readingMode
+         it.update_strategy = update_strategy
+         it.initialized = initialized
+         it.memo = memo
+     }
+ 
++    /**
++     * Rating of a manga on the source.
++     *
++     * @property score Percentile score, between 0 and 100.
++     * @property votes Number of ratings behind [score], `null` if unknown.
 +     * @since tachiyomix 1.7
 +     */
 +    class Rating(
@@ -309,221 +1459,4 @@ index dd06ff301..000000000
 -
 -import eu.kanade.tachiyomi.source.Source
 -import eu.kanade.tachiyomi.source.model.SChapter
--import eu.kanade.tachiyomi.source.model.SManga
--
--/**
-- * A source that may handle opening an SManga or SChapter for a given URI.
-- *
-- * @since extensions-lib 1.5
-- */
--interface ResolvableSource : Source {
--
--    /**
--     * Returns what the given URI may open.
--     * Returns [UriType.Unknown] if the source is not able to resolve the URI.
--     *
--     * @since extensions-lib 1.5
--     */
--    fun getUriType(uri: String): UriType
--
--    /**
--     * Called if [getUriType] is [UriType.Manga].
--     * Returns the corresponding SManga, if possible.
--     *
--     * @since extensions-lib 1.5
--     */
--    suspend fun getManga(uri: String): SManga?
--
--    /**
--     * Called if [getUriType] is [UriType.Chapter].
--     * Returns the corresponding SChapter, if possible.
--     *
--     * @since extensions-lib 1.5
--     */
--    suspend fun getChapter(uri: String): SChapter?
--}
--
--sealed interface UriType {
--    data object Manga : UriType
--    data object Chapter : UriType
--    data object Unknown : UriType
--}
-diff --git a/source-api/src/main/kotlin/exh/metadata/MetadataUtil.kt b/source-api/src/main/kotlin/exh/metadata/MetadataUtil.kt
-index 2153dc6ad..c3d704417 100644
---- a/source-api/src/main/kotlin/exh/metadata/MetadataUtil.kt
-+++ b/source-api/src/main/kotlin/exh/metadata/MetadataUtil.kt
-@@ -3,6 +3,7 @@ package exh.metadata
- import java.time.format.DateTimeFormatter
- import kotlin.math.ln
- import kotlin.math.pow
-+import rustanything.MetadatautilRsNative
- 
- /**
-  * SY-specific file
-@@ -10,7 +11,30 @@ import kotlin.math.pow
-  * Metadata utils
-  */
- object MetadataUtil {
-+    // SY -->
-+    // Ported to Rust with rust-anything (crate in rust/metadatautil, verified
-+    // 259/259 recorded cases). The Kotlin bodies below stay as the fallback
-+    // when the native library cannot load, so the app never crashes on it.
-+    @JvmStatic
-     fun humanReadableByteCount(bytes: Long, si: Boolean): String {
-+        return try {
-+            MetadatautilRsNative.call_humanReadableByteCount(bytes, si)
-+        } catch (e: Throwable) {
-+            humanReadableByteCountKotlin(bytes, si)
-+        }
-+    }
-+
-+    @JvmStatic
-+    fun parseHumanReadableByteCount(bytes: String): Double? {
-+        return try {
-+            MetadatautilRsNative.call_parseHumanReadableByteCount(bytes)
-+        } catch (e: Throwable) {
-+            parseHumanReadableByteCountKotlin(bytes)
-+        }
-+    }
-+    // SY <--
-+
-+    private fun humanReadableByteCountKotlin(bytes: Long, si: Boolean): String {
-         val unit = if (si) 1000 else 1024
-         if (bytes < unit) return "$bytes B"
-         val exp = (ln(bytes.toDouble()) / ln(unit.toDouble())).toInt()
-@@ -25,7 +49,7 @@ object MetadataUtil {
-     private const val GB_FACTOR = 1000 * MB_FACTOR
-     private const val GIB_FACTOR = 1024 * MIB_FACTOR
- 
--    fun parseHumanReadableByteCount(bytes: String): Double? {
-+    private fun parseHumanReadableByteCountKotlin(bytes: String): Double? {
-         val ret = bytes.substringBefore(' ').toDouble()
-         return when (bytes.substringAfter(' ')) {
-             "GB" -> ret * GB_FACTOR
-diff --git a/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt b/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
-index 434c8851a..00d5a1e2b 100644
---- a/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
-+++ b/source-api/src/main/kotlin/exh/source/DelegatedHttpSource.kt
-@@ -281,10 +281,13 @@ abstract class DelegatedHttpSource(val delegate: HttpSource) : HttpSource() {
-         } else {
-             null
-         }
-+        // SY --> tachiyomix 1.7: SMangaUpdate.manga/chapters are suspend lambdas;
-+        // only invoke the delegate's side that was actually requested.
-         SMangaUpdate(
--            asyncManga?.await() ?: update?.manga ?: manga,
--            asyncChapters?.await() ?: update?.chapters ?: chapters,
-+            asyncManga?.await() ?: if (delegateDetails) update!!.manga() else manga,
-+            asyncChapters?.await() ?: if (delegateChapters) update!!.chapters() else chapters,
-         )
-+        // SY <--
-     }
- 
-     /**
-diff --git a/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt b/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt
-index 07a015033..887824e29 100755
---- a/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt
-+++ b/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt
-@@ -19,7 +19,6 @@ import kotlinx.coroutines.CancellationException
- import kotlinx.coroutines.Dispatchers
- import kotlinx.coroutines.async
- import kotlinx.coroutines.awaitAll
--import kotlinx.coroutines.supervisorScope
- import kotlinx.coroutines.withContext
- import kotlinx.datetime.LocalDate
- import kotlinx.datetime.TimeZone
-@@ -42,8 +41,8 @@ import tachiyomi.core.metadata.comicinfo.ComicInfo
- import tachiyomi.core.metadata.comicinfo.ComicInfoPublishingStatus
- import tachiyomi.core.metadata.comicinfo.copyFromComicInfo
- import tachiyomi.core.metadata.comicinfo.getComicInfo
-+import tachiyomi.core.metadata.comicinfo.toScanlators
- import tachiyomi.core.metadata.tachiyomi.MangaDetails
--import tachiyomi.domain.chapter.service.ChapterRecognition
- import tachiyomi.domain.manga.model.Manga
- import tachiyomi.i18n.MR
- import tachiyomi.source.local.filter.OrderBy
-@@ -87,7 +86,7 @@ class LocalSource(
- 
-     override val id: Long = ID
- 
--    override val lang: String = "other"
-+    override val language: String = "und"
- 
-     override fun toString() = name
- 
-@@ -216,11 +215,10 @@ class LocalSource(
-         chapters: List<SChapter>,
-         fetchDetails: Boolean,
-         fetchChapters: Boolean,
--    ): SMangaUpdate = supervisorScope {
--        val asyncManga = if (fetchDetails) async { getMangaDetails(manga) } else null
--        val asyncChapters = if (fetchChapters) async { getChapterList(manga) } else null
--        SMangaUpdate(asyncManga?.await() ?: manga, asyncChapters?.await() ?: chapters)
--    }
-+    ): SMangaUpdate = SMangaUpdate(
-+        manga = { if (fetchDetails) getMangaDetails(manga) else manga },
-+        chapters = { if (fetchChapters) getChapterList(manga) else chapters },
-+    )
- 
-     // Manga details related
-     private suspend fun getMangaDetails(manga: SManga): SManga = withContext(Dispatchers.IO) {
-@@ -268,7 +266,7 @@ class LocalSource(
-                         author?.let { manga.author = it }
-                         artist?.let { manga.artist = it }
-                         description?.let { manga.description = it }
--                        genre?.let { manga.genre = it.joinToString() }
-+                        genre?.let { manga.genres = it }
-                         status?.let { manga.status = it }
-                     }
-                     // Replace with ComicInfo.xml file
-@@ -375,8 +373,10 @@ class LocalSource(
-         val comicInfo = parseComicInfo(stream)
- 
-         comicInfo.title?.let { chapter.name = it.value }
--        comicInfo.number?.value?.toFloatOrNull()?.let { chapter.chapter_number = it }
--        comicInfo.translator?.let { chapter.scanlator = it.value }
-+        comicInfo.number?.value?.let { chapter.number = it.trim() }
-+        comicInfo.volume?.value?.let { chapter.volume = it.trim() }
-+        comicInfo.languageISO?.value?.trim()?.takeIf { it.isNotEmpty() }?.let { chapter.language = it }
-+        comicInfo.translator?.let { chapter.scanlators = it.toScanlators() }
- 
-         // only bother with partial dates if the year is not null, abandon date parsing otherwise
-         val year = comicInfo.year?.value?.takeIf { it > 0 }?.toString()?.padStart(4, '0') ?: return
-@@ -407,9 +407,6 @@ class LocalSource(
-                         chapterFile.nameWithoutExtension
-                     }.orEmpty()
-                     date_upload = chapterFile.lastModified()
--                    chapter_number = ChapterRecognition
--                        .parseChapterNumber(manga.title, this.name, this.chapter_number.toDouble())
--                        .toFloat()
- 
-                     try {
-                         val format = Format.valueOf(chapterFile)
-diff --git a/source-local/src/main/kotlin/tachiyomi/source/local/metadata/EpubReaderExtensions.kt b/source-local/src/main/kotlin/tachiyomi/source/local/metadata/EpubReaderExtensions.kt
-index 388156bc7..764b5d40e 100644
---- a/source-local/src/main/kotlin/tachiyomi/source/local/metadata/EpubReaderExtensions.kt
-+++ b/source-local/src/main/kotlin/tachiyomi/source/local/metadata/EpubReaderExtensions.kt
-@@ -15,7 +15,6 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
-     val doc = getPackageDocument(ref)
- 
-     val title = doc.getElementsByTag("dc:title").first()
--    val publisher = doc.getElementsByTag("dc:publisher").first()
-     val creator = doc.getElementsByTag("dc:creator").first()
-     val description = doc.getElementsByTag("dc:description").first()
-     var date = doc.getElementsByTag("dc:date").first()
-@@ -28,11 +27,10 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
- 
-     title?.text()?.let { chapter.name = it }
- 
--    if (publisher != null) {
--        chapter.scanlator = publisher.text()
--    } else if (creator != null) {
--        chapter.scanlator = creator.text()
--    }
-+    doc.getElementsByTag("dc:publisher").eachText()
-+        .ifEmpty { listOfNotNull(creator?.text()) }
-+        .takeIf { it.isNotEmpty() }
-+        ?.let { chapter.scanlators = it }
- 
-     if (date != null) {
-         val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.getDefault())
+-im
