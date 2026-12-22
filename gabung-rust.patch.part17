@@ -1,3 +1,31 @@
+     <string name="action_save">Speichern</string>
+     <string name="action_reset">Zurücksetzen</string>
+-    <string name="action_undo">Rückgängig machen</string>
+-    <string name="action_open_log">Protokoll öffnen</string>
+     <string name="action_restore">Wiederherstellen</string>
+     <string name="loading">Wird geladen…</string>
+     <string name="app_not_available">App nicht verfügbar</string>
+@@ -64,7 +61,6 @@
+     <string name="pref_category_advanced">Erweitert</string>
+     <string name="pref_category_about">Über</string>
+     <string name="pref_library_columns">Elemente pro Zeile</string>
+-    <string name="portrait">Hochformat</string>
+     <string name="landscape">Querformat</string>
+     <string name="pref_library_update_interval">Automatische Aktualisierungen</string>
+     <string name="update_never">Aus</string>
+@@ -83,7 +79,7 @@
+     <string name="pref_fullscreen">Vollbild</string>
+     <string name="pref_page_transitions">Animierte Seitenübergänge</string>
+     <string name="pref_show_page_number">Seitennummer anzeigen</string>
+-    <string name="pref_crop_borders">Rand abschneiden</string>
++    <string name="pref_crop_borders">Rand zuschneiden</string>
+     <string name="pref_custom_brightness">Benutzerdefinierte Helligkeit</string>
+     <string name="pref_custom_color_filter">Benutzerdefinierten Farbfilter</string>
+     <string name="pref_keep_screen_on">Bildschirm anlassen</string>
+@@ -129,13 +125,10 @@
+     <string name="pref_download_new">Neue Kapitel herunterladen</string>
+     <string name="services">Tracker</string>
+     <string name="pref_create_backup">Datensicherung erstellen</string>
 -    <string name="pref_create_backup_summ">Kann benutzt werden, um die aktuelle Bibliothek wiederherzustellen</string>
      <string name="pref_restore_backup">Datensicherung wiederherstellen</string>
 -    <string name="pref_restore_backup_summ">Bibliothek mit Hilfe einer Datensicherung wiederherstellen</string>
@@ -596,30 +624,3 @@ index 840ffbb33..0866c65dc 100644
      <string name="pref_category_for_this_series">Por ĉi tiun serion</string>
      <string name="custom_filter">Propra filtrilo</string>
 -    <string name="source_unsupported">Fonto ne subtenata</string>
--    <string name="myanimelist_relogin">Bonvolu ensaluti al MAL denove</string>
-     <string name="plan_to_read">Planas legi</string>
-     <string name="paused">Paŭzitaj</string>
-     <string name="on_hold">Haltetitaj</string>
-@@ -367,10 +352,8 @@
-     <string name="local_source">Loka fonto</string>
-     <string name="updating_category">Ĝisdatigado de kategorio</string>
-     <string name="check_for_updates">Kontroli ĝisdatigojn</string>
--    <string name="help_translate">Helpu traduki</string>
-     <string name="restoring_backup">Savkopia restaŭro</string>
-     <string name="restore_completed">Restaŭro finita</string>
--    <string name="invalid_backup_file_missing_manga">Savkopio enhavas neniun bibliotekan elementon.</string>
-     <string name="rotation_force_landscape">Devige horizontala</string>
-     <string name="rotation_force_portrait">Devige vertikala</string>
-     <string name="rotation_portrait">Vertikala</string>
-@@ -390,7 +373,6 @@
-     <string name="restore_in_progress">Restaŭro jam estas farata</string>
-     <string name="backup_in_progress">Savkopio jam estas farata</string>
-     <string name="pref_backup_interval">Ofteco de aŭtomata savkopio</string>
--    <string name="pref_restore_backup_summ">Restaŭri bibliotekon de savkopia dosiero</string>
-     <string name="pref_restore_backup">Restaŭri savkopion</string>
-     <string name="action_track">Sekvi</string>
-     <string name="services">Sekviloj</string>
-@@ -421,7 +403,6 @@
-     <string name="secure_screen">Sekura ekrano</string>
-     <string name="lock_with_biometrics">Devigi malŝlosi</string>
-     <string name="pref_refresh_library_covers">Aktualigi kovrilojn en biblioteko</string>
