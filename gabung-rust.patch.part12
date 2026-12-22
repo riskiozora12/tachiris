@@ -1,4 +1,96 @@
-    AND excluded_scanlator.scanlator = chapter.remote_scanlator
+ the view's type cannot hold
+-        user_favorite_at = InstantColumnAdapter.decode(cursor.getLong(12) ?: 0L),
+-        user_notes = cursor.getString(13)!!,
+-        user_reader_flags = cursor.getLong(14)!!,
+-        user_chapter_flags = cursor.getLong(15)!!,
+-        state_chapter_last_update = cursor.getLong(16)?.let(InstantColumnAdapter::decode),
+-        state_chapter_next_update = cursor.getLong(17)?.let(InstantColumnAdapter::decode),
+-        state_chapter_fetch_interval = cursor.getLong(18)!!,
+-        state_cover_last_modified = cursor.getLong(19)?.let(InstantColumnAdapter::decode),
+-        state_initialized = cursor.getLong(20)!! == 1L,
+-        state_last_modified_at = cursor.getLong(21)!!,
+-        state_version = cursor.getLong(22)!!,
+-        state_is_syncing = cursor.getLong(23)!!,
+-        user_title = cursor.getString(24),
+-        user_author = cursor.getString(25),
+-        user_artist = cursor.getString(26),
+-        user_thumbnail_url = cursor.getString(27),
+-        user_description = cursor.getString(28),
+-        user_genre = cursor.getString(29)?.let(StringListColumnAdapter::decode),
+-        user_status = cursor.getLong(30),
+-        totalCount = cursor.getLong(31)!!,
+-        readCount = cursor.getDouble(32)!!,
+-        latestUpload = cursor.getLong(33)?.let(InstantColumnAdapter::decode),
+-        chapterFetchedAt = cursor.getLong(34)?.let(InstantColumnAdapter::decode),
+-        lastRead = cursor.getLong(35)?.let(InstantColumnAdapter::decode),
+-        bookmarkCount = cursor.getDouble(36)!!,
+-        categories = cursor.getString(37)!!,
++        user_favorite_at = InstantColumnAdapter.decode(cursor.getLong(23) ?: 0L),
++        user_notes = cursor.getString(24)!!,
++        user_reader_flags = cursor.getLong(25)!!,
++        user_chapter_flags = cursor.getLong(26)!!,
++        state_chapter_last_update = cursor.getLong(27)?.let(InstantColumnAdapter::decode),
++        state_chapter_next_update = cursor.getLong(28)?.let(InstantColumnAdapter::decode),
++        state_chapter_fetch_interval = cursor.getLong(29)!!,
++        state_cover_last_modified = cursor.getLong(30)?.let(InstantColumnAdapter::decode),
++        state_initialized = cursor.getLong(31)!! == 1L,
++        state_last_modified_at = cursor.getLong(32)!!,
++        state_version = cursor.getLong(33)!!,
++        state_is_syncing = cursor.getLong(34)!!,
++        user_title = cursor.getString(35),
++        user_author = cursor.getString(36),
++        user_artist = cursor.getString(37),
++        user_thumbnail_url = cursor.getString(38),
++        user_description = cursor.getString(39),
++        user_genre = cursor.getString(40)?.let(StringListColumnAdapter::decode),
++        user_status = cursor.getLong(41),
++        totalCount = cursor.getLong(42)!!,
++        readCount = cursor.getDouble(43)!!,
++        latestUpload = cursor.getLong(44)?.let(InstantColumnAdapter::decode),
++        chapterFetchedAt = cursor.getLong(45)?.let(InstantColumnAdapter::decode),
++        lastRead = cursor.getLong(46)?.let(InstantColumnAdapter::decode),
++        bookmarkCount = cursor.getDouble(47)!!,
++        categories = cursor.getString(48)!!,
+     )
+ }
+ 
+@@ -74,7 +85,7 @@ class LibraryQuery(
+                 SELECT
+                     chapter.id,
+                     chapter.manga_id,
+-                    chapter.remote_chapter_number,
++                    (CASE WHEN chapter.remote_number IS NULL OR chapter.remote_number IN ('', 'nan') THEN -1 ELSE CAST(chapter.remote_number AS REAL) END) AS remote_chapter_number,
+                     chapter.remote_date_upload,
+                     chapter.state_date_fetch,
+                     chapter.user_read,
+@@ -83,14 +94,15 @@ class LibraryQuery(
+                     ME.chapter_priority,
+                     MG.chapter_sort_mode AS sort_mode
+                 FROM chapter
+-                LEFT JOIN excluded_scanlator
+-                ON chapter.manga_id = excluded_scanlator.manga_id
+-                AND chapter.remote_scanlator = excluded_scanlator.scanlator
+                 JOIN merged_entry AS ME
+                 ON ME.manga_id = chapter.manga_id
+                 JOIN merge AS MG
+                 ON MG.manga_id = ME.merge_id
+-                WHERE excluded_scanlator.scanlator IS NULL
++                WHERE                 EXISTS (
++                    SELECT 1
++                    FROM json_each(iif(json_array_length(chapter.remote_scanlators) = 0, '[""]', chapter.remote_scanlators)) S
++                    WHERE S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = chapter.manga_id)
++                )
+             )
+             SELECT
+                 M.*,
+@@ -107,10 +119,10 @@ class LibraryQuery(
+                     JOIN chapter
+                     ON chapter.id = history.chapter_id
+                     WHERE history.manga_id = M.id
+-                    AND NOT EXISTS (
+-                        SELECT 0 FROM excluded_scanlator
+-                        WHERE excluded_scanlator.manga_id = M.id
+-                        AND excluded_scanlator.scanlator = chapter.remote_scanlator
 +                    AND                     EXISTS (
 +                        SELECT 1
 +                        FROM json_each(iif(json_array_length(chapter.remote_scanlators) = 0, '[""]', chapter.remote_scanlators)) S
@@ -965,120 +1057,4 @@ index 80451c7af..e0ed92539 100644
              bookmark = bookmark,
 @@ -166,7 +167,7 @@ class UpdatesRepositoryImpl(
              userTitle = updatesView.userTitle,
-             chapterId = updatesView.chapterId,
-             chapterName = updatesView.chapterName,
--            scanlator = updatesView.scanlator,
-+            scanlator = updatesView.scanlators.toScanlator(),
-             chapterUrl = updatesView.chapterUrl,
-             read = updatesView.read,
-             bookmark = updatesView.bookmark,
-diff --git a/data/src/main/sqldelight/tachiyomi/data/chapter.sq b/data/src/main/sqldelight/tachiyomi/data/chapter.sq
-index d222bdba9..e7652fb24 100644
---- a/data/src/main/sqldelight/tachiyomi/data/chapter.sq
-+++ b/data/src/main/sqldelight/tachiyomi/data/chapter.sq
-@@ -1,5 +1,9 @@
-+import tachiyomi.domain.chapter.model.ChapterStats;
-+import tachiyomi.domain.chapter.model.ChapterThumbnail;
- import kotlin.Boolean;
- import kotlin.Int;
-+import kotlin.String;
-+import kotlin.collections.List;
- import kotlin.time.Instant;
- import kotlinx.serialization.json.JsonObject;
- 
-@@ -8,11 +12,19 @@ CREATE TABLE chapter(
-     manga_id INTEGER NOT NULL,
-     remote_url TEXT NOT NULL,
-     remote_name TEXT NOT NULL,
--    remote_scanlator TEXT,
--    remote_chapter_number REAL NOT NULL,
-+    remote_scanlators TEXT AS List<String> NOT NULL,
-+    remote_volume TEXT,
-+    remote_number TEXT,
-     remote_date_upload INTEGER AS Instant,
-     remote_order INTEGER NOT NULL,
-     remote_memo BLOB AS JsonObject NOT NULL,
-+    remote_language TEXT,
-+    remote_content_access INTEGER NOT NULL,
-+    remote_unlock_at INTEGER AS Instant,
-+    remote_note TEXT,
-+    remote_thumbnail TEXT AS ChapterThumbnail,
-+    remote_stats TEXT AS ChapterStats NOT NULL,
-+    remote_has_music INTEGER AS Boolean NOT NULL,
-     user_read INTEGER AS Boolean NOT NULL,
-     user_bookmark INTEGER AS Boolean NOT NULL,
-     user_last_page_read INTEGER AS Int NOT NULL,
-@@ -60,9 +72,9 @@ END;
- 
- getChapterById:
- SELECT
--    id, manga_id, remote_url, remote_name, remote_scanlator, remote_chapter_number,
--    remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
--    user_last_page_read, state_date_fetch,
-+    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
-+    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch,
-     -- SY -->
-     state_last_modified_at, state_version, state_is_syncing
-     -- SY <--
-@@ -71,37 +83,54 @@ WHERE id = :id;
- 
- getChaptersByMangaId:
- SELECT
--    C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlator, C.remote_chapter_number,
--    C.remote_date_upload, C.remote_order, C.remote_memo, C.user_read, C.user_bookmark,
--    C.user_last_page_read, C.state_date_fetch,
-+    C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlators, C.remote_volume, C.remote_number,
-+    C.remote_date_upload, C.remote_order, C.remote_memo, C.remote_language, C.remote_content_access, C.remote_unlock_at,
-+    C.remote_note, C.remote_thumbnail, C.remote_stats, C.remote_has_music, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch,
-     -- SY -->
-     C.state_last_modified_at, C.state_version, C.state_is_syncing
-     -- SY <--
- FROM chapter C
--LEFT JOIN excluded_scanlator ES
--ON C.manga_id = ES.manga_id
--AND C.remote_scanlator = ES.scanlator
- WHERE C.manga_id = :mangaId
- AND (
-     :applyScanlatorFilter = 0
--    OR ES.scanlator IS NULL
-+    -- A chapter without scanlators is excluded through the empty name
-+    OR EXISTS (
-+        SELECT 1
-+        FROM chapter EC
-+        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
-+        WHERE EC.id = C.id
-+        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
-+    )
- );
- 
-+getChaptersByMangaIds:
-+-- The unique index's order, which getChaptersByMangaId returns too, so backups keep their chapter order
-+SELECT
-+    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
-+    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
-+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch,
-+    -- SY -->
-+    state_last_modified_at, state_version, state_is_syncing
-+    -- SY <--
-+FROM chapter
-+WHERE manga_id IN :mangaIds
-+ORDER BY manga_id, remote_url;
-+
- getChapterSummaryByMangaId:
--SELECT count(*) AS total, max(remote_chapter_number) AS latestChapterNumber
-+SELECT count(*) AS total, max(CAST(remote_number AS REAL)) AS latestChapterNumber
- FROM chapter
- WHERE manga_id = :mangaId;
- 
- getScanlatorsByMangaId:
--SELECT DISTINCT remote_scanlator
-+SELECT DISTINCT remote_scanlators
- FROM chapter
- WHERE manga_id = :mangaId;
- 
- getBookmarkedChaptersByMangaId:
- SELECT
--    id, manga_id, remote_url, remote_name, remote_scanlator, remote_chapter_number,
--    remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
--    user_last_page_
+             chapterId = updatesView.chapt

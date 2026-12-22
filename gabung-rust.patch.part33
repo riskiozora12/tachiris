@@ -1,4 +1,64 @@
- të identifikoheni në shërbimet e gjurmimit për t\'i përdorur ato.</string>
+ated">U krijua një kopje rezervë</string>
+     <string name="backup_restore_missing_sources">Burimet që mungojnë:</string>
+     <string name="restore_completed">Rivendosja përfundoi</string>
+     <string name="backup_in_progress">Rezervimi është tashmë në proces</string>
+-    <string name="backup_choice">Çfarë dëshironi të bëni rezervë?</string>
+     <string name="creating_backup">Duke krijuar rezervë</string>
+     <string name="creating_backup_error">Rezervimi dështoi</string>
+-    <string name="missing_storage_permission">Lejet e ruajtjes nuk janë dhënë</string>
+     <string name="empty_backup_error">Nuk ka element në bibliotekë për të rezervuar</string>
+     <string name="restore_in_progress">Rivendosja është tashmë në proces</string>
+     <string name="restoring_backup">Rivendosja e rezervës</string>
+@@ -490,7 +471,6 @@
+     <string name="label_network">Rrjeti</string>
+     <string name="pref_clear_cookies">Pastro cookie-t</string>
+     <string name="pref_dns_over_https">DNS mbi HTTPS (DoH)</string>
+-    <string name="error_user_agent_string_blank">Vargu i agjentit të përdoruesit nuk mund të jetë bosh</string>
+     <string name="error_user_agent_string_invalid">Varg i pavlefshëm i agjentit të përdoruesit</string>
+     <string name="requires_app_restart">Kërkon rinisjen e aplikacionit për të hyrë në fuqi</string>
+     <string name="cookies_cleared">Cookie-t u pastruan</string>
+@@ -510,9 +490,6 @@
+     <string name="battery_optimization_disabled">Optimizimi i baterisë është tashmë i çaktivizuar</string>
+     <string name="battery_optimization_setting_activity_not_found">Cilësimet e pajisjes nuk mund të hapeshin</string>
+     <string name="check_for_updates">Kontrolloni për përditësime</string>
+-    <string name="pref_enable_acra">Dërgoni raporte përplasjesh</string>
+-    <string name="pref_acra_summary">Ndihmon në rregullimin e çdo defekti. Nuk do të dërgohen të dhëna sensitive</string>
+-    <string name="fdroid_warning">Ndërtimet e F-Droid nuk mbështeten zyrtarisht. \nTrokit për të mësuar më shumë.</string>
+     <string name="label_downloaded_only">Vetëm të shkarkuarat</string>
+     <string name="pref_incognito_mode">Modaliteti i fshehtë</string>
+     <string name="pref_incognito_mode_summary">Ndalon leximin e historisë</string>
+@@ -524,7 +501,6 @@
+     <string name="manga_from_library">Nga biblioteka</string>
+     <string name="downloaded_chapters">Kapitujt e shkarkuar</string>
+     <string name="tabs_header">Skedat</string>
+-    <string name="no_more_results">Nuk ka më rezultate</string>
+     <string name="local_source">Burimi lokal</string>
+     <string name="other_source">Tjetër</string>
+     <string name="pinned_sources">Fiksuar</string>
+@@ -571,7 +547,6 @@
+     <string name="track_finished_reading_date">Data e mbarimit</string>
+     <string name="track_remove_date_conf_title">Hiqni datën?</string>
+     <string name="track_remove_finish_date_conf_text">Kjo do të heqë datën e përfundimit të zgjedhur më parë nga %s</string>
+-    <string name="snack_categories_deleted">Kategoritë u fshinë</string>
+     <string name="picture_saved">Fotografia u ruajt</string>
+     <string name="error_saving_picture">Gabim gjatë ruajtjes së fotografisë</string>
+     <string name="custom_filter">Filtri i personalizuar</string>
+@@ -597,27 +572,22 @@
+     <string name="download_insufficient_space">Kapitujt nuk mund të shkarkoheshin për shkak të hapësirës së ulët të ruajtjes</string>
+     <string name="download_queue_size_warning">Paralajmërim: shkarkimet e mëdha me shumicë mund të çojnë në ngadalësimin e burimeve dhe/ose bllokimin e %s. Trokit për të mësuar më shumë.</string>
+     <string name="notification_new_chapters">U gjetën kapituj të rinj</string>
+-    <string name="learn_more">Trokit për të mësuar më shumë</string>
+     <string name="notification_cover_update_failed">Përditësimi i kopertinës dështoi</string>
+     <string name="skipped_reason_not_caught_up">U anashkalua sepse ka kapituj të palexuar</string>
+     <string name="skipped_reason_not_started">U anashkalua sepse nuk lexohet asnjë kapitull</string>
+     <string name="skipped_reason_not_always_update">U anashkalua sepse seritë nuk kërkojnë përditësime</string>
+-    <string name="file_select_backup">Zgjidhni skedarin rezervë</string>
+     <string name="update_check_no_new_updates">Nuk disponohen përditësime të reja</string>
+     <string name="update_check_notification_update_available">Versioni i ri në dispozicion!</string>
+     <string name="chapter_settings_updated">Cilësimet e kapitullit të parazgjedhur të përditësuara</string>
+     <string name="theme_midnightdusk">Perëndim Mesnate</string>
+-    <string name="pref_restore_backup_summ">Rivendosni bibliotekën nga skedari rezervë</string>
+     <string name="backup_restore_content_full">Të dhënat nga skedari rezervë do të rikthehen. \n \n Do t\'ju duhet të instaloni çdo shtesë që mungon dhe më pas të identifikoheni në shërbimet e gjurmimit për t\'i përdorur ato.</string>
      <string name="invalid_backup_file">Skedar rezervë i pavlefshëm</string>
 -    <string name="invalid_backup_file_missing_manga">Rezervimi nuk përmban asnjë element në bibliotekë.</string>
      <string name="pref_user_agent_string">Varg i parazgjedhur i agjentit të përdoruesit</string>
@@ -558,40 +618,4 @@ index df6313b33..d3774cff9 100644
      <string name="action_restore">மீட்டமை</string>
      <string name="action_webview_back">பின்</string>
 @@ -202,10 +195,8 @@
-     <string name="onboarding_description">முதலில் சில விசயங்களை அமைப்போம். நீங்கள் எப்போதும் அமைப்புகளில் இவற்றை மாற்றலாம்.</string>
-     <string name="onboarding_action_next">அடுத்தது</string>
-     <string name="onboarding_action_finish">தொடங்கவும்</string>
--    <string name="onboarding_action_skip">தவிர்</string>
-     <string name="onboarding_storage_info">%1$s அத்தியாய பதிவிறக்கங்கள், காப்புப்பிரதிகள் மற்றும் பலவற்றை சேமிக்கும் ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும்.\n\n ஒரு பிரத்யேக கோப்புறை பரிந்துரைக்கப்படுகிறது.\n\n தேர்ந்தெடுக்கப்பட்ட கோப்புறை: %2$s</string>
-     <string name="onboarding_storage_action_select">ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும்</string>
--    <string name="onboarding_storage_selection_required">ஒரு கோப்புறை தேர்ந்தெடுக்கப்பட வேண்டும்</string>
-     <string name="onboarding_storage_help_info">பழைய பதிப்பிலிருந்து புதுப்பித்தல் மற்றும் எதைத் தேர்ந்தெடுப்பது என்று தெரியவில்லையா? மேலும் தகவலுக்கு சேமிப்பக வழிகாட்டியைப் பார்க்கவும்.</string>
-     <string name="onboarding_permission_notifications">அறிவிப்பு இசைவு</string>
-     <string name="onboarding_permission_notifications_description">நூலக புதுப்பிப்புகள் மற்றும் பலவற்றிற்கு அறிவிக்கப்படுங்கள்.</string>
-@@ -266,7 +257,6 @@
-     <string name="relative_time_today">இன்று</string>
-     <string name="pref_category_display">காட்சி</string>
-     <string name="pref_library_columns">ஒரு வரிசையில் உருப்படிகள்</string>
--    <string name="portrait">உருவப்படம்</string>
-     <string name="landscape">நிலப்பரப்பு</string>
-     <string name="pref_category_library_update">உலகளாவிய புதுப்பிப்பு</string>
-     <string name="pref_library_update_interval">தானியங்கி புதுப்பிப்புகள்</string>
-@@ -320,12 +310,9 @@
-     <string name="ext_trust">நம்பிக்கை</string>
-     <string name="ext_untrusted">நம்பத்தகாதது</string>
-     <string name="ext_uninstall">நிறுவல் நீக்க</string>
--    <string name="ext_remove">அகற்று</string>
--    <string name="ext_confirm_remove">நீட்டிப்பை அகற்றவா?</string>
-     <string name="ext_app_info">பயன்பாட்டு செய்தி</string>
-     <string name="untrusted_extension">நம்பத்தகாத நீட்டிப்பு</string>
-     <string name="obsolete_extension_message">இந்த நீட்டிப்பு இனி கிடைக்காது. இது சரியாக செயல்படாது மற்றும் பயன்பாட்டில் சிக்கல்களை ஏற்படுத்தக்கூடும். அதை நிறுவல் நீக்க பரிந்துரைக்கப்படுகிறது.</string>
--    <string name="remove_private_extension_message">\"%s\" நீட்டிப்பை அகற்ற விரும்புகிறீர்களா?</string>
-     <string name="extension_api_error">கிடைக்கக்கூடிய நீட்டிப்புகளைப் பெறத் தவறிவிட்டது</string>
-     <string name="ext_info_version">பதிப்பு</string>
-     <string name="ext_info_language">மொழி</string>
-@@ -361,7 +348,6 @@
-     <string name="pref_show_page_number">பக்க எண்ணைக் காட்டு</string>
-     <string name="pref_show_reading_mode">வாசிப்பு பயன்முறையைக் காட்டு</string>
-     <string name="pref_show_reading_mode_summary">வாசகர் திறக்கப்படும்போது தற்போதைய பயன்முறையை சுருக்கமாகக் காட்டு</string>
--    <string name="pref_display_profile">தனிப்பயன் காட்சி சுயவிவரம்</string>
-     <string name="fi
+     <string name="onboarding_description">முதலில் ச�

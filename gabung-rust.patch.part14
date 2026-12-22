@@ -1,4 +1,108 @@
-repository: ExtensionStoreRepository,
+a WHERE user_favorite_at IS NOT NULL)
+     GROUP BY chapter.manga_id
+ ) AS C
+@@ -55,6 +60,8 @@ library:
+ SELECT
+     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
+     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
++    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
++    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
+     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
+     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
+     state_cover_last_modified, state_initialized,
+diff --git a/data/src/main/sqldelight/tachiyomi/view/updatesView.sq b/data/src/main/sqldelight/tachiyomi/view/updatesView.sq
+index 1f19a4fc4..e93dc2cd1 100644
+--- a/data/src/main/sqldelight/tachiyomi/view/updatesView.sq
++++ b/data/src/main/sqldelight/tachiyomi/view/updatesView.sq
+@@ -6,7 +6,7 @@ SELECT
+     manga.remote_title AS mangaTitle,
+     chapter.id AS chapterId,
+     chapter.remote_name AS chapterName,
+-    chapter.remote_scanlator AS scanlator,
++    chapter.remote_scanlators AS scanlators,
+     chapter.remote_url AS chapterUrl,
+     chapter.user_read AS read,
+     chapter.user_bookmark AS bookmark,
+@@ -17,23 +17,28 @@ SELECT
+     manga.state_cover_last_modified AS coverLastModified,
+     chapter.remote_date_upload AS dateUpload,
+     chapter.state_date_fetch AS dateFetch,
+-    excluded_scanlator.scanlator AS excludedScanlator,
++    -- Set when every scanlator the chapter names is excluded
++    (
++        SELECT min(ES.scanlator)
++        FROM chapter EC
++        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
++        JOIN excluded_scanlator ES ON ES.manga_id = EC.manga_id AND ES.scanlator = S.value
++        WHERE EC.id = chapter.id
++        HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
++    ) AS excludedScanlator,
+     -- SY -->
+     manga.user_title AS userTitle,
+     manga.user_thumbnail_url AS userThumbnailUrl
+     -- SY <--
+ FROM manga JOIN chapter
+ ON manga.id = chapter.manga_id
+-LEFT JOIN excluded_scanlator
+-ON manga.id = excluded_scanlator.manga_id
+-AND chapter.remote_scanlator = excluded_scanlator.scanlator
+ WHERE user_favorite_at IS NOT NULL
+ AND state_date_fetch > user_favorite_at
+ ORDER BY state_date_fetch DESC;
+ 
+ getRecentUpdatesWithFilters:
+ SELECT
+-    mangaId, mangaTitle, chapterId, chapterName, scanlator, chapterUrl, read, bookmark,
++    mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
+     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
+     excludedScanlator,
+     -- SY -->
+@@ -82,7 +87,7 @@ LIMIT :limit;
+ 
+ getReadUpdates:
+ SELECT
+-    mangaId, mangaTitle, chapterId, chapterName, scanlator, chapterUrl, read, bookmark,
++    mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
+     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
+     excludedScanlator,
+     -- SY -->
+@@ -96,7 +101,7 @@ LIMIT :limit;
+ 
+ getUnreadUpdates:
+ SELECT
+-    mangaId, mangaTitle, chapterId, chapterName, scanlator, chapterUrl, read, bookmark,
++    mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
+     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
+     excludedScanlator,
+     -- SY -->
+diff --git a/domain/src/main/java/eu/kanade/tachiyomi/extension/model/Extension.kt b/domain/src/main/java/eu/kanade/tachiyomi/extension/model/Extension.kt
+index 55f4156e0..d8640be1c 100644
+--- a/domain/src/main/java/eu/kanade/tachiyomi/extension/model/Extension.kt
++++ b/domain/src/main/java/eu/kanade/tachiyomi/extension/model/Extension.kt
+@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.source.Source
+ import mihon.domain.extension.model.ContentWarning
+ import mihon.domain.extension.model.ExtensionStore
+ import tachiyomi.domain.source.model.StubSource
++import tachiyomi.domain.source.model.languageOf
+ 
+ sealed interface Extension {
+ 
+@@ -72,7 +73,7 @@ sealed interface Extension {
+             fun toStubSource(): StubSource {
+                 return StubSource(
+                     id = this.id,
+-                    lang = this.lang,
++                    language = languageOf(this.lang),
+                     name = this.name,
+                 )
+             }
+diff --git a/domain/src/main/java/mihon/domain/extension/interactor/UpdateExtensionStores.kt b/domain/src/main/java/mihon/domain/extension/interactor/UpdateExtensionStores.kt
+index b0ee9915a..362568247 100644
+--- a/domain/src/main/java/mihon/domain/extension/interactor/UpdateExtensionStores.kt
++++ b/domain/src/main/java/mihon/domain/extension/interactor/UpdateExtensionStores.kt
+@@ -7,7 +7,7 @@ import mihon.domain.extension.repository.ExtensionStoreRepository
+ class UpdateExtensionStores(
+     private val repository: ExtensionStoreRepository,
  ) {
 -    suspend operator fun invoke() {
 -        repository.refreshAll()
@@ -1045,71 +1149,4 @@ diff --git a/i18n-sy/src/commonMain/moko-resources/base/strings.xml b/i18n-sy/sr
 index db95da9d0..3cf142e1c 100644
 --- a/i18n-sy/src/commonMain/moko-resources/base/strings.xml
 +++ b/i18n-sy/src/commonMain/moko-resources/base/strings.xml
-@@ -440,6 +440,11 @@ When this option is disabled, the gestures still work the same way, but those in
- 
-     <!-- Extension section -->
-     <string name="ext_redundant">Redundant</string>
-+    <string name="ext_trust_all">Trust all</string>
-+    <string name="ext_trust_all_confirmation">Trust all %d untrusted extensions? They will be loaded right away. Only do this for extensions from a store you trust.</string>
-+    <string name="ext_store_enabled">Enabled</string>
-+    <string name="ext_auto_update">Auto-update extensions</string>
-+    <string name="ext_auto_update_summary">Check enabled stores in the background and install newer extension versions without asking</string>
-     <string name="redundant_extension_message">This extension is redundant and will not be used inside this version of Tachiyomi.</string>
- 
-     <!-- Migration -->
-diff --git a/i18n-sy/src/commonMain/moko-resources/in/strings.xml b/i18n-sy/src/commonMain/moko-resources/in/strings.xml
-index 57e21f6db..40883c885 100644
---- a/i18n-sy/src/commonMain/moko-resources/in/strings.xml
-+++ b/i18n-sy/src/commonMain/moko-resources/in/strings.xml
-@@ -602,4 +602,9 @@
-     <string name="merge_dedupe_priority">Prioritas</string>
-     <string name="merge_dedupe_most">Terbanyak</string>
-     <string name="merge_dedupe_highest">Tertinggi</string>
-+    <string name="ext_trust_all">Percayai semua</string>
-+    <string name="ext_trust_all_confirmation">Percayai semua %d ekstensi yang tidak terpercaya? Semuanya akan langsung dimuat. Lakukan hanya untuk ekstensi dari store yang kamu percaya.</string>
-+    <string name="ext_store_enabled">Aktif</string>
-+    <string name="ext_auto_update">Update ekstensi otomatis</string>
-+    <string name="ext_auto_update_summary">Cek store yang aktif di latar belakang dan pasang versi ekstensi yang lebih baru tanpa bertanya</string>
- </resources>
-diff --git a/i18n/src/commonMain/moko-resources/am/strings.xml b/i18n/src/commonMain/moko-resources/am/strings.xml
-index f6eb519b3..c71b862c5 100644
---- a/i18n/src/commonMain/moko-resources/am/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/am/strings.xml
-@@ -31,7 +31,6 @@
-     <string name="pref_library_update_interval">የቤተ-መጽሐፍት ማዘመኛ ድግግሞሽ</string>
-     <string name="pref_category_library_update">ዝመናዎች</string>
-     <string name="landscape">የመሬት ገጽታ</string>
--    <string name="portrait">የቁም ስዕል</string>
-     <string name="pref_library_columns">ዕቃዎች በአንድ ረድፍ</string>
-     <string name="pref_category_display">ማሳያ</string>
-     <string name="hide_notification_content">የማሳወቂያ ይዘትን ደብቅ</string>
-@@ -61,8 +60,6 @@
-     <string name="action_webview_forward">ወደፊት</string>
-     <string name="action_webview_back">ተመለስ</string>
-     <string name="action_restore">እነበረበት መልስ</string>
--    <string name="action_open_log">መዝገብ ይክፈቱ</string>
--    <string name="action_undo">ቀልብስ</string>
-     <string name="action_reset">ዳግም አስጀምር</string>
-     <string name="action_save">አስቀምጥ</string>
-     <string name="action_share">ሼር</string>
-@@ -121,7 +118,6 @@
-     <string name="action_sort_latest_chapter">የቅርብ ጊዜ ምዕራፍ</string>
-     <string name="action_sort_last_read">ለመጨረሻ ጊዜ የተነበበው</string>
-     <string name="action_sort_total">ጠቅላላ ምዕራፎች</string>
--    <string name="action_filter_empty">ማጣሪያውን ያስወግዱ</string>
-     <string name="action_filter_unread">ያልተነበበ</string>
-     <string name="action_filter_bookmarked">ዕልባት ተደርጓል</string>
-     <string name="action_filter">ማጣሪያ</string>
-@@ -233,9 +229,7 @@
-     <string name="invalid_backup_file">ልክ ያልሆነ የመጠባበቂያ ፋይል</string>
-     <string name="backup_created">ምትኬ ተፈጥሯል</string>
-     <string name="pref_backup_interval">የመጠባበቂያ ድግግሞሽ</string>
--    <string name="pref_restore_backup_summ">ቤተ-መጽሐፍት ከመጠባበቂያ ፋይል ይመልሱ</string>
-     <string name="pref_restore_backup">ምትኬ ወደነበረበት</string>
--    <string name="pref_create_backup_summ">የአሁኑን ቤተ-መጽሐፍት ወደነበረበት ለመመለስ ሊያገለግል ይችላል</string>
-     <string name="pref_create_backup">ምትኬን ይፍጠሩ</string>
-     <string name="tracking_info">በክትትል አገልግሎቶች ውስጥ የምዕራፍ እድገትን ለማዘመን የአንድ-መንገድ ማመሳሰል። ከመከታተያ አዝራራቸው የግለሰቦችን የማንጋ ግቤቶች መከታተልን ያዘጋጁ።</string>
-     <string name="services">አገልግሎቶች</string>
-@@ -261,11 +255,9 @@
-     <string name="restore_in_progress">እነበረበት መልስ ቀድሞውኑ በሂደት ላይ ነው</string>
-     <string name="creating_backup_error">ምትኬ አልተሳካ�
+@@ -440,6 +440,11 @@ When this option is

@@ -1,4 +1,42 @@
-رنامه رفتار غیرمنتظره‌ای داشته باشد.</string>
+ب افزونه ها لازم است. به اینجا ضربه بزنید تا اعطا کنید.</string>
+     <string name="pref_flash_page_summ">مقدار رد باقی مانده در نمایش گر های E-ink کاهش میابد</string>
+     <string name="onboarding_storage_action_select">انتخاب یک پوشه</string>
+-    <string name="onboarding_storage_selection_required">یک پوشه باید انتخاب شود</string>
+     <string name="onboarding_storage_help_action">راهنمای زخیره سازی</string>
+     <string name="onboarding_permission_install_apps">مجوز نصب برنامه ها</string>
+     <string name="action_create">ایجاد کردن</string>
+@@ -640,7 +613,6 @@
+     <string name="library_sync_complete">همگام سازی کتاب خانه کامل شد</string>
+     <string name="transition_animation_flip_right">ورق زدن (راست)</string>
+     <string name="webgpu_viewer">پردازش گرافیکی وب</string>
+-    <string name="ext_confirm_remove">افزونه حذف شود؟</string>
+     <string name="extensionStoresScreen.deleteStore.body">آیا می‌خواهید فروشگاه افزونه \"%1$s\" (%2$s) را حذف کنید؟</string>
+     <string name="upcoming_guide">راهنمای پیش‌رو</string>
+     <string name="crash_screen_title">اوه!</string>
+@@ -649,7 +621,6 @@
+     <string name="information_no_entries_found">هیچ موردی در این دسته‌بندی یافت نشد</string>
+     <string name="supportUsScreen.currentlySupportedBy">میهون در حال حاضر از حمایت %d+ حامی برخوردار است. می‌خواهیم از تک‌تک شما تشکر کنیم. بیایید با هم میهون را حتی بهتر کنیم.</string>
+     <string name="trackers_updated_summary">ردیاب‌ها به چپتر %d به‌روزرسانی شدند</string>
+-    <string name="remove_private_extension_message">آیا واقعاً می‌خواهید افزونه «%s» را حذف کنید؟</string>
+     <string name="tracked_privately">درحال ردیابی خصوصی</string>
+     <string name="track_remove_start_date_conf_text">این کار تاریخ شروعی را که قبلاً انتخاب کرده‌اید، از %s حذف خواهد کرد</string>
+     <string name="label_overview_section">نمای کلی</string>
+@@ -669,7 +640,6 @@
+     <string name="pref_onboarding_guide">راهنمای آشناسازی</string>
+     <string name="firebase_summary">ارسال گزارش‌های خرابی و داده‌های تحلیلی به ما امکان می‌دهد تا مشکلات را شناسایی و برطرف کنیم، عملکرد را بهبود بخشیم و به‌روزرسانی‌های آینده را متناسب‌تر با نیازهای شما ارائه دهیم</string>
+     <string name="pref_disallow_non_ascii_filenames_details">این قابلیت سازگاری با برخی رسانه‌های ذخیره‌سازی را که از یونیکد پشتیبانی نمی‌کنند، تضمین می‌کند. با فعال‌سازی این گزینه، باید نام پوشه‌های منبع و مانگا را به‌صورت دستی تغییر دهید و کاراکترهای غیر-ASCII را با معادل‌های هگزادسیمال UTF-8 آن‌ها (به‌صورت حروف کوچک) جایگزین کنید. نیازی به تغییر نام فایل‌های فصل‌ها نیست.</string>
+-    <string name="fdroid_warning">نسخه‌های F-Droid به‌طور رسمی پشتیبانی نمی‌شوند.\nبرای کسب اطلاعات بیشتر، ضربه بزنید.</string>
+     <string name="updates_last_update_info_just_now">همین الان</string>
+     <string name="possible_duplicates_title">موارد تکراری احتمالی</string>
+     <string name="track_remove_finish_date_conf_text">این کار تاریخ پایانِ از پیش انتخاب‌شده‌ی شما را از %s حذف خواهد کرد</string>
+@@ -686,13 +656,11 @@
+     <string name="migrationConfigScreen.prioritizeByChaptersTitle">تطبیق بر اساس شماره چپتر</string>
+     <string name="transition_animation_stack_down">پشته (پایین)</string>
+     <string name="donationCampaign.dismiss">نادیده‌‎گرفتن</string>
+-    <string name="action_set_interval">تنظیم بازه زمانی</string>
+     <string name="migrationConfigScreen.prioritizeByChaptersSubtitle">در صورت فعال بودن، عنوانی را انتخاب می‌کند که در دورترین فاصله در پیش‌رو قرار دارد. در غیر این صورت، بر اساس اولویت منبع، اولین مورد منطبق را انتخاب می‌کند.</string>
+     <string name="label_mean_score">میانگین نمره</string>
+     <string name="file_picker_uri_permission_unsupported">دسترسی پایدار به پوشه برقرار نشد. ممکن است برنامه رفتار غیرمنتظره‌ای داشته باشد.</string>
      <string name="extensionStores">فروشگاه‌های افزونه</string>
      <string name="supportUsScreen.contactPlatform">دیسکورد</string>
 -    <string name="manga_display_modified_interval_title">تنظیم‌شده برای به‌روزرسانی در هر</string>
@@ -613,77 +651,4 @@ index fabc4ef08..6c96a9feb 100644
 -    <string name="download_queue_error">Une erreur est survenue lors du téléchargement des chapitres. Vous pouvez réessayer dans la section téléchargements</string>
      <string name="notification_new_chapters">Des nouveaux chapitres ont été trouvés</string>
      <string name="notification_cover_update_failed">La mise à jour de la couverture a échoué</string>
-     <string name="notification_first_add_to_library">Veuillez ajouter cette série à votre bibliothèque avant de faire cela</string>
--    <string name="file_select_cover">Sélectionner l\'image de couverture</string>
--    <string name="file_select_backup">Sélectionner fichier de sauvegarde</string>
-     <string name="update_check_confirm">Télécharger</string>
-     <string name="update_check_no_new_updates">Aucune mise à jour disponible</string>
-     <string name="update_check_notification_update_available">Mise à jour disponible !</string>
-@@ -188,9 +180,6 @@
-     <string name="pref_remove_after_marked_as_read">Après avoir été marqué comme lu</string>
-     <string name="sort_by_source">Par source</string>
-     <string name="updating_category">Mise à jour de la catégorie</string>
--    <string name="no_more_results">Pas d\'autres résultats</string>
--    <string name="snack_categories_deleted">Catégories supprimées</string>
--    <string name="action_undo">Annuler</string>
-     <string name="categories">Catégories</string>
-     <string name="manga">Séries de la bibliothèque</string>
-     <string name="history">Historique</string>
-@@ -200,17 +189,13 @@
-     <string name="download_notifier_download_paused">Téléchargement en pause</string>
-     <string name="local_source">Source locale</string>
-     <string name="chapter_paused">En pause</string>
--    <string name="action_open_log">Ouvrir le fichier</string>
-     <string name="action_restore">Restaurer</string>
-     <string name="restore_completed">Restauration terminée</string>
--    <string name="backup_choice">Que voulez-vous sauvegarder ?</string>
-     <string name="delete_downloads_for_manga">Supprimer les chapitres téléchargés ?</string>
-     <string name="track">Suivi</string>
-     <string name="action_sort_total">Total de chapitres</string>
-     <string name="pref_create_backup">Créer une sauvegarde</string>
--    <string name="pref_create_backup_summ">Peut être utilisé pour restaurer la bibliothèque actuelle</string>
-     <string name="pref_restore_backup">Restaurer une sauvegarde</string>
--    <string name="pref_restore_backup_summ">Restaurer la bibliothèque à partir d\'un fichier de sauvegarde</string>
-     <string name="pref_backup_interval">Fréquence de sauvegarde</string>
-     <string name="backup_created">Sauvegarde créée</string>
-     <string name="restoring_backup">Restauration de sauvegarde en cours</string>
-@@ -240,8 +225,6 @@
-     <string name="double_tap_anim_speed_0">Sans animation</string>
-     <string name="double_tap_anim_speed_normal">Normale</string>
-     <string name="double_tap_anim_speed_fast">Rapide</string>
--    <string name="manga_added_library">Ajouté à la bibliothèque</string>
--    <string name="manga_removed_library">Supprimé de la bibliothèque</string>
-     <string name="copied_to_clipboard">%1$s \na été copié dans le presse papier</string>
-     <string name="source_not_installed">Sources non installées : %1$s</string>
-     <string name="track_status">Statut</string>
-@@ -363,7 +346,6 @@
-     <string name="sort_by_upload_date">Par date de téléversement</string>
-     <string name="label_data">Donnée</string>
-     <string name="backup_restore_missing_sources">Sources manquantes :</string>
--    <string name="invalid_backup_file_missing_manga">Cette sauvegarde ne contient aucune série dans sa bibliothèque.</string>
-     <string name="invalid_backup_file">Fichier de sauvegarde invalide :</string>
-     <string name="pref_library_update_refresh_metadata">Actualiser automatiquement les métadonnées</string>
-     <string name="action_migrate">Migrer</string>
-@@ -385,7 +367,6 @@
-     <string name="tapping_inverted_horizontal">Horizontal</string>
-     <string name="tapping_inverted_none">Non</string>
-     <string name="pref_read_with_tapping_inverted">Inverser les zones tactiles</string>
--    <string name="unknown_status">Statut inconnu</string>
-     <string name="unknown_author">Auteur inconnu</string>
-     <string name="whats_new">Quoi de neuf</string>
-     <string name="download_insufficient_space">Impossible de télécharger les chapitres, l\'espace de stockage est insuffisant</string>
-@@ -393,7 +374,6 @@
-     <string name="action_sort_date_added">Date ajoutée</string>
-     <string name="pref_category_reading_mode">Mode de lecture</string>
-     <string name="pref_category_theme">Thème</string>
--    <string name="no_pinned_sources">Vous n\'avez aucune source épinglée</string>
-     <string name="channel_complete">Compléter</string>
-     <string name="channel_progress">Progression</string>
-     <string name="channel_errors">Erreurs</string>
-@@ -418,7 +398,6 @@
-     <string name="spen_next_page">Page suivante</string>
-     <string name="spen_previous_page">Page précédente</string>
-     <string name="migration_help_guide">Guide de migration des sources</string>
--    <string name="myanimelist_relogin">Veuillez vous reconnecter à MAL</string>
-     <string name="file_picker_error">L’application de sélection de fichier est introuvable</string>
-     <string name="trac
+     <string name="notification_first_add_to_librar

@@ -749,6 +749,114 @@ index 3f0dc8a0f..42ff0b29d 100644
              }
          }
          is Filter.Select<*> -> {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt
+index 6a94a359c..7cde51823 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt
+@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
+ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+ import eu.kanade.presentation.browse.SourceFeedOrderScreen
+ import eu.kanade.presentation.browse.SourceFeedScreen
++import eu.kanade.presentation.browse.components.SavedSearchCreateDialog
+ import eu.kanade.presentation.browse.components.SavedSearchDeleteDialog
+ import eu.kanade.presentation.browse.components.SavedSearchRenameDialog
+ import eu.kanade.presentation.browse.components.SavedSearchUpdateDialog
+@@ -136,7 +137,7 @@ fun SourceFeedScreen(sourceId: Long) {
+             SourceFilterDialog(
+                 onDismissRequest = onDismissRequest,
+                 filters = state.filters,
+-                onReset = {},
++                onReset = viewModel::resetFilters,
+                 onFilter = {
+                     viewModel.onFilter { query, filters ->
+                         onBrowseClick(
+@@ -149,7 +150,7 @@ fun SourceFeedScreen(sourceId: Long) {
+                 },
+                 onUpdate = viewModel::setFilters,
+                 startExpanded = viewModel.startExpanded,
+-                onSave = {},
++                onSave = viewModel::onSaveSearch,
+                 savedSearches = state.savedSearches,
+                 onSavedSearch = { search ->
+                     viewModel.onSavedSearch(
+@@ -199,6 +200,19 @@ fun SourceFeedScreen(sourceId: Long) {
+                 },
+             )
+         }
++        // SY -->
++        is SourceFeedViewModel.Dialog.CreateSavedSearch -> {
++            SavedSearchCreateDialog(
++                onDismissRequest = onDismissRequest,
++                currentSavedSearches = dialog.currentSavedSearches,
++                saveSearch = { name ->
++                    viewModel.saveSearch(name) {
++                        context.toast(it)
++                    }
++                },
++            )
++        }
++        // SY <--
+         null -> Unit
+     }
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
+index ad61f814c..09911ca10 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
+@@ -143,6 +143,43 @@ open class SourceFeedViewModel(
+         mutableState.update { it.copy(filters = filters) }
+     }
+ 
++    // SY -->
++    /** Reloads the filter list from the source, e.g. after the extension
++     *  asked the user to tap Reset to load its filters. */
++    fun resetFilters() {
++        val source = mutableState.value.source ?: return
++        viewModelScope.launch(Dispatchers.IO) {
++            setFilters(source.getFilterList())
++        }
++    }
++
++    fun onSaveSearch() {
++        val names = mutableState.value.savedSearches.map { it.name }
++        mutableState.update { it.copy(dialog = Dialog.CreateSavedSearch(names)) }
++    }
++
++    fun saveSearch(name: String, onToast: (StringResource) -> Unit) {
++        appScope.launch {
++            val query = mutableState.value.searchQuery?.takeIf { it.isNotBlank() }?.trim()
++            val filtersJson = try {
++                SavedSearchFilters.serialize(mutableState.value.filters)
++            } catch (_: Exception) {
++                withContext(Dispatchers.Main) {
++                    onToast(SYMR.strings.save_search_invalid)
++                }
++                return@launch
++            }
++            upsertSavedSearch.await(
++                source = sourceId,
++                name = name,
++                query = query,
++                filtersJson = filtersJson,
++            )
++            dismissDialog()
++        }
++    }
++    // SY <--
++
+     private suspend fun hasTooManyFeeds(): Boolean {
+         return countFeedSavedSearchBySourceId.await(sourceId) > 10
+     }
+@@ -400,6 +437,9 @@ open class SourceFeedViewModel(
+ 
+     sealed class Dialog {
+         data object Filter : Dialog()
++        // SY -->
++        data class CreateSavedSearch(val currentSavedSearches: List<String>) : Dialog()
++        // SY <--
+         data class DeleteFeed(val feed: FeedSavedSearch) : Dialog()
+         data class AddFeed(val feedId: Long, val name: String) : Dialog()
+         data class RenameSavedSearch(val id: Long, val name: String) : Dialog()
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt
 index 46580bffd..55246c269 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt
@@ -955,82 +1063,4 @@ index 4db1dba8b..6fed0d3f5 100755
                          } else {
                              ""
                          },
-@@ -838,7 +839,7 @@ class LibraryViewModel(
-                     thumbnailUrl = manga.thumbnailUrl.takeUnless { it == manga.ogThumbnailUrl },
-                     description = manga.description.takeUnless { it == manga.ogDescription },
-                     genre = manga.genre.takeUnless { it == manga.ogGenre },
--                    status = manga.status.takeUnless { it == manga.ogStatus },
-+                    status = manga.status.code.toLong().takeUnless { it == manga.ogStatus },
-                 )
-             }
-             setMangaUserInfo.setAll(updates)
-@@ -1272,23 +1273,23 @@ class LibraryViewModel(
-                     item.libraryManga.manga.status
-                 }.mapKeys {
-                     Category(
--                        id = it.key + 1,
-+                        id = it.key.code + 1L,
-                         name = when (it.key) {
--                            SManga.ONGOING.toLong() -> context.stringResource(MR.strings.ongoing)
--                            SManga.LICENSED.toLong() -> context.stringResource(MR.strings.licensed)
--                            SManga.CANCELLED.toLong() -> context.stringResource(MR.strings.cancelled)
--                            SManga.ON_HIATUS.toLong() -> context.stringResource(MR.strings.on_hiatus)
--                            SManga.PUBLISHING_FINISHED.toLong() -> context.stringResource(MR.strings.publishing_finished)
--                            SManga.COMPLETED.toLong() -> context.stringResource(MR.strings.completed)
-+                            MangaStatus.Ongoing -> context.stringResource(MR.strings.ongoing)
-+                            MangaStatus.Licensed -> context.stringResource(MR.strings.licensed)
-+                            MangaStatus.Cancelled -> context.stringResource(MR.strings.cancelled)
-+                            MangaStatus.OnHiatus -> context.stringResource(MR.strings.on_hiatus)
-+                            MangaStatus.PublishingFinished -> context.stringResource(MR.strings.publishing_finished)
-+                            MangaStatus.Completed -> context.stringResource(MR.strings.completed)
-                             else -> context.stringResource(MR.strings.unknown)
-                         },
-                         order = when (it.key) {
--                            SManga.ONGOING.toLong() -> 1
--                            SManga.LICENSED.toLong() -> 2
--                            SManga.CANCELLED.toLong() -> 3
--                            SManga.ON_HIATUS.toLong() -> 4
--                            SManga.PUBLISHING_FINISHED.toLong() -> 5
--                            SManga.COMPLETED.toLong() -> 6
-+                            MangaStatus.Ongoing -> 1
-+                            MangaStatus.Licensed -> 2
-+                            MangaStatus.Cancelled -> 3
-+                            MangaStatus.OnHiatus -> 4
-+                            MangaStatus.PublishingFinished -> 5
-+                            MangaStatus.Completed -> 6
-                             else -> 7
-                         },
-                         flags = 0,
-@@ -1431,7 +1432,7 @@ class LibraryViewModel(
-                     manga.thumbnailUrl != manga.ogThumbnailUrl ||
-                     manga.description != manga.ogDescription ||
-                     manga.genre != manga.ogGenre ||
--                    manga.status != manga.ogStatus
-+                    manga.status.code.toLong() != manga.ogStatus
-             }
-         }
-         // SY <--
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
-index 9da72b689..ea7230cc8 100755
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
-@@ -78,6 +78,9 @@ import eu.kanade.tachiyomi.BuildConfig
- import eu.kanade.tachiyomi.data.download.DownloadCache
- import eu.kanade.tachiyomi.data.notification.NotificationReceiver
- import eu.kanade.tachiyomi.extension.ExtensionManager
-+// SY -->
-+import eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker
-+// SY <--
- import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
- import eu.kanade.tachiyomi.ui.home.TabEvent
- import eu.kanade.tachiyomi.util.system.dpToPx
-@@ -126,8 +129,10 @@ import mihon.core.navigation.OnboardingRoute
- import mihon.core.navigation.RestoreBackupRoute
- import mihon.core.navigation.TrackInfoDialogRoute
- import mihon.core.navigation.appEntries
-+import mihon.core.navigation.predictiveBackPop
- import mihon.core.navigation.rememberNavigator
- import mihon.core.navigation.rememberOverlaySheetSceneStrategy
-+import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
- import mihon.core.navigation.rememberTwoPaneSettingsSceneStrategy
- import mihon.data.cache
+@@ -838,7 +83

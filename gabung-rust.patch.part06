@@ -1,4 +1,82 @@
-.ChapterCache
+9,7 @@ class LibraryViewModel(
+                     thumbnailUrl = manga.thumbnailUrl.takeUnless { it == manga.ogThumbnailUrl },
+                     description = manga.description.takeUnless { it == manga.ogDescription },
+                     genre = manga.genre.takeUnless { it == manga.ogGenre },
+-                    status = manga.status.takeUnless { it == manga.ogStatus },
++                    status = manga.status.code.toLong().takeUnless { it == manga.ogStatus },
+                 )
+             }
+             setMangaUserInfo.setAll(updates)
+@@ -1272,23 +1273,23 @@ class LibraryViewModel(
+                     item.libraryManga.manga.status
+                 }.mapKeys {
+                     Category(
+-                        id = it.key + 1,
++                        id = it.key.code + 1L,
+                         name = when (it.key) {
+-                            SManga.ONGOING.toLong() -> context.stringResource(MR.strings.ongoing)
+-                            SManga.LICENSED.toLong() -> context.stringResource(MR.strings.licensed)
+-                            SManga.CANCELLED.toLong() -> context.stringResource(MR.strings.cancelled)
+-                            SManga.ON_HIATUS.toLong() -> context.stringResource(MR.strings.on_hiatus)
+-                            SManga.PUBLISHING_FINISHED.toLong() -> context.stringResource(MR.strings.publishing_finished)
+-                            SManga.COMPLETED.toLong() -> context.stringResource(MR.strings.completed)
++                            MangaStatus.Ongoing -> context.stringResource(MR.strings.ongoing)
++                            MangaStatus.Licensed -> context.stringResource(MR.strings.licensed)
++                            MangaStatus.Cancelled -> context.stringResource(MR.strings.cancelled)
++                            MangaStatus.OnHiatus -> context.stringResource(MR.strings.on_hiatus)
++                            MangaStatus.PublishingFinished -> context.stringResource(MR.strings.publishing_finished)
++                            MangaStatus.Completed -> context.stringResource(MR.strings.completed)
+                             else -> context.stringResource(MR.strings.unknown)
+                         },
+                         order = when (it.key) {
+-                            SManga.ONGOING.toLong() -> 1
+-                            SManga.LICENSED.toLong() -> 2
+-                            SManga.CANCELLED.toLong() -> 3
+-                            SManga.ON_HIATUS.toLong() -> 4
+-                            SManga.PUBLISHING_FINISHED.toLong() -> 5
+-                            SManga.COMPLETED.toLong() -> 6
++                            MangaStatus.Ongoing -> 1
++                            MangaStatus.Licensed -> 2
++                            MangaStatus.Cancelled -> 3
++                            MangaStatus.OnHiatus -> 4
++                            MangaStatus.PublishingFinished -> 5
++                            MangaStatus.Completed -> 6
+                             else -> 7
+                         },
+                         flags = 0,
+@@ -1431,7 +1432,7 @@ class LibraryViewModel(
+                     manga.thumbnailUrl != manga.ogThumbnailUrl ||
+                     manga.description != manga.ogDescription ||
+                     manga.genre != manga.ogGenre ||
+-                    manga.status != manga.ogStatus
++                    manga.status.code.toLong() != manga.ogStatus
+             }
+         }
+         // SY <--
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
+index 9da72b689..ea7230cc8 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
+@@ -78,6 +78,9 @@ import eu.kanade.tachiyomi.BuildConfig
+ import eu.kanade.tachiyomi.data.download.DownloadCache
+ import eu.kanade.tachiyomi.data.notification.NotificationReceiver
+ import eu.kanade.tachiyomi.extension.ExtensionManager
++// SY -->
++import eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker
++// SY <--
+ import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
+ import eu.kanade.tachiyomi.ui.home.TabEvent
+ import eu.kanade.tachiyomi.util.system.dpToPx
+@@ -126,8 +129,10 @@ import mihon.core.navigation.OnboardingRoute
+ import mihon.core.navigation.RestoreBackupRoute
+ import mihon.core.navigation.TrackInfoDialogRoute
+ import mihon.core.navigation.appEntries
++import mihon.core.navigation.predictiveBackPop
+ import mihon.core.navigation.rememberNavigator
+ import mihon.core.navigation.rememberOverlaySheetSceneStrategy
++import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
+ import mihon.core.navigation.rememberTwoPaneSettingsSceneStrategy
+ import mihon.data.cache.ChapterCache
  import mihon.domain.database.repository.DatabaseRepository
 @@ -357,13 +362,12 @@ class MainActivity : BaseActivity() {
                              sceneStrategies = listOf(twoPaneStrategy, overlaySheetSceneStrategy),
@@ -895,89 +973,4 @@ index c7aaaa7a9..6e8f1aff2 100644
                          .padding(
 @@ -163,7 +161,7 @@ fun MigrationConfigScreenSheet(
              HorizontalDivider()
-             Button(
-                 onClick = {
--                    val cleanedExtraSearchQuery = extraSearchQuery.trim().ifBlank { null }
-+                    val cleanedExtraSearchQuery = extraSearchQueryState.text.toString().trim().ifBlank { null }
-                     onStartMigration(cleanedExtraSearchQuery)
-                 },
-                 modifier = Modifier
-diff --git a/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt b/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt
-index 9ba4ec769..a17f8e067 100644
---- a/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt
-+++ b/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt
-@@ -172,7 +172,7 @@ class MigrationListViewModel(
- 
-             if (result != null && result.first.thumbnailUrl == null) {
-                 try {
--                    updateMangaFromRemote(result.first, fetchDetails = true, manualFetch = true).getOrThrow().manga
-+                    val _ = updateMangaFromRemote(result.first, updateDetails = true, manualFetch = true).getOrThrow()
-                 } catch (e: CancellationException) {
-                     throw e
-                 } catch (_: Exception) {
-@@ -211,9 +211,9 @@ class MigrationListViewModel(
- 
-             val localManga = networkToLocalManga(searchResult)
-             try {
--                updateMangaFromRemote(
-+                val _ = updateMangaFromRemote(
-                     localManga,
--                    fetchChapters = true,
-+                    updateChapters = true,
-                     // SY -->
-                     throttleFunc = throttleManager::throttle,
-                     // SY <--
-@@ -255,7 +255,7 @@ class MigrationListViewModel(
-                     updateMangaFromRemote(
-                         source = source,
-                         manga = manga,
--                        fetchChapters = true,
-+                        updateChapters = true,
-                         // SY -->
-                         throttleFunc = throttleManager::throttle,
-                         // SY <--
-diff --git a/app/src/main/jniLibs/.gitignore b/app/src/main/jniLibs/.gitignore
-new file mode 100644
-index 000000000..140f8cf80
---- /dev/null
-+++ b/app/src/main/jniLibs/.gitignore
-@@ -0,0 +1 @@
-+*.so
-diff --git a/app/src/main/res/drawable-hdpi/splash_icon.webp b/app/src/main/res/drawable-hdpi/splash_icon.webp
-index b64dc3361816b5fae221b8fb42aded1690f685cc..d06abbb48d62d4dd42c88f5dd6691872adb64f62 100644
-GIT binary patch
-literal 2766
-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
-zP@T$T=Okr9>Z
+            

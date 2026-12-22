@@ -1,4 +1,59 @@
-changeDate="Aug 12,2020">
+n versionName="1.4.1" changeDate="Dec 14,2020">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.10.7(from 0.10.6)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] Add separate crop borders setting for Continues Vertical</changelogtext>
+-        <changelogtext>[b]New[/b] Add simple external repo support</changelogtext>
+-        <changelogtext>Fix crashes with Merge Settings</changelogtext>
+-        <changelogtext>Maybe fix push to Mangadex</changelogtext>
+-        <changelogtext>Improve Anilist rec names(thanks She11sh0cked)</changelogtext>
+-        <changelogtext>Deeplink and Batch add will now only search enabled sources</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.4.0" changeDate="Dec 12,2020">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.10.6(from 0.10.5)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] NEW ICON! Thanks to Aytox who made it!</changelogtext>
+-        <changelogtext>[b]New[/b] Add french translation, thanks to Adam-sama</changelogtext>
+-        <changelogtext>[b]New[/b] Double clicking the updates bottom bar button will open downloads</changelogtext>
+-        <changelogtext>[b]New[/b] Add a way to exclude manga in certain categories from auto delete</changelogtext>
+-        <changelogtext>[b]New[/b] Add Sort by Tags library sorting method, adds a customizable list of tags that manga will by sorted by the position of the tag in the list</changelogtext>
+-        <changelogtext>Update Lewd manga filter to include new sources and tags</changelogtext>
+-        <changelogtext>Enhance More Info menu</changelogtext>
+-        <changelogtext>Cleanup the looks of manga extra info</changelogtext>
+-        <changelogtext>Fix Smart background so it works properly(it half worked before)</changelogtext>
+-        <changelogtext>Community recommendations enhancements, errors now properly show</changelogtext>
+-        <changelogtext>Add ability to use Neko similar manga for Mangadex manga</changelogtext>
+-        <changelogtext>Support the short title NHentai source setting</changelogtext>
+-        <changelogtext>Switch to the Mangadex extension for the low quality cover setting</changelogtext>
+-        <changelogtext>[b]New[/b] Add push to Mangadex in Mangadex settings</changelogtext>
+-        <changelogtext>Fix Mangadex settings inconsistencies</changelogtext>
+-        <changelogtext>[b]New[/b] If the E-Hentai download limit exceeded image is sent, stop downloading</changelogtext>
+-        <changelogtext>EHentai options will be hidden instead of greyed out when not logged in</changelogtext>
+-        <changelogtext>Fix MDList tracking stalling when it thinks its logged in but its not</changelogtext>
+-        <changelogtext>Fix MDList tracking getting set to complete when its not</changelogtext>
+-        <changelogtext>E-Hentai migrations will be throttled so that you dont get banned</changelogtext>
+-        <changelogtext>Migrating will migrate viewer, chapter sort, and other stuff</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.3.1" changeDate="Sept 14,2020">
+-        <changelogtext>[b]New[/b] Share manga info when you share a page</changelogtext>
+-        <changelogtext>Tweak preload settings, make the max 20, defaults to 10</changelogtext>
+-        <changelogtext>Set the new browse + latest view as default</changelogtext>
+-        <changelogtext>Fix Mangadex 2FA input</changelogtext>
+-        <changelogtext>Fix backup for merged manga</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.3.0" changeDate="Sept 14,2020">
+-        <changelogtext>[b]Based on Tachiyomi stable 0.10.5(from 0.10.4)[/b]</changelogtext>
+-        <changelogtext>[b]New[/b] Delegate MangaDex, add Mangadex Follows browse, import, push, and tracking, as well as a custom manga view!</changelogtext>
+-        <changelogtext>[b]New[/b] No title grid option</changelogtext>
+-        <changelogtext>[b]New[/b] Started filter</changelogtext>
+-        <changelogtext>[b]New[/b] Grab J2k chapters bottom sheet</changelogtext>
+-        <changelogtext>[b]New[/b] Add data saver proxy server support</changelogtext>
+-        <changelogtext>[b]New[/b] Long click to copy metadata information</changelogtext>
+-        <changelogtext>[b]New[/b] Expand manga thumbnails(Inspired by J2k)</changelogtext>
+-        <changelogtext>[b]Rewritten[/b] Overhaul merge manga, its actually usable now</changelogtext>
+-        <changelogtext>[b]New[/b] Always display read progress on E-Hentai chapters when preserve reading positon is enabled</changelogtext>
+-        <changelogtext>[b]New[/b] Add combined latest/browse page as a option</changelogtext>
+-        <changelogtext>[b]New[/b] Add download as CBZ</changelogtext>
+-        <changelogtext>Network logging to file fixes</changelogtext>
+-    </changelogversion>
+-    <changelogversion versionName="1.2.0" changeDate="Aug 12,2020">
 -        <changelogtext>[b]Based on Tachiyomi stable 0.10.4(from 0.10.2)[/b]</changelogtext>
 -        <changelogtext>[b]New[/b] cleanup orphaned downloads option (from J2k)</changelogtext>
 -        <changelogtext>[b]New[/b] delegate Hitomi, please download the extension to continue using your Hitomi manga</changelogtext>
@@ -53,6 +108,7 @@ changeDate="Aug 12,2020">
 +        <changelogtext>Repo ekstensi lain bisa dinyalakan atau dimatikan dari pengaturan store</changelogtext>
 +        <changelogtext>Ekstensi terpasang diperbarui otomatis di latar belakang dari store yang aktif, bisa dimatikan di pengaturan store</changelogtext>
 +        <changelogtext>Filter bahasa ekstensi tidak kosong lagi sebelum store dimuat</changelogtext>
++        <changelogtext>Tombol Atur ulang di filter feed sumber sekarang benar-benar memuat ulang filter dari ekstensi</changelogtext>
 +        <changelogtext>Lebih ringan di HP kentang: katalog ekstensi tidak diunduh ulang terus-menerus, ikon ekstensi lebih kecil, animasi daftar dimatikan</changelogtext>
 +    </changelogversion>
 +    <changelogversion versionName="1.0.0" changeDate="December 22, 2026">
@@ -882,96 +938,4 @@ index 4e9c08b6a..f50083fd8 100644
 +        remote_extra_info = ExtraInfoColumnAdapter.decode(cursor.getString(20)!!),
 +        remote_trackers = MangaTrackersColumnAdapter.decode(cursor.getString(21)!!),
 +        remote_stats = MangaStatsColumnAdapter.decode(cursor.getString(22)!!),
-         // Entries read outside the library have no favorite time, which the view's type cannot hold
--        user_favorite_at = InstantColumnAdapter.decode(cursor.getLong(12) ?: 0L),
--        user_notes = cursor.getString(13)!!,
--        user_reader_flags = cursor.getLong(14)!!,
--        user_chapter_flags = cursor.getLong(15)!!,
--        state_chapter_last_update = cursor.getLong(16)?.let(InstantColumnAdapter::decode),
--        state_chapter_next_update = cursor.getLong(17)?.let(InstantColumnAdapter::decode),
--        state_chapter_fetch_interval = cursor.getLong(18)!!,
--        state_cover_last_modified = cursor.getLong(19)?.let(InstantColumnAdapter::decode),
--        state_initialized = cursor.getLong(20)!! == 1L,
--        state_last_modified_at = cursor.getLong(21)!!,
--        state_version = cursor.getLong(22)!!,
--        state_is_syncing = cursor.getLong(23)!!,
--        user_title = cursor.getString(24),
--        user_author = cursor.getString(25),
--        user_artist = cursor.getString(26),
--        user_thumbnail_url = cursor.getString(27),
--        user_description = cursor.getString(28),
--        user_genre = cursor.getString(29)?.let(StringListColumnAdapter::decode),
--        user_status = cursor.getLong(30),
--        totalCount = cursor.getLong(31)!!,
--        readCount = cursor.getDouble(32)!!,
--        latestUpload = cursor.getLong(33)?.let(InstantColumnAdapter::decode),
--        chapterFetchedAt = cursor.getLong(34)?.let(InstantColumnAdapter::decode),
--        lastRead = cursor.getLong(35)?.let(InstantColumnAdapter::decode),
--        bookmarkCount = cursor.getDouble(36)!!,
--        categories = cursor.getString(37)!!,
-+        user_favorite_at = InstantColumnAdapter.decode(cursor.getLong(23) ?: 0L),
-+        user_notes = cursor.getString(24)!!,
-+        user_reader_flags = cursor.getLong(25)!!,
-+        user_chapter_flags = cursor.getLong(26)!!,
-+        state_chapter_last_update = cursor.getLong(27)?.let(InstantColumnAdapter::decode),
-+        state_chapter_next_update = cursor.getLong(28)?.let(InstantColumnAdapter::decode),
-+        state_chapter_fetch_interval = cursor.getLong(29)!!,
-+        state_cover_last_modified = cursor.getLong(30)?.let(InstantColumnAdapter::decode),
-+        state_initialized = cursor.getLong(31)!! == 1L,
-+        state_last_modified_at = cursor.getLong(32)!!,
-+        state_version = cursor.getLong(33)!!,
-+        state_is_syncing = cursor.getLong(34)!!,
-+        user_title = cursor.getString(35),
-+        user_author = cursor.getString(36),
-+        user_artist = cursor.getString(37),
-+        user_thumbnail_url = cursor.getString(38),
-+        user_description = cursor.getString(39),
-+        user_genre = cursor.getString(40)?.let(StringListColumnAdapter::decode),
-+        user_status = cursor.getLong(41),
-+        totalCount = cursor.getLong(42)!!,
-+        readCount = cursor.getDouble(43)!!,
-+        latestUpload = cursor.getLong(44)?.let(InstantColumnAdapter::decode),
-+        chapterFetchedAt = cursor.getLong(45)?.let(InstantColumnAdapter::decode),
-+        lastRead = cursor.getLong(46)?.let(InstantColumnAdapter::decode),
-+        bookmarkCount = cursor.getDouble(47)!!,
-+        categories = cursor.getString(48)!!,
-     )
- }
- 
-@@ -74,7 +85,7 @@ class LibraryQuery(
-                 SELECT
-                     chapter.id,
-                     chapter.manga_id,
--                    chapter.remote_chapter_number,
-+                    (CASE WHEN chapter.remote_number IS NULL OR chapter.remote_number IN ('', 'nan') THEN -1 ELSE CAST(chapter.remote_number AS REAL) END) AS remote_chapter_number,
-                     chapter.remote_date_upload,
-                     chapter.state_date_fetch,
-                     chapter.user_read,
-@@ -83,14 +94,15 @@ class LibraryQuery(
-                     ME.chapter_priority,
-                     MG.chapter_sort_mode AS sort_mode
-                 FROM chapter
--                LEFT JOIN excluded_scanlator
--                ON chapter.manga_id = excluded_scanlator.manga_id
--                AND chapter.remote_scanlator = excluded_scanlator.scanlator
-                 JOIN merged_entry AS ME
-                 ON ME.manga_id = chapter.manga_id
-                 JOIN merge AS MG
-                 ON MG.manga_id = ME.merge_id
--                WHERE excluded_scanlator.scanlator IS NULL
-+                WHERE                 EXISTS (
-+                    SELECT 1
-+                    FROM json_each(iif(json_array_length(chapter.remote_scanlators) = 0, '[""]', chapter.remote_scanlators)) S
-+                    WHERE S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = chapter.manga_id)
-+                )
-             )
-             SELECT
-                 M.*,
-@@ -107,10 +119,10 @@ class LibraryQuery(
-                     JOIN chapter
-                     ON chapter.id = history.chapter_id
-                     WHERE history.manga_id = M.id
--                    AND NOT EXISTS (
--                        SELECT 0 FROM excluded_scanlator
--                        WHERE excluded_scanlator.manga_id = M.id
--                    
+         // Entries read outside the library have no favorite time, which

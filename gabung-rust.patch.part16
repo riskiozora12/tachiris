@@ -1,4 +1,67 @@
-the extension may help.</string>
+�� সমাধান কৰাত, কাৰ্য্যক্ষমতা উন্নত কৰাত, আৰু ভৱিষ্যতৰ আপডেট আপোনাৰ প্ৰয়োজনৰ সৈতে অধিক প্ৰাসংগিক কৰাত সহায় কৰে</string>
+     <string name="onboarding_permission_crashlytics_description">বিকাশকৰ্তালৈ নাম-বিহীন ক্ৰেশ লগ পঠিয়াওক।</string>
+     <string name="onboarding_permission_crashlytics">ক্ৰেশ লগ পঠিয়াওক</string>
+-    <string name="ext_remove">আঁতৰাওক</string>
+-    <string name="ext_confirm_remove">এক্সটেনশ্বন আঁতৰাওক?</string>
+-    <string name="remove_private_extension_message">আপুনি সঁচাকৈয়ে \"%s\" এক্সটেনশ্বন আঁতৰাব বিচাৰে নেকি?</string>
+     <string name="pref_auto_update_manga_on_mark_read">পঢ়া বুলি চিহ্নিত কৰিলে অগ্ৰগতি আপডেট কৰক</string>
+     <string name="trackers_updated_summary">ট্ৰেকাৰসমূহ অধ্যায় %d লৈ আপডেট কৰা হৈছে</string>
+     <string name="pref_incognito_mode_extension_summary">এক্সটেনশ্বনৰ বাবে পঢ়াৰ ইতিহাস বিৰাম দিয়ে</string>
+diff --git a/i18n/src/commonMain/moko-resources/base/plurals.xml b/i18n/src/commonMain/moko-resources/base/plurals.xml
+index f6d4c82c2..02756b95f 100644
+--- a/i18n/src/commonMain/moko-resources/base/plurals.xml
++++ b/i18n/src/commonMain/moko-resources/base/plurals.xml
+@@ -124,4 +124,19 @@
+         <item quantity="one">%1$d update failed</item>
+         <item quantity="other">%1$d updates failed</item>
+     </plurals>
++
++    <plurals name="cache_deleted">
++        <item quantity="one">Cache cleared, %1$d file deleted</item>
++        <item quantity="other">Cache cleared, %1$d files deleted</item>
++    </plurals>
++
++    <plurals name="notification_chapters_single_and_more">
++        <item quantity="one">Chapter %1$s and %2$d more</item>
++        <item quantity="other">Chapter %1$s and %2$d more</item>
++    </plurals>
++
++    <plurals name="clear_database_source_item_count">
++        <item quantity="one">%1$d non-library entry in database</item>
++        <item quantity="other">%1$d non-library entries in database</item>
++    </plurals>
+ </resources>
+diff --git a/i18n/src/commonMain/moko-resources/base/strings.xml b/i18n/src/commonMain/moko-resources/base/strings.xml
+index e1812301a..c3d1aac26 100755
+--- a/i18n/src/commonMain/moko-resources/base/strings.xml
++++ b/i18n/src/commonMain/moko-resources/base/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name" translatable="false">TachiyomiSY</string>
++    <string name="app_name" translatable="false">TachiRis</string>
+ 
+     <!-- Generic strings -->
+     <string name="on">On</string>
+@@ -272,6 +272,11 @@
+ 
+     <string name="pref_category_extensions">Extensions</string>
+     <string name="pref_allowed_content_warnings">Allowed content warnings</string>
++    <string name="pref_max_content_rating">Highest content rating for extensions</string>
++    <string name="content_rating_everyone">Everyone</string>
++    <string name="content_rating_teen">Teen</string>
++    <string name="content_rating_mature">Mature</string>
++    <string name="content_rating_adults">Adults only</string>
+     <string name="pref_apply_content_warnings_to_installed">Also apply to installed extensions</string>
+     <string name="pref_apply_content_warnings_to_installed_summary">When off, extensions you already installed keep loading and updating regardless of their warning</string>
+     <string name="content_warnings_info">Installed extensions that aren\'t loaded stay listed without their sources; ones you haven\'t installed are hidden. This does not prevent unofficial or potentially incorrectly flagged extensions from surfacing 18+ content within the app.</string>
+@@ -352,6 +357,8 @@
+     <string name="ext_copy_stacktrace">Copy stack trace</string>
+     <string name="ext_filtered_message">This extension\'s content warning isn\'t one you chose to load, so its sources aren\'t available.</string>
+     <string name="ext_unsigned_message">This extension isn\'t signed, so there\'s no signature to check it against.</string>
++    <string name="ext_unsupported">Unsupported extension</string>
++    <string name="ext_unsupported_install_message">This extension was built for a version of the extension library this app version doesn\'t support, so it isn\'t available for install.\n\nUpdating the app may help. Otherwise, wait for a newer version of the extension.</string>
+     <string name="ext_unsupported_message">This extension was built for a version of the extension library this app version can\'t load. Updating the app or the extension may help.</string>
      <string name="ext_malformed_message">This extension is missing information the app needs to load it.</string>
      <string name="ext_load_failed_message">This extension threw an error while loading, so none of its sources are available.</string>
 @@ -631,6 +638,7 @@
@@ -510,64 +573,3 @@ index aaff56d1c..6b8024561 100644
      <string name="label_auto">Автоматично</string>
      <string name="label_local">Локален</string>
      <string name="action_sort_random">Случайно</string>
-     <string name="onboarding_heading">Добре дошли!</string>
-     <string name="onboarding_description">Първо хайде да настрим някои неща. Можеш по всяко време да ги промениш от настройките.</string>
-     <string name="onboarding_action_finish">Започни</string>
--    <string name="onboarding_action_skip">Пропусни</string>
--    <string name="onboarding_storage_selection_required">Трябва да бъде избрана папка</string>
-     <string name="onboarding_storage_help_action">Ръководство за съхранение</string>
-     <string name="onboarding_permission_install_apps_description">Да инсталира разширения за източници.</string>
-     <string name="onboarding_permission_notifications">Разрешение за известия</string>
-@@ -665,9 +631,7 @@
-     <string name="information_cloudflare_help">Натисни тук за помощ с Cloudflare</string>
-     <string name="day_short">%dд</string>
-     <string name="pref_download_new_unread_chapters_only">Пропусни изтегляне на дублиращи се прочетени глави</string>
--    <string name="intervals_header">Интервали</string>
-     <string name="relative_time_span_never">Никога</string>
--    <string name="action_set_interval">Задай интервал</string>
-     <string name="action_open_random_manga">Отвори случайна манга</string>
-     <string name="action_update_category">Обнови категория</string>
-     <string name="information_no_entries_found">Няма намерени манги в тази категория</string>
-@@ -683,8 +647,6 @@
-     <string name="source_settings">Настройки на източници</string>
-     <string name="manga_interval_expected_update">Нови глави предвидени да бъдат качени след около %1$s, проверяване около всеки %2$s.</string>
-     <string name="upcoming_calendar_prev">Предишен месец</string>
--    <string name="ext_remove">Премахни</string>
--    <string name="ext_confirm_remove">Премахни разширение?</string>
-     <string name="action_menu_overflow_description">Още настройки</string>
-     <string name="delete_downloaded">Изтрий</string>
-     <string name="label_data_storage">Данни и съхранение</string>
-@@ -715,7 +677,6 @@
-     <string name="action_display_unread_badge">Непрочетени глави</string>
-     <string name="artist">Художник</string>
-     <string name="pref_mark_duplicate_read_chapter_read_new">След извличане на нова глава</string>
--    <string name="remove_private_extension_message">Наистина ли искаш да премахнеш \"%s\" разширение?</string>
-     <string name="invalid_backup_file_json">Неподдържано JSON резервно копие</string>
-     <string name="app_settings">Настройки за приложението</string>
-     <string name="information_required_plain">*задължително</string>
-diff --git a/i18n/src/commonMain/moko-resources/bn/strings.xml b/i18n/src/commonMain/moko-resources/bn/strings.xml
-index 1f5fba5ce..2055e960a 100644
---- a/i18n/src/commonMain/moko-resources/bn/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/bn/strings.xml
-@@ -16,7 +16,6 @@
-     <string name="action_filter">বিশোধন</string>
-     <string name="action_filter_bookmarked">বুকমার্ককৃত</string>
-     <string name="action_filter_unread">অপঠিত</string>
--    <string name="action_filter_empty">ফিল্টার সরান</string>
-     <string name="action_sort_alpha">বর্ণানুক্রমে</string>
-     <string name="action_sort_total">মোট অধ্যায়</string>
-     <string name="action_sort_last_read">সর্বশেষ পঠিত</string>
-@@ -56,8 +55,6 @@
-     <string name="action_share">শেয়ার</string>
-     <string name="action_save">সংরক্ষণ করুন</string>
-     <string name="action_reset">পুন:স্থাপন</string>
--    <string name="action_undo">পূর্বাবস্থায় ফিরুন</string>
--    <string name="action_open_log">লগ খুলুন</string>
-     <string name="action_restore">পুনরুদ্ধার করুন</string>
-     <string name="loading">লোড হচ্ছে…</string>
-     <string name="app_not_available">অ্যাপটি অনুপলব্ধ</string>
-@@ -68,7 +65,6 @@
-     <string name="pref_category_advanced">অ্যাডভান্সড</string>
-     <string name="pref_category_about">সম্বন্ধে</string>
-     <string name="pref_library_columns">প্রতি সারিতে আইটেম</string>
--    <string name="portrait">প্রতিক�

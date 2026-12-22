@@ -1,4 +1,44 @@
-urals.xml
+ring>
+-    <string name="intervals_header">ช่วงเวลา</string>
+     <string name="action_ok">ตกลง</string>
+     <string name="track_delete_title">นำการติดตามของ %s ออกไหม?</string>
+     <string name="track_delete_text">การกระทำนี้จะเป็นการลบการติดตามภายในเครื่อง</string>
+@@ -729,14 +691,12 @@
+     <string name="onboarding_guides_new_user">เพิ่งรู้จัก %s? เราขอแนะนำให้ดูคู่มือการเริ่มต้นใช้งาน</string>
+     <string name="onboarding_action_finish">เริ่มต้น</string>
+     <string name="manga_interval_expected_update">ตอนใหม่คาดว่าจะออกในอีกประมาณ %1$s จะตรวจสอบทุก ๆ %2$s</string>
+-    <string name="onboarding_storage_selection_required">จำเป็นต้องเลือกโฟลเดอร์</string>
+     <string name="onboarding_permission_notifications">สิทธิ์ในการแจ้งเตือน</string>
+     <string name="onboarding_permission_install_apps">สิทธิ์ในการติดตั้งแอป</string>
+     <string name="available_disk_space_info">พร้อมใช้งาน: %1$s / ทั้งหมด: %2$s</string>
+     <string name="onboarding_heading">ยินดีต้อนรับ!</string>
+     <string name="onboarding_guides_returning_user">กลับมาติดตั้ง %s ใหม่?</string>
+     <string name="invalid_backup_file_error">ข้อผิดพลาดเต็ม:</string>
+-    <string name="onboarding_action_skip">ข้าม</string>
+     <string name="onboarding_permission_ignore_battery_opts_description">เพื่อหลีกเลี่ยงการหยุดชะงักใน การอัปเดตไลบรารี ดาวน์โหลด และการสำรองข้อมูลที่ใช้เวลานาน</string>
+     <string name="onboarding_action_next">ถัดไป</string>
+     <string name="onboarding_permission_ignore_battery_opts">การใช้แบตเตอรี่ในพื้นหลัง</string>
+@@ -764,9 +724,6 @@
+     <string name="onboarding_permission_crashlytics">ส่งบันทึกข้อผิดพลาด</string>
+     <string name="onboarding_permission_analytics_description">ส่งข้อมูลการใช้งานที่ไม่ระบุตัวตนเพื่อปรับปรุงคุณสมบัติของแอป</string>
+     <string name="firebase_summary">การส่งบันทึกข้อผิดพลาดและการวิเคราะห์จะช่วยให้เราระบุและแก้ไขปัญหา ปรับปรุงประสิทธิภาพ และทำให้การอัปเดตในอนาคตมีความเกี่ยวข้องกับความต้องการของคุณมากขึ้น</string>
+-    <string name="ext_remove">นำออก</string>
+-    <string name="ext_confirm_remove">ต้องการนำส่วนขยายออกหรือไม่?</string>
+-    <string name="remove_private_extension_message">ต้องการนำส่วนขยาย \"%s\" ออกหรือไม่?</string>
+     <string name="label_upcoming">ที่กำลังจะมีขึ้น</string>
+     <string name="action_add_anyway">เพิ่มอยู่ดี</string>
+     <string name="pref_auto_update_manga_on_mark_read">อัปเดตความคืบหน้าเมื่อทำเครื่องหมายว่าอ่านแล้ว</string>
+@@ -787,7 +744,6 @@
+     <string name="pref_flash_duration_summary">%1$s ms</string>
+     <string name="pref_flash_style_white_black">สีขาวและสีดำ</string>
+     <string name="pref_download_new_unread_chapters_only">ข้ามการดาวน์โหลดบทที่ซ้ำ</string>
+-    <string name="pref_display_profile">โปรไฟล์การแสดงผลแบบกำหนดเอง</string>
+     <string name="pref_webtoon_disable_zoom_out">ปิดการใช้งานการซูมออก</string>
+     <string name="action_view_upcoming">ดูการอัปเดตที่กำลังจะมีขึ้น</string>
+     <string name="confirm_tracker_update">อัปเดตตัวติดตามของบท %d หรือไม่?</string>
+diff --git a/i18n/src/commonMain/moko-resources/tr/plurals.xml b/i18n/src/commonMain/moko-resources/tr/plurals.xml
+index 5415e0b15..3d66abb2c 100644
+--- a/i18n/src/commonMain/moko-resources/tr/plurals.xml
 +++ b/i18n/src/commonMain/moko-resources/tr/plurals.xml
 @@ -92,4 +92,12 @@
          <item quantity="one">%1$d güncelleme başarısız</item>
@@ -565,83 +605,4 @@ index df99456df..859dea062 100644
      <string name="action_move_to_bottom">Oxiriga</string>
      <string name="action_share">Ulashish</string>
      <string name="action_reset">Tashlash</string>
--    <string name="action_undo">Bekor qilish</string>
-     <string name="pref_category_security">Xavfsizlik</string>
-     <string name="pref_dark_theme_pure_black">Qop-qora qorong\'u rejim</string>
-     <string name="action_open_random_manga">Tasodifiy qismni ochish</string>
-     <string name="action_display_list">Ro\'yhat</string>
-     <string name="action_display_cover_only_grid">Nomsiz ko\'rinish</string>
-     <string name="action_display_download_badge">Yuklab olingan boblar</string>
--    <string name="action_open_log">Logni ochish</string>
-     <string name="action_show_errors">Tafsilotlarni ko\'rish uchun bosing</string>
-     <string name="theme_tako">Tako</string>
-     <string name="pref_category_advanced">Qo\'shimcha</string>
-@@ -242,7 +239,6 @@
-     <string name="pref_inverted_colors">Teskari ranglar</string>
-     <string name="connected_to_wifi">Faqat Wi-Fi orqali</string>
-     <string name="ext_info_language">Til</string>
--    <string name="portrait">Portret</string>
-     <string name="update_24hour">Har kun</string>
-     <string name="pref_library_update_interval">Avtomatik yangilanish</string>
-     <string name="update_never">O\'chiq</string>
-diff --git a/i18n/src/commonMain/moko-resources/vi/strings.xml b/i18n/src/commonMain/moko-resources/vi/strings.xml
-index 6f7f214da..8fa2c8f03 100644
---- a/i18n/src/commonMain/moko-resources/vi/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/vi/strings.xml
-@@ -11,7 +11,6 @@
-     <string name="action_filter">Bộ lọc</string>
-     <string name="action_filter_bookmarked">Đã đánh dấu</string>
-     <string name="action_filter_unread">Chưa đọc</string>
--    <string name="action_filter_empty">Bỏ bộ lọc</string>
-     <string name="action_sort_alpha">Theo bảng chữ cái</string>
-     <string name="action_sort_last_read">Đã đọc gần nhất</string>
-     <string name="action_search">Tìm kiếm</string>
-@@ -48,7 +47,6 @@
-     <string name="action_share">Chia sẻ</string>
-     <string name="action_save">Lưu</string>
-     <string name="action_reset">Làm mới</string>
--    <string name="action_undo">Hoàn tác</string>
-     <string name="loading">Đang tải…</string>
-     <string name="pref_category_general">Chung</string>
-     <string name="pref_category_reader">Trình đọc</string>
-@@ -57,7 +55,6 @@
-     <string name="pref_category_advanced">Nâng cao</string>
-     <string name="pref_category_about">Giới thiệu</string>
-     <string name="pref_library_columns">Số mục trên mỗi hàng ngang</string>
--    <string name="portrait">Dọc</string>
-     <string name="landscape">Ngang</string>
-     <string name="pref_library_update_interval">Cập nhật tự động</string>
-     <string name="update_never">Tắt</string>
-@@ -126,8 +123,6 @@
-     <string name="pref_clear_database_summary">Xóa lịch sử đọc truyện và các chương không nằm trong thư viện</string>
-     <string name="clear_database_completed">Các truyện đã bị xóa</string>
-     <string name="version">Phiên bản</string>
--    <string name="pref_enable_acra">Gửi báo cáo lỗi</string>
--    <string name="pref_acra_summary">Giúp đỡ sửa lỗi. Sẽ không có thông tin nhạy cảm nào được gửi đi</string>
-     <string name="login_title">Đăng nhập vào %1$s</string>
-     <string name="username">Tên đăng nhập</string>
-     <string name="password">Mật khẩu</string>
-@@ -135,11 +130,9 @@
-     <string name="login_success">Đăng nhập thành công</string>
-     <string name="unknown_error">Lỗi không xác định</string>
-     <string name="updating_category">Cập nhật danh mục</string>
--    <string name="no_more_results">Không có thêm kết quả nào</string>
-     <string name="ongoing">Đang phát hành</string>
-     <string name="unknown">Không rõ</string>
-     <string name="licensed">Đã được mua bản quyền</string>
--    <string name="remove_from_library">Gỡ bỏ khỏi thư viện</string>
-     <string name="display_mode_chapter">Chương %1$s</string>
-     <string name="chapter_downloading_progress">Đang tải xuống (%1$d/%2$d)</string>
-     <string name="chapter_error">Lỗi</string>
-@@ -162,7 +155,6 @@
-     <string name="status">Trạng thái</string>
-     <string name="chapters">Các chương</string>
-     <string name="error_category_exists">Tên danh mục này đã tồn tại!</string>
--    <string name="snack_categories_deleted">Danh mục đã bị xóa</string>
-     <string name="dialog_with_checkbox_remove_description">Việc này sẽ xóa ngày đọc khỏi chương này. Bạn chắc chứ?</string>
-     <string name="dialog_with_checkbox_reset">Đặt lại mọi chương của truyện này</string>
-     <string name="snack_add_to_library">Thêm vào thư viện?</string>
-@@ -174,12 +166,9 @@
-     <string name="no_next_chapter">Không tìm thấy chương kế tiếp</string>
-     <string name="decode_image_error">Hình ảnh không thể hiển thị được</string>
-     <string name="confirm_set_image_as_cover">Dùng hình ảnh này l�
+-    <string name="action_undo">Bekor qilis

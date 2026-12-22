@@ -1,4 +1,120 @@
-read, state_date_fetch,
+erId,
+             chapterName = updatesView.chapterName,
+-            scanlator = updatesView.scanlator,
++            scanlator = updatesView.scanlators.toScanlator(),
+             chapterUrl = updatesView.chapterUrl,
+             read = updatesView.read,
+             bookmark = updatesView.bookmark,
+diff --git a/data/src/main/sqldelight/tachiyomi/data/chapter.sq b/data/src/main/sqldelight/tachiyomi/data/chapter.sq
+index d222bdba9..e7652fb24 100644
+--- a/data/src/main/sqldelight/tachiyomi/data/chapter.sq
++++ b/data/src/main/sqldelight/tachiyomi/data/chapter.sq
+@@ -1,5 +1,9 @@
++import tachiyomi.domain.chapter.model.ChapterStats;
++import tachiyomi.domain.chapter.model.ChapterThumbnail;
+ import kotlin.Boolean;
+ import kotlin.Int;
++import kotlin.String;
++import kotlin.collections.List;
+ import kotlin.time.Instant;
+ import kotlinx.serialization.json.JsonObject;
+ 
+@@ -8,11 +12,19 @@ CREATE TABLE chapter(
+     manga_id INTEGER NOT NULL,
+     remote_url TEXT NOT NULL,
+     remote_name TEXT NOT NULL,
+-    remote_scanlator TEXT,
+-    remote_chapter_number REAL NOT NULL,
++    remote_scanlators TEXT AS List<String> NOT NULL,
++    remote_volume TEXT,
++    remote_number TEXT,
+     remote_date_upload INTEGER AS Instant,
+     remote_order INTEGER NOT NULL,
+     remote_memo BLOB AS JsonObject NOT NULL,
++    remote_language TEXT,
++    remote_content_access INTEGER NOT NULL,
++    remote_unlock_at INTEGER AS Instant,
++    remote_note TEXT,
++    remote_thumbnail TEXT AS ChapterThumbnail,
++    remote_stats TEXT AS ChapterStats NOT NULL,
++    remote_has_music INTEGER AS Boolean NOT NULL,
+     user_read INTEGER AS Boolean NOT NULL,
+     user_bookmark INTEGER AS Boolean NOT NULL,
+     user_last_page_read INTEGER AS Int NOT NULL,
+@@ -60,9 +72,9 @@ END;
+ 
+ getChapterById:
+ SELECT
+-    id, manga_id, remote_url, remote_name, remote_scanlator, remote_chapter_number,
+-    remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
+-    user_last_page_read, state_date_fetch,
++    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
++    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
++    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch,
+     -- SY -->
+     state_last_modified_at, state_version, state_is_syncing
+     -- SY <--
+@@ -71,37 +83,54 @@ WHERE id = :id;
+ 
+ getChaptersByMangaId:
+ SELECT
+-    C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlator, C.remote_chapter_number,
+-    C.remote_date_upload, C.remote_order, C.remote_memo, C.user_read, C.user_bookmark,
+-    C.user_last_page_read, C.state_date_fetch,
++    C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlators, C.remote_volume, C.remote_number,
++    C.remote_date_upload, C.remote_order, C.remote_memo, C.remote_language, C.remote_content_access, C.remote_unlock_at,
++    C.remote_note, C.remote_thumbnail, C.remote_stats, C.remote_has_music, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch,
+     -- SY -->
+     C.state_last_modified_at, C.state_version, C.state_is_syncing
+     -- SY <--
+ FROM chapter C
+-LEFT JOIN excluded_scanlator ES
+-ON C.manga_id = ES.manga_id
+-AND C.remote_scanlator = ES.scanlator
+ WHERE C.manga_id = :mangaId
+ AND (
+     :applyScanlatorFilter = 0
+-    OR ES.scanlator IS NULL
++    -- A chapter without scanlators is excluded through the empty name
++    OR EXISTS (
++        SELECT 1
++        FROM chapter EC
++        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
++        WHERE EC.id = C.id
++        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
++    )
+ );
+ 
++getChaptersByMangaIds:
++-- The unique index's order, which getChaptersByMangaId returns too, so backups keep their chapter order
++SELECT
++    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
++    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
++    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch,
++    -- SY -->
++    state_last_modified_at, state_version, state_is_syncing
++    -- SY <--
++FROM chapter
++WHERE manga_id IN :mangaIds
++ORDER BY manga_id, remote_url;
++
+ getChapterSummaryByMangaId:
+-SELECT count(*) AS total, max(remote_chapter_number) AS latestChapterNumber
++SELECT count(*) AS total, max(CAST(remote_number AS REAL)) AS latestChapterNumber
+ FROM chapter
+ WHERE manga_id = :mangaId;
+ 
+ getScanlatorsByMangaId:
+-SELECT DISTINCT remote_scanlator
++SELECT DISTINCT remote_scanlators
+ FROM chapter
+ WHERE manga_id = :mangaId;
+ 
+ getBookmarkedChaptersByMangaId:
+ SELECT
+-    id, manga_id, remote_url, remote_name, remote_scanlator, remote_chapter_number,
+-    remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
+-    user_last_page_read, state_date_fetch,
 +    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
 +    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
 +    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch,
@@ -969,108 +1085,4 @@ index 9a1598697..bd7bd14ef 100644
 +        WHERE EC.id = chapter.id
 +        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
 +    )
-     AND chapter.manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
-     GROUP BY chapter.manga_id
- ) AS C
-@@ -55,6 +60,8 @@ library:
- SELECT
-     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
-     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
-+    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
-+    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
-     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
-     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
-     state_cover_last_modified, state_initialized,
-diff --git a/data/src/main/sqldelight/tachiyomi/view/updatesView.sq b/data/src/main/sqldelight/tachiyomi/view/updatesView.sq
-index 1f19a4fc4..e93dc2cd1 100644
---- a/data/src/main/sqldelight/tachiyomi/view/updatesView.sq
-+++ b/data/src/main/sqldelight/tachiyomi/view/updatesView.sq
-@@ -6,7 +6,7 @@ SELECT
-     manga.remote_title AS mangaTitle,
-     chapter.id AS chapterId,
-     chapter.remote_name AS chapterName,
--    chapter.remote_scanlator AS scanlator,
-+    chapter.remote_scanlators AS scanlators,
-     chapter.remote_url AS chapterUrl,
-     chapter.user_read AS read,
-     chapter.user_bookmark AS bookmark,
-@@ -17,23 +17,28 @@ SELECT
-     manga.state_cover_last_modified AS coverLastModified,
-     chapter.remote_date_upload AS dateUpload,
-     chapter.state_date_fetch AS dateFetch,
--    excluded_scanlator.scanlator AS excludedScanlator,
-+    -- Set when every scanlator the chapter names is excluded
-+    (
-+        SELECT min(ES.scanlator)
-+        FROM chapter EC
-+        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
-+        JOIN excluded_scanlator ES ON ES.manga_id = EC.manga_id AND ES.scanlator = S.value
-+        WHERE EC.id = chapter.id
-+        HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
-+    ) AS excludedScanlator,
-     -- SY -->
-     manga.user_title AS userTitle,
-     manga.user_thumbnail_url AS userThumbnailUrl
-     -- SY <--
- FROM manga JOIN chapter
- ON manga.id = chapter.manga_id
--LEFT JOIN excluded_scanlator
--ON manga.id = excluded_scanlator.manga_id
--AND chapter.remote_scanlator = excluded_scanlator.scanlator
- WHERE user_favorite_at IS NOT NULL
- AND state_date_fetch > user_favorite_at
- ORDER BY state_date_fetch DESC;
- 
- getRecentUpdatesWithFilters:
- SELECT
--    mangaId, mangaTitle, chapterId, chapterName, scanlator, chapterUrl, read, bookmark,
-+    mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
-     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
-     excludedScanlator,
-     -- SY -->
-@@ -82,7 +87,7 @@ LIMIT :limit;
- 
- getReadUpdates:
- SELECT
--    mangaId, mangaTitle, chapterId, chapterName, scanlator, chapterUrl, read, bookmark,
-+    mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
-     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
-     excludedScanlator,
-     -- SY -->
-@@ -96,7 +101,7 @@ LIMIT :limit;
- 
- getUnreadUpdates:
- SELECT
--    mangaId, mangaTitle, chapterId, chapterName, scanlator, chapterUrl, read, bookmark,
-+    mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
-     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
-     excludedScanlator,
-     -- SY -->
-diff --git a/domain/src/main/java/eu/kanade/tachiyomi/extension/model/Extension.kt b/domain/src/main/java/eu/kanade/tachiyomi/extension/model/Extension.kt
-index 55f4156e0..d8640be1c 100644
---- a/domain/src/main/java/eu/kanade/tachiyomi/extension/model/Extension.kt
-+++ b/domain/src/main/java/eu/kanade/tachiyomi/extension/model/Extension.kt
-@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.source.Source
- import mihon.domain.extension.model.ContentWarning
- import mihon.domain.extension.model.ExtensionStore
- import tachiyomi.domain.source.model.StubSource
-+import tachiyomi.domain.source.model.languageOf
- 
- sealed interface Extension {
- 
-@@ -72,7 +73,7 @@ sealed interface Extension {
-             fun toStubSource(): StubSource {
-                 return StubSource(
-                     id = this.id,
--                    lang = this.lang,
-+                    language = languageOf(this.lang),
-                     name = this.name,
-                 )
-             }
-diff --git a/domain/src/main/java/mihon/domain/extension/interactor/UpdateExtensionStores.kt b/domain/src/main/java/mihon/domain/extension/interactor/UpdateExtensionStores.kt
-index b0ee9915a..362568247 100644
---- a/domain/src/main/java/mihon/domain/extension/interactor/UpdateExtensionStores.kt
-+++ b/domain/src/main/java/mihon/domain/extension/interactor/UpdateExtensionStores.kt
-@@ -7,7 +7,7 @@ import mihon.domain.extension.repository.ExtensionStoreRepository
- class UpdateExtensionStores(
-     private val 
+     AND chapter.manga_id IN (SELECT id FROM mang

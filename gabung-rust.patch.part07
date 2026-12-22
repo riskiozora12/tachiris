@@ -1,4 +1,89 @@
-D<Sx0Nc8csHdo*3x{o2eLeZj6f-+&)Op-P$6N(d)_zY7tn<K{TwTc
+ Button(
+                 onClick = {
+-                    val cleanedExtraSearchQuery = extraSearchQuery.trim().ifBlank { null }
++                    val cleanedExtraSearchQuery = extraSearchQueryState.text.toString().trim().ifBlank { null }
+                     onStartMigration(cleanedExtraSearchQuery)
+                 },
+                 modifier = Modifier
+diff --git a/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt b/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt
+index 9ba4ec769..a17f8e067 100644
+--- a/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt
++++ b/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt
+@@ -172,7 +172,7 @@ class MigrationListViewModel(
+ 
+             if (result != null && result.first.thumbnailUrl == null) {
+                 try {
+-                    updateMangaFromRemote(result.first, fetchDetails = true, manualFetch = true).getOrThrow().manga
++                    val _ = updateMangaFromRemote(result.first, updateDetails = true, manualFetch = true).getOrThrow()
+                 } catch (e: CancellationException) {
+                     throw e
+                 } catch (_: Exception) {
+@@ -211,9 +211,9 @@ class MigrationListViewModel(
+ 
+             val localManga = networkToLocalManga(searchResult)
+             try {
+-                updateMangaFromRemote(
++                val _ = updateMangaFromRemote(
+                     localManga,
+-                    fetchChapters = true,
++                    updateChapters = true,
+                     // SY -->
+                     throttleFunc = throttleManager::throttle,
+                     // SY <--
+@@ -255,7 +255,7 @@ class MigrationListViewModel(
+                     updateMangaFromRemote(
+                         source = source,
+                         manga = manga,
+-                        fetchChapters = true,
++                        updateChapters = true,
+                         // SY -->
+                         throttleFunc = throttleManager::throttle,
+                         // SY <--
+diff --git a/app/src/main/jniLibs/.gitignore b/app/src/main/jniLibs/.gitignore
+new file mode 100644
+index 000000000..140f8cf80
+--- /dev/null
++++ b/app/src/main/jniLibs/.gitignore
+@@ -0,0 +1 @@
++*.so
+diff --git a/app/src/main/res/drawable-hdpi/splash_icon.webp b/app/src/main/res/drawable-hdpi/splash_icon.webp
+index b64dc3361816b5fae221b8fb42aded1690f685cc..d06abbb48d62d4dd42c88f5dd6691872adb64f62 100644
+GIT binary patch
+literal 2766
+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
@@ -664,78 +749,4 @@ diff --git a/app/src/main/res/mipmap-hdpi/ic_launcher.png b/app/src/main/res/mip
 index 1d24cb839a49575d1261fca18978c3a90825654b..173be9a76811366ba3190c6c663b15e5be615deb 100755
 GIT binary patch
 delta 2184
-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
-KPDHLkU;%=Fc`kGS
-
-delta 2008
-zcmV;}2PgQ65!(-t8Gi-<0033(vqt~`2ck(tK~#9!?VR~@6J;330b$0YjQoIT<!aj9
-z&0g6gO>ZbIl%o_XP>@48$|c7@fdZCGp{;-*I0z!r0Rg$`As{G%9HJv~j5GM}@WbQx
-z*=`|iH-V-tbhmkDo=GOV`|duUJm<Tc^ym>E@ev>K5g(2pJ%97_^Lx8VSf`GH)62zQ
-ze6J3hAXy0%rD(zGWG(P@itgW&tOfTvNgA&i*UmaXmyUpB9w<qn{wZ4EHiTRzw^_GX
-zAwBg^OmxSZ@QKTWJc@BQ49<(kBrAyZNS6H*!{E5hf}SKR1`Y9er-kd>7C=3d75^?*
-z15*7oL{z_N%74;r1=K4^F%G#M&|p#ifpv`qQ12vJ|K9b0QsiT-Ym9(=hr0ow<1qso
-zD*I|&4@i(t!~w+t#R0hoP>E{LCRL}YcnxU&PFK{AbMQGgDmqQUYnKP4LryCy-IHay
-zEh}^k@5=$K7#FX101y>Ygt=B>&ZC(77S6%v;&bXwaeuK%P~Z+O{1Gmk<ssxx$glWp
-zpQ2G(m}LopOcJw3lQ?WVi8<p)%q$=wn2l}0W^)=iW+#rliaG9Db2iP-=bF?u>v^?+
-zBuEuZK3s`#`2vb6>3O8g-%0w~)8yOOK)%hF$hYaD`CeatmbB&Hkvw$`iNlL1#g|I+
-zR3F{9nSYDVQHA*=rv>S3eB(bUiY=hOAXAMr(w6Keqxx1<VQ^~c4hrUsrImnmOKv_V
-zpCdcASoi9)7=P>cB3RKG#EkUZ38uw750VM0qL#el=To5`q|1QBmcw(G;v9}m^BhnQ
-z!2BOYaE%Hmr@)Pj%Ijoo`;CmP*YJ8hGAQgP&wr?(93!0$VP1}Bs?+PBJeYq=w`dan
-ze4Ianq%j|plwU$p-XxMn&oUwCpPnb9>ZUCyZP~Zv9ac!18wy3vQY(>?A4PCAE(2_>
-zz{ntZN*Vb+yAmNbT_!PmjI#j=q2Z)1*iCwB4xIuBJ3yS77+}j|XT$y0LG)46BSO-a
-z9)BPqZG>|HvCA0Su8{(lDMX#}PXsHv0aqKLKFdT|cz@L@0O#t6WedMDfvC$5l2lkq
-z%ACqZXmCMw{+G@L<Skm*=nhcEn>U5FBd9)%5U>xz!nl?ZA$!C2JBiPIup*=K2FcUc
-zlNW%5Ko%)8H^PGUlT<L>!GMaFJaq?s-G3SKqc}Vag&){JVr!WLmzo9nJM8m6AVr8{
-zTG<iPa)gYLX7MQaGf7At=Ij_G70hUsiL|n#6wJt{Er>aGnT=bKUu-_-=2xD)g7k_D
-zW?LeSo{1oy=KSRjF>@3O!TM%_m0Jt%s1Ioj+K26EN3L11=1~;6f_*aJR&vQ|^nYxH
-z2+Vn=1v!5`NKYkoZdL0HgrZPgxEn!yGNq#En~7S9VO^3{vkkd#Q!f>C{L)Dmse=$R
-z%%ab(GKTwcW2%;JC+~!Xru*ao1jnLk1nPRry2@?J09UOjio+)$e$>5K&$Z=evr;xY
-z`P_-*gB8l%Vab&($*gB8ufGr|qksCQ>53e)<Z0#R@$O%fM&=PwJo55|Z$n+gUdzrE
-zeH-dgHhhA(7VHL#_HY{k>E1hT4yp6LAbs^QxYp(8gMvlL)7Ewrq^^HggV&H}q6H~H
-zA()<1NNV9cQf6;8i$b;-qw06tB@Zw5Yq=!rN<h3eebHKDZoq2|s_c!(UVl^2e`TVE
-zQj3=&%bjZli3>&{l<NXO{*0*GLs6Dxxq#e^+DOkCi$Hy<6(sKm%N!2Kmxj)JUd(`4
-zE@4|b_GxTcn!B62WPf|xjaLiEOzVsHLW%T<`=mnohG>A~MnK$@>g6X}v@EBb-K_FG
-zE{+w_n2%xx#PNya6!%@)ihsk+0iil?XB>LP7L-+B);ju{AI;{{Zl55Oua~0$QY=6K
-z!7WKMKx<Br5X^BfAbjiks-tF+r>(59T|Z_(brF_go9=m~@w(FZ1+8PyqCJRnA!lbX
-z?x&jC2D
+zcmV;32zU3}4~Y?w8Gix*007#LBoF`q2v

@@ -1,4 +1,62 @@
-_nav">Kindle курдук</string>
+�нүннэрэргэ туттуохха сөп</string>
+     <string name="pref_create_backup">Хаппаас куопуйаны оҥоруу</string>
+     <string name="tracking_info">Биир өттүттэн мэнэйдэһии, кэтээһин өҥөлөргө баар түһүмэхтэр туруктарын саҥардыыга. Маанга туспа суругун уонна талкыйын кэтээһинин түстэлгэ уларыт.</string>
+     <string name="services">Өҥөлөр</string>
+@@ -260,7 +252,6 @@
+     <string name="pref_disable_battery_optimization_summary">Бэбэлэтиэкэ уонна хаппаас куопуйатыгар кэннинээҕи саҥардыытыгар көмөлөһөр</string>
+     <string name="battery_optimization_setting_activity_not_found">Устройства түстэлэ сатаан арыллыбата</string>
+     <string name="battery_optimization_disabled">Батарея тупсуруута араарыллынна</string>
+-    <string name="file_select_backup">Хаппаас куопуйа билэтин талыы</string>
+     <string name="whats_new">Туох саҥа баарый</string>
+     <string name="version">Биэрсия</string>
+     <string name="website">Үөп сир</string>
+@@ -272,7 +263,6 @@
+     <string name="other_source">Атыттар</string>
+     <string name="local_source">Локальнай төрүт</string>
+     <string name="no_results_found">Түмүк суох</string>
+-    <string name="no_more_results">Эбии түмүк суох</string>
+     <string name="tabs_header">Кыбытыктар</string>
+     <string name="updating_category">Бөлөх саҥардыыта</string>
+     <string name="unknown_error">Биллибэт сыыһыы</string>
+@@ -287,22 +277,15 @@
+     <string name="login_title">%1$s\'га киири</string>
+     <string name="downloaded_only_summary">Бэбэлэтиэкэҕэ баар маанганы барытын биилтирдээһин</string>
+     <string name="label_downloaded_only">Хачайдаммыт эрэ</string>
+-    <string name="pref_acra_summary">Ханнык баҕар сыаһалары көннөрөргө көмөлөһөр. Бэйэ дааннайдар ылыллыбаттар</string>
+-    <string name="pref_enable_acra">Охтуу туһунан отчуоту ыытыы</string>
+     <string name="delete_downloads_for_manga">Хачайдаммыт түһүмэхтэри сотторобут?</string>
+     <string name="manga_info_collapse">Кырата</string>
+     <string name="manga_info_expand">Эбии</string>
+-    <string name="manga_removed_library">Бэбэлэтиэкэттэн ылылынна</string>
+-    <string name="manga_added_library">Бэбэлэтиэкэҕэ киирдэ</string>
+-    <string name="remove_from_library">Бэбэлэтиэкэттэн ыл</string>
+     <string name="in_library">Бэбэлэтиэкэҕэ</string>
+     <string name="add_to_library">Бэбэлэтиэкэҕэ киллэрии</string>
+     <string name="licensed">Лицензиялаах</string>
+-    <string name="unknown_status">Биллибэт турук</string>
+     <string name="unknown">Биллибэт</string>
+     <string name="ongoing">Салҕанар</string>
+     <string name="unknown_author">Биллибэт суруйааччы</string>
+-    <string name="no_pinned_sources">Эһиэхэ иҥиннэллибит төрүттэр суохтар</string>
+     <string name="local_source_help_guide">Төрүт локальнай салалтата</string>
+     <string name="browse">Көрдөөһүн</string>
+     <string name="latest">Тиһэх</string>
+@@ -329,7 +312,6 @@
+     <string name="picture_saved">Хартыыҥка оннунан хаалла</string>
+     <string name="dialog_with_checkbox_reset">Бу маанга бары түһүмэхтэрин түһэрии</string>
+     <string name="dialog_with_checkbox_remove_description">Бу дьайыы түһүмэх ааҕыллыбыт кэмин сотторуо. Эрэллээххин дуо?</string>
+-    <string name="snack_categories_deleted">Бөлөхтөр соттороллубуттар</string>
+     <string name="error_category_exists">Оннук ааттах бөлөх уруккуттан баар!</string>
+     <string name="track_type">Көрүҥ</string>
+     <string name="track_status">Турук</string>
+@@ -383,7 +365,6 @@
+     <string name="spen_previous_page">Иннинээҕи сирэй</string>
+     <string name="file_picker_error">Билэни талар эбилик булуллубата</string>
+     <string name="migration_help_guide">Төрүттэр көһөрүүтүн туһунан салалта</string>
+-    <string name="myanimelist_relogin">Бука диэн MALга эмиэ киир</string>
+     <string name="pref_viewer_nav">Нэбигээссийэ бэлиэтэ</string>
+     <string name="edge_nav">Кытыы</string>
+     <string name="kindlish_nav">Kindle курдук</string>
 diff --git a/i18n/src/commonMain/moko-resources/sc/strings.xml b/i18n/src/commonMain/moko-resources/sc/strings.xml
 index a5cf74c4b..b5ad36eb5 100644
 --- a/i18n/src/commonMain/moko-resources/sc/strings.xml
@@ -609,64 +667,4 @@ index 39c489c0b..ad6f20a56 100644
      <string name="pref_create_backup">Krijo kopje rezervë</string>
 -    <string name="pref_create_backup_summ">Mund të përdoret për të rivendosur bibliotekën aktuale</string>
      <string name="pref_restore_backup">Rivendos kopjen rezervë</string>
-     <string name="backup_created">U krijua një kopje rezervë</string>
-     <string name="backup_restore_missing_sources">Burimet që mungojnë:</string>
-     <string name="restore_completed">Rivendosja përfundoi</string>
-     <string name="backup_in_progress">Rezervimi është tashmë në proces</string>
--    <string name="backup_choice">Çfarë dëshironi të bëni rezervë?</string>
-     <string name="creating_backup">Duke krijuar rezervë</string>
-     <string name="creating_backup_error">Rezervimi dështoi</string>
--    <string name="missing_storage_permission">Lejet e ruajtjes nuk janë dhënë</string>
-     <string name="empty_backup_error">Nuk ka element në bibliotekë për të rezervuar</string>
-     <string name="restore_in_progress">Rivendosja është tashmë në proces</string>
-     <string name="restoring_backup">Rivendosja e rezervës</string>
-@@ -490,7 +471,6 @@
-     <string name="label_network">Rrjeti</string>
-     <string name="pref_clear_cookies">Pastro cookie-t</string>
-     <string name="pref_dns_over_https">DNS mbi HTTPS (DoH)</string>
--    <string name="error_user_agent_string_blank">Vargu i agjentit të përdoruesit nuk mund të jetë bosh</string>
-     <string name="error_user_agent_string_invalid">Varg i pavlefshëm i agjentit të përdoruesit</string>
-     <string name="requires_app_restart">Kërkon rinisjen e aplikacionit për të hyrë në fuqi</string>
-     <string name="cookies_cleared">Cookie-t u pastruan</string>
-@@ -510,9 +490,6 @@
-     <string name="battery_optimization_disabled">Optimizimi i baterisë është tashmë i çaktivizuar</string>
-     <string name="battery_optimization_setting_activity_not_found">Cilësimet e pajisjes nuk mund të hapeshin</string>
-     <string name="check_for_updates">Kontrolloni për përditësime</string>
--    <string name="pref_enable_acra">Dërgoni raporte përplasjesh</string>
--    <string name="pref_acra_summary">Ndihmon në rregullimin e çdo defekti. Nuk do të dërgohen të dhëna sensitive</string>
--    <string name="fdroid_warning">Ndërtimet e F-Droid nuk mbështeten zyrtarisht. \nTrokit për të mësuar më shumë.</string>
-     <string name="label_downloaded_only">Vetëm të shkarkuarat</string>
-     <string name="pref_incognito_mode">Modaliteti i fshehtë</string>
-     <string name="pref_incognito_mode_summary">Ndalon leximin e historisë</string>
-@@ -524,7 +501,6 @@
-     <string name="manga_from_library">Nga biblioteka</string>
-     <string name="downloaded_chapters">Kapitujt e shkarkuar</string>
-     <string name="tabs_header">Skedat</string>
--    <string name="no_more_results">Nuk ka më rezultate</string>
-     <string name="local_source">Burimi lokal</string>
-     <string name="other_source">Tjetër</string>
-     <string name="pinned_sources">Fiksuar</string>
-@@ -571,7 +547,6 @@
-     <string name="track_finished_reading_date">Data e mbarimit</string>
-     <string name="track_remove_date_conf_title">Hiqni datën?</string>
-     <string name="track_remove_finish_date_conf_text">Kjo do të heqë datën e përfundimit të zgjedhur më parë nga %s</string>
--    <string name="snack_categories_deleted">Kategoritë u fshinë</string>
-     <string name="picture_saved">Fotografia u ruajt</string>
-     <string name="error_saving_picture">Gabim gjatë ruajtjes së fotografisë</string>
-     <string name="custom_filter">Filtri i personalizuar</string>
-@@ -597,27 +572,22 @@
-     <string name="download_insufficient_space">Kapitujt nuk mund të shkarkoheshin për shkak të hapësirës së ulët të ruajtjes</string>
-     <string name="download_queue_size_warning">Paralajmërim: shkarkimet e mëdha me shumicë mund të çojnë në ngadalësimin e burimeve dhe/ose bllokimin e %s. Trokit për të mësuar më shumë.</string>
-     <string name="notification_new_chapters">U gjetën kapituj të rinj</string>
--    <string name="learn_more">Trokit për të mësuar më shumë</string>
-     <string name="notification_cover_update_failed">Përditësimi i kopertinës dështoi</string>
-     <string name="skipped_reason_not_caught_up">U anashkalua sepse ka kapituj të palexuar</string>
-     <string name="skipped_reason_not_started">U anashkalua sepse nuk lexohet asnjë kapitull</string>
-     <string name="skipped_reason_not_always_update">U anashkalua sepse seritë nuk kërkojnë përditësime</string>
--    <string name="file_select_backup">Zgjidhni skedarin rezervë</string>
-     <string name="update_check_no_new_updates">Nuk disponohen përditësime të reja</string>
-     <string name="update_check_notification_update_available">Versioni i ri në dispozicion!</string>
-     <string name="chapter_settings_updated">Cilësimet e kapitullit të parazgjedhur të përditësuara</string>
-     <string name="theme_midnightdusk">Perëndim Mesnate</string>
--    <string name="pref_restore_backup_summ">Rivendosni bibliotekën nga skedari rezervë</string>
-     <string name="backup_restore_content_full">Të dhënat nga skedari rezervë do të rikthehen. \n \n Do t\'ju duhet të instaloni çdo shtesë që mungon dhe më pas
+     <string name="backup_cre
