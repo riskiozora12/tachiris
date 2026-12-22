@@ -103,14 +103,15 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: TachiyomiSY-Rust-debug-${{ github.sha }}
-          path: app-src/app/build/outputs/apk/debug/app-debug.apk
+          path: app-src/app/build/outputs/apk/debug/*.apk
 
       - name: Publish APK as release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          cp app-src/app/build/outputs/apk/debug/app-debug.apk TachiyomiSY-Rust-debug.apk
+          ls -l app-src/app/build/outputs/apk/debug/
+          cp app-src/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk TachiyomiSY-Rust-debug.apk
           gh release delete gabung-rust-debug --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
           gh release create gabung-rust-debug TachiyomiSY-Rust-debug.apk --repo "$GITHUB_REPOSITORY" \
             --title "TachiyomiSY Rust debug (${GITHUB_SHA::7})" \
