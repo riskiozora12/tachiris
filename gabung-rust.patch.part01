@@ -90,7 +90,7 @@ index 000000000..4fa2dafe2
 +            --title "TachiyomiSY Rust debug (${GITHUB_SHA::7})" \
 +            --notes "Build debug branch gabung-rust, commit $GITHUB_SHA. applicationId berbeda dari TachiyomiSY terpasang, aman install berdampingan."
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index 187085214..8f2751b11 100644
+index 187085214..59280181f 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
 @@ -33,10 +33,13 @@ android {
@@ -105,8 +105,8 @@ index 187085214..8f2751b11 100644
  
 -        versionCode = 86
 -        versionName = "1.13.2"
-+        versionCode = 87
-+        versionName = "1.0.0"
++        versionCode = 88
++        versionName = "1.0.1"
  
          buildConfigField("String", "UPSTREAM_VERSION", """"0.21.3"""")
  
@@ -332,6 +332,88 @@ index bc903189c..ba9a32871 100644
 +    ContentAccess.Locked -> SChapter.ContentAccess.Locked
 +    is ContentAccess.Scheduled -> SChapter.ContentAccess.Scheduled(unlockAt)
 +}
+diff --git a/app/src/main/java/eu/kanade/domain/extension/interactor/GetExtensionLanguages.kt b/app/src/main/java/eu/kanade/domain/extension/interactor/GetExtensionLanguages.kt
+index 21ce800da..08ccf1fdb 100644
+--- a/app/src/main/java/eu/kanade/domain/extension/interactor/GetExtensionLanguages.kt
++++ b/app/src/main/java/eu/kanade/domain/extension/interactor/GetExtensionLanguages.kt
+@@ -16,11 +16,27 @@ class GetExtensionLanguages(
+         return combine(
+             preferences.enabledLanguages.changes(),
+             extensionManager.availableExtensionsFlow,
+-        ) { enabledLanguage, availableExtensions ->
+-            availableExtensions
+-                .flatMap { ext ->
+-                    ext.sources.map { it.lang }
++            // SY -->
++            extensionManager.loadedExtensionsFlow,
++            extensionManager.notLoadedExtensionsFlow,
++            // SY <--
++        ) { enabledLanguage, availableExtensions, loadedExtensions, notLoadedExtensions ->
++            buildList {
++                availableExtensions.forEach { ext ->
++                    ext.sources.forEach { add(it.lang) }
+                 }
++                // SY -->
++                // Installed extensions count too, so the filter isn't empty
++                // before any store listing has been fetched.
++                loadedExtensions.forEach { ext ->
++                    add(ext.lang)
++                    ext.sources.forEach { add(it.lang) }
++                }
++                notLoadedExtensions.forEach { ext ->
++                    ext.lang?.let(::add)
++                }
++                // SY <--
++            }
+                 .distinct()
+                 .sortedWith(
+                     compareBy<String> { it !in enabledLanguage }.then(LocaleHelper.comparator),
+diff --git a/app/src/main/java/eu/kanade/domain/extension/interactor/TrustExtension.kt b/app/src/main/java/eu/kanade/domain/extension/interactor/TrustExtension.kt
+index decf56c16..65bcf0562 100644
+--- a/app/src/main/java/eu/kanade/domain/extension/interactor/TrustExtension.kt
++++ b/app/src/main/java/eu/kanade/domain/extension/interactor/TrustExtension.kt
+@@ -4,6 +4,7 @@ import android.content.pm.PackageInfo
+ import androidx.core.content.pm.PackageInfoCompat
+ import dev.zacsweers.metro.Inject
+ import eu.kanade.domain.source.service.SourcePreferences
++import eu.kanade.tachiyomi.extension.model.Extension
+ import kotlinx.coroutines.flow.Flow
+ import kotlinx.coroutines.flow.distinctUntilChanged
+ import kotlinx.coroutines.flow.drop
+@@ -34,6 +35,33 @@ class TrustExtension(
+         }
+     }
+ 
++    // SY -->
++    /**
++     * Trusts every given extension in one preference write, so the reload
++     * triggered by the trust change runs once instead of once per extension.
++     */
++    fun trustAll(extensions: List<Extension.NotLoaded>) {
++        val untrusted = extensions.mapNotNull { extension ->
++            val reason = extension.reason as? Extension.NotLoaded.Reason.Untrusted ?: return@mapNotNull null
++            extension to reason.signatureHash
++        }
++        if (untrusted.isEmpty()) return
++
++        preferences.trustedExtensions.getAndSet { exts ->
++            val pkgNames = untrusted.mapTo(HashSet()) { it.first.pkgName }
++            val removed = exts
++                .filterNot { entry -> pkgNames.any { entry.startsWith("$it:") } }
++                .toMutableSet()
++
++            removed.also {
++                untrusted.forEach { (extension, signatureHash) ->
++                    it += "${extension.pkgName}:${extension.versionCode}:$signatureHash"
++                }
++            }
++        }
++    }
++    // SY <--
++
+     fun revokeAll() {
+         preferences.trustedExtensions.delete()
+     }
 diff --git a/app/src/main/java/eu/kanade/domain/manga/model/Manga.kt b/app/src/main/java/eu/kanade/domain/manga/model/Manga.kt
 index ae9624536..996e9c6b1 100644
 --- a/app/src/main/java/eu/kanade/domain/manga/model/Manga.kt
@@ -494,7 +576,7 @@ index 6aaf782e5..90b8eb701 100644
          widget = {
              Row(
 diff --git a/app/src/main/java/eu/kanade/presentation/browse/ExtensionsScreen.kt b/app/src/main/java/eu/kanade/presentation/browse/ExtensionsScreen.kt
-index ff24c47db..5f62585be 100644
+index ff24c47db..2e9f2b19c 100644
 --- a/app/src/main/java/eu/kanade/presentation/browse/ExtensionsScreen.kt
 +++ b/app/src/main/java/eu/kanade/presentation/browse/ExtensionsScreen.kt
 @@ -45,6 +45,7 @@ import eu.kanade.presentation.components.WarningBanner
@@ -505,7 +587,106 @@ index ff24c47db..5f62585be 100644
  import eu.kanade.tachiyomi.ui.browse.extension.ExtensionUiModel
  import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsViewModel
  import eu.kanade.tachiyomi.util.system.LocaleHelper
-@@ -494,6 +495,9 @@ private fun ExtensionItemActions(
+@@ -87,6 +88,9 @@ fun ExtensionScreen(
+     onUninstallExtension: (Extension.Installed) -> Unit,
+     onUpdateExtension: (Extension.Installed) -> Unit,
+     onTrustExtension: (Extension.NotLoaded) -> Unit,
++    // SY -->
++    onTrustAllExtensions: () -> Unit,
++    // SY <--
+     onOpenExtension: (Extension.Loaded) -> Unit,
+     onClickUpdateAll: () -> Unit,
+     onRefresh: () -> Unit,
+@@ -129,6 +133,9 @@ fun ExtensionScreen(
+                     onUninstallExtension = onUninstallExtension,
+                     onUpdateExtension = onUpdateExtension,
+                     onTrustExtension = onTrustExtension,
++                    // SY -->
++                    onTrustAllExtensions = onTrustAllExtensions,
++                    // SY <--
+                     onOpenExtension = onOpenExtension,
+                     onClickUpdateAll = onClickUpdateAll,
+                 )
+@@ -148,11 +155,17 @@ private fun ExtensionContent(
+     onUninstallExtension: (Extension.Installed) -> Unit,
+     onUpdateExtension: (Extension.Installed) -> Unit,
+     onTrustExtension: (Extension.NotLoaded) -> Unit,
++    // SY -->
++    onTrustAllExtensions: () -> Unit,
++    // SY <--
+     onOpenExtension: (Extension.Loaded) -> Unit,
+     onClickUpdateAll: () -> Unit,
+ ) {
+     val context = LocalContext.current
+     var notLoadedState by remember { mutableStateOf<Extension.NotLoaded?>(null) }
++    // SY -->
++    var showTrustAllDialog by remember { mutableStateOf(false) }
++    // SY <--
+     val installGranted = rememberRequestPackageInstallsPermissionState(initialValue = true)
+ 
+     FastScrollLazyColumn(
+@@ -177,6 +190,20 @@ private fun ExtensionContent(
+                 when (header) {
+                     is ExtensionUiModel.Header.Resource -> {
+                         val action: @Composable RowScope.() -> Unit =
++                            // SY -->
++                            if (header.textRes == MR.strings.ext_not_loaded && state.untrustedCount > 0) {
++                                {
++                                    Button(onClick = { showTrustAllDialog = true }) {
++                                        Text(
++                                            text = stringResource(SYMR.strings.ext_trust_all),
++                                            style = LocalTextStyle.current.copy(
++                                                color = MaterialTheme.colorScheme.onPrimary,
++                                            ),
++                                        )
++                                    }
++                                }
++                            } else
++                            // SY <--
+                             if (header.textRes == MR.strings.ext_updates_pending) {
+                                 {
+                                     Button(onClick = { onClickUpdateAll() }) {
+@@ -282,6 +309,39 @@ private fun ExtensionContent(
+             )
+         }
+     }
++    // SY -->
++    if (showTrustAllDialog) {
++        AlertDialog(
++            title = {
++                Text(text = stringResource(SYMR.strings.ext_trust_all))
++            },
++            text = {
++                Text(
++                    text = stringResource(
++                        SYMR.strings.ext_trust_all_confirmation,
++                        state.untrustedCount,
++                    ),
++                )
++            },
++            confirmButton = {
++                TextButton(
++                    onClick = {
++                        onTrustAllExtensions()
++                        showTrustAllDialog = false
++                    },
++                ) {
++                    Text(text = stringResource(SYMR.strings.ext_trust_all))
++                }
++            },
++            dismissButton = {
++                TextButton(onClick = { showTrustAllDialog = false }) {
++                    Text(text = stringResource(MR.strings.action_cancel))
++                }
++            },
++            onDismissRequest = { showTrustAllDialog = false },
++        )
++    }
++    // SY <--
+ }
+ 
+ @Composable
+@@ -494,6 +554,9 @@ private fun ExtensionItemActions(
  
          val action = when {
              installStep == InstallStep.Error -> MaterialSymbols.Rounded.Refresh to MR.strings.action_retry
@@ -515,7 +696,7 @@ index ff24c47db..5f62585be 100644
              extension is Extension.Available -> MaterialSymbols.Rounded.Download to MR.strings.ext_install
              extension is Extension.Installed && extension.hasUpdate -> {
                  MaterialSymbols.Rounded.Download to MR.strings.ext_update
-@@ -646,6 +650,26 @@ private fun ExtensionTrustDialog(
+@@ -646,6 +709,26 @@ private fun ExtensionTrustDialog(
      )
  }
  
@@ -892,154 +1073,4 @@ index b3c1340f8..c10b39291 100644
                      bookmark = item.chapter.bookmark,
                      selected = item.selected,
 diff --git a/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt b/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt
-index ba78b27ff..a827015db 100644
---- a/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt
-+++ b/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt
-@@ -4,6 +4,7 @@ import androidx.compose.foundation.combinedClickable
- import androidx.compose.foundation.layout.Arrangement
- import androidx.compose.foundation.layout.Column
- import androidx.compose.foundation.layout.Row
-+import androidx.compose.foundation.layout.aspectRatio
- import androidx.compose.foundation.layout.height
- import androidx.compose.foundation.layout.padding
- import androidx.compose.foundation.layout.sizeIn
-@@ -20,12 +21,16 @@ import androidx.compose.runtime.remember
- import androidx.compose.runtime.setValue
- import androidx.compose.ui.Alignment
- import androidx.compose.ui.Modifier
-+import androidx.compose.ui.draw.clip
- import androidx.compose.ui.draw.clipToBounds
- import androidx.compose.ui.graphics.Color
-+import androidx.compose.ui.graphics.painter.ColorPainter
- import androidx.compose.ui.graphics.vector.ImageVector
-+import androidx.compose.ui.layout.ContentScale
- import androidx.compose.ui.platform.LocalDensity
- import androidx.compose.ui.text.style.TextOverflow
- import androidx.compose.ui.unit.dp
-+import coil3.compose.AsyncImage
- import eu.kanade.tachiyomi.data.download.model.Download
- import me.saket.swipe.SwipeableActionsBox
- import mihon.icons.materialsymbols.MaterialSymbols
-@@ -54,6 +59,8 @@ fun MangaChapterListItem(
-     // SY -->
-     sourceName: String?,
-     // SY <--
-+    thumbnail: Any?,
-+    thumbnailRatio: Float,
-     read: Boolean,
-     bookmark: Boolean,
-     selected: Boolean,
-@@ -99,10 +106,32 @@ fun MangaChapterListItem(
-                     onClick = onClick,
-                     onLongClick = onLongClick,
-                 )
--                .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
-+                .padding(
-+                    start = 16.dp,
-+                    top = if (thumbnail != null) 4.dp else 12.dp,
-+                    end = 8.dp,
-+                    bottom = if (thumbnail != null) 4.dp else 12.dp,
-+                ),
-         ) {
-+            if (thumbnail != null) {
-+                AsyncImage(
-+                    model = thumbnail,
-+                    placeholder = ColorPainter(Color(0x1F888888)),
-+                    contentDescription = null,
-+                    contentScale = ContentScale.Crop,
-+                    modifier = Modifier
-+                        .align(Alignment.CenterVertically)
-+                        .padding(end = 12.dp)
-+                        .height(60.dp)
-+                        .aspectRatio(thumbnailRatio)
-+                        .clip(MaterialTheme.shapes.extraSmall),
-+                )
-+            }
-+
-             Column(
--                modifier = Modifier.weight(1f),
-+                modifier = Modifier
-+                    .weight(1f)
-+                    .align(Alignment.CenterVertically),
-                 verticalArrangement = Arrangement.spacedBy(6.dp),
-             ) {
-                 Row(
-diff --git a/app/src/main/java/eu/kanade/presentation/manga/components/MangaInfoHeader.kt b/app/src/main/java/eu/kanade/presentation/manga/components/MangaInfoHeader.kt
-index 6d2370528..3fef317ce 100644
---- a/app/src/main/java/eu/kanade/presentation/manga/components/MangaInfoHeader.kt
-+++ b/app/src/main/java/eu/kanade/presentation/manga/components/MangaInfoHeader.kt
-@@ -71,7 +71,6 @@ import com.mikepenz.markdown.utils.getUnescapedTextInNode
- import eu.kanade.presentation.components.DropdownMenu
- import eu.kanade.tachiyomi.R
- import eu.kanade.tachiyomi.source.Source
--import eu.kanade.tachiyomi.source.model.SManga
- import eu.kanade.tachiyomi.util.system.copyToClipboard
- import kotlinx.datetime.TimeZone
- import kotlinx.datetime.daysUntil
-@@ -88,6 +87,7 @@ import mihon.icons.materialsymbols.rounded.Person
- import mihon.icons.materialsymbols.rounded.Public
- import mihon.icons.materialsymbols.rounded.Schedule
- import mihon.icons.materialsymbols.rounded.Sync
-+import mihon.icons.materialsymbols.rounded.UpdateDisabled
- import mihon.icons.materialsymbols.roundedfilled.Brush
- import mihon.icons.materialsymbols.roundedfilled.Favorite
- import mihon.icons.materialsymbols.roundedfilled.Pause
-@@ -98,6 +98,8 @@ import org.intellij.markdown.MarkdownElementTypes
- import org.intellij.markdown.MarkdownTokenTypes
- import org.intellij.markdown.ast.findChildOfType
- import tachiyomi.domain.manga.model.Manga
-+import tachiyomi.domain.manga.model.MangaStatus
-+import tachiyomi.domain.source.model.legacyLang
- import tachiyomi.i18n.MR
- import tachiyomi.i18n.sy.SYMR
- import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
-@@ -486,7 +488,7 @@ private fun ColumnScope.MangaContentInfo(
-     title: String,
-     author: String?,
-     artist: String?,
--    status: Long,
-+    status: MangaStatus,
-     source: Source,
-     sourceName: String,
-     isStubSource: Boolean,
-@@ -575,12 +577,14 @@ private fun ColumnScope.MangaContentInfo(
-     ) {
-         Icon(
-             imageVector = when (status) {
--                SManga.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
--                SManga.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
--                SManga.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
--                SManga.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Check
--                SManga.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
--                SManga.ON_HIATUS.toLong() -> MaterialSymbols.RoundedFilled.Pause
-+                MangaStatus.Ongoing -> MaterialSymbols.Rounded.Schedule
-+                MangaStatus.Completed -> MaterialSymbols.Rounded.DoneAll
-+                MangaStatus.Licensed -> MaterialSymbols.Rounded.AttachMoney
-+                MangaStatus.PublishingFinished -> MaterialSymbols.Rounded.Check
-+                MangaStatus.Cancelled -> MaterialSymbols.Rounded.Close
-+                MangaStatus.OnHiatus -> MaterialSymbols.RoundedFilled.Pause
-+                MangaStatus.Dropped -> MaterialSymbols.Rounded.UpdateDisabled
-+                MangaStatus.Upcoming -> MaterialSymbols.Rounded.HourglassEmpty
-                 else -> MaterialSymbols.Rounded.Block
-             },
-             contentDescription = null,
-@@ -591,12 +595,14 @@ private fun ColumnScope.MangaContentInfo(
-         ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
-             Text(
-                 text = when (status) {
--                    SManga.ONGOING.toLong() -> stringResource(MR.strings.ongoing)
--                    SManga.COMPLETED.toLong() -> stringResource(MR.strings.completed)
--                    SManga.LICENSED.toLong() -> stringResource(MR.strings.licensed)
--                    SManga.PUBLISHING_FINISHED.toLong() -> stringResource(MR.strings.publishing_finished)
--                    SManga.CANCELLED.toLong() -> stringResource(MR.strings.cancelled)
--                    SManga.ON_HIATUS.toLong() -> stringResource(MR.strings.on_hiatus)
-+                    MangaStatus.Ongoing -> stringResource(MR.strings.ongoing)
-+                    MangaStatus.Completed -> stringResource(MR.strings.completed)
-+                    MangaStatus.Licensed -> stringResource(MR.strings.licensed)
-+                    MangaStatus.PublishingFinished -> stringResource(MR.strings.publishing_finished)
-+                    MangaStatus.Cancelled -> stringResource(MR.strings.cancelled)
-+                    MangaStatus.OnHiatus -> stringResource(MR.strings.on_hiatus)
-+                    MangaStatus.Dropped -> stringResource(MR.strings.dropped)
-+                    MangaStatus.Upcoming -> stringResource(MR.strings.upcoming)
-                     else -> stringResource(MR.strings.unknown)
-                 },
+index ba78b27ff..a827015db 10064

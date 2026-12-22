@@ -1,3 +1,154 @@
+4
+--- a/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt
++++ b/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt
+@@ -4,6 +4,7 @@ import androidx.compose.foundation.combinedClickable
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.aspectRatio
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.sizeIn
+@@ -20,12 +21,16 @@ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.draw.clipToBounds
+ import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.painter.ColorPainter
+ import androidx.compose.ui.graphics.vector.ImageVector
++import androidx.compose.ui.layout.ContentScale
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
++import coil3.compose.AsyncImage
+ import eu.kanade.tachiyomi.data.download.model.Download
+ import me.saket.swipe.SwipeableActionsBox
+ import mihon.icons.materialsymbols.MaterialSymbols
+@@ -54,6 +59,8 @@ fun MangaChapterListItem(
+     // SY -->
+     sourceName: String?,
+     // SY <--
++    thumbnail: Any?,
++    thumbnailRatio: Float,
+     read: Boolean,
+     bookmark: Boolean,
+     selected: Boolean,
+@@ -99,10 +106,32 @@ fun MangaChapterListItem(
+                     onClick = onClick,
+                     onLongClick = onLongClick,
+                 )
+-                .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
++                .padding(
++                    start = 16.dp,
++                    top = if (thumbnail != null) 4.dp else 12.dp,
++                    end = 8.dp,
++                    bottom = if (thumbnail != null) 4.dp else 12.dp,
++                ),
+         ) {
++            if (thumbnail != null) {
++                AsyncImage(
++                    model = thumbnail,
++                    placeholder = ColorPainter(Color(0x1F888888)),
++                    contentDescription = null,
++                    contentScale = ContentScale.Crop,
++                    modifier = Modifier
++                        .align(Alignment.CenterVertically)
++                        .padding(end = 12.dp)
++                        .height(60.dp)
++                        .aspectRatio(thumbnailRatio)
++                        .clip(MaterialTheme.shapes.extraSmall),
++                )
++            }
++
+             Column(
+-                modifier = Modifier.weight(1f),
++                modifier = Modifier
++                    .weight(1f)
++                    .align(Alignment.CenterVertically),
+                 verticalArrangement = Arrangement.spacedBy(6.dp),
+             ) {
+                 Row(
+diff --git a/app/src/main/java/eu/kanade/presentation/manga/components/MangaInfoHeader.kt b/app/src/main/java/eu/kanade/presentation/manga/components/MangaInfoHeader.kt
+index 6d2370528..3fef317ce 100644
+--- a/app/src/main/java/eu/kanade/presentation/manga/components/MangaInfoHeader.kt
++++ b/app/src/main/java/eu/kanade/presentation/manga/components/MangaInfoHeader.kt
+@@ -71,7 +71,6 @@ import com.mikepenz.markdown.utils.getUnescapedTextInNode
+ import eu.kanade.presentation.components.DropdownMenu
+ import eu.kanade.tachiyomi.R
+ import eu.kanade.tachiyomi.source.Source
+-import eu.kanade.tachiyomi.source.model.SManga
+ import eu.kanade.tachiyomi.util.system.copyToClipboard
+ import kotlinx.datetime.TimeZone
+ import kotlinx.datetime.daysUntil
+@@ -88,6 +87,7 @@ import mihon.icons.materialsymbols.rounded.Person
+ import mihon.icons.materialsymbols.rounded.Public
+ import mihon.icons.materialsymbols.rounded.Schedule
+ import mihon.icons.materialsymbols.rounded.Sync
++import mihon.icons.materialsymbols.rounded.UpdateDisabled
+ import mihon.icons.materialsymbols.roundedfilled.Brush
+ import mihon.icons.materialsymbols.roundedfilled.Favorite
+ import mihon.icons.materialsymbols.roundedfilled.Pause
+@@ -98,6 +98,8 @@ import org.intellij.markdown.MarkdownElementTypes
+ import org.intellij.markdown.MarkdownTokenTypes
+ import org.intellij.markdown.ast.findChildOfType
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.MangaStatus
++import tachiyomi.domain.source.model.legacyLang
+ import tachiyomi.i18n.MR
+ import tachiyomi.i18n.sy.SYMR
+ import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
+@@ -486,7 +488,7 @@ private fun ColumnScope.MangaContentInfo(
+     title: String,
+     author: String?,
+     artist: String?,
+-    status: Long,
++    status: MangaStatus,
+     source: Source,
+     sourceName: String,
+     isStubSource: Boolean,
+@@ -575,12 +577,14 @@ private fun ColumnScope.MangaContentInfo(
+     ) {
+         Icon(
+             imageVector = when (status) {
+-                SManga.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
+-                SManga.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
+-                SManga.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
+-                SManga.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Check
+-                SManga.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
+-                SManga.ON_HIATUS.toLong() -> MaterialSymbols.RoundedFilled.Pause
++                MangaStatus.Ongoing -> MaterialSymbols.Rounded.Schedule
++                MangaStatus.Completed -> MaterialSymbols.Rounded.DoneAll
++                MangaStatus.Licensed -> MaterialSymbols.Rounded.AttachMoney
++                MangaStatus.PublishingFinished -> MaterialSymbols.Rounded.Check
++                MangaStatus.Cancelled -> MaterialSymbols.Rounded.Close
++                MangaStatus.OnHiatus -> MaterialSymbols.RoundedFilled.Pause
++                MangaStatus.Dropped -> MaterialSymbols.Rounded.UpdateDisabled
++                MangaStatus.Upcoming -> MaterialSymbols.Rounded.HourglassEmpty
+                 else -> MaterialSymbols.Rounded.Block
+             },
+             contentDescription = null,
+@@ -591,12 +595,14 @@ private fun ColumnScope.MangaContentInfo(
+         ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+             Text(
+                 text = when (status) {
+-                    SManga.ONGOING.toLong() -> stringResource(MR.strings.ongoing)
+-                    SManga.COMPLETED.toLong() -> stringResource(MR.strings.completed)
+-                    SManga.LICENSED.toLong() -> stringResource(MR.strings.licensed)
+-                    SManga.PUBLISHING_FINISHED.toLong() -> stringResource(MR.strings.publishing_finished)
+-                    SManga.CANCELLED.toLong() -> stringResource(MR.strings.cancelled)
+-                    SManga.ON_HIATUS.toLong() -> stringResource(MR.strings.on_hiatus)
++                    MangaStatus.Ongoing -> stringResource(MR.strings.ongoing)
++                    MangaStatus.Completed -> stringResource(MR.strings.completed)
++                    MangaStatus.Licensed -> stringResource(MR.strings.licensed)
++                    MangaStatus.PublishingFinished -> stringResource(MR.strings.publishing_finished)
++                    MangaStatus.Cancelled -> stringResource(MR.strings.cancelled)
++                    MangaStatus.OnHiatus -> stringResource(MR.strings.on_hiatus)
++                    MangaStatus.Dropped -> stringResource(MR.strings.dropped)
++                    MangaStatus.Upcoming -> stringResource(MR.strings.upcoming)
+                     else -> stringResource(MR.strings.unknown)
+                 },
                  overflow = TextOverflow.Ellipsis,
 @@ -625,7 +631,7 @@ private fun ColumnScope.MangaContentInfo(
      }
@@ -811,154 +962,4 @@ index 3c34d7c8f..958573288 100755
  import coil3.network.okhttp.OkHttpNetworkFetcherFactory
  import coil3.request.allowRgb565
 @@ -42,6 +43,7 @@ import eu.kanade.tachiyomi.crash.GlobalExceptionHandler
- import eu.kanade.tachiyomi.data.cache.CoverCache
- import eu.kanade.tachiyomi.data.cache.PagePreviewCache
- import eu.kanade.tachiyomi.data.coil.BufferedSourceFetcher
-+import eu.kanade.tachiyomi.data.coil.ChapterThumbnailImage
- import eu.kanade.tachiyomi.data.coil.CoverRequestInterceptor
- import eu.kanade.tachiyomi.data.coil.ExtensionIconFetcher
- import eu.kanade.tachiyomi.data.coil.ImageDecoder
-@@ -291,6 +293,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
-                 add(BufferedSourceFetcher.Factory())
-                 add(MangaCoverFetcher.MangaCoverFactory(callFactoryLazy, coverCache, sourceManager))
-                 add(MangaCoverFetcher.MangaFactory(callFactoryLazy, coverCache, sourceManager))
-+                add(MangaCoverFetcher.ChapterThumbnailFactory(callFactoryLazy, sourceManager))
-                 add(ExtensionIconFetcher.ExtensionFactory(context))
-                 add(ExtensionIconFetcher.SourceFactory(context, extensionManager))
-                 // SY -->
-@@ -299,6 +302,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
-                 // Keyer
-                 add(MangaCoverKeyer(coverCache))
-                 add(MangaKeyer(coverCache))
-+                add(Keyer<ChapterThumbnailImage> { data, _ -> data.url })
-                 add(InstalledExtensionIconKeyer())
-                 add(InstalledSourceIconKeyer())
-                 // SY -->
-@@ -310,17 +314,17 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
- 
-             memoryCache(
-                 MemoryCache.Builder()
--                    .maxSizePercent(context)
-+                    .maxSizePercent(context, 0.25)
-                     .build(),
-             )
- 
--            crossfade((300 * this@App.animatorDurationScale).toInt())
-+            crossfade(false)
-             allowRgb565(DeviceUtil.isLowRamDevice(this@App))
-             if (networkPreferences.verboseLogging.get()) logger(DebugLogger())
- 
-             // Coil spawns a new thread for every image load by default
--            fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(8))
--            decoderCoroutineContext(Dispatchers.IO.limitedParallelism(3))
-+            fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(6))
-+            decoderCoroutineContext(Dispatchers.IO.limitedParallelism(2))
-         }
-             .build()
-     }
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt b/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt
-index 1a6d3db63..786667970 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt
-@@ -1,6 +1,12 @@
- package eu.kanade.tachiyomi
- 
-+import android.app.Application
-+import eu.kanade.tachiyomi.source.model.SManga
-+import mihon.app.di.appGraph
-+import mihon.domain.manga.model.toSManga
- import tachiyomi.core.common.util.system.ImageUtil
-+import uy.kohesive.injekt.Injekt
-+import uy.kohesive.injekt.api.get
- 
- /**
-  * Used by extensions.
-@@ -30,4 +36,12 @@ object AppInfo {
-      * @since extension-lib 1.5
-      */
-     fun getSupportedImageMimeTypes(): List<String> = ImageUtil.ImageType.entries.map { it.mime }
-+
-+    /**
-+     * Highest [SManga.ContentRating] the user allows in the app.
-+     *
-+     * @since tachiyomix 1.7
-+     */
-+    fun getMaxContentRating(): SManga.ContentRating =
-+        Injekt.get<Application>().appGraph.sourcePreferences.maxContentRating.get().toSManga()
- }
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/BackupNotifier.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/BackupNotifier.kt
-index 11809e7a5..da6df0436 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/BackupNotifier.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/BackupNotifier.kt
-@@ -90,6 +90,7 @@ class BackupNotifier(
-     }
- 
-     /* SY --> */ @Synchronized /* SY <-- */
-+    @IgnorableReturnValue
-     fun showRestoreProgress(
-         content: String = "",
-         progress: Int = 0,
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/BackupCreator.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/BackupCreator.kt
-index e8e439d94..864404da9 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/BackupCreator.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/BackupCreator.kt
-@@ -212,10 +212,11 @@ class BackupCreator(
- 
-     companion object {
-         private const val MAX_AUTO_BACKUPS: Int = 4
--        private val FILENAME_REGEX = """${BuildConfig.APPLICATION_ID}_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}.tachibk""".toRegex()
-+        private val FILENAME_REGEX =
-+            """${BuildConfig.APPLICATION_ID}_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(-\d{2})?\.tachibk""".toRegex()
- 
-         fun getFilename(): String {
--            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.ENGLISH).format(Date())
-+            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ENGLISH).format(Date())
-             return "${BuildConfig.APPLICATION_ID}_$date.tachibk"
-         }
-     }
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/MangaBackupCreator.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/MangaBackupCreator.kt
-index fe69dcbe4..3ed02e5d4 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/MangaBackupCreator.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/MangaBackupCreator.kt
-@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.data.backup.create.creators
- 
- import dev.zacsweers.metro.Inject
- import eu.kanade.tachiyomi.data.backup.create.BackupOptions
-+import eu.kanade.tachiyomi.data.backup.models.BackupExternalLink
-+import eu.kanade.tachiyomi.data.backup.models.BackupExtraInfo
- import eu.kanade.tachiyomi.data.backup.models.BackupHistory
- import eu.kanade.tachiyomi.data.backup.models.BackupManga
- import eu.kanade.tachiyomi.data.backup.models.BackupMergeSettings
-@@ -154,6 +156,20 @@ private fun Manga.toBackupManga(/* SY --> */includeCustomInfo: Boolean/* SY <--
-         initialized = this.initialized,
-         memo = this.memo.toByteArray(),
-         nextUpdate = this.nextUpdate.toEpochMillisOrZero(),
-+        altTitles = this.altTitles,
-+        banner = this.banner,
-+        language = this.language,
-+        contentRating = this.contentRating?.code,
-+        score = rating?.score,
-+        votes = rating?.votes,
-+        originalLanguage = originalLanguage,
-+        externalLinks = externalLinks.map { BackupExternalLink(it.label, it.url, it.language) },
-+        extraInfo = extraInfo.map { BackupExtraInfo(it.label, it.value) },
-+        trackers = trackers.mapKeys { it.key.key },
-+        views = stats.views,
-+        likes = stats.likes,
-+        followers = stats.followers,
-+        readingMode = this.preferredReadingMode?.code,
-         // SY -->
-     ).also { backupManga ->
-         if (includeCustomInfo) {
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/SourcesBackupCreator.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/SourcesBackupCreator.kt
-index e4ac3ae1b..a85a12f31 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/SourcesBackupCreator.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/SourcesBackupCreator.kt
-@@ -19,4 +19,5 @@ private fun Source.toBackupSource() =
-     BackupSource(
-         name = this.name,
-         sourceId = this.id,
-+        language = this.language,
-     )
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt
-index 61b43332c..f6f610e5b 100644
+ import eu.kanade.tachiyom

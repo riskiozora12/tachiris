@@ -1,3 +1,248 @@
+a05d 100644
+--- a/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
++++ b/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
+@@ -260,8 +260,8 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
+             val result = updateMangaFromRemote(
+                 source,
+                 manga,
+-                fetchDetails = true,
+-                fetchChapters = true,
++                updateDetails = true,
++                updateChapters = true,
+                 manualFetch = false,
+             ).getOrThrow()
+             return result.newChapters to getChaptersByMangaId.await(manga.id)
+diff --git a/app/src/main/java/mihon/app/di/AppGraph.kt b/app/src/main/java/mihon/app/di/AppGraph.kt
+index 3c5dd4161..0c5f4ac66 100644
+--- a/app/src/main/java/mihon/app/di/AppGraph.kt
++++ b/app/src/main/java/mihon/app/di/AppGraph.kt
+@@ -25,7 +25,6 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
+ import eu.kanade.tachiyomi.data.download.DownloadManager
+ import eu.kanade.tachiyomi.data.download.DownloadWorker
+ import eu.kanade.tachiyomi.data.library.LibraryUpdateWorker
+-import eu.kanade.tachiyomi.data.library.MetadataUpdateWorker
+ import eu.kanade.tachiyomi.data.notification.NotificationReceiver
+ import eu.kanade.tachiyomi.data.sync.SyncDataJob
+ import eu.kanade.tachiyomi.data.sync.service.GoogleDriveService
+@@ -92,7 +91,6 @@ interface AppGraph : ViewModelGraph {
+     fun inject(readerActivity: ReaderActivity)
+     fun inject(baseOAuthLoginActivity: BaseOAuthLoginActivity)
+     fun inject(libraryUpdateWorker: LibraryUpdateWorker)
+-    fun inject(metadataUpdateWorker: MetadataUpdateWorker)
+     fun inject(backupRestoreWorker: BackupRestoreWorker)
+     fun inject(backupCreateWorker: BackupCreateWorker)
+     fun inject(delayedTrackingUpdateWorker: DelayedTrackingUpdateWorker)
+diff --git a/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt b/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt
+index ca80625ca..de10e51f3 100644
+--- a/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt
++++ b/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt
+@@ -2,21 +2,19 @@ package mihon.core.designsystem.utils
+ 
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.ReadOnlyComposable
+-import androidx.compose.ui.platform.LocalConfiguration
++import androidx.compose.ui.platform.LocalWindowInfo
+ import androidx.compose.ui.unit.dp
+ 
+ @Composable
+ @ReadOnlyComposable
+ fun isMediumWidthWindow(): Boolean {
+-    val configuration = LocalConfiguration.current
+-    return configuration.screenWidthDp > MediumWidthWindowSize.value
++    return LocalWindowInfo.current.containerDpSize.width > MediumWidthWindowSize
+ }
+ 
+ @Composable
+ @ReadOnlyComposable
+ fun isExpandedWidthWindow(): Boolean {
+-    val configuration = LocalConfiguration.current
+-    return configuration.screenWidthDp > ExpandedWidthWindowSize.value
++    return LocalWindowInfo.current.containerDpSize.width > ExpandedWidthWindowSize
+ }
+ 
+ val MediumWidthWindowSize = 600.dp
+diff --git a/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt b/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt
+index 1d6b18b3b..4f26efc98 100644
+--- a/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt
++++ b/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt
+@@ -73,9 +73,9 @@ class MigrateMangaUseCase(
+         val flags = sourcePreferences.migrationFlags.get()
+ 
+         try {
+-            updateMangaFromRemote(
++            val _ = updateMangaFromRemote(
+                 target,
+-                fetchChapters = true,
++                updateChapters = true,
+                 // SY -->
+                 throttleFunc = throttleFunc,
+                 // SY <--
+diff --git a/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt b/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt
+index d8156c131..0adb0e208 100644
+--- a/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt
++++ b/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt
+@@ -12,8 +12,11 @@ import eu.kanade.tachiyomi.source.model.SManga
+ import eu.kanade.tachiyomi.source.online.all.EHentai
+ import eu.kanade.tachiyomi.source.online.all.MergedSource
+ import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.async
++import kotlinx.coroutines.coroutineScope
+ import kotlinx.coroutines.withContext
+ import logcat.LogPriority
++import mihon.domain.manga.model.toDomain
+ import mihon.domain.source.models.RemoteMangaUpdate
+ import tachiyomi.core.common.util.system.logcat
+ import tachiyomi.domain.chapter.model.Chapter
+@@ -21,6 +24,7 @@ import tachiyomi.domain.chapter.repository.ChapterRepository
+ import tachiyomi.domain.library.service.LibraryPreferences
+ import tachiyomi.domain.manga.model.Manga
+ import tachiyomi.domain.manga.model.MangaRemoteUpdate
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.manga.repository.MangaRepository
+ import tachiyomi.domain.source.service.SourceManager
+ import tachiyomi.source.local.isLocal
+@@ -39,8 +43,8 @@ class UpdateMangaFromRemote(
+ ) {
+     suspend operator fun invoke(
+         manga: Manga,
+-        fetchDetails: Boolean = false,
+-        fetchChapters: Boolean = false,
++        updateDetails: Boolean = false,
++        updateChapters: Boolean = false,
+         manualFetch: Boolean = false,
+         fetchWindow: ClosedRange<Instant>? = null,
+         // SY -->
+@@ -51,9 +55,10 @@ class UpdateMangaFromRemote(
+         return invoke(
+             source = source,
+             manga = manga,
+-            fetchDetails = fetchDetails,
+-            fetchChapters = fetchChapters,
++            updateDetails = updateDetails,
++            updateChapters = updateChapters,
+             manualFetch = manualFetch,
++            fetchWindow = fetchWindow,
+             // SY -->
+             throttleFunc = throttleFunc,
+             // SY <--
+@@ -63,8 +68,8 @@ class UpdateMangaFromRemote(
+     suspend operator fun invoke(
+         source: Source,
+         manga: Manga,
+-        fetchDetails: Boolean = false,
+-        fetchChapters: Boolean = false,
++        updateDetails: Boolean = false,
++        updateChapters: Boolean = false,
+         manualFetch: Boolean = false,
+         fetchWindow: ClosedRange<Instant>? = null,
+         // SY -->
+@@ -79,33 +84,45 @@ class UpdateMangaFromRemote(
+                 source.getMangaUpdate(
+                     manga = manga.toSManga(),
+                     chapters = chapters.map(Chapter::toSChapter),
+-                    fetchDetails = fetchDetails,
+-                    fetchChapters = fetchChapters,
++                    fetchDetails = true,
++                    fetchChapters = updateChapters,
+                     throttleFunc = throttleFunc,
+                 )
+             } else {
+                 source.getMangaUpdate(
+                     manga = manga.toSManga(),
+                     chapters = chapters.map(Chapter::toSChapter),
+-                    fetchDetails = fetchDetails,
+-                    fetchChapters = fetchChapters,
++                    fetchDetails = true,
++                    fetchChapters = updateChapters,
+                 )
+             }
+             // SY <--
+-            awaitUpdateFromSource(manga, update.manga, manualFetch)
+-            // SY -->
+-            val newChapters = if (source is MergedSource) {
+-                source.fetchChaptersAndSync(manga, downloadChapters = manualFetch)
+-            } else {
+-                syncChaptersWithSource.await(
+-                    rawSourceChapters = update.chapters,
+-                    manga = manga,
+-                    source = source,
+-                    manualFetch = manualFetch,
+-                    fetchWindow = fetchWindow,
+-                )
++            val newChapters = coroutineScope {
++                val sourceChapters = async { update.chapters() }
++                val fetchedManga = update.manga()
++                val remoteManga = if (updateDetails) {
++                    fetchedManga
++                } else {
++                    manga.toSManga().apply { memo = fetchedManga.memo }
++                }
++                val language = (remoteManga.language?.takeIf { it.isNotEmpty() } ?: source.language).lowercase()
++                awaitUpdateFromSource(manga, remoteManga, language, manualFetch)
++                // SY -->
++                if (source is MergedSource) {
++                    source.fetchChaptersAndSync(manga.copy(language = language), downloadChapters = manualFetch)
++                } else {
++                    // SY <--
++                    syncChaptersWithSource.await(
++                        rawSourceChapters = sourceChapters.await(),
++                        manga = manga.copy(language = language),
++                        source = source,
++                        manualFetch = manualFetch,
++                        fetchWindow = fetchWindow,
++                    )
++                    // SY -->
++                }
++                // SY <--
+             }
+-            // SY <--
+             val updatedManga = mangaRepository.getMangaById(manga.id)
+ 
+             Result.success(RemoteMangaUpdate(manga = updatedManga, newChapters = newChapters))
+@@ -118,13 +135,10 @@ class UpdateMangaFromRemote(
+     private suspend fun awaitUpdateFromSource(
+         localManga: Manga,
+         remoteManga: SManga,
++        language: String,
+         manualFetch: Boolean,
+     ): Boolean {
+-        val remoteTitle = try {
+-            remoteManga.title
+-        } catch (_: UninitializedPropertyAccessException) {
+-            ""
+-        }
++        val remoteTitle = remoteManga.title
+ 
+         // if the manga isn't a favorite (or 'update titles' preference is enabled), set its title from source and update in db
+         val title =
+@@ -159,9 +173,20 @@ class UpdateMangaFromRemote(
+                 author = remoteManga.author,
+                 artist = remoteManga.artist,
+                 description = remoteManga.description,
+-                genre = remoteManga.getGenres(),
++                genre = remoteManga.genres.ifEmpty { null },
+                 thumbnailUrl = thumbnailUrl,
+-                status = remoteManga.status.toLong(),
++                altTitles = remoteManga.altTitles,
++                banner = remoteManga.banner?.takeIf { it.isNotEmpty() },
++                language = language,
++                contentRating = remoteManga.contentRating?.toDomain(),
++                rating = remoteManga.rating?.toDomain(),
++                preferredReadingMode = remoteManga.readingMode?.toDomain(),
++                originalLanguage = remoteManga.originalLanguage?.ifEmpty { null }?.lowercase(),
++                externalLinks = remoteManga.externalLinks.toDomain(),
++                extraInfo = remoteManga.extraInfo.toDomain(),
++                trackers = remoteManga.trackers.toDomain(),
++                stats = remoteManga.stats.toDomain(),
++                status = MangaStatus.fromCode(remoteManga.status),
+                 updateStrategy = remoteManga.update_strategy,
+                 initialized = true,
+                 memo = remoteManga.memo,
+diff --git a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt
+index 2ef03a662..27de850f1 100644
+--- a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt
++++ b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt
+@@ -64,6 +64,7 @@ import sh.calvin.reorderable.ReorderableItem
  import sh.calvin.reorderable.ReorderableLazyListState
  import sh.calvin.reorderable.rememberReorderableLazyListState
  import tachiyomi.domain.source.model.Source
@@ -616,160 +861,4 @@ zg8S2r8Uv72$y9o!Jw~A=$@W#etuQgv3?d^<uTXw&xe(c-@`WzC&F+zFF-L-K*nV+@
 zQ@x>1O->L_1gM1<eCEc`C2E1=IAO<_zEHB-;L(7L$^-7(E@VL~{1;zL6Qr}4&7fwG
 z!I&DaU;n^;m6aq(o^zN}qk5|k6*vZvp9y)v<9*VZS_lD+kr^6+&wm*$94K*zFs$?_
 zJP(L63fy(uWwa#OzRck^CqvNyj(Vvz7T@-_>kyM<vBdPa?3XqF%{z<!8R&{DrT0yb
-zqUl}Ehs`V#0vb`_Zx0lGHL2h8DZ3Q`)yS9Lm8*OdT9$<dIkfU8@QsuWn4$~c>72Vh
-z>Hm8vb~;wj8L31=)jKa8f3$4(RK+Ml;ERmQfPyg3WGJgkDMUb5B{P3-tDY$?v?SN>
-zwbnkK{$rF4%(FOG{=OpHDYc~GJ`)=WIwQxNs)=Dt*Bv7h19a>f&;~FyNk8odgc;{+
-z+mldBx%>Ie)D75-JA3p?HD`d%WPg<Z;(oFQU*}_4_`#=H=m5k3?<cAizJ>@Wvq}ri
-ze!nGbXi2tT{HaPR40QuApAHQ=x(hFrwuIgRCj&q~#LX>q0|WtoL=n)Y<GP#;OG`pb
-zPP>;lE0qHlbZCx+dR_IZWCj4RIy;??N}2ReHbKAxYUyoukDSznm{i_XPw7$7NGhkh
-zjOj|IjQ%ZKZ{^{h3K3bkro!7XuGOZB{%QAT5<$pk_*<ZA|1#30P6?L<>F@)jt>tT$
-zi77H$<=e6i?!Uhh69a{0Ov@Q<UjOmOb^c5Z9e{DZ(Qh1bA++D>a>`ytF}6r7Q}ErI
-zKIh(VK%n_D3I(i>M}|8!=xjPNQ;-=tn0M1;{p!$%#`pZ!XutA6`!>Vx>My0g$J63;
-zkysU;xwg-lOCRkpSz#vWxK=wSI{qEwq(cP&e+!(BzXHgg4h==(Y<wftTSuJ_f>|o#
-zm3|OHNj3w}pQVTl*!O}EzE?(Qfl=9zun^||F#m`7Kg|DO{txqinE%84e{wzr00}`N
-Az5oCK
-
-literal 3470
-zcmV;94RP{PNk&G74FCXFMM6+kP&iC^4FCWy`~Xl8haeVA<}clu!u-#_Kp=%1T%rbp
-z0ZWpss!|_7L<COnf4e@ea*+9(i0J<Wh{qq^qv{^rU(Bb%gg}xlFY=diaaWQJz{c~s
-zg+GxjTjO~EAbNHztN+`CRCzPwxZEMBdvt#jx9-Z@DkmuSjx8_pw~!?_{v2`c^rvIp
-z!e1e5l}{F2r$>(a>SxcdJD+wpP@f{HIl5VMF*iP+a5ubgY}+E!wQQBIHr(IdIo1^B
-z$*+a4haaT9cHCD#KQ3lvhZ(;vU69lq-Mq-MHTJ3U6ZTGyZChkQd@AfW;&-S09BT?Q
-z;o`3Bx!}pQuj9V@8IUD6_U;}*?T)18=sqo^N`nc{dJD(4E%Hfz-IXRAp5BZc;|Eom
-z4Ub8)qw+b4W;32&>~Q}YPqQj7V7J4i4<CMYcB-9-H=WvP@`_(lE{zYjQns`P-`7gB
-z1@EqQxIN|KR@iAP+Zv<~r*_;+sCF10@awMZzU?WzS7<ijZEvXl;MZMgw`}2+m1Y~>
-z-|R45g>_fj-&gmPQ#+vpX?Ex?3P)L2_ei1Hj2;(5<suA&WR3EZs2P<mu-oB!hJ7F;
-zbNB(WS&8V=sU4LwHx{zSdw?${3VL1ba6dyD4B3+00-_pl-Jsgxawcswq$arq*}6;U
-z*Bfebf-oLZ*IPiSeKqvF+2MAEeL!SeZUL#Q(3Lbh^k<?YB8$HTU;D}Edofhcu#AaJ
-zatBDgsC0(i4$~R-L9vBf@U4%C-ksV}cP2V0a+5od+(SYCs~wgzEW=_8cYvtxIRmJ6
-z7|*Z|i`;I(x3>~3dP6E_qT^z9cOdnh2Ai85?q^sAMqTaz`ITTqnjMBS<bjdfE#wz6
-ztS*L{oJkuQtK30+OvMa#JKW9?hDP;w5TA;$>(mbY8MdL3@eZOsQeb&CR4=5Bjrk6|
-zKH*HE+F?3F7#xe-fYjd-Y<olM&ae%R&EEjhFAdf=J1iHXgQG5Y5Zb+9PMRIYGc2Pc
-z(;dimXNUd8kjfd#@VLtjz?Tb^0bsYo{lblp)!zZ4o~#(5Q#%Z2NaLd}w;)N$f-$a!
-znw*J_kKAqnlIaJ5YKQ3z@v4?Rr4%lglyYgKVD+~Ehf#V%^k-;gPcaA{4r^{Bpsx1@
-zx*4h$9lDs+99i6uq}k!x&2h=*$UO`Qiy?JA0kSr0WC`QJZil5W0HIhTcNvbT9WK2A
-zp;%+{qrqxOr8^)LV^lvH6g$iYfTh`DmC<-Z3>JW-rkF;9WT=S=xME6WG}7!a*#K5G
-z#59QDE)WdS8-Xi^bP%OnVK-E*0IMCwAp|m9iQ3_62ELhTL)gi3h1HO{&SJQN>{b{D
-z;7BrDq1a*R%ag@j0NIL)y?kglydf@KRgxO7kd1IRCwgGKLNcV%QQ~R7LN&r{E%H?5
-zN}3(!empPpm8cO`Z)-nex<W9-&`rH!zCg4>CNU(uc30R9wO$hM#tRfPY{5>vvELB2
-z!_<f8eSZ<`kjcz`gW(FRA^I-r4^7U{3^7~b-F5@TQ0XD@*X?3`Ko<aEN##8*Ho`5Y
-z8{QDt_dI|1XYv4<1*c(aFR7SF_vo&W45@pqK2Xk(pJ0^}0Dfz4Fq$YolpCUUxWBdX
-z$#51Pq52B|vAmE>@YnSU$q<)!oIcXd(0*!JN%c1XpGV?<Qn?Z}r1DDPv+->GDZ^D#
-z{T;yV4@C>hPu#B%4RL#8<-_Gn^p^x6lj?2(p**2tA^pa9g=&c5Ij2uCoFG3Tm8^0P
-z;fVx``2lrT!BTs!@bP@+pMWTte~1rMm@E&lTwycB^wi21-3jUwSV%6nr2SUKMtg$m
-zl{7>2&p3S}oy8yW2{Ng2CzE7eLWu3G3T*OOe}Q1BJX82)I}^QE&P2(4Ba^Hi0HmH|
-z!AP21AQ|HN#L9QW3ARTNNxHL8NliFPB}rXi_95<9sD{-2=Jcg}=I+%C6tW!LR?5B#
-zj-ip%Brxlr;(8@&hx>0kU)D2}TfFil9qzlGq$UT$;W7FPctc!%S@?Q9TkgpPHZtFG
-znPiOu(=Vu8AR1D+C;HxghIT7liIVO{(zZtj>o2g%1)?2p_jYzDXX~wag_TTK;xR=3
-z0`nD;9fms#dyHqIchU`1wyR;j!E}Xer`{0lVn0K^Q|>He_z=b`Br{A`JNuL~cSrA_
-zF@Fh{D?~GNXA3)xXV`Dh-&v_LnD&nPD@3(YPDFdzFT$Pmj*xLM<sGWOf>$G44?DY+
-zGqfA^4tAEo<d>-a3Q~=z01Nw#7uyZGI}7Q?lHQ{FD`2z19ikoW7yeGZ17#k|@*36O
-zKu{B0HufxMXg3({Y@{2CdyndGKz0+#uGfonM}x!*NA5#`zDHed082B_dA)FVNUj$s
-zWE@KAfQ)w_+u-QVkZ%<n#Q}j-Ka$i1w>y9<W7{s=tprHiivTDj*MWpSxXT?N)RC#2
-zA>Gl^$b_R)k|hoU+6Sw@1;jQk#tYONB&)}HBs~VYcS4Q#fY^rBuB6`36*nVy8A$Af
-z%yJJ1Wl)S4kbKrw!R=6+ABXhA=6?Wu9#fMGz^y5*9>0e)4($Dq=@&rOHXv>{zHsS@
-zE&Ku?WE~FUm!S1TX88$_xQ|AcFG+n-*WUohT8Ba|A0nNREj|Fi#eE=6J_NZpvMo;l
-zkeGE40blC+BU^mr7`8fq4d0p#kZqM`0JxadR+Eo$YJt@39y<DUS33b;n{1G*QJy-6
-zRBUYcTxnKF=H<C#NJV>V@;z7#k(!qmj(**>r+_csEgkphUO4)gTPGVnS=1QGx-Ig;
-z(JfnjugN!Iv3D#f$O}gask{^L)p-cVx<&WGX-K<1wc)d+j^fz%6y7-cb=L=)d>5P!
-z<h171zi{+1w;uw&JdEbFY|%e=bTRAIhHsA}IxT5&j~)HGE6FAwhd8QZ+t={e(Wesd
-z`FUWcWn1K_Nz8*g)@_k#!8X2Q-Ihr~{Dfm!{fr>$N04mWG9U2z86-6?vjM3eLQ?ZG
-z7r^!@BsGVrKxp4WvTbf6AluiFEO8zHUp|M_%}oOk^>aw>VHzMwzlUsb766w&h-^tF
-z0dV<)NKLZ<xcot6^|JuDq~AlPX#ga)?_u@R03ht2LyZ#wxYRy|%rX%GLe_6#m8k$E
-z?w>;Sa{)ls`XSUf8vxu|K7)+&0YKvZ6<lZJxa9T;%##AZujK=nr{%b8b#z>327rsX
-z4UKVbjxOdlF2?COx|rLb)X&h-En6KBRVL{)q@sgiof3KK=wq%U;Wi_ztAFe$Ar&13
-zml+}1^77oNi(4In%A6ec)xB^U*1cKdJ})F&j_!@4EUBm^#+f<lo`Sq^>SJzZR3_)N
-zl@$F8N557Z%rkUe^BSH5;Imp_n5NU3*YFe|Nez^_IxXAc9swk2cU<P8b#ZJtx(5Ka
-zch}~kbaQMux}ShWJ7b)-W8M5OkkVP3I+B`~d%)Hg!{m|F&EG=otIQwC8t))>MfVpV
-zTfBkT)iwtAd1Uohh&|~T@&u6a3TsDPMj$!`<py#`c?6NOA+;YJL75Ktez@3koDZaa
-zHhb%gNb9EA+h+u^8#-%3($5E4H__Tca+#3W&1P*QnPwpWg4Rp1R!No_NI#`sXiP{_
-zXT){mZG{8<grN2kY^9TRM%G@Et$ec2i0@^yRZb`q0_~*O;(45r@&R(O&q(T|nF<$_
-z35lI>4C{o14~SRoPnND2=L4To{&oz1yZX0doQ?1?Dt|g|w$gZFCu%C*W0;H7Nih|E
-zXfhS$bC{<>JISWx7siS3>@=CePxSM!_7ZK?pVUu7?IqaSe`1wMaO@Sf({HRY2dS54
-zEIhy}Q_y<ZjmZ<NG69jjuEtQGVD;bEy7AVwN2vbmB70R>56_VC+eEwB%|RbxmM`1b
-z?P@PS#p=H+uwQ3yd5lb7C9R)|0qS$C;hQr1-A1szKxX-%l^y#L_*bY&zGh*^6+<kq
-zkS%_T*PhlfEH9BQ%6E8W&oTzIw@6LyE0jHF3^Kk)GB4l2uEQwMdLY~8=AvMju@91U
-z^%Jp-1Em*|ZChjx8U`9VI+hgV`{GED`#RRV2Klmzp^A2Q+RB!K`=&4!EH+NlCl!o#
-zpDQ;U(V0pZZ<wei146R3eoDZQi>dG>8^$cn#`ZZ)1_iGs%IA0tJIv6EfyepTG4wb)
-zRmO(+QEM;iG5YPBLN6ZUj}sH|g>hOUzA;Y9imwbhBN^Z6+k7N^sg&7>_}FbOB0hJ~
-zdC-6lc6An-$2X@rD1xu{bpjH;Jbj%8e7i57whKOg)z8uuGbr0f?Se^k`v<iJ6B)|K
-zXu@QM@+Da?pP_t3c9>J2AK1o|9p=@g_DdR!CWpyg_HpeIGwjwjsCo8VI}3j@0Dh}~
-zIRI|m-5>6z{O#}`o}i{8rr%XN8t?~{Y^6H<4Obgk@K+3KAmI<`YHzyWPbqs}&Ev0`
-zdMbjy=c3(g_>=nDNyHyj_8!#Z@0#ALg1_vdFJ-~s*4I~7{CTB3rvZQA?WyYVH;($q
-wF8C|^_CUfPTFNgP@weXYHIKh`)Eias_x5^`@h6vh67g5hq<Z|_V|Dm+0CWkaTmS$7
-
-diff --git a/app/src/main/res/drawable/ic_launcher_foreground.xml b/app/src/main/res/drawable/ic_launcher_foreground.xml
-index 74bfa7098..bc9f125db 100755
---- a/app/src/main/res/drawable/ic_launcher_foreground.xml
-+++ b/app/src/main/res/drawable/ic_launcher_foreground.xml
-@@ -1,29 +1,11 @@
-+<?xml version="1.0" encoding="utf-8"?>
- <vector xmlns:android="http://schemas.android.com/apk/res/android"
--    android:width="108dp"
--    android:height="108dp"
--    android:viewportWidth="108.0"
--    android:viewportHeight="108.0">
--  <group android:scaleX="0.07776"
--      android:scaleY="0.07776"
--      android:translateX="15.12"
--      android:translateY="15.12">
--    <path
--        android:pathData="M474.4,272.2c115.3,-1.4 144.2,48.2 185.2,74.7c21.6,8.3 17.7,16.3 26.2,28.7c2.5,3.5 5.5,5 9.5,7.5c30.3,18.2 -10.8,39.6 -28.2,40.3c7.1,-4.6 13.2,-5.9 17.7,-12.4c-0.3,0 -0.6,0 -0.9,0c0,-0.3 0,-0.6 0,-0.9c-14.6,-4 -13.3,8.8 -29.2,6.2c3.5,-0.4 12.6,-5.8 12.4,-13.3c-11.9,-7.2 -31.6,-15.2 -46.9,-14.2c-0.1,0.4 -0.1,0.4 -0.2,0.8c36.3,24.2 25.7,57.3 47.1,63.8c-11.6,-0.5 -5.9,2.1 0,7.1c-14.6,-3 -16.1,-19.2 -23,-33.6c-7.8,-12.9 -15.4,-28.5 -23.9,-29.2c-2,9.2 2,56.4 14.7,46.6c-10,12.3 4.4,7.2 11,4.7c-23.9,19 -35.1,13.8 -42.8,-13.8c-6.2,-13.4 -14.6,-34.2 -19.5,-46.6c-2.8,-7.1 -7.5,-13.3 -13.6,-17.9c-41.8,-31.2 -72.8,-33.3 -116.9,-26.1c-11.1,-21.4 -27.5,-40.4 -38.9,-61.9C435,277.7 452,272.4 474.4,272.2z"
--        android:fillColor="#2E84BF"/>
--    <path
--        android:pathData="M313.4,366C395.3,524.3 482,472.7 607.1,532.8c109.3,67.9 83.8,212.8 -30.1,257.7c0,-28.3 0,-56.6 0,-84.9c46.4,-45.1 20.7,-112.1 -37.1,-125c-68.8,-15 -145.6,-29.5 -191.7,-62.5C298,480.3 286.6,416.8 313.4,366z"
--        android:fillColor="#2E84BF"/>
--    <path
--        android:pathData="M424.8,720.6c0.1,25.4 1.9,53.9 -0.9,77.8c-94.2,-25.7 -162.5,-103.3 -124.7,-192.8c0,4.7 0,9.4 0,14.2C307.8,680 359.3,712.6 424.8,720.6z"
--        android:fillColor="#2E84BF"/>
--    <path
--        android:pathData="M247,228l138.9,37.1L500,444.7l47.8,-72.5c34.5,14.5 37,85.5 55.7,96.4l-23,34.5C477,474.9 387.8,469.9 351.3,394.7C317.9,341.3 247.1,228.1 247,228z"
--        android:fillColor="#CE2828"/>
--    <path
--        android:pathData="M602.6,285.5c16.2,9.6 33.1,19.8 46.5,32.8c7.5,7.2 14.9,12.3 25.3,18.3c3.9,2.2 4.7,2.1 7.8,4.7L753,228l-137.1,37.1L602.6,285.5z"
--        android:fillColor="#CE2828"/>
--    <path
--        android:pathData="M500.9,871l61.9,-50.4l0.9,-212.3c0,0 -4.5,-11.4 -85.2,-25.5c-17.1,-3 -29.7,-7.2 -29.8,-7.2l-12.3,-3.6l1.8,248.5L500.9,871z"
--        android:fillColor="#CE2828"/>
-+    android:width="108dp" android:height="108dp"
-+    android:viewportWidth="1024" android:viewportHeight="1024">
-+  <group android:scaleX="0.72" android:scaleY="0.72" android:translateX="143.36" android:translateY="143.36">
-+    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M175,290 L500,290 L500,390 L405,390 L405,700 L337,755 L270,700 L270,390 L175,390 Z"/>
-+    <path android:fillColor="#EAECF0" android:fillType="evenOdd" android:pathData="M540,290 L725,290 A127.5,127.5 0 0 1 725,545 L640,545 L640,700 L590,755 L540,700 Z M640,385 L695,385 A65,32.5 0 0 1 695,450 L640,450 Z"/>
-+    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M630,505 L740,505 L860,770 L725,770 Z"/>
-+    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M492,640 L532,640 L532,775 L512,742 L492,775 Z"/>
-   </group>
- </vector>
-diff --git a/app/src/main/res/drawable/ic_mihon.xml b/app/src/main/res/drawable/ic_mihon.xml
-index 9055a1974..9a72a9977 100644
---- a/app/src/main/res/drawable/ic_mihon.xml
-+++ b/app/src/main/res/drawable/ic_mihon.xml
-@@ -1,24 +1,11 @@
-+<?xml version="1.0" encoding="utf-8"?>
- <vector xmlns:android="http://schemas.android.com/apk/res/android"
--    android:width="48dp"
--    android:height="48dp"
--    android:viewportWidth="256"
--    android:viewportHeight="256">
--    <path
--        android:fillColor="@android:color/white"
--        android:pathData="M118.8,28.6c41.3,-0.5 51.7,17.3 66.4,26.8c7.7,3 6.3,5.8 9.4,10.3c0.9,1.3 2,1.8 3.4,2.7c10.9,6.5 -3.9,14.2 -10.1,14.4c2.5,-1.7 4.7,-2.1 6.3,-4.4c-0.1,0 -0.2,0 -0.3,0c0,-0.1 0,-0.2 0,-0.3c-5.2,-1.4 -4.8,3.2 -10.5,2.2c1.3,-0.1 4.5,-2.1 4.4,-4.8c-4.3,-2.6 -11.3,-5.4 -16.8,-5.1c0,0.1 0,0.1 -0.1,0.3c13,8.7 9.2,20.5 16.9,22.9c-4.2,-0.2 -2.1,0.8 0,2.5c-5.2,-1.1 -5.8,-6.9 -8.2,-12c-2.8,-4.6 -5.5,-10.2 -8.6,-10.5c-0.7,3.3 0.7,20.2 5.3,16.7c-3.6,4.4 1.6,2.6 3.9,1.7c-8.6,6.8 -12.6,4.9 -15.3,-4.9c-2.2,-4.8 -5.2,-12.3 -7,-16.7c-1,-2.5 -2.7,-4.8 -4.9,-6.4c-15,-11.2 -26.1,-11.9 -41.9,-9.4c-4,-7.7 -9.9,-14.5 -13.9,-22.2C104.7,30.6 110.8,28.7 118.8,28.6z" />
--    <path
--        android:fillColor="@android:color/white"
--        android:pathData="M61.1,62.2c29.4,56.7 60.4,38.2 105.3,59.8c39.2,24.3 30,76.3 -10.8,92.4c0,-10.1 0,-20.3 0,-30.4c16.6,-16.2 7.4,-40.2 -13.3,-44.8c-24.7,-5.4 -52.2,-10.6 -68.7,-22.4C55.6,103.2 51.5,80.4 61.1,62.2z" />
--    <path
--        android:fillColor="@android:color/white"
--        android:pathData="M101.1,189.3c0,9.1 0.7,19.3 -0.3,27.9C67,208 42.5,180.2 56,148.1c0,1.7 0,3.4 0,5.1C59.1,174.8 77.6,186.5 101.1,189.3z" />
--    <path
--        android:fillColor="@android:color/white"
--        android:pathData="M37.3,12.8l49.8,13.3L128,90.4l17.1,-26c12.4,5.2 13.3,30.6 20,34.6l-8.2,12.4c-37.1,-10.1 -69.1,-11.9 -82.1,-38.8C62.7,53.4 37.4,12.8 37.3,12.8z" />
--    <path
--        android:fillColor="@android:color/white"
--        android:pathData="M164.8,33.4c5.8,3.4 11.9,7.1 16.7,11.8c2.7,2.6 5.3,4.4 9.1,6.6c1.4,0.8 1.7,0.8 2.8,1.7l25.4,-40.6l-49.1,13.3L164.8,33.4z" />
--    <path
--        android:fillColor="@android:color/white"
--        android:pathData="M128.3,243.2l22.2,-18.1l0.3,-76.1c0,0 -1.6,-4.1 -30.5,-9.1c-6.1,-1.1 -10.6,-2.6 -10.7,-2.6l-4.4,-1.3l0.6,89.1L128.3,243.2z" />
-+    android:width="108dp" android:height="108dp"
-+    android:viewportWidth="1024" android:viewportHeight="1024">
-+  <group android:scaleX="0.92" android:scaleY="0.92" android:translateX="40.96" android:translateY="40.96">
-+    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M175,290 L500,290 L500,390 L405,390 L405,700 L337,755 L270,700 L270,390 L175,390 Z"/>
+zqUl}E

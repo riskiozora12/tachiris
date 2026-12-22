@@ -1,3 +1,166 @@
+ name="file_picker_error">Não foi encontrada nenhuma app de seleção de ficheiros</string>
+-    <string name="myanimelist_relogin">Por favor inicie sessão no MAL novamente</string>
+     <string name="pref_viewer_nav">Zonas de toque</string>
+     <string name="kindlish_nav">Estilo Kindle</string>
+     <string name="l_nav">Em forma de L</string>
+@@ -494,7 +473,6 @@
+     <string name="action_display_local_badge">Fonte local</string>
+     <string name="information_empty_category_dialog">Ainda não tens nenhuma categoria.</string>
+     <string name="error_no_match">Nenhuma correspondência encontrada</string>
+-    <string name="source_unsupported">Fonte não é suportada</string>
+     <string name="enhanced_tracking_info">Serviços que oferecem recursos aprimorados para fontes específicas. Os itens são automaticamente monitorados quando adicionados na sua biblioteca.</string>
+     <string name="enhanced_services">Serviços melhorados</string>
+     <string name="getting_started_guide">Guia de introdução</string>
+@@ -538,7 +516,6 @@
+     <string name="ext_installer_pref">Instalador</string>
+     <string name="ext_installer_legacy">Legado</string>
+     <string name="ext_installer_shizuku_stopped">O Shizuku não está em execução</string>
+-    <string name="help_translate">Ajude a traduzir</string>
+     <string name="pref_highest">Mais alta</string>
+     <string name="on_hiatus">Em hiato</string>
+     <string name="publishing_finished">Publicação concluída</string>
+@@ -557,28 +534,23 @@
+     <string name="webview_data_deleted">Dados do WebView limpos</string>
+     <string name="rotation_reverse_portrait">Vertical invertido</string>
+     <string name="source_filter_empty_screen">Nenhuma fonte instalada encontrada</string>
+-    <string name="learn_more">Toque para saber mais</string>
+     <string name="pref_navigate_pan">Imagens panorâmicas</string>
+     <string name="pref_landscape_zoom">Ampliar imagem horizontal</string>
+     <string name="update_check_open">Abrir no GitHub</string>
+     <string name="error_saving_picture">Erro ao guardar a imagem</string>
+     <string name="action_sort_last_manga_update">Última verificação da atualização</string>
+     <string name="action_sort_unread_count">Contagem de não lidos</string>
+-    <string name="split_tall_images_summary">Melhora o desempenho do leitor</string>
+     <string name="empty_screen">Bem, isto é estranho</string>
+     <string name="pref_reset_viewer_flags_error">Não foi possível repor as definições do leitor</string>
+     <string name="pref_reset_viewer_flags_success">Todas as definições do leitor reiniciadas</string>
+     <string name="source_empty_screen">Nenhuma fonte encontrada</string>
+-    <string name="download_notifier_split_page_not_found">Página %d não encontrada durante a divisão</string>
+     <string name="pref_reset_viewer_flags">Repor as definições do leitor por série</string>
+     <string name="pref_reset_viewer_flags_summary">Repõe o modo de leitura e orientação de todas as séries</string>
+-    <string name="download_notifier_split_page_path_not_found">Não foi possível encontrar o caminho do ficheiro da página %d</string>
+     <string name="multi_lang">Multi</string>
+     <string name="auto_download_while_reading">Transferência automática durante leitura</string>
+     <string name="delete_category_confirmation">Deseja eliminar a categoria \"%s\"?</string>
+     <string name="delete_category">Eliminar categoria</string>
+     <string name="internal_error">InternalError: Verifique registos de falhas para mais informações</string>
+-    <string name="error_user_agent_string_blank">Cadeia de agente de utilizador não pode estar em branco</string>
+     <string name="are_you_sure">Tem a certeza?</string>
+     <string name="updates_last_update_info">Última atualização da biblioteca: %s</string>
+     <string name="appwidget_updates_description">Veja os seus itens da biblioteca atualizados recentemente</string>
+@@ -600,7 +572,6 @@
+     <string name="pref_reset_user_agent_string">Redefinir cadeia de agente de utilizador predefinido</string>
+     <string name="pref_user_agent_string">Cadeia de agente de utilizador padrão</string>
+     <string name="not_installed">Não instalado</string>
+-    <string name="cant_open_last_read_chapter">Incapaz de abrir último capítulo lido</string>
+     <string name="custom_cover">Capa personalizada</string>
+     <string name="reading_list">Lista dos Em Leitura</string>
+     <string name="action_remove_everything">Remover tudo</string>
+@@ -608,7 +579,6 @@
+     <string name="popular">Famoso</string>
+     <string name="skipped_reason_not_always_update">Ignorado porque a série não requer atualizações</string>
+     <string name="action_search_hint">Pesquisar…</string>
+-    <string name="missing_storage_permission">Permissões de armazenamento não concedidas</string>
+     <string name="action_display_show_continue_reading_button">Botão de continuar a ler</string>
+     <string name="pref_appearance_summary">Tema, data e formato de hora</string>
+     <string name="pref_library_summary">Categorias, atualização global, trocar de capítulo</string>
+@@ -619,7 +589,6 @@
+     <string name="label_local">Local</string>
+     <string name="label_downloaded">Transferido</string>
+     <string name="unknown_title">Título desconhecido</string>
+-    <string name="copied_to_clipboard_plain">Copiado para a área de transferência</string>
+     <string name="day_short">%dd</string>
+     <string name="updates_last_update_info_just_now">Agora mesmo</string>
+     <string name="crash_screen_restart_application">Reinicie o aplicativo</string>
+@@ -661,26 +630,19 @@
+     <string name="information_required_plain">*obrigatório</string>
+     <string name="enhanced_services_not_installed">Disponíveis, mas a fonte não está instalada: %s</string>
+     <string name="pref_invalidate_download_cache_summary">Força a app a controlar novamente por capítulos disponíveis offline</string>
+-    <string name="fdroid_warning">Compilações do F-Droid não são suportadas oficialmente. \nToque para saber mais.</string>
+     <string name="information_no_entries_found">Nenhum item encontrado nesta categoria</string>
+     <string name="action_copy_to_clipboard">Copiar para a área de transferência</string>
+     <string name="pref_hide_in_library_items">Ocultar entradas existentes na biblioteca</string>
+     <string name="action_update_category">Atualizar categoria</string>
+-    <string name="split_tall_images">Dividir Imagens altas</string>
+     <string name="overlay_header">Sobreposição</string>
+     <string name="pref_page_rotate">Girar páginas largas para caber</string>
+     <string name="pref_page_rotate_invert">Virar a orientação de páginas largas giradas</string>
+     <string name="pref_chapter_swipe_start">Capítulo ao deslizar para a esquerda</string>
+     <string name="pref_double_tap_zoom">Toque duplo para aproximar</string>
+-    <string name="action_set_interval">Definir intervalo</string>
+     <string name="pref_update_only_in_release_period">Fora do período esperado de lançamento</string>
+     <string name="pref_debug_info">Informações de depuração</string>
+     <string name="pref_chapter_swipe_end">Capítulo ao deslizar para a direita</string>
+-    <string name="intervals_header">intervalos</string>
+-    <string name="manga_display_interval_title">Estimado a cada</string>
+     <string name="action_filter_interval_custom">Frequência da atualização personalizada</string>
+-    <string name="action_sort_next_updated">Próxima atualização esperada</string>
+-    <string name="manga_display_modified_interval_title">Definido para atualizar a cada</string>
+     <string name="skipped_reason_not_in_release_period">Pulado, pois nenhum lançamento é esperado para hoje</string>
+     <string name="delete_downloaded">Eliminar transferido</string>
+     <string name="selected">Selecionado</string>
+@@ -702,7 +664,6 @@
+     <string name="onboarding_guides_returning_user">A reinstalar o %s?</string>
+     <string name="pref_relative_format">Datas relativas</string>
+     <string name="ext_permission_install_apps_warning">Permissões são necessárias para instalar extensões. Toque aqui para conceder.</string>
+-    <string name="pref_display_profile">Perfil de exibição personalizado</string>
+     <string name="exception_offline">Sem conexão de internet</string>
+     <string name="pref_flash_page">Flash ao mudar de página</string>
+     <string name="pref_storage_location">Local de armazenamento</string>
+@@ -716,9 +677,7 @@
+     <string name="action_ok">OK</string>
+     <string name="action_revert_to_default">Reverter para predefinição</string>
+     <string name="onboarding_heading">Bem-vindo(a)!</string>
+-    <string name="onboarding_action_skip">Pular</string>
+     <string name="onboarding_storage_action_select">Selecionar uma pasta</string>
+-    <string name="onboarding_storage_selection_required">Uma pasta deve ser selecionada</string>
+     <string name="onboarding_storage_help_info">A atualizar de uma versão anterior e não tem certeza do que selecionar? Consulte o guia de armazenamento para mais informações.</string>
+     <string name="onboarding_storage_help_action">Guia de armazenamento</string>
+     <string name="onboarding_permission_install_apps">Permissão de instalação de apps</string>
+@@ -782,9 +741,6 @@
+     <string name="pref_security">Segurança</string>
+     <string name="pref_flash_duration_summary">%1$s ms</string>
+     <string name="pref_flash_style_white_black">Branco e Preto</string>
+-    <string name="ext_remove">Remover</string>
+-    <string name="ext_confirm_remove">Remover Extensão?</string>
+-    <string name="remove_private_extension_message">Queres mesmo remover a extensão: \"%s\"?</string>
+     <string name="pref_download_new_unread_chapters_only">Ignorar a transferência dos capítulos lidos duplicados</string>
+     <string name="confirm_tracker_update">Atualizar os rastreadores para o capítulo %d?</string>
+     <string name="label_auto">Automático</string>
+diff --git a/i18n/src/commonMain/moko-resources/ro/strings.xml b/i18n/src/commonMain/moko-resources/ro/strings.xml
+index 69046a51f..75939c11f 100644
+--- a/i18n/src/commonMain/moko-resources/ro/strings.xml
++++ b/i18n/src/commonMain/moko-resources/ro/strings.xml
+@@ -19,7 +19,6 @@
+     <string name="action_filter">Filtru</string>
+     <string name="action_filter_bookmarked">Marcate</string>
+     <string name="action_filter_unread">Necitite</string>
+-    <string name="action_filter_empty">Șterge filtru</string>
+     <string name="action_sort_alpha">Alfabetic</string>
+     <string name="action_sort_total">Total capitole</string>
+     <string name="action_sort_last_read">Citite recent</string>
+@@ -58,8 +57,6 @@
+     <string name="action_share">Distribuie</string>
+     <string name="action_save">Salvează</string>
+     <string name="action_reset">Resetează</string>
+-    <string name="action_undo">Anulează</string>
+-    <string name="action_open_log">Deschide jurnal</string>
+     <string name="action_restore">Restaurează</string>
+     <string name="loading">Se încarcă…</string>
+     <string name="app_not_available">Aplicația nu este accesibilă</string>
+@@ -70,7 +67,6 @@
+     <string name="pref_category_advanced">Avansat</string>
+     <string name="pref_category_about">Despre</string>
+     <string name="pref_library_columns">Elemente pe rând</string>
+-    <string name="portrait">Portret</string>
+     <string name="pref_library_update_interval">Actualizări automate</string>
+     <string name="update_never">Oprit</string>
+     <string name="update_6hour">La fiecare 6 ore</string>
+@@ -152,13 +148,10 @@
+     <string name="pref_download_new">Descarcă capitole noi</string>
+     <string name="services">Servicii de urmărire</string>
+     <string name="pref_create_backup">Crează copie de rezervă</string>
+-    <string name="pref_create_backup_summ">Poate fii folosit pentru a restaura biblioteca curentă</string>
      <string name="pref_restore_backup">Restaurează un backup</string>
 -    <string name="pref_restore_backup_summ">Restaurează biblioteca din fișierul de backup</string>
      <string name="pref_backup_interval">Frecvența de creare a backupurilor automate</string>
@@ -451,130 +614,4 @@ index 92b2521ef..e1e5a45e5 100644
      <string name="onboarding_guides_returning_user">Переустанавливаете %s?</string>
 -    <string name="onboarding_action_skip">Пропустить</string>
      <string name="onboarding_action_next">Следующее</string>
-     <string name="onboarding_description">Давайте настроем парочку вещей. Вы всегда можете их поменять позже в настройках.</string>
-     <string name="no_location_set">Не указан путь хранилища</string>
-@@ -757,7 +717,6 @@
-     <string name="ext_revoke_trust">Убрать доверие к ненадёжным расширениям</string>
-     <string name="pref_webtoon_disable_zoom_out">Отключить уменьшение масштаба</string>
-     <string name="action_add_anyway">Добавить в любом случае</string>
--    <string name="pref_display_profile">Пользовательский профиль отображения</string>
-     <string name="upcoming_calendar_prev">Предыдущий месяц</string>
-     <string name="action_view_upcoming">Просмотр предстоящих обновлений</string>
-     <string name="label_upcoming">Предстоящее</string>
-@@ -785,9 +744,6 @@
-     <string name="onboarding_permission_analytics_description">Отправить анонимно данные об использовании для улучшения функций приложения.</string>
-     <string name="pref_security">Безопасность</string>
-     <string name="action_sort_random">Случайно</string>
--    <string name="ext_remove">Удалить</string>
--    <string name="ext_confirm_remove">Удалить расширение?</string>
--    <string name="remove_private_extension_message">Вы действительно хотите удалить расширение \"%s\"?</string>
-     <string name="non_library_settings">Все прочитанные серии</string>
-     <string name="trackers_updated_summary">Сервисы отслеживания обновлены для главы %d</string>
-     <string name="pref_auto_update_manga_on_mark_read">Обновлять прогресс, когда отмечено как «Прочитано»</string>
-diff --git a/i18n/src/commonMain/moko-resources/sa/strings.xml b/i18n/src/commonMain/moko-resources/sa/strings.xml
-index 97ebdab2e..daf621570 100644
---- a/i18n/src/commonMain/moko-resources/sa/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/sa/strings.xml
-@@ -24,7 +24,6 @@
-     <string name="action_menu">सूचिः</string>
-     <string name="action_filter">शोधकम्</string>
-     <string name="action_filter_bookmarked">पुटचिह्नं कृतानि</string>
--    <string name="action_filter_empty">शोधकं निष्करोतु</string>
-     <string name="action_sort_alpha">वर्णक्रमानुसारिणि</string>
-     <string name="action_sort_count">समस्ताः माङ्गाः</string>
-     <string name="action_sort_latest_chapter">नूतनः अध्यायः</string>
-@@ -102,7 +101,6 @@
-     <string name="action_share">प्रसारयतु</string>
-     <string name="action_save">रक्षतु</string>
-     <string name="action_reset">पुनःस्थापयतु</string>
--    <string name="action_undo">अपाकरोतु</string>
-     <string name="action_show_errors">विवरणानि द्रष्टुं स्पृशतु</string>
-     <string name="action_restore">समाददातु</string>
-     <string name="action_webview_refresh">नवीकरोतु</string>
-@@ -124,7 +122,6 @@
-     <string name="theme_tealturquoise">टील्-शैली</string>
-     <string name="theme_yinyang">यिन् याङ्ग् च</string>
-     <string name="pref_dark_theme_pure_black">सम्पूर्णकृष्णवर्णीया असितदशा</string>
--    <string name="action_open_log">वृत्तम् उद्घाटयतु</string>
-     <string name="action_webview_back">प्रतिगच्छतु</string>
-     <string name="action_webview_forward">अग्रे गच्छतु</string>
-     <string name="pref_category_general">सामान्यः</string>
-@@ -148,7 +145,6 @@
-     <string name="pref_library_columns">प्रतिपङ्क्तौ वस्तूनि</string>
-     <string name="landscape">अनुप्रस्थम्</string>
-     <string name="pref_category_display">प्रदर्शनम्</string>
--    <string name="portrait">चित्राकृतिः</string>
-     <string name="pref_library_update_interval">स्वयङ्कृतनवीकरणानि</string>
-     <string name="update_never">न कदापि</string>
-     <string name="update_6hour">प्रतिषष्ठघण्टा</string>
-@@ -310,7 +306,6 @@
-     <string name="enhanced_services">विवृद्धसेवाः</string>
-     <string name="action_track">अनुप्रजानातु</string>
-     <string name="pref_create_backup">प्रतिलेखनं निर्मातु</string>
--    <string name="pref_create_backup_summ">एतत् उपयुज्य वर्तमानग्रन्थालयं समादातुं शक्यते</string>
-     <string name="pref_restore_backup">प्रतिलेखनं समाददातु</string>
-     <string name="pref_backup_interval">प्रतिलेखनस्य आवर्तनता</string>
-     <string name="backup_in_progress">प्रतिलेखनं पूर्वमेव प्रगतौ अस्ति</string>
-@@ -323,13 +318,10 @@
-     <string name="restore_completed">प्रतिसंस्कारं समापितम्</string>
-     <string name="restore_miui_warning">यदि MIUI वृद्धिकरणम् अशक्तं कृतं तर्हि प्रतिलेखनम्/प्रतिसंस्कारः क्रियां युक्तं न कुर्यात्।</string>
-     <string name="backup_info">स्वयङ्कृतप्रतिलेखनानि अतीव निर्दिशितानि। त्वया अन्यस्थानेषु अपि प्रतिकृतीनां स्थापनम् उचितं भविष्यति॥</string>
--    <string name="pref_restore_backup_summ">प्रतिलेखनसञ्चिकायाः ग्रन्थालयं समाददातु</string>
-     <string name="backup_created">प्रतिलेखनं निर्मितम्</string>
-     <string name="invalid_backup_file">अनाप्ता प्रतिलेखनसञ्चिका</string>
--    <string name="invalid_backup_file_missing_manga">प्रतिलेखने काऽपि माङ्गा नास्ति।</string>
-     <string name="backup_restore_missing_sources">मूलानि विहीनानि -</string>
-     <string name="backup_restore_missing_trackers">ट्राकर्तन्त्रांशाः न अन्तर्गताः -</string>
--    <string name="backup_choice">त्वं कानि प्रतिलेखितुम् इच्छसि</string>
-     <string name="creating_backup">प्रतिलेखनं निर्माति</string>
-     <string name="label_network">जालम्</string>
-     <string name="pinned_sources">अग्रिमस्थकृतानि</string>
-@@ -382,7 +374,6 @@
-     <string name="chapter_not_found">अध्यायः न लभ्यः</string>
-     <string name="on_hiatus">भग्नम्</string>
-     <string name="add_to_library">ग्रन्थालये योजयतु</string>
--    <string name="manga_added_library">ग्रन्थालये योजितम्</string>
-     <string name="display_mode_chapter">अध्यायः %1$s</string>
-     <string name="chapter_downloading_progress">अवारोपयति (%1$d/%2$d)</string>
-     <string name="sort_by_source">मूलेन</string>
-@@ -395,10 +386,7 @@
-     <string name="pref_disable_battery_optimization">विद्युत्कोषवृद्धिकरणम् अशक्तं करोतु</string>
-     <string name="whats_new">नूतनं किम्</string>
-     <string name="pref_tablet_ui_mode">टाबलेट् यू॰ऐ</string>
--    <string name="help_translate">अनुवादसाहाय्यं करोतु</string>
--    <string name="remove_from_library">ग्रन्थालयात् निष्करोतु</string>
-     <string name="publishing_finished">प्रकाशनं समाप्तम्</string>
--    <string name="manga_removed_library">ग्रन्थालयात् निष्कृतम्</string>
-     <string name="in_library">ग्रन्थालये</string>
-     <string name="show_title">मूलशीर्षकम्</string>
-     <string name="show_chapter_number">अध्यायसङ्ख्या</string>
-@@ -431,15 +419,12 @@
-     <string name="last_used_source">गतोपयुक्तम्</string>
-     <string name="local_filter_order_by">क्रमेण</string>
-     <string name="unknown_author">अज्ञातलेखकः</string>
--    <string name="unknown_status">अज्ञातस्थितिः</string>
-     <string name="chapter_settings">अध्यायसमायोजनानि</string>
-     <string name="notification_incognito_text">प्रच्छन्ननामदशां अशक्तं करोतु</string>
-     <string name="manga_from_library">ग्रन्थालयात् माङ्गा</string>
--    <string name="no_more_results">न इतोऽपि फलितानि</string>
-     <string name="no_results_found">फलितानि न लभ्यानि</string>
-     <string name="local_invalid_format">अध्यायसंरूपम् अनाप्तम्</string>
-     <string name="add_tracking">अनुप्रज्ञानं योजयतु</string>
--    <string name="snack_categories_deleted">वर्गाः नाशिताः</string>
-     <string name="picture_saved">चित्रं रक्षितम्</string>
-     <string name="custom_filter">स्वकृतशोधकम्</string>
-     <string name="cover_updated">मुखचित्रं नवीकृतम्</string>
-@@ -465,14 +450,11 @@
-     <string name="pref_clear_chapter_cache">अध्यायस्य काष्वस्तु मार्जयतु</string>
-     <string name="privacy_policy">गुप्ततानीतिः</string>
-     <string name="licenses">अपावृतप्रभावकानि अनुज्ञापत्राणि</string>
--    <string name="pref_enable_acra">ध्वंसावेदनानि प्रेषयतु</string>
-     <string name="delete_downloads_for_manga">अवारोपिताध्यायान् नाशयानि किम्</string>
-     <string name="set_chapter_settings_as_default">प्राथमिकमिव स्थापयतु</string>
-     <string name="no_chapters_error">काः अपि अध्यायाः न लभ्याः</string>
-     <string name="set_as_cover">मुखचित्रम् इव स्थापयतु</string>
-     <string name="pref_category_for_this_series">अस्यै धारावाहिकायै</string>
--    <string name="file_select_cover">मुखचित्रम् चिनोतु</string>
--    <string name="file_select_backup">प्रतिलेखनसञ्चिकां चिनोतु</string>
-     <string name="pref_navigate_pan">पुटान्तरे प्लवतु</string>
-     <string name="pref_landscape_zoom">अनुप्रस्थचित्रं सर्पकं करोतु</string>
+     <string name="onboarding_description">Давай�
