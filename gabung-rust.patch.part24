@@ -1,3 +1,28 @@
+     <string name="loader_not_implemented_error">წყარო ვერ მოიძებნა</string>
+-    <string name="unknown_status">უცნობი სტატუსი</string>
+     <string name="unknown_author">უცნობი ავტორი</string>
+     <string name="action_global_search_query">მოიძებნოს \"%1$s\"-თვის გლობალურად</string>
+     <string name="whats_new">რა არის ახალი</string>
+diff --git a/i18n/src/commonMain/moko-resources/kk/strings.xml b/i18n/src/commonMain/moko-resources/kk/strings.xml
+index 32ebae63b..e7f305973 100644
+--- a/i18n/src/commonMain/moko-resources/kk/strings.xml
++++ b/i18n/src/commonMain/moko-resources/kk/strings.xml
+@@ -84,7 +84,6 @@
+     <string name="action_mark_previous_as_read">Алдыңғысын оқылған деп белгілеу</string>
+     <string name="action_filter_tracked">Аңдулы</string>
+     <string name="action_filter_unread">Оқылмаған</string>
+-    <string name="action_filter_empty">Сүзгіні алу</string>
+     <string name="action_sort_alpha">Атауынша</string>
+     <string name="action_sort_count">Түгел топтама</string>
+     <string name="action_sort_total">Тарау санынша</string>
+@@ -148,8 +147,6 @@
+     <string name="action_share">Бөлісу</string>
+     <string name="action_save">Сақтау</string>
+     <string name="action_reset">Қалпына келтіру</string>
+-    <string name="action_undo">Болдырмау</string>
+-    <string name="action_open_log">Тіркеуді ашу</string>
+     <string name="action_show_errors">Толық ақпарат алу үшін басыңыз</string>
+     <string name="action_restore">Қалпына келтіру</string>
      <string name="action_webview_back">Артқа</string>
 @@ -169,7 +166,6 @@
      <string name="hide_notification_content">Хабарландыру мазмұнын жасыру</string>
@@ -577,31 +602,3 @@ index 3dc644df3..856062083 100644
      <string name="add_tracking">트래커 추가</string>
      <string name="paused">일시정지</string>
 -    <string name="myanimelist_relogin">MAL에 다시 로그인해 주세요</string>
-     <string name="loader_not_implemented_error">소스를 찾을 수 없습니다</string>
-     <string name="page_list_empty_error">페이지를 찾을 수 없습니다</string>
-     <string name="pref_clear_history">내역 삭제</string>
-@@ -484,7 +461,6 @@
-     <string name="unread">읽지 않음</string>
-     <string name="cancelled">중단</string>
-     <string name="no_chapters_error">검색된 회차가 없습니다</string>
--    <string name="source_unsupported">지원되지 않는 소스입니다</string>
-     <string name="spen_previous_page">이전 페이지</string>
-     <string name="action_show_manga">항목 표시</string>
-     <string name="action_desc">내림차순</string>
-@@ -565,7 +541,6 @@
-     <string name="action_close">닫기</string>
-     <string name="pref_clear_webview_data">WebView 데이터 지우기</string>
-     <string name="webview_data_deleted">WebView 데이터 삭제됨</string>
--    <string name="split_tall_images_summary">리더 성능 향상</string>
-     <string name="ext_info_version">버전</string>
-     <string name="ext_info_language">언어</string>
-     <string name="reading_list">읽을 목록</string>
-@@ -579,7 +554,6 @@
-     <string name="delete_category">카테고리 삭제</string>
-     <string name="internal_error">내부 오류: 더 자세한 정보를 보고 싶으면 충돌 로그를 확인하세요</string>
-     <string name="description_placeholder">요약 없음</string>
--    <string name="download_notifier_split_page_path_not_found">페이지 %d의 파일 경로를 찾을 수 없습니다</string>
-     <string name="unfinished_list">미완성된 목록</string>
-     <string name="empty_screen">와...이거 좀 어색하네</string>
-     <string name="custom_cover">맞춤 표지</string>
-@@ -590,18 +564,14 @@
