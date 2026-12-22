@@ -2063,7 +2063,7 @@ index 3435cc866..cafc77434 100644
      )
  }
 diff --git a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
-index fc3f66889..462665002 100644
+index fc3f66889..5285bb9ab 100644
 --- a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
 +++ b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
 @@ -4,12 +4,19 @@ import com.gradleup.tapmoc.configureJavaCompatibility
@@ -2074,14 +2074,14 @@ index fc3f66889..462665002 100644
  import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
  import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
  import org.jetbrains.kotlin.gradle.dsl.KotlinCommonCompilerOptions
-+import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 +import org.jetbrains.kotlin.gradle.tasks.BaseKotlinCompile
  
  fun Project.configureKotlin() {
      configureJavaCompatibility(mihonx.versions.java.get().toInt())
-+    // Set on the tasks because the kotlin extension's returnValueCheckerMode doesn't reach AGP's built-in Kotlin
++    // Mihon sets returnValueCheckerMode=Full here; SY's Kotlin 2.4.21 gradle
++    // plugin has no such API yet, so pass the compiler flag directly.
 +    tasks.withType<BaseKotlinCompile>().configureEach {
-+        returnValueCheckerMode.set(ReturnValueCheckerMode.Full)
++        compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=full")
 +    }
  }
  
@@ -2205,3 +2205,4 @@ index 97a734e1a..88c16eec9 100644
 @@ -16,7 +16,6 @@
      <string name="action_filter">فرز بحسب</string>
      <string name="action_filter_bookmarked">المحفوظة</string>
+     <string name="action_filter_unread">غير مقروءة</string>
