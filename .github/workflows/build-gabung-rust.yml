@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: jobobby04/TachiyomiSY
-          ref: 0f979d59a
+          ref: 0f979d59a5a105a146cda250ae055adf346bdee7
           path: app-src
 
       - name: Apply patch gabungan
@@ -83,7 +83,21 @@ jobs:
 
       - name: Build app (debug)
         working-directory: app-src
-        run: ./gradlew assembleDebug --max-workers=2
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --max-workers=2 2>&1 | tee /tmp/build.log
+
+      - name: Publish build log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l /tmp/build.log || echo "no gradle log" > /tmp/build.log
+          tail -c 2000000 /tmp/build.log > build-log.txt
+          gh release delete gabung-rust-log --yes --cleanup-tag || true
+          gh release create gabung-rust-log build-log.txt \
+            --title "gabung-rust build log (${GITHUB_SHA::7})" \
+            --notes "Log gagal build host commit $GITHUB_SHA"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
