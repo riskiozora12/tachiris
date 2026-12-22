@@ -1,62 +1,64 @@
 # TachiRis
 
-Pembaca manga ringan untuk HP kentang. TachiRis menggabungkan
-[TachiyomiSY](https://github.com/jobobby04/TachiyomiSY) dan
-[Mihon](https://github.com/mihonapp/mihon), dengan logika yang dipindah
-bertahap ke **Rust** lewat JNI. UI tetap Jetpack Compose dan host
-extension tetap Kotlin, supaya extension manga yang ada tetap jalan.
+A lightweight manga reader built for low-end phones. TachiRis merges
+[TachiyomiSY](https://github.com/jobobby04/TachiyomiSY) and
+[Mihon](https://github.com/mihonapp/mihon), with logic being moved
+step by step into **Rust** over JNI. The UI stays Jetpack Compose and
+the extension host stays Kotlin, so existing manga extensions keep
+working.
 
-Targetnya perangkat kelas bawah: Android 11, RAM terbatas, library
-besar. Prioritasnya startup cepat, pindah tab dan scroll yang smooth,
-tanpa freeze dan force close.
+It targets budget hardware: Android 11, limited RAM, large libraries.
+The priorities are fast startup, smooth tab switching and scrolling,
+and no freezes or force closes.
 
 ## Download
 
-APK diterbitkan sebagai dua versi terpisah di
-[halaman rilis](https://github.com/riskiozora12/tachiris/releases/tag/gabung-rust-debug):
+The APK is published as two separate builds on the
+[releases page](https://github.com/riskiozora12/tachiris/releases/tag/gabung-rust-debug):
 
-- **64-bit** (arm64-v8a, hampir semua HP sekarang):
+- **64-bit** (arm64-v8a, almost every current phone):
   [tachiris.apk](https://github.com/riskiozora12/tachiris/releases/download/gabung-rust-debug/tachiris.apk)
-- **32-bit** (armeabi-v7a, HP lama):
+- **32-bit** (armeabi-v7a, older phones):
   [tachiris-arm32.apk](https://github.com/riskiozora12/tachiris/releases/download/gabung-rust-debug/tachiris-arm32.apk)
 
-Update berikutnya tinggal timpa install, data tidak hilang. App juga
-bisa mengecek update sendiri dari GitHub ini (bisa dimatikan di
-pengaturan).
+Later updates install over the top without losing data. The app can
+also check for its own updates from this GitHub repository (this can
+be turned off in settings).
 
-## Fitur utama
+## Key features
 
-- Extension original [Keiyoushi](https://github.com/keiyoushi/extensions)
-  (format lib 1.6), store Keiyoushi bawaan aktif, repo lain bisa
-  dinyalakan/dimatikan, tambah repo sendiri lewat alamat.
-- Tombol **Percayai semua** untuk extension yang belum dipercayai.
-- Cek update extension otomatis + tombol **Perbarui semua**; mode
-  Shizuku opsional untuk install/update tanpa prompt, extension tetap
-  terpasang sebagai app sistem.
-- Fitur TachiyomiSY dipertahankan: tab Latest, deteksi webtoon
-  otomatis, rekomendasi, merge manga, kategori dinamis, autoscroll,
-  sumber khusus, dan lain-lain.
-- Backup dan restore format `.tachibk` tetap didukung, jadi data dari
-  TachiyomiSY/Mihon bisa dipindah.
-- Build release teroptimasi (R8 + baseline profile), cache gambar
-  dibatasi untuk RAM kecil.
+- Original [Keiyoushi](https://github.com/keiyoushi/extensions)
+  extensions (lib format 1.6), with the Keiyoushi store enabled by
+  default, other repositories that can be toggled on or off, and
+  support for adding your own repository by URL.
+- A **Trust all** button for extensions that are not trusted yet.
+- Automatic extension update checks plus an **Update all** button; an
+  optional Shizuku mode installs and updates without prompts, while
+  extensions remain installed as regular system apps.
+- TachiyomiSY features are kept: the Latest tab, automatic webtoon
+  detection, recommendations, manga merging, dynamic categories,
+  autoscroll, special sources, and more.
+- Backup and restore in the `.tachibk` format is still supported, so
+  data can be migrated from TachiyomiSY/Mihon.
+- Optimized release builds (R8 + baseline profile), with the image
+  cache capped for small amounts of RAM.
 
-## Cara build
+## Building
 
-Repo ini adalah host build. Branch `gabung-rust` berisi patch
-gabungan (`gabung-rust.patch.part*`) dan workflow GitHub Actions di
-`.github/workflows/`:
+This repository is the build host. The `gabung-rust` branch contains
+the merge patch (`gabung-rust.patch.part*`) and the GitHub Actions
+workflows in `.github/workflows/`:
 
-1. Workflow meng-clone TachiyomiSY pada commit yang dipin.
-2. Patch gabungan SY + Mihon + Rust diterapkan.
-3. Library Rust dibangun untuk arm64-v8a dan armeabi-v7a.
-4. APK release dibangun, ditandatangani, dan diterbitkan sebagai
-   asset rilis `tachiris.apk` dan `tachiris-arm32.apk`.
+1. The workflow clones TachiyomiSY at a pinned commit.
+2. The combined SY + Mihon + Rust patch is applied.
+3. The Rust library is built for arm64-v8a and armeabi-v7a.
+4. The release APKs are built, signed, and published as the
+   `tachiris.apk` and `tachiris-arm32.apk` release assets.
 
-## Lisensi
+## License
 
-Apache License 2.0. Lihat [LICENSE](LICENSE).
+Apache License 2.0. See [LICENSE](LICENSE).
 
-TachiRis adalah fork dari TachiyomiSY dan Mihon; atribusi upstream
-dipertahankan sesuai lisensi Apache-2.0. Nama paket internal
-`eu.kanade.*` dipertahankan demi kompatibilitas extension.
+TachiRis is a fork of TachiyomiSY and Mihon; upstream attribution is
+retained under the Apache-2.0 license. The internal `eu.kanade.*`
+package names are kept for extension compatibility.
