@@ -72,9 +72,9 @@ jobs:
           export CC_aarch64_linux_android="$NDK_BIN/aarch64-linux-android26-clang"
           export AR_aarch64_linux_android="$NDK_BIN/llvm-ar"
           cargo build --release --target aarch64-linux-android \
-            --manifest-path rust/metadatautil/Cargo.toml
+            --manifest-path rust/metadatautil/Cargo.toml 2>&1 | tee /tmp/build.log
           mkdir -p app/src/main/jniLibs/arm64-v8a
-          cp target/aarch64-linux-android/release/libmetadatautil_rs.so \
+          cp rust/metadatautil/target/aarch64-linux-android/release/libmetadatautil_rs.so \
             app/src/main/jniLibs/arm64-v8a/
           ls -l app/src/main/jniLibs/arm64-v8a/
 
@@ -94,8 +94,8 @@ jobs:
         run: |
           ls -l /tmp/build.log || echo "no gradle log" > /tmp/build.log
           tail -c 2000000 /tmp/build.log > build-log.txt
-          gh release delete gabung-rust-log --yes --cleanup-tag || true
-          gh release create gabung-rust-log build-log.txt \
+          gh release delete gabung-rust-log --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create gabung-rust-log build-log.txt --repo "$GITHUB_REPOSITORY" \
             --title "gabung-rust build log (${GITHUB_SHA::7})" \
             --notes "Log gagal build host commit $GITHUB_SHA"
 
@@ -111,7 +111,7 @@ jobs:
         run: |
           set -euo pipefail
           cp app-src/app/build/outputs/apk/debug/app-debug.apk TachiyomiSY-Rust-debug.apk
-          gh release delete gabung-rust-debug --yes --cleanup-tag || true
-          gh release create gabung-rust-debug TachiyomiSY-Rust-debug.apk \
+          gh release delete gabung-rust-debug --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create gabung-rust-debug TachiyomiSY-Rust-debug.apk --repo "$GITHUB_REPOSITORY" \
             --title "TachiyomiSY Rust debug (${GITHUB_SHA::7})" \
             --notes "Build debug TachiyomiSY+Mihon+Rust, host commit $GITHUB_SHA. applicationId eu.kanade.tachiyomi.sy.rust.debug, aman install berdampingan dengan TachiyomiSY."
