@@ -1,665 +1,1206 @@
-     <string name="pref_tablet_ui_mode">Pang-tablet na UI</string>
--    <string name="help_translate">Tumulong sa pagsalin</string>
-     <string name="pref_remove_exclude_categories">Mga na-ibukod na mga kategorya</string>
-     <string name="ext_app_info">Tungkol sa app</string>
-     <string name="ext_installer_shizuku_unavailable_dialog">I-Install at buksan ang Shizuku para magamit ito bilang taga-install ng extension.</string>
-@@ -551,7 +528,6 @@
-     <string name="skipped_reason_not_started">Nilaktawan dahil wala pang nabasang mga kabanata</string>
-     <string name="pref_landscape_zoom">Awtomatikong mag-zoom sa mga malalawak na larawan</string>
-     <string name="pref_navigate_pan">I-pan ang mga malalapad na larawan</string>
--    <string name="learn_more">Matuto pa</string>
-     <string name="rotation_reverse_portrait">Baligtad na patayo</string>
-     <string name="action_move_to_top_all_for_series">Ilagay sa taas ang serye</string>
-     <string name="disabled_nav">Nakasara</string>
-@@ -565,9 +541,6 @@
-     <string name="source_empty_screen">Walang nakitang source</string>
-     <string name="action_sort_last_manga_update">Huling pag-update</string>
-     <string name="action_sort_unread_count">Dami ng di pa nabasa</string>
--    <string name="split_tall_images_summary">Pinapahusay ang performance ng reader</string>
--    <string name="download_notifier_split_page_not_found">Hindi nakita ang pahina %d habang naghahati</string>
--    <string name="download_notifier_split_page_path_not_found">Di makita ang file path ng pahina %d</string>
-     <string name="empty_screen">Paano ba \'to</string>
-     <string name="pref_reset_viewer_flags_error">Di ma-reset ang pagsasaayos sa reader</string>
-     <string name="pref_reset_viewer_flags_success">Na-reset na ang lahat ng setting sa reader</string>
-@@ -581,7 +554,6 @@
-     <string name="wish_list">Listahan ng Hiling</string>
-     <string name="reading_list">Listahan ng Binabasa</string>
-     <string name="network_not_metered">Sa di-nakametrong network lang</string>
--    <string name="cant_open_last_read_chapter">Di mabuksan ang huling nabasang kabanata</string>
-     <string name="custom_cover">Custom na pabalat</string>
-     <string name="not_installed">Di naka-install</string>
-     <string name="pref_app_language">Wika ng app</string>
-@@ -596,7 +568,6 @@
-     <string name="appwidget_updates_description">Tingnan ang mga kamakailang nai-update na entry sa iyong aklatan</string>
-     <string name="appwidget_unavailable_locked">Di available ang widget kapag nakabukas ang lock</string>
-     <string name="update_already_running">May ina-update sa ngayon</string>
--    <string name="error_user_agent_string_blank">Hindi dapat blangko ang user agent string</string>
-     <string name="theme_tidalwave">Daluyong</string>
-     <string name="download_ahead">I-download agad</string>
-     <string name="auto_download_while_reading">Awtomatikong mag-download habang nagbabasa</string>
-@@ -606,7 +577,6 @@
-     <string name="remove_manga">Tatanggalin mo na ang \"%s\" mula sa iyong aklatan</string>
-     <string name="updates_last_update_info">Huling update sa aklatan: %s</string>
-     <string name="popular">Sikat</string>
--    <string name="missing_storage_permission">Hindi binigay ang mga permiso sa storage</string>
-     <string name="skipped_reason_not_always_update">Nilaktawan dahil hindi kailangan ang pag-update sa serye</string>
-     <string name="action_search_hint">Maghanap…</string>
-     <string name="pref_reader_summary">Paraan ng pagbasa, pagpapakita, nabigasyon</string>
-@@ -628,7 +598,6 @@
-     <string name="download_notifier_cache_renewal">Tinitignan ang mga download</string>
-     <string name="information_no_entries_found">Walang mga entry ang nahanap sa kategoryang ito</string>
-     <string name="action_open_random_manga">Buksan ang random na entry</string>
--    <string name="fdroid_warning">Ang mga build mula sa F-Droid ay hindi opisyal na sinusuportahan. \nI-tap para matuto pa.</string>
-     <string name="action_display_show_continue_reading_button">Magpatuloy na bumasa na button</string>
-     <string name="track_remove_date_conf_title">Tanggalin ang petsa?</string>
-     <string name="track_remove_start_date_conf_text">Tatanggalin nito ang huling petsa na napili mo mula sa %s</string>
-@@ -655,7 +624,6 @@
-     <string name="not_applicable">N/A</string>
-     <string name="label_stats">Istatistika</string>
-     <string name="pref_skip_dupe_chapters">Laktawan ang mga duplikadong kabanata</string>
--    <string name="copied_to_clipboard_plain">Kinopya sa clipboard</string>
-     <string name="information_required_plain">*kinakailangan</string>
-     <string name="enhanced_services_not_installed">Mayroon ngunit hindi naka-install ang source: %s</string>
-     <string name="track_error">%1$s Kamalian: %2$s</string>
-@@ -669,18 +637,12 @@
-     <string name="pref_page_rotate">I-rotate ang malalawak na pahina upang magkasya</string>
-     <string name="pref_page_rotate_invert">I-flip ang oryentasyon ng mga pinaikot na malalawak na pahina</string>
-     <string name="overlay_header">Nakapatong (Overlay)</string>
--    <string name="split_tall_images">Hatiin ang mga matataas na larawan</string>
-     <string name="pref_debug_info">Impormasyon sa pag-debug</string>
-     <string name="pref_chapter_swipe_start">Kabanata sa pag-swipe pakaliwa</string>
-     <string name="pref_double_tap_zoom">I-double tap para mag-zoom</string>
-     <string name="pref_chapter_swipe_end">Kabanata sa pag-swipe pakanan</string>
--    <string name="action_set_interval">Itakda ang pagitan</string>
-     <string name="action_filter_interval_custom">Ma-customize na dalas ng pag-update</string>
--    <string name="action_sort_next_updated">Susunod na inaasahang update</string>
--    <string name="manga_display_interval_title">Tantyahin bawat</string>
--    <string name="manga_display_modified_interval_title">Itakdang i-update bawat</string>
-     <string name="pref_update_only_in_release_period">Hulaan ang susunod na oras ng release</string>
--    <string name="intervals_header">Mga pagitan</string>
-     <string name="skipped_reason_not_in_release_period">Nilaktawan dahil walang inaasahang release ngayong araw</string>
-     <string name="has_results">May mga resulta</string>
-     <string name="delete_downloaded">Burahin ang na-download</string>
-@@ -728,10 +690,8 @@
-     <string name="pref_onboarding_guide">Gabay sa onboarding</string>
-     <string name="onboarding_guides_new_user">Bago sa %s? Inirerekomenda naming tingnan ang gabay sa pagsisimula.</string>
-     <string name="onboarding_action_finish">Magsimula</string>
--    <string name="onboarding_storage_selection_required">Dapat pumili ng isang folder</string>
-     <string name="onboarding_heading">Maligayang pagdating!</string>
-     <string name="onboarding_guides_returning_user">Muling pag-install ng %s?</string>
--    <string name="onboarding_action_skip">Laktawan</string>
-     <string name="onboarding_action_next">Susunod</string>
-     <string name="onboarding_description">Mag-set up muna tayo ng ilang bagay. Maaari mo ring baguhin ang mga ito anumang oras sa mga setting sa ibang pagkakataon.</string>
-     <string name="no_location_set">Walang nakatakdang lokasyon ng storage</string>
-@@ -757,7 +717,6 @@
-     <string name="ext_revoke_trust">Bawiin ang mga pinagkakatiwalaang hindi kilalang extension</string>
-     <string name="pref_webtoon_disable_zoom_out">Patayin ang pag-zoom out</string>
-     <string name="action_add_anyway">Idagdag pa rin</string>
--    <string name="pref_display_profile">Custom na profile sa display</string>
-     <string name="label_upcoming">Paparating</string>
-     <string name="upcoming_guide">Gabay sa Paparating</string>
-     <string name="upcoming_calendar_next">Susunod na Buwan</string>
-@@ -786,9 +745,6 @@
-     <string name="onboarding_permission_analytics_description">Magpadala ng hindi nakikilalang data ng paggamit para mapahusay ang mga feature ng app.</string>
-     <string name="non_library_settings">Lahat ng nabasang entry</string>
-     <string name="action_sort_random">Random</string>
--    <string name="ext_remove">Tanggalin</string>
--    <string name="ext_confirm_remove">Alisin ang Extension?</string>
--    <string name="remove_private_extension_message">Gusto mo ba talagang tanggalin ang \"%s\" na extension?</string>
-     <string name="pref_auto_update_manga_on_mark_read">I-update ang progress kapag namarka bilang nabasa na</string>
-     <string name="trackers_updated_summary">Na-update ang mga tracker sa kabanata %d</string>
-     <string name="pref_incognito_mode_extension_summary">Pinapa-pause ang kasaysayan ng pagbabasa para sa extension</string>
-@@ -963,4 +919,34 @@
-     <string name="update_check_skip_title">Laktawan ang %s?</string>
-     <string name="update_check_skip_message">Ang mga update ay karaniwang may kasamang mga bug fix at pagpapahusay sa seguridad. Hindi ka na muling ipapaalala tungkol sa bersyong ito, ngunit makakatanggap ka pa rin ng abiso kapag may lumabas na mas bagong bersyon.</string>
-     <string name="information_webview_crashed">Huminto sa paggana ang WebView at isinarado ang pahina</string>
-+    <string name="action_start_auto_scroll">Simulan ang auto scroll</string>
-+    <string name="action_auto_scroll_faster">Bilisan</string>
-+    <string name="action_auto_scroll_slower">Bagalan</string>
-+    <string name="pref_time_format">Pormat ng oras</string>
-+    <string name="follow_system">Sundan ang system</string>
-+    <string name="follow_language">Sundan ang wika</string>
-+    <string name="time_24_hours">24-oras</string>
-+    <string name="time_12_hours">12-oras</string>
-+    <string name="ext_confirm_uninstall">I-uninstall ang extension na ito?</string>
-+    <string name="pref_auto_scroll">Autoscroll</string>
-+    <string name="pref_auto_scroll_controls">Ipakita ang mga kontrol sa menu ng pagbabasa</string>
-+    <string name="pref_auto_scroll_controls_summary">Mag-scroll o maglipat ng mga pahina nang mag-isa, hanggang sa mahawakan mo ang screen</string>
-+    <string name="pref_crop_instead_of_zoom">I-crop sa halip na i-zoom</string>
-+    <string name="pref_fast_rendering_only">Di-paganahin ang mga tile</string>
-+    <string name="pref_hold_until_final">Ipakita ang lahat ng tile nang magkakasama</string>
-+    <string name="pref_read_with_volume_keys_summary">Maglipat ng pahina o mag-scroll gamit ang mga ito; sa long strip, pindutin at hawakan ang isa para patuloy na mag-scroll</string>
-+    <string name="pref_image_filters">Mga filter ng imahe</string>
-+    <string name="pref_tile_filters">Mga filter ng tile</string>
-+    <string name="pref_upscaler">Upscaler</string>
-+    <string name="pref_downscaler">Downscaler</string>
-+    <string name="action_choose_shader">Pumili ng shader</string>
-+    <string name="pref_disable_double_tap_gestures">Di-paganahin ang mga double tap gesture</string>
-+    <string name="action_add_shader">Idagdag ang shader</string>
-+    <string name="image_filter_invalid">Hindi maidagdag ang shader</string>
-+    <string name="shader_parameters">Mga parameter</string>
-+    <string name="shader_param_range">%1$s hanggang %2$s, default %3$s</string>
-+    <string name="shader_param_default">Default %1$s</string>
-+    <string name="pref_redact_sensitive_headers">Itago ang mga sensitibong header</string>
-+    <string name="pref_redact_sensitive_headers_summary">Itinatago ang ilang sensitibong value sa mga log. Panatilihing naka-on para sa iyong seguridad kapag nagbabahagi ng mga log sa iba.</string>
-+    <string name="no_app_found">Walang nakitang app para buksan ito</string>
- </resources>
-diff --git a/i18n/src/commonMain/moko-resources/fr/strings.xml b/i18n/src/commonMain/moko-resources/fr/strings.xml
-index fabc4ef08..6c96a9feb 100644
---- a/i18n/src/commonMain/moko-resources/fr/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/fr/strings.xml
-@@ -11,7 +11,6 @@
-     <string name="action_filter">Filtre</string>
-     <string name="action_filter_bookmarked">Favori</string>
-     <string name="action_filter_unread">Non lus</string>
--    <string name="action_filter_empty">Retirer le filtre</string>
-     <string name="action_sort_alpha">Alphabétiquement</string>
-     <string name="action_sort_last_read">Dernier lu</string>
-     <string name="action_search">Rechercher</string>
-@@ -56,7 +55,6 @@
-     <string name="pref_category_advanced">Avancé</string>
-     <string name="pref_category_about">À propos</string>
-     <string name="pref_library_columns">Éléments par ligne</string>
--    <string name="portrait">Portrait</string>
-     <string name="landscape">Paysage</string>
-     <string name="pref_library_update_interval">Mises à jour automatiques</string>
-     <string name="update_never">Désactivé</string>
-@@ -122,8 +120,6 @@
-     <string name="pref_clear_database_summary">Supprimer l\'historique des séries qui ne sont pas enregistrées dans votre bibliothèque</string>
-     <string name="clear_database_completed">Séries supprimées</string>
-     <string name="version">Version</string>
--    <string name="pref_enable_acra">Envoyer des rapports de plantage</string>
--    <string name="pref_acra_summary">Aident à corriger les bugs. Aucune donnée sensible ne sera envoyée</string>
-     <string name="login_title">Connexion à %1$s</string>
-     <string name="username">Nom d\'utilisateur</string>
-     <string name="password">Mot de passe</string>
-@@ -132,7 +128,6 @@
-     <string name="ongoing">En cours</string>
-     <string name="unknown">Inconnu</string>
-     <string name="licensed">Licencié</string>
--    <string name="remove_from_library">Retirer de la bibliothèque</string>
-     <string name="display_mode_chapter">Chapitre %1$s</string>
-     <string name="chapter_downloading_progress">En téléchargement (%1$d/%2$d)</string>
-     <string name="chapter_error">Erreur</string>
-@@ -163,12 +158,9 @@
-     <string name="no_next_chapter">Chapitre suivant non trouvé</string>
-     <string name="decode_image_error">L\'image n\'a pas pu être chargée</string>
-     <string name="confirm_set_image_as_cover">Voulez-vous mettre cette image comme couverture ?</string>
--    <string name="download_queue_error">Une erreur est survenue lors du téléchargement des chapitres. Vous pouvez réessayer dans la section téléchargements</string>
-     <string name="notification_new_chapters">Des nouveaux chapitres ont été trouvés</string>
-     <string name="notification_cover_update_failed">La mise à jour de la couverture a échoué</string>
-     <string name="notification_first_add_to_library">Veuillez ajouter cette série à votre bibliothèque avant de faire cela</string>
--    <string name="file_select_cover">Sélectionner l\'image de couverture</string>
--    <string name="file_select_backup">Sélectionner fichier de sauvegarde</string>
-     <string name="update_check_confirm">Télécharger</string>
-     <string name="update_check_no_new_updates">Aucune mise à jour disponible</string>
-     <string name="update_check_notification_update_available">Mise à jour disponible !</string>
-@@ -188,9 +180,6 @@
-     <string name="pref_remove_after_marked_as_read">Après avoir été marqué comme lu</string>
-     <string name="sort_by_source">Par source</string>
-     <string name="updating_category">Mise à jour de la catégorie</string>
--    <string name="no_more_results">Pas d\'autres résultats</string>
--    <string name="snack_categories_deleted">Catégories supprimées</string>
--    <string name="action_undo">Annuler</string>
-     <string name="categories">Catégories</string>
-     <string name="manga">Séries de la bibliothèque</string>
-     <string name="history">Historique</string>
-@@ -200,17 +189,13 @@
-     <string name="download_notifier_download_paused">Téléchargement en pause</string>
-     <string name="local_source">Source locale</string>
-     <string name="chapter_paused">En pause</string>
--    <string name="action_open_log">Ouvrir le fichier</string>
-     <string name="action_restore">Restaurer</string>
-     <string name="restore_completed">Restauration terminée</string>
--    <string name="backup_choice">Que voulez-vous sauvegarder ?</string>
-     <string name="delete_downloads_for_manga">Supprimer les chapitres téléchargés ?</string>
-     <string name="track">Suivi</string>
-     <string name="action_sort_total">Total de chapitres</string>
-     <string name="pref_create_backup">Créer une sauvegarde</string>
--    <string name="pref_create_backup_summ">Peut être utilisé pour restaurer la bibliothèque actuelle</string>
-     <string name="pref_restore_backup">Restaurer une sauvegarde</string>
--    <string name="pref_restore_backup_summ">Restaurer la bibliothèque à partir d\'un fichier de sauvegarde</string>
-     <string name="pref_backup_interval">Fréquence de sauvegarde</string>
-     <string name="backup_created">Sauvegarde créée</string>
-     <string name="restoring_backup">Restauration de sauvegarde en cours</string>
-@@ -240,8 +225,6 @@
-     <string name="double_tap_anim_speed_0">Sans animation</string>
-     <string name="double_tap_anim_speed_normal">Normale</string>
-     <string name="double_tap_anim_speed_fast">Rapide</string>
--    <string name="manga_added_library">Ajouté à la bibliothèque</string>
--    <string name="manga_removed_library">Supprimé de la bibliothèque</string>
-     <string name="copied_to_clipboard">%1$s \na été copié dans le presse papier</string>
-     <string name="source_not_installed">Sources non installées : %1$s</string>
-     <string name="track_status">Statut</string>
-@@ -363,7 +346,6 @@
-     <string name="sort_by_upload_date">Par date de téléversement</string>
-     <string name="label_data">Donnée</string>
-     <string name="backup_restore_missing_sources">Sources manquantes :</string>
--    <string name="invalid_backup_file_missing_manga">Cette sauvegarde ne contient aucune série dans sa bibliothèque.</string>
-     <string name="invalid_backup_file">Fichier de sauvegarde invalide :</string>
-     <string name="pref_library_update_refresh_metadata">Actualiser automatiquement les métadonnées</string>
-     <string name="action_migrate">Migrer</string>
-@@ -385,7 +367,6 @@
-     <string name="tapping_inverted_horizontal">Horizontal</string>
-     <string name="tapping_inverted_none">Non</string>
-     <string name="pref_read_with_tapping_inverted">Inverser les zones tactiles</string>
--    <string name="unknown_status">Statut inconnu</string>
-     <string name="unknown_author">Auteur inconnu</string>
-     <string name="whats_new">Quoi de neuf</string>
-     <string name="download_insufficient_space">Impossible de télécharger les chapitres, l\'espace de stockage est insuffisant</string>
-@@ -393,7 +374,6 @@
-     <string name="action_sort_date_added">Date ajoutée</string>
-     <string name="pref_category_reading_mode">Mode de lecture</string>
-     <string name="pref_category_theme">Thème</string>
--    <string name="no_pinned_sources">Vous n\'avez aucune source épinglée</string>
-     <string name="channel_complete">Compléter</string>
-     <string name="channel_progress">Progression</string>
-     <string name="channel_errors">Erreurs</string>
-@@ -418,7 +398,6 @@
-     <string name="spen_next_page">Page suivante</string>
-     <string name="spen_previous_page">Page précédente</string>
-     <string name="migration_help_guide">Guide de migration des sources</string>
--    <string name="myanimelist_relogin">Veuillez vous reconnecter à MAL</string>
-     <string name="file_picker_error">L’application de sélection de fichier est introuvable</string>
-     <string name="track_finished_reading_date">Date de fin</string>
-     <string name="track_started_reading_date">Date de début</string>
-@@ -464,7 +443,6 @@
-     <string name="pref_reader_actions">Actions</string>
-     <string name="pref_grayscale">Niveaux de gris</string>
-     <string name="error_no_match">Aucune correspondance trouvée</string>
--    <string name="source_unsupported">La source n\'est pas prise en charge</string>
-     <string name="unread">Non lu</string>
-     <string name="date">Date</string>
-     <string name="local_filter_order_by">Trier par</string>
-@@ -513,7 +491,6 @@
-     <string name="action_track">Suivre</string>
-     <string name="getting_started_guide">Guide de démarrage</string>
-     <string name="pref_tablet_ui_mode">Mode tablette</string>
--    <string name="help_translate">Aider à traduire</string>
-     <string name="pref_remove_exclude_categories">Catégories exclues</string>
-     <string name="ext_app_info">Infos sur l\'application</string>
-     <string name="ext_installer_shizuku_unavailable_dialog">Installez et démarrez Shizuku pour utiliser Shizuku comme installateur d\'extensions.</string>
-@@ -551,7 +528,6 @@
-     <string name="skipped_reason_completed">Sauté car la série est terminée</string>
-     <string name="skipped_reason_not_started">Sauté car aucun chapitre n\'est lu</string>
-     <string name="skipped_reason_not_caught_up">Sauté car il y a des chapitres non lus</string>
--    <string name="learn_more">Appuyez pour en savoir plus</string>
-     <string name="rotation_reverse_portrait">Portrait inversé</string>
-     <string name="action_move_to_top_all_for_series">Déplacer la série vers le haut</string>
-     <string name="disabled_nav">Désactivé</string>
-@@ -565,9 +541,6 @@
-     <string name="action_sort_last_manga_update">Dernière vérification des mises à jour</string>
-     <string name="action_sort_unread_count">Nombre de non-lus</string>
-     <string name="source_empty_screen">Aucune source trouvée</string>
--    <string name="split_tall_images_summary">Améliore les performances du lecteur</string>
--    <string name="download_notifier_split_page_not_found">Page %d introuvable lors du fractionnement</string>
--    <string name="download_notifier_split_page_path_not_found">Impossible de trouver le chemin du fichier de la page %d</string>
-     <string name="pref_reset_viewer_flags">Réinitialiser les paramètres du lecteur par série</string>
-     <string name="pref_reset_viewer_flags_summary">Réinitialise le mode de lecture et l\'orientation de toutes les séries</string>
-     <string name="pref_reset_viewer_flags_success">Paramètres du lecteur réinitialisés</string>
-@@ -581,7 +554,6 @@
-     <string name="unfinished_list">Liste des non terminés</string>
-     <string name="complete_list">Liste des lectures terminées</string>
-     <string name="network_not_metered">Uniquement sur réseau illimité</string>
--    <string name="cant_open_last_read_chapter">Impossible d\'ouvrir le dernier chapitre lu</string>
-     <string name="custom_cover">Couverture personnalisée</string>
-     <string name="not_installed">Non installé</string>
-     <string name="pref_app_language">Langue de l\'application</string>
-@@ -595,7 +567,6 @@
-     <string name="action_remove_everything">Tout retirer</string>
-     <string name="appwidget_updates_description">Voir les séries de votre bibliothèque récemment mises à jour</string>
-     <string name="appwidget_unavailable_locked">Le Widget n\'est pas disponible lorsque l\'application est verrouillée</string>
--    <string name="error_user_agent_string_blank">La liste d\'agents utilisateurs ne peut être vide</string>
-     <string name="update_already_running">Une mise à jour est déjà en cours</string>
-     <string name="theme_tidalwave">Raz-de-marée</string>
-     <string name="download_ahead">Téléchargement anticipé</string>
-@@ -606,7 +577,6 @@
-     <string name="multi_lang">Multiple</string>
-     <string name="updates_last_update_info">Dernière mise à jour de la bibliothèque le : %s</string>
-     <string name="remove_manga">Vous êtes sur le point de retirer « %s » de votre bibliothèque</string>
--    <string name="missing_storage_permission">Autorisations de stockage non accordées</string>
-     <string name="action_search_hint">Recherche…</string>
-     <string name="skipped_reason_not_always_update">Ignorée car la série ne nécessite pas de mises à jour</string>
-     <string name="crash_screen_title">Oups !</string>
-@@ -626,7 +596,6 @@
-     <string name="unknown_title">Titre inconnu</string>
-     <string name="updates_last_update_info_just_now">À l\'instant</string>
-     <string name="action_open_random_manga">Ouvrir une série au hasard</string>
--    <string name="fdroid_warning">Les versions de F-Droid ne sont pas officiellement prises en charge. \nAppuyez pour en savoir plus.</string>
-     <string name="information_no_entries_found">Aucune série trouvée dans cette catégorie</string>
-     <string name="download_notifier_cache_renewal">Vérification des téléchargements</string>
-     <string name="action_display_show_continue_reading_button">Bouton \"Reprendre\"</string>
-@@ -658,7 +627,6 @@
-     <string name="label_tracked_titles">Séries suivies</string>
-     <string name="label_mean_score">Note moyenne</string>
-     <string name="pref_library_update_show_tab_badge">Afficher le nombre de chapitres non lus sur l\'icône des mises à jour</string>
--    <string name="copied_to_clipboard_plain">Copié dans le presse-papier</string>
-     <string name="pref_skip_dupe_chapters">Ignorer les chapitres en double</string>
-     <string name="track_error">%1$s erreur : %2$s</string>
-     <string name="enhanced_services_not_installed">Disponible mais la source n\'est pas installée : %s</string>
-@@ -666,7 +634,6 @@
-     <string name="pref_hide_in_library_items">Masquer les séries déjà présentes dans la bibliothèque</string>
-     <string name="action_copy_to_clipboard">Copier dans le presse-papier</string>
-     <string name="action_update_category">Mettre à jour la catégorie</string>
--    <string name="split_tall_images">Diviser les grandes images</string>
-     <string name="overlay_header">Superposition</string>
-     <string name="pref_page_rotate_invert">Inverser l\'orientation des pages larges retournées</string>
-     <string name="pref_page_rotate">Tourner les pages larges pour qu\'elles rentrent</string>
-@@ -674,23 +641,18 @@
-     <string name="pref_chapter_swipe_start">Action de glisser à gauche</string>
-     <string name="pref_chapter_swipe_end">Action de glisser à droite</string>
-     <string name="pref_double_tap_zoom">Appuyez deux fois pour zoomer</string>
--    <string name="action_sort_next_updated">Prochaine mise à jour prévue</string>
-     <string name="pref_update_only_in_release_period">Prédiction de la prochaine date sortie</string>
--    <string name="action_set_interval">Définir l\'intervalle</string>
-     <string name="action_ok">Valider</string>
-     <string name="action_filter_interval_custom">Fréquence de mise à jour personnalisée</string>
-     <string name="information_cloudflare_help">Appuyez ici pour de l\'aide sur Cloudflare</string>
-     <string name="unlock_app_title">Débloquer %s</string>
-     <string name="syncing_library">Synchronisation de la bibliothèque</string>
--    <string name="intervals_header">Intervalles</string>
-     <string name="library_sync_complete">Synchronisation de la bibliothèque complété</string>
-     <string name="exception_offline">Aucune connexion internet</string>
-     <string name="download_cache_invalidated">Recréation de l\'index de téléchargement</string>
-     <string name="skipped_reason_not_in_release_period">Ignoré car aucune sortie n\'était attendue aujourd\'hui</string>
-     <string name="has_results">A des résultats</string>
--    <string name="manga_display_interval_title">Estimer chaque</string>
-     <string name="exception_http">HTTP %d, consulter le site Web dans WebView</string>
--    <string name="manga_display_modified_interval_title">Configurer pour mettre à jour tous les</string>
-     <string name="action_move_to_bottom_all_for_series">Déplacer la série vers le bas</string>
-     <string name="track_delete_remote_text">Supprimez également de %s</string>
-     <string name="exception_unknown_host">Impossible de joindre %s</string>
-@@ -711,10 +673,8 @@
-     <string name="pref_storage_location">Emplacement de stockage</string>
-     <string name="pref_flash_page_summ">Réduire le ghosting sur les écrans e-ink</string>
-     <string name="pref_storage_location_info">Utilisé pour les backups automatiques, téléchargements des chapitres et la source locale.</string>
--    <string name="onboarding_storage_selection_required">Un dossier doit être sélectionné</string>
-     <string name="available_disk_space_info">Disponible : %1$s / Total : %2$s</string>
-     <string name="onboarding_heading">Bienvenue !</string>
--    <string name="onboarding_action_skip">Passer</string>
-     <string name="pref_storage_usage">Utilisation du stockage</string>
-     <string name="onboarding_action_next">Suivant</string>
-     <string name="no_location_set">Aucun emplacement de stockage défini</string>
-@@ -757,7 +717,6 @@
-     <string name="source_settings">Paramètres sources</string>
-     <string name="action_add_anyway">Ajouter tout de même</string>
-     <string name="label_upcoming">À venir</string>
--    <string name="pref_display_profile">Profil d\'affichage personnalisé</string>
-     <string name="pref_webtoon_disable_zoom_out">Désactiver le zoom arrière</string>
-     <string name="action_view_upcoming">Afficher les mises à jour à venir</string>
-     <string name="upcoming_guide">Guide à venir</string>
-@@ -783,14 +742,11 @@
-     <string name="pref_security">Sécurité</string>
-     <string name="non_library_settings">Toutes les séries lues</string>
-     <string name="confirm_tracker_update">Mettre à jour les trackers au chapitre %d ?</string>
--    <string name="ext_remove">Retirer</string>
--    <string name="ext_confirm_remove">Retirer l\'Extension ?</string>
-     <string name="onboarding_permission_analytics_description">Envoyer des données d\'utilisation anonymes pour améliorer les fonctionnalités de l\'application.</string>
-     <string name="trackers_updated_summary">Trackers mis à jour au chapitre %d</string>
-     <string name="manga_interval_expected_update_null">Cette série est soit terminée, soit il n\'y a pas de date de sortie prévue.</string>
-     <string name="file_picker_uri_permission_unsupported">L\'application n\'a pas obtenu l\'accès au dossier. Il se peut qu\'elle ne fonctionne pas comme prévu.</string>
-     <string name="invalid_backup_file_unknown">Le fichier de sauvegarde est corrompu</string>
--    <string name="remove_private_extension_message">Voulez-vous vraiment retirer l\'extension \"%s\" ?</string>
-     <string name="pref_mark_duplicate_read_chapter_read_existing">Après avoir lu un chapitre</string>
-     <string name="pref_mark_duplicate_read_chapter_read_new">Après avoir acquis le chapitre suivant</string>
-     <string name="library_exported">Librairie exportée</string>
-diff --git a/i18n/src/commonMain/moko-resources/gl/strings.xml b/i18n/src/commonMain/moko-resources/gl/strings.xml
-index 865c788e8..5bfd4d2e7 100644
---- a/i18n/src/commonMain/moko-resources/gl/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/gl/strings.xml
-@@ -106,7 +106,6 @@
-     <string name="pref_library_update_interval">Actualizacións automáticas</string>
-     <string name="pref_category_library_update">Actualización global</string>
-     <string name="landscape">Horizontal</string>
--    <string name="portrait">Vertical</string>
-     <string name="pref_library_columns">Tamaño da reixa</string>
-     <string name="pref_category_display">Amosar</string>
-     <string name="hide_notification_content">Esconder o contido das notificacións</string>
-@@ -117,7 +116,6 @@
-     <string name="lock_when_idle">Bloquear por inactividade</string>
-     <string name="lock_with_biometrics">Requerir desbloqueo</string>
-     <string name="file_picker_error">Non se atopou unha aplicación para seleccionar ficheiros</string>
--    <string name="myanimelist_relogin">Inicia sesión en MAL de novo</string>
-     <string name="requires_app_restart">Require reiniciar a aplicación para que surxa efecto</string>
-     <string name="pref_category_security">Seguridade e privacidade</string>
-     <string name="pref_manage_notifications">Xestionar notificacións</string>
-@@ -139,8 +137,6 @@
-     <string name="action_webview_forward">Adiante</string>
-     <string name="action_webview_back">Atrás</string>
-     <string name="action_restore">Restaurar</string>
--    <string name="action_open_log">Abrir rexistro</string>
--    <string name="action_undo">Desfacer</string>
-     <string name="action_reset">Resetear</string>
-     <string name="action_save">Gardar</string>
-     <string name="action_share">Compartir</string>
-@@ -200,7 +196,6 @@
-     <string name="action_sort_last_read">Último lido</string>
-     <string name="action_sort_total">Capítulos totais</string>
-     <string name="action_sort_alpha">Alfabeticamente</string>
--    <string name="action_filter_empty">Quitar filtro</string>
-     <string name="action_filter_unread">Non lidos</string>
-     <string name="action_filter_bookmarked">Favoritos</string>
-     <string name="action_filter">Filtro</string>
-@@ -252,7 +247,6 @@
-     <string name="pref_create_folder_per_manga_summary">Crea cartafoles segundo o título dos elementos</string>
-     <string name="rotation_portrait">Vertical</string>
-     <string name="rotation_landscape">Horizontal</string>
--    <string name="split_tall_images_summary">Mellora o rendemento do lector</string>
-     <string name="website">Páxina web</string>
-     <string name="confirm_set_chapter_settings">Estás seguro de querer gardar estes axustes como por defecto?</string>
-     <string name="picture_saved">Imaxe gardada</string>
-@@ -265,7 +259,6 @@
-     <string name="check_for_updates">Procurar actualizacións</string>
-     <string name="licenses">Licenzas de código aberto</string>
-     <string name="privacy_policy">Política de privacidade</string>
--    <string name="pref_acra_summary">Axuda a corrixir os erros. Non se enviará ningunha información sensíbel</string>
-     <string name="notification_incognito_text">Desactivar o modo incógnito</string>
-     <string name="login">Iniciar sesión</string>
-     <string name="downloaded_chapters">Capítulos descargados</string>
-@@ -280,19 +273,14 @@
-     <string name="download_ahead_info">Só funciona con elementos da biblioteca e se o capítulo actual e o seguinte xa están descargados.</string>
-     <string name="restore_completed">Restauración completada</string>
-     <string name="restore_duration">%1$02d min, %2$02d seg</string>
--    <string name="backup_choice">De que queres facer unha copia de seguridade?</string>
--    <string name="missing_storage_permission">Non se concederon os permisos de almacenamento</string>
-     <string name="empty_backup_error">Ningún elemento na biblioteca co que facer a copia de seguridade</string>
-     <string name="backup_info">Deberías gardar duplicados das copias de seguridade fora do teu dispositivo.</string>
-     <string name="pref_clear_cookies">Limpar cookies</string>
-     <string name="pref_user_agent_string">Nome do axente de usuario (\"user agent\") por defecto</string>
--    <string name="error_user_agent_string_blank">O axente de usuario non pode estar vacío</string>
-     <string name="used_cache">Usado: %1$s</string>
-     <string name="pref_auto_clear_chapter_cache">Borrar a caché dos capítulos ao pechar a aplicación</string>
-     <string name="battery_optimization_setting_activity_not_found">Non se puideron abrir os axustes do dispositivo</string>
--    <string name="pref_enable_acra">Enviar informes de erros</string>
-     <string name="tabs_header">Lapelas</string>
--    <string name="no_more_results">Non hai máis resultados</string>
-     <string name="last_used_source">Usado recentemente</string>
-     <string name="latest">Máis recente</string>
-     <string name="add_to_library">Engadir á biblioteca</string>
-@@ -346,7 +334,6 @@
-     <string name="restoring_backup_canceled">Cancelouse a restauración</string>
-     <string name="label_network">Rede</string>
-     <string name="password">Contrasinal</string>
--    <string name="fdroid_warning">As versións de F-Droid non teñen soporte oficial. \nPreme para saber máis.</string>
-     <string name="login_success">Conectado</string>
-     <string name="enhanced_services">Servizos de seguimento mellorados</string>
-     <string name="enhanced_tracking_info">Estes servizos proporcionan funcións melloradas para fontes concretas. Faise un seguimento automático dos elementos ao engadilos á biblioteca.</string>
-@@ -373,7 +360,6 @@
-     <string name="creating_backup_error">Non se puido facer a copia de seguridade</string>
-     <string name="pref_refresh_library_covers">Actualizar as portadas da biblioteca</string>
-     <string name="invalid_backup_file">O arquivo da copia de seguridade non é válido:</string>
--    <string name="invalid_backup_file_missing_manga">A copia de seguriade non contén ningún elemento da biblioteca.</string>
-     <string name="pref_dns_over_https">DNS por HTTPS (DoH)</string>
-     <string name="update_72hour">Cada 3 días</string>
-     <string name="downloaded_only_summary">Filtra tódolos elementos da túa biblioteca</string>
-@@ -475,8 +461,6 @@
-     <string name="fourth_to_last">Anterior ao antepenúltimo capítulo lido</string>
-     <string name="download_ahead">Descargar por adiantado</string>
-     <string name="save_chapter_as_cbz">Gardar como arquivo CBZ</string>
--    <string name="pref_create_backup_summ">Pode usarse para restaurar a biblioteca actual</string>
--    <string name="pref_restore_backup_summ">Restaurar a biblioteca dende unha copia de seguridade</string>
-     <string name="backup_created">Creouse a copia de seguridade</string>
-     <string name="restoring_backup_error">Fallou a restauración da copia de seguridade</string>
-     <string name="backup_restore_missing_trackers">Servizos de seguimento sen conectar:</string>
-@@ -493,7 +477,6 @@
-     <string name="about_dont_kill_my_app">Algúns fabricantes teñen restricións adicionais para as aplicacións que causan a detención dos servizos en segundo plano. Esta páxina web ten máis información sobre como arranxalo.</string>
-     <string name="pref_verbose_logging_summary">Amosar rexistros detallados no rexistro do sistema (diminúe o rendemento da aplicación)</string>
-     <string name="whats_new">Novidades</string>
--    <string name="help_translate">Axudar coa tradución</string>
-     <string name="login_title">Iniciar sesión en %1$s</string>
-     <string name="updating_category">Actualizando a categoría</string>
-     <string name="unknown_error">Erro descoñecido</string>
-@@ -508,7 +491,6 @@
-     <string name="decode_image_error">Non se puido cargar a imaxe</string>
-     <string name="transition_no_previous">Non hai ningún capítulo anterior</string>
-     <string name="page_list_empty_error">Non se atopou ningunha páxina</string>
--    <string name="download_queue_error">Non foi posible descargar os capítulos. Podes tentar de novo na sección de descargas</string>
-     <string name="download_insufficient_space">Non se puideron descargar os capítulos por falta de espazo de almacenamento</string>
-     <string name="notification_chapters_single">Capítulo %1$s</string>
-     <string name="skipped_reason_completed">Omitiuse porque a serie está rematada</string>
-@@ -523,9 +505,7 @@
-     <string name="track_remove_start_date_conf_text">Isto eliminará a data de comezo seleccionada de %s</string>
-     <string name="spen_next_page">Páxina seguinte</string>
-     <string name="migrate">Migrar</string>
--    <string name="manga_removed_library">Eliminado da biblioteca</string>
-     <string name="manga_info_expand">Máis</string>
--    <string name="copied_to_clipboard_plain">Copiado ao portapapeis</string>
-     <string name="display_mode_chapter">Capítulo %1$s</string>
-     <string name="chapter_error">Erro</string>
-     <string name="wish_list">Para ler máis adiante</string>
-@@ -547,10 +527,8 @@
-     <string name="score">Puntuación</string>
-     <string name="track_status">Estado</string>
-     <string name="track_type">Tipo</string>
--    <string name="source_unsupported">Fonte non soportada</string>
-     <string name="updates_last_update_info_just_now">Agora mesmo</string>
-     <string name="information_no_entries_found">Non se atoparon elementos nesta categoría</string>
--    <string name="manga_added_library">Engadido á biblioteca</string>
-     <string name="dropped">Abandonado</string>
-     <string name="on_hold_list">Lista de en espera</string>
-     <string name="label_overview_section">Resumo</string>
-@@ -584,7 +562,6 @@
-     <string name="skipped_reason_not_caught_up">Oimitiuse porque hai capítulos sin ler</string>
-     <string name="update_check_eol">Esta versión de Android xa non ten soporte</string>
-     <string name="download_notifier_no_network">Non hai ningunha conexión de rede dispoñible</string>
--    <string name="remove_from_library">Eliminar da biblioteca</string>
-     <string name="chapter_settings_updated">Actualizáronse os axustes por defecto dos capítulos</string>
-     <string name="appwidget_updates_description">Ver os elementos da biblioteca actualizados recentemente</string>
-     <string name="remove_manga">Vas eliminar \"%s\" da túa biblioteca</string>
-@@ -594,20 +571,16 @@
-     <string name="chapter_progress">Páxina: %1$d</string>
-     <string name="error_saving_picture">Produciuse un erro ao gardar a imaxe</string>
-     <string name="update_check_confirm">Descargar</string>
--    <string name="learn_more">Preme para saber máis</string>
-     <string name="notification_cover_update_failed">Erro ao actualizar a portada</string>
-     <string name="show_chapter_number">Número do capítulo</string>
--    <string name="download_notifier_split_page_path_not_found">Non se atopou a ruta do ficheiro da páxina %d</string>
-     <string name="channel_complete">Rematada</string>
-     <string name="channel_new_chapters">Actualizacións de capítulos</string>
-     <string name="information_webview_required">Mihon necesita WebView</string>
--    <string name="download_notifier_split_page_not_found">Non se atopou a páxina %d ao separar</string>
-     <string name="channel_common">Xeral</string>
-     <string name="crash_screen_title">Vaia!</string>
-     <string name="download_notifier_cache_renewal">Comprobando as descargas</string>
-     <string name="repeating">Relendo</string>
-     <string name="local_source_help_guide">Guía de fonte local</string>
--    <string name="no_pinned_sources">Non tes ningunha fonte fixada</string>
-     <string name="local_invalid_format">Formato de capítulo non válido</string>
-     <string name="set_as_cover">Usar como portada</string>
-     <string name="cover_updated">Portada actualizada</string>
-@@ -633,10 +606,8 @@
-     <string name="reading_list">Lista de lectura</string>
-     <string name="are_you_sure">Estás seguro?</string>
-     <string name="other_source">Outros</string>
--    <string name="unknown_status">Estado descoñecido</string>
-     <string name="source_not_installed">Fonte non instalada: %1$s</string>
-     <string name="track_error">Erro %1$s: %2$s</string>
--    <string name="snack_categories_deleted">Categorías eliminadas</string>
-     <string name="dialog_with_checkbox_remove_description">Isto eliminará a data de lectura deste capítulo. Estás seguro?</string>
-     <string name="unfinished_list">Lista de inacabados</string>
-     <string name="error_no_match">Non se atoparon coincidencias</string>
-@@ -648,7 +619,6 @@
-     <string name="updates_last_update_info">Última actualización da biblioteca: %s</string>
-     <string name="recent_manga_time">Cap. %1$s - %2$s</string>
-     <string name="clear_history_confirmation">Estás seguro? Perderás o historial.</string>
--    <string name="cant_open_last_read_chapter">Non se puido abrir o último capítulo lido</string>
-     <string name="label_read_chapters">Lidos</string>
-     <string name="seconds_short">%dseg</string>
-     <string name="label_tracked_titles">Elementos en seguimento</string>
-@@ -657,13 +627,10 @@
-     <string name="notification_chapters_single_and_more">Capítulo %1$s e %2$d máis</string>
-     <string name="notification_chapters_multiple">Capítulos %1$s</string>
-     <string name="skipped_reason_not_always_update">Omitiuse porque esta serie non require actualizarse</string>
--    <string name="file_select_cover">Elexir a imaxe de portada</string>
--    <string name="file_select_backup">Elexir o ficheiro da copia de seguridade</string>
-     <string name="update_check_no_new_updates">Non hai novas actualizacións dispoñibles</string>
-     <string name="update_check_notification_update_available">Nova versión dispoñible!</string>
-     <string name="channel_errors">Erros</string>
-     <string name="action_global_search_query">Procurar \"%1$s\" globalmente</string>
--    <string name="split_tall_images">Dividir as imaxes altas</string>
-     <string name="action_update_category">Actualizar categoría</string>
-     <string name="pref_hide_in_library_items">Ocultar elementos que xa estén na biblioteca</string>
-     <string name="action_copy_to_clipboard">Copiar ao portapapeis</string>
-@@ -676,12 +643,10 @@
-     <string name="pref_debug_info">Información de depuración</string>
-     <string name="selected">Seleccionado</string>
-     <string name="not_selected">Non seleccionado</string>
--    <string name="action_set_interval">Establecer intervalo</string>
-     <string name="exception_unknown_host">Non se puido acceder a %s</string>
-     <string name="exception_offline">Sen conexión a Internet</string>
-     <string name="onboarding_description">Primeiro hai que configurar algunhas cousas. Sempre podes modificalas nos axustes.</string>
-     <string name="onboarding_action_next">Seguinte</string>
--    <string name="onboarding_storage_selection_required">Debes elexir un cartafol</string>
-     <string name="onboarding_storage_help_action">Guía de almacenamento</string>
-     <string name="onboarding_storage_help_info">Actualizaches dende unha versión máis antiga e non sabes que elixir? Bótalle unha ollada á guía de almacenamento.</string>
-     <string name="theme_nord">Nórdico</string>
-@@ -696,7 +661,6 @@
-     <string name="scanlator">Equipo de tradución</string>
-     <string name="label_data_storage">Datos e almacenamento</string>
-     <string name="unlock_app_title">Desbloquear %s</string>
--    <string name="action_sort_next_updated">Próxima actualización prevista</string>
-     <string name="action_apply">Aplicar</string>
-     <string name="action_ok">Aceptar</string>
-     <string name="action_move_to_bottom_all_for_series">Mover ao último posto</string>
-@@ -704,7 +668,6 @@
-     <string name="pref_onboarding_guide">Guía de benvida</string>
-     <string name="onboarding_heading">Dámosche a benvida!</string>
-     <string name="onboarding_action_finish">Comecemos</string>
--    <string name="onboarding_action_skip">Omitir</string>
-     <string name="onboarding_storage_info">Elixe o cartafol onde %1$s almacenará os capítulos descargados, as copias de seguridade e máis. \n \nRecoméndase usar un cartafol dedicado. \n \nElixir cartafol: %2$s</string>
-     <string name="onboarding_storage_action_select">Elixe un cartafol</string>
-     <string name="onboarding_permission_install_apps">Permiso para instalar aplicacións</string>
-@@ -740,12 +703,9 @@
-     <string name="syncing_library">Sincronizando a biblioteca</string>
-     <string name="relative_time_span_never">Nunca</string>
-     <string name="label_upcoming">Proximamente</string>
--    <string name="pref_display_profile">Perfil de visualización personalizado</string>
-     <string name="private_settings">Incluír configuracións sensibles (por exemplo, as chaves de inicio de sesión en plataformas de seguimento)</string>
-     <string name="action_bar_up_description">Navegar arriba</string>
-     <string name="library_sync_complete">A biblioteca sincronizouse correctamente</string>
--    <string name="intervals_header">Intervalos</string>
--    <string name="manga_display_interval_title">Estimar cada</string>
-     <string name="manga_interval_expected_update">Prevese que o seguinte capítulo saia en %1$s, compróbase cada %2$s.</string>
-     <string name="manga_interval_custom_amount">Frecuencia de actualización personalizada:</string>
-     <string name="track_delete_title">Queres deixar de seguir %s?</string>
-@@ -753,7 +713,6 @@
-     <string name="skipped_reason_not_in_release_period">Omitiuse porque hoxe non se esperaba ningunha publicación</string>
-     <string name="file_null_uri_error">Non se elixiu ningún arquivo</string>
-     <string name="last_auto_backup_info">Última copia de seguridade automática: %s</string>
--    <string name="manga_display_modified_interval_title">Actualizar cada</string>
-     <string name="manga_interval_expected_update_soon">Pronto</string>
-     <string name="exclude_scanlators">Excluír equipos de tradución</string>
-     <string name="no_scanlators_found">Non se atopou ningún equipo de tradución</string>
-@@ -776,8 +735,6 @@
-     <string name="onboarding_permission_crashlytics">Enviar rexistro de erros</string>
-     <string name="non_library_settings">Todas as obras lidas</string>
-     <string name="pref_download_new_unread_chapters_only">Omitir a descarga de capítulos duplicados xa lidos</string>
--    <string name="ext_confirm_remove">Queres eliminar a extensión?</string>
--    <string name="remove_private_extension_message">Seguro que queres eliminar a extensión \"%s\"?</string>
-     <string name="pref_flash_duration_summary">%1$s ms</string>
-     <string name="invalid_backup_file_json">Copia de seguridade JSON non compatible</string>
-     <string name="invalid_backup_file_unknown">O arquivo da copia de seguridade está corrupto</string>
-@@ -790,7 +747,6 @@
-     <string name="pref_flash_page_interval">Escintilar cada</string>
-     <string name="pref_flash_with">Escintilar con</string>
-     <string name="file_picker_uri_permission_unsupported">Non se puido obter un acceso continuo ao cartafol. É posible que a aplicación se comporte de xeito imprevisto.</string>
++        new.user_favorite_at IS NOT old.user_favorite_at
++    );
++END;
++
++CREATE TRIGGER record_library_removal
++AFTER UPDATE OF user_favorite_at ON manga
++WHEN new.state_is_syncing = 0 AND old.user_favorite_at IS NOT NULL AND new.user_favorite_at IS NULL
++BEGIN
++    INSERT OR REPLACE INTO library_removal (manga_id, removed_at) VALUES (new.id, strftime('%s', 'now'));
++END;
++
++CREATE TRIGGER clear_library_removal
++AFTER UPDATE OF user_favorite_at ON manga
++WHEN new.user_favorite_at IS NOT NULL
++BEGIN
++    DELETE FROM library_removal WHERE manga_id = new.id;
++END;
++-- SY <--
++
++ALTER TABLE chapter RENAME TO chapter_temp;
++
++CREATE TABLE chapter(
++    id INTEGER NOT NULL PRIMARY KEY,
++    manga_id INTEGER NOT NULL,
++    remote_url TEXT NOT NULL,
++    remote_name TEXT NOT NULL,
++    remote_scanlators TEXT NOT NULL,
++    remote_volume TEXT,
++    remote_number TEXT,
++    remote_date_upload INTEGER,
++    remote_order INTEGER NOT NULL,
++    remote_memo BLOB NOT NULL,
++    remote_language TEXT,
++    remote_content_access INTEGER NOT NULL,
++    remote_unlock_at INTEGER,
++    remote_note TEXT,
++    remote_thumbnail TEXT,
++    remote_stats TEXT NOT NULL,
++    remote_has_music INTEGER NOT NULL,
++    user_read INTEGER NOT NULL,
++    user_bookmark INTEGER NOT NULL,
++    user_last_page_read INTEGER NOT NULL,
++    state_date_fetch INTEGER NOT NULL,
++    -- SY -->
++    state_last_modified_at INTEGER NOT NULL DEFAULT 0,
++    state_version INTEGER NOT NULL DEFAULT 0,
++    state_is_syncing INTEGER NOT NULL DEFAULT 0,
++    -- SY <--
++    UNIQUE(manga_id, remote_url),
++    FOREIGN KEY(manga_id) REFERENCES manga (id)
++    ON DELETE CASCADE
++);
++
++-- A scanlator becomes the one trimmed element of the list, so a joint credit like "A, B" stays one name. The number is
++-- written as a source would, a whole number without its ".0" and others rounded to 3 decimals like the app does,
++-- and unknown (-1 and below, except the -2 some sources use on purpose) as NULL. The language is the manga's.
++INSERT INTO chapter(
++    id, manga_id, remote_url, remote_name, remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
++    user_last_page_read, state_date_fetch, remote_scanlators, remote_number, remote_language, remote_content_access,
++    remote_stats, remote_has_music,
++    -- SY -->
++    state_last_modified_at, state_version, state_is_syncing
++    -- SY <--
++)
++SELECT
++    id, manga_id, remote_url, remote_name, remote_date_upload, remote_order, remote_memo, user_read, user_bookmark,
++    user_last_page_read, state_date_fetch,
++    CASE WHEN trim(remote_scanlator) != '' THEN json_array(trim(remote_scanlator)) ELSE '[]' END,
++    nullif(
++        CASE
++            WHEN remote_chapter_number <= -1 AND remote_chapter_number != -2 THEN ''
++            WHEN round(remote_chapter_number, 3) = CAST(round(remote_chapter_number, 3) AS INTEGER)
++            THEN CAST(CAST(round(remote_chapter_number, 3) AS INTEGER) AS TEXT)
++            ELSE CAST(round(remote_chapter_number, 3) AS TEXT)
++        END,
++        ''
++    ),
++    (SELECT manga.remote_language FROM manga WHERE manga.id = chapter_temp.manga_id),
++    0,
++    '{}',
++    0,
++    -- SY -->
++    state_last_modified_at, state_version, state_is_syncing
++    -- SY <--
++FROM chapter_temp;
++
++DROP TABLE chapter_temp;
++
++CREATE INDEX chapter_state_date_fetch_index ON chapter(state_date_fetch);
++CREATE INDEX chapter_unread_state_date_fetch_index ON chapter(state_date_fetch) WHERE user_read = 0;
++
++-- SY -->
++CREATE INDEX chapter_remote_url_index ON chapter(remote_url);
++CREATE INDEX chapter_manga_id_state_last_modified_at_index ON chapter(manga_id, state_last_modified_at);
++
++-- The rebuild dropped the triggers that were on the old chapter table
++CREATE TRIGGER update_last_modified_at_chapter
++AFTER UPDATE ON chapter
++FOR EACH ROW
++WHEN new.state_is_syncing = 0 AND old.state_is_syncing = 0
++BEGIN
++  UPDATE chapter
++  SET state_last_modified_at = strftime('%s', 'now')
++  WHERE id = new.id;
++END;
++
++CREATE TRIGGER update_chapter_version AFTER UPDATE ON chapter
++WHEN new.state_is_syncing = 0 AND (
++    new.user_read != old.user_read OR
++    new.user_bookmark != old.user_bookmark OR
++    new.user_last_page_read != old.user_last_page_read
++)
++BEGIN
++    UPDATE chapter SET state_version = state_version + 1
++    WHERE id = new.id;
++END;
++-- SY <--
++
++PRAGMA legacy_alter_table = 0;
++
++CREATE VIEW historyView AS
++SELECT
++    history.id AS id,
++    manga.id AS mangaId,
++    chapter.id AS chapterId,
++    manga.remote_title AS title,
++    manga.remote_cover AS thumbnailUrl,
++    manga.source_id AS sourceId,
++    manga.user_favorite_at IS NOT NULL AS favorite,
++    manga.state_cover_last_modified AS coverLastModified,
++    chapter.remote_number AS chapterNumber,
++    history.read_at AS readAt,
++    history.read_duration AS readDuration,
++    max_read.read_at AS maxReadAt,
++    max_read.chapter_id AS maxReadAtChapterId,
++    -- SY -->
++    manga.user_title AS userTitle,
++    manga.user_thumbnail_url AS userThumbnailUrl
++    -- SY <--
++FROM manga
++JOIN chapter
++ON manga.id = chapter.manga_id
++JOIN history
++ON chapter.id = history.chapter_id
++JOIN (
++    SELECT manga_id, chapter_id, MAX(read_at) AS read_at
++    FROM history
++    GROUP BY manga_id
++) AS max_read
++ON chapter.manga_id = max_read.manga_id;
++
++CREATE VIEW libraryView AS
++SELECT
++    M.*,
++    coalesce(C.total, 0) AS totalCount,
++    coalesce(C.readCount, 0) AS readCount,
++    C.latestUpload AS latestUpload,
++    C.fetchedAt AS chapterFetchedAt,
++    -- Joining history to every chapter is the slowest part of the query, and only entries with excluded
++    -- scanlators need the chapters to leave theirs out
++    CASE WHEN EXISTS (SELECT 0 FROM excluded_scanlator WHERE excluded_scanlator.manga_id = M.id)
++    THEN (
++        SELECT max(history.read_at)
++        FROM history
++        JOIN chapter
++        ON chapter.id = history.chapter_id
++        WHERE history.manga_id = M.id
++        AND EXISTS (
++            SELECT 1
++            FROM chapter EC
++            JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
++            WHERE EC.id = chapter.id
++            AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
++        )
++    )
++    ELSE (SELECT max(history.read_at) FROM history WHERE history.manga_id = M.id)
++    END AS lastRead,
++    coalesce(C.bookmarkCount, 0) AS bookmarkCount,
++    coalesce(MC.categories, '0') AS categories
++FROM manga M
++LEFT JOIN (
++    SELECT
++        chapter.manga_id,
++        count(*) AS total,
++        sum(user_read) AS readCount,
++        max(chapter.remote_date_upload) AS latestUpload,
++        max(chapter.state_date_fetch) AS fetchedAt,
++        sum(chapter.user_bookmark) AS bookmarkCount
++    FROM chapter
++    WHERE EXISTS (
++        SELECT 1
++        FROM chapter EC
++        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
++        WHERE EC.id = chapter.id
++        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
++    )
++    AND chapter.manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
++    GROUP BY chapter.manga_id
++) AS C
++ON M.id = C.manga_id
++LEFT JOIN (
++    SELECT manga_id, group_concat(category_id) AS categories
++    FROM manga_category
++    WHERE manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
++    GROUP BY manga_id
++) AS MC
++ON MC.manga_id = M.id
++WHERE M.user_favorite_at IS NOT NULL;
++
++CREATE VIEW updatesView AS
++SELECT
++    manga.id AS mangaId,
++    manga.remote_title AS mangaTitle,
++    chapter.id AS chapterId,
++    chapter.remote_name AS chapterName,
++    chapter.remote_scanlators AS scanlators,
++    chapter.remote_url AS chapterUrl,
++    chapter.user_read AS read,
++    chapter.user_bookmark AS bookmark,
++    chapter.user_last_page_read AS lastPageRead,
++    manga.source_id AS sourceId,
++    manga.user_favorite_at IS NOT NULL AS favorite,
++    manga.remote_cover AS thumbnailUrl,
++    manga.state_cover_last_modified AS coverLastModified,
++    chapter.remote_date_upload AS dateUpload,
++    chapter.state_date_fetch AS dateFetch,
++    -- Set when every scanlator the chapter names is excluded
++    (
++        SELECT min(ES.scanlator)
++        FROM chapter EC
++        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
++        JOIN excluded_scanlator ES ON ES.manga_id = EC.manga_id AND ES.scanlator = S.value
++        WHERE EC.id = chapter.id
++        HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
++    ) AS excludedScanlator,
++    -- SY -->
++    manga.user_title AS userTitle,
++    manga.user_thumbnail_url AS userThumbnailUrl
++    -- SY <--
++FROM manga JOIN chapter
++ON manga.id = chapter.manga_id
++WHERE user_favorite_at IS NOT NULL
++AND state_date_fetch > user_favorite_at
++ORDER BY state_date_fetch DESC;
+diff --git a/data/src/main/sqldelight/tachiyomi/view/historyView.sq b/data/src/main/sqldelight/tachiyomi/view/historyView.sq
+index 52830c6f9..823fa1c35 100644
+--- a/data/src/main/sqldelight/tachiyomi/view/historyView.sq
++++ b/data/src/main/sqldelight/tachiyomi/view/historyView.sq
+@@ -8,7 +8,7 @@ SELECT
+     manga.source_id AS sourceId,
+     manga.user_favorite_at IS NOT NULL AS favorite,
+     manga.state_cover_last_modified AS coverLastModified,
+-    chapter.remote_chapter_number AS chapterNumber,
++    chapter.remote_number AS chapterNumber,
+     history.read_at AS readAt,
+     history.read_duration AS readDuration,
+     max_read.read_at AS maxReadAt,
+@@ -62,7 +62,7 @@ manga.remote_cover AS thumbnailUrl,
+ manga.source_id AS sourceId,
+ manga.user_favorite_at IS NOT NULL AS favorite,
+ manga.state_cover_last_modified AS coverLastModified,
+-chapter.remote_chapter_number AS chapterNumber,
++chapter.remote_number AS chapterNumber,
+ history.read_at AS readAt,
+ history.read_duration AS readDuration,
+ -- SY -->
+diff --git a/data/src/main/sqldelight/tachiyomi/view/libraryView.sq b/data/src/main/sqldelight/tachiyomi/view/libraryView.sq
+index 9a1598697..bd7bd14ef 100644
+--- a/data/src/main/sqldelight/tachiyomi/view/libraryView.sq
++++ b/data/src/main/sqldelight/tachiyomi/view/libraryView.sq
+@@ -14,10 +14,12 @@ SELECT
+         JOIN chapter
+         ON chapter.id = history.chapter_id
+         WHERE history.manga_id = M.id
+-        AND NOT EXISTS (
+-            SELECT 0 FROM excluded_scanlator
+-            WHERE excluded_scanlator.manga_id = M.id
+-            AND excluded_scanlator.scanlator = chapter.remote_scanlator
++        AND EXISTS (
++            SELECT 1
++            FROM chapter EC
++            JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
++            WHERE EC.id = chapter.id
++            AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+         )
+     )
+     ELSE (SELECT max(history.read_at) FROM history WHERE history.manga_id = M.id)
+@@ -34,10 +36,13 @@ LEFT JOIN (
+         max(chapter.state_date_fetch) AS fetchedAt,
+         sum(chapter.user_bookmark) AS bookmarkCount
+     FROM chapter
+-    LEFT JOIN excluded_scanlator
+-    ON chapter.manga_id = excluded_scanlator.manga_id
+-    AND chapter.remote_scanlator = excluded_scanlator.scanlator
+-    WHERE excluded_scanlator.scanlator IS NULL
++    WHERE EXISTS (
++        SELECT 1
++        FROM chapter EC
++        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
++        WHERE EC.id = chapter.id
++        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
++    )
+     AND chapter.manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
+     GROUP BY chapter.manga_id
+ ) AS C
+@@ -55,6 +60,8 @@ library:
+ SELECT
+     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
+     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
++    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
++    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
+     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
+     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
+     state_cover_last_modified, state_initialized,
+diff --git a/data/src/main/sqldelight/tachiyomi/view/updatesView.sq b/data/src/main/sqldelight/tachiyomi/view/updatesView.sq
+index 1f19a4fc4..e93dc2cd1 100644
+--- a/data/src/main/sqldelight/tachiyomi/view/updatesView.sq
++++ b/data/src/main/sqldelight/tachiyomi/view/updatesView.sq
+@@ -6,7 +6,7 @@ SELECT
+     manga.remote_title AS mangaTitle,
+     chapter.id AS chapterId,
+     chapter.remote_name AS chapterName,
+-    chapter.remote_scanlator AS scanlator,
++    chapter.remote_scanlators AS scanlators,
+     chapter.remote_url AS chapterUrl,
+     chapter.user_read AS read,
+     chapter.user_bookmark AS bookmark,
+@@ -17,23 +17,28 @@ SELECT
+     manga.state_cover_last_modified AS coverLastModified,
+     chapter.remote_date_upload AS dateUpload,
+     chapter.state_date_fetch AS dateFetch,
+-    excluded_scanlator.scanlator AS excludedScanlator,
++    -- Set when every scanlator the chapter names is excluded
++    (
++        SELECT min(ES.scanlator)
++        FROM chapter EC
++        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
++        JOIN excluded_scanlator ES ON ES.manga_id = EC.manga_id AND ES.scanlator = S.value
++        WHERE EC.id = chapter.id
++        HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
++    ) AS excludedScanlator,
+     -- SY -->
+     manga.user_title AS userTitle,
+     manga.user_thumbnail_url AS userThumbnailUrl
+     -- SY <--
+ FROM manga JOIN chapter
+ ON manga.id = chapter.manga_id
+-LEFT JOIN excluded_scanlator
+-ON manga.id = excluded_scanlator.manga_id
+-AND chapter.remote_scanlator = excluded_scanlator.scanlator
+ WHERE user_favorite_at IS NOT NULL
+ AND state_date_fetch > user_favorite_at
+ ORDER BY state_date_fetch DESC;
+ 
+ getRecentUpdatesWithFilters:
+ SELECT
+-    mangaId, mangaTitle, chapterId, chapterName, scanlator, chapterUrl, read, bookmark,
++    mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
+     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
+     excludedScanlator,
+     -- SY -->
+@@ -82,7 +87,7 @@ LIMIT :limit;
+ 
+ getReadUpdates:
+ SELECT
+-    mangaId, mangaTitle, chapterId, chapterName, scanlator, chapterUrl, read, bookmark,
++    mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
+     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
+     excludedScanlator,
+     -- SY -->
+@@ -96,7 +101,7 @@ LIMIT :limit;
+ 
+ getUnreadUpdates:
+ SELECT
+-    mangaId, mangaTitle, chapterId, chapterName, scanlator, chapterUrl, read, bookmark,
++    mangaId, mangaTitle, chapterId, chapterName, scanlators, chapterUrl, read, bookmark,
+     lastPageRead, sourceId, favorite, thumbnailUrl, coverLastModified, dateUpload, dateFetch,
+     excludedScanlator,
+     -- SY -->
+diff --git a/domain/src/main/java/eu/kanade/tachiyomi/extension/model/Extension.kt b/domain/src/main/java/eu/kanade/tachiyomi/extension/model/Extension.kt
+index 55f4156e0..d8640be1c 100644
+--- a/domain/src/main/java/eu/kanade/tachiyomi/extension/model/Extension.kt
++++ b/domain/src/main/java/eu/kanade/tachiyomi/extension/model/Extension.kt
+@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.source.Source
+ import mihon.domain.extension.model.ContentWarning
+ import mihon.domain.extension.model.ExtensionStore
+ import tachiyomi.domain.source.model.StubSource
++import tachiyomi.domain.source.model.languageOf
+ 
+ sealed interface Extension {
+ 
+@@ -72,7 +73,7 @@ sealed interface Extension {
+             fun toStubSource(): StubSource {
+                 return StubSource(
+                     id = this.id,
+-                    lang = this.lang,
++                    language = languageOf(this.lang),
+                     name = this.name,
+                 )
+             }
+diff --git a/domain/src/main/java/mihon/domain/manga/model/SManga.kt b/domain/src/main/java/mihon/domain/manga/model/SManga.kt
+index 428fb1e18..9f70c4a6a 100644
+--- a/domain/src/main/java/mihon/domain/manga/model/SManga.kt
++++ b/domain/src/main/java/mihon/domain/manga/model/SManga.kt
+@@ -1,7 +1,15 @@
+ package mihon.domain.manga.model
+ 
+ import eu.kanade.tachiyomi.source.model.SManga
++import tachiyomi.domain.manga.model.ContentRating
++import tachiyomi.domain.manga.model.ExternalLink
++import tachiyomi.domain.manga.model.ExtraInfo
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.MangaRating
++import tachiyomi.domain.manga.model.MangaStats
++import tachiyomi.domain.manga.model.MangaStatus
++import tachiyomi.domain.manga.model.MangaTracker
++import tachiyomi.domain.manga.model.PreferredReadingMode
+ 
+ fun SManga.toDomainManga(sourceId: Long): Manga {
+     return Manga.create().copy(
+@@ -11,13 +19,112 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
+         ogArtist = artist,
+         ogAuthor = author,
+         ogDescription = description,
+-        ogGenre = getGenres(),
++        ogGenre = getGenresOrNull(),
+         ogStatus = status.toLong(),
+         ogThumbnailUrl = thumbnail_url,
+         // SY <--
++        altTitles = altTitles,
++        banner = banner,
++        language = language?.ifEmpty { null }?.lowercase(),
++        originalLanguage = originalLanguage?.ifEmpty { null }?.lowercase(),
++        contentRating = contentRating?.toDomain(),
++        rating = rating?.toDomain(),
++        preferredReadingMode = readingMode?.toDomain(),
++        externalLinks = externalLinks.toDomain(),
++        extraInfo = extraInfo.toDomain(),
++        trackers = trackers.toDomain(),
++        stats = stats.toDomain(),
+         updateStrategy = update_strategy,
+         initialized = initialized,
+         memo = memo,
+         source = sourceId,
+     )
+ }
++
++fun SManga.Rating.toDomain(): MangaRating = MangaRating(score.coerceIn(0, 100), votes?.takeIf { it >= 0 })
++
++fun MangaRating.toSManga(): SManga.Rating = SManga.Rating(score, votes)
++
++@JvmName("externalLinksToDomain")
++fun List<SManga.ExternalLink>.toDomain(): List<ExternalLink> = filter { it.url.isNotBlank() }
++    .map { ExternalLink(it.label, it.url, it.language?.lowercase()) }
++
++@JvmName("externalLinksToSManga")
++fun List<ExternalLink>.toSManga(): List<SManga.ExternalLink> = map {
++    SManga.ExternalLink(it.label, it.url, it.language)
++}
++
++@JvmName("extraInfoToDomain")
++fun List<SManga.ExtraInfo>.toDomain(): List<ExtraInfo> = filter { it.label.isNotBlank() && it.value.isNotBlank() }
++    .map { ExtraInfo(it.label, it.value) }
++
++@JvmName("extraInfoToSManga")
++fun List<ExtraInfo>.toSManga(): List<SManga.ExtraInfo> = map { SManga.ExtraInfo(it.label, it.value) }
++
++fun Map<SManga.Tracker, String>.toDomain(): Map<MangaTracker, String> = filterValues { it.isNotBlank() }
++    .mapKeys { (tracker, _) -> tracker.toDomain() }
++
++fun Map<MangaTracker, String>.toSManga(): Map<SManga.Tracker, String> =
++    mapKeys { (tracker, _) -> tracker.toSManga() }
++
++fun SManga.Tracker.toDomain(): MangaTracker = when (this) {
++    SManga.Tracker.AniList -> MangaTracker.AniList
++    SManga.Tracker.Bangumi -> MangaTracker.Bangumi
++    SManga.Tracker.Comick -> MangaTracker.Comick
++    SManga.Tracker.Hikka -> MangaTracker.Hikka
++    SManga.Tracker.Kitsu -> MangaTracker.Kitsu
++    SManga.Tracker.MangaBaka -> MangaTracker.MangaBaka
++    SManga.Tracker.MangaUpdates -> MangaTracker.MangaUpdates
++    SManga.Tracker.MyAnimeList -> MangaTracker.MyAnimeList
++    SManga.Tracker.Shikimori -> MangaTracker.Shikimori
++    SManga.Tracker.AnimePlanet -> MangaTracker.AnimePlanet
++    SManga.Tracker.NovelUpdates -> MangaTracker.NovelUpdates
++}
++
++fun MangaTracker.toSManga(): SManga.Tracker = when (this) {
++    MangaTracker.AniList -> SManga.Tracker.AniList
++    MangaTracker.Bangumi -> SManga.Tracker.Bangumi
++    MangaTracker.Comick -> SManga.Tracker.Comick
++    MangaTracker.Hikka -> SManga.Tracker.Hikka
++    MangaTracker.Kitsu -> SManga.Tracker.Kitsu
++    MangaTracker.MangaBaka -> SManga.Tracker.MangaBaka
++    MangaTracker.MangaUpdates -> SManga.Tracker.MangaUpdates
++    MangaTracker.MyAnimeList -> SManga.Tracker.MyAnimeList
++    MangaTracker.Shikimori -> SManga.Tracker.Shikimori
++    MangaTracker.AnimePlanet -> SManga.Tracker.AnimePlanet
++    MangaTracker.NovelUpdates -> SManga.Tracker.NovelUpdates
++}
++
++fun SManga.ContentRating.toDomain(): ContentRating = when (this) {
++    SManga.ContentRating.Everyone -> ContentRating.Everyone
++    SManga.ContentRating.Teen -> ContentRating.Teen
++    SManga.ContentRating.Mature -> ContentRating.Mature
++    SManga.ContentRating.Adults -> ContentRating.Adults
++}
++
++fun ContentRating.toSManga(): SManga.ContentRating = when (this) {
++    ContentRating.Everyone -> SManga.ContentRating.Everyone
++    ContentRating.Teen -> SManga.ContentRating.Teen
++    ContentRating.Mature -> SManga.ContentRating.Mature
++    ContentRating.Adults -> SManga.ContentRating.Adults
++}
++
++fun SManga.ReadingMode.toDomain(): PreferredReadingMode = when (this) {
++    SManga.ReadingMode.RightToLeft -> PreferredReadingMode.RightToLeft
++    SManga.ReadingMode.LeftToRight -> PreferredReadingMode.LeftToRight
++    SManga.ReadingMode.LongStrip -> PreferredReadingMode.LongStrip
++}
++
++fun PreferredReadingMode.toSManga(): SManga.ReadingMode = when (this) {
++    PreferredReadingMode.RightToLeft -> SManga.ReadingMode.RightToLeft
++    PreferredReadingMode.LeftToRight -> SManga.ReadingMode.LeftToRight
++    PreferredReadingMode.LongStrip -> SManga.ReadingMode.LongStrip
++}
++
++fun SManga.Stats.toDomain(): MangaStats = MangaStats(
++    views = views?.takeIf { it >= 0 },
++    likes = likes?.takeIf { it >= 0 },
++    followers = followers?.takeIf { it >= 0 },
++)
++
++fun MangaStats.toSManga(): SManga.Stats = SManga.Stats(views, likes, followers)
+diff --git a/domain/src/main/java/mihon/domain/upcoming/interactor/GetUpcomingManga.kt b/domain/src/main/java/mihon/domain/upcoming/interactor/GetUpcomingManga.kt
+index b183c44cf..056e757dd 100644
+--- a/domain/src/main/java/mihon/domain/upcoming/interactor/GetUpcomingManga.kt
++++ b/domain/src/main/java/mihon/domain/upcoming/interactor/GetUpcomingManga.kt
+@@ -1,9 +1,9 @@
+ package mihon.domain.upcoming.interactor
+ 
+ import dev.zacsweers.metro.Inject
+-import eu.kanade.tachiyomi.source.model.SManga
+ import kotlinx.coroutines.flow.Flow
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.manga.repository.MangaRepository
+ 
+ @Inject
+@@ -12,8 +12,8 @@ class GetUpcomingManga(
+ ) {
+ 
+     private val includedStatuses = setOf(
+-        SManga.ONGOING.toLong(),
+-        SManga.PUBLISHING_FINISHED.toLong(),
++        MangaStatus.Ongoing,
++        MangaStatus.PublishingFinished,
+     )
+ 
+     suspend fun subscribe(
+diff --git a/domain/src/main/java/tachiyomi/domain/chapter/interactor/SetMangaDefaultChapterFlags.kt b/domain/src/main/java/tachiyomi/domain/chapter/interactor/SetMangaDefaultChapterFlags.kt
+index 5b25c9b9e..09646a3fc 100644
+--- a/domain/src/main/java/tachiyomi/domain/chapter/interactor/SetMangaDefaultChapterFlags.kt
++++ b/domain/src/main/java/tachiyomi/domain/chapter/interactor/SetMangaDefaultChapterFlags.kt
+@@ -31,6 +31,7 @@ class SetMangaDefaultChapterFlags(
+                 sortingMode = sortChapterBySourceOrNumber.get(),
+                 sortingDirection = sortChapterByAscendingOrDescending.get(),
+                 displayMode = displayChapterByNameOrNumber.get(),
++                showChapterThumbnail = displayChapterThumbnail.get(),
+             )
+         }
+     }
+diff --git a/domain/src/main/java/tachiyomi/domain/chapter/interactor/ShouldUpdateDbChapter.kt b/domain/src/main/java/tachiyomi/domain/chapter/interactor/ShouldUpdateDbChapter.kt
+index 6baefe2aa..c34b12295 100644
+--- a/domain/src/main/java/tachiyomi/domain/chapter/interactor/ShouldUpdateDbChapter.kt
++++ b/domain/src/main/java/tachiyomi/domain/chapter/interactor/ShouldUpdateDbChapter.kt
+@@ -7,10 +7,17 @@ import tachiyomi.domain.chapter.model.Chapter
+ class ShouldUpdateDbChapter {
+ 
+     fun await(dbChapter: Chapter, sourceChapter: Chapter): Boolean {
+-        return dbChapter.scanlator != sourceChapter.scanlator ||
++        return dbChapter.scanlators != sourceChapter.scanlators ||
+             dbChapter.name != sourceChapter.name ||
+             dbChapter.dateUpload != sourceChapter.dateUpload ||
+-            dbChapter.chapterNumber != sourceChapter.chapterNumber ||
++            dbChapter.volume != sourceChapter.volume ||
++            dbChapter.number != sourceChapter.number ||
++            dbChapter.language != sourceChapter.language ||
++            dbChapter.contentAccess != sourceChapter.contentAccess ||
++            dbChapter.note != sourceChapter.note ||
++            dbChapter.thumbnail != sourceChapter.thumbnail ||
++            dbChapter.stats != sourceChapter.stats ||
++            dbChapter.hasMusic != sourceChapter.hasMusic ||
+             dbChapter.sourceOrder != sourceChapter.sourceOrder ||
+             dbChapter.memo != sourceChapter.memo
+     }
+diff --git a/domain/src/main/java/tachiyomi/domain/chapter/model/Chapter.kt b/domain/src/main/java/tachiyomi/domain/chapter/model/Chapter.kt
+index 14fac7502..2e94a67ca 100644
+--- a/domain/src/main/java/tachiyomi/domain/chapter/model/Chapter.kt
++++ b/domain/src/main/java/tachiyomi/domain/chapter/model/Chapter.kt
+@@ -2,6 +2,7 @@ package tachiyomi.domain.chapter.model
+ 
+ import kotlinx.serialization.json.JsonObject
+ import mihon.core.common.extensions.EMPTY
++import tachiyomi.domain.chapter.service.ChapterRecognition
+ import kotlin.time.Instant
+ 
+ data class Chapter(
+@@ -15,14 +16,27 @@ data class Chapter(
+     val url: String,
+     val name: String,
+     val dateUpload: Instant?,
+-    val chapterNumber: Double,
+-    val scanlator: String?,
++    val volume: String?,
++    val number: String?,
++    val scanlators: List<String>,
++    val language: String?,
++    val contentAccess: ContentAccess,
++    val note: String?,
++    val thumbnail: ChapterThumbnail?,
++    val stats: ChapterStats,
++    val hasMusic: Boolean,
+     // SY -->
+-    val lastModifiedAt: Long,
+-    val version: Long,
++    val lastModifiedAt: Long = 0,
++    val version: Long = 0,
+     // SY <--
+     val memo: JsonObject,
+ ) {
++    /** [number] as a double, -1 when unknown, for code that doesn't handle [number] yet. */
++    val chapterNumber: Double = number.toChapterNumber()
++
++    val scanlator: String?
++        get() = scanlators.toScanlator()
++
+     val isRecognizedNumber: Boolean
+         get() = chapterNumber >= 0f
+ 
+@@ -31,12 +45,23 @@ data class Chapter(
+             name = other.name,
+             url = other.url,
+             dateUpload = other.dateUpload,
+-            chapterNumber = other.chapterNumber,
+-            scanlator = other.scanlator?.ifBlank { null },
++            volume = other.volume,
++            number = other.number,
++            scanlators = other.scanlators,
++            language = other.language,
++            contentAccess = other.contentAccess,
++            note = other.note,
++            thumbnail = other.thumbnail,
++            stats = other.stats,
++            hasMusic = other.hasMusic,
+         )
+     }
+ 
+     companion object {
++        const val NAN = "nan"
++
++        val numberPattern = Regex("""-?\d+(?:\.\d+)?[a-z]?""")
++
+         fun create() = Chapter(
+             id = -1,
+             mangaId = -1,
+@@ -48,8 +73,15 @@ data class Chapter(
+             url = "",
+             name = "",
+             dateUpload = null,
+-            chapterNumber = -1.0,
+-            scanlator = null,
++            volume = NAN,
++            number = NAN,
++            scanlators = emptyList(),
++            language = null,
++            contentAccess = ContentAccess.Open,
++            note = null,
++            thumbnail = null,
++            stats = ChapterStats(),
++            hasMusic = false,
+             // SY -->
+             lastModifiedAt = 0,
+             version = 1,
+@@ -58,3 +90,9 @@ data class Chapter(
+         )
+     }
+ }
++
++fun String?.toChapterNumber(): Double {
++    return this?.takeIf(Chapter.numberPattern::matches)?.let(ChapterRecognition::toDouble) ?: -1.0
++}
++
++fun List<String>.toScanlator(): String? = joinToString().ifEmpty { null }
+diff --git a/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterRemoteUpdate.kt b/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterRemoteUpdate.kt
+index c093ada0b..704a52e45 100644
+--- a/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterRemoteUpdate.kt
++++ b/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterRemoteUpdate.kt
+@@ -6,8 +6,15 @@ import kotlin.time.Instant
+ data class ChapterRemoteUpdate(
+     val id: Long,
+     val name: String,
+-    val scanlator: String?,
+-    val chapterNumber: Double,
++    val volume: String?,
++    val number: String?,
++    val scanlators: List<String>,
++    val language: String?,
++    val contentAccess: ContentAccess,
++    val note: String?,
++    val thumbnail: ChapterThumbnail?,
++    val stats: ChapterStats,
++    val hasMusic: Boolean,
+     val dateUpload: Instant?,
+     val sourceOrder: Long,
+     val memo: JsonObject,
+diff --git a/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterStats.kt b/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterStats.kt
+new file mode 100644
+index 000000000..d5720c645
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterStats.kt
+@@ -0,0 +1,6 @@
++package tachiyomi.domain.chapter.model
++
++import kotlinx.serialization.Serializable
++
++@Serializable
++data class ChapterStats(val views: Long? = null, val likes: Long? = null)
+diff --git a/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterThumbnail.kt b/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterThumbnail.kt
+new file mode 100644
+index 000000000..d0d9621d7
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/chapter/model/ChapterThumbnail.kt
+@@ -0,0 +1,15 @@
++package tachiyomi.domain.chapter.model
++
++import kotlinx.serialization.Serializable
++
++@Serializable
++data class ChapterThumbnail(val url: String, val aspectRatio: Double = 1.0) {
++
++    companion object {
++        /** Clamps the aspect ratio as tachiyomix documents. */
++        fun of(url: String?, aspectRatio: Double): ChapterThumbnail? = url?.takeIf { it.isNotBlank() }?.let {
++            val validRatio = aspectRatio.takeIf { ratio -> ratio.isFinite() } ?: 1.0
++            ChapterThumbnail(it, validRatio.coerceIn(0.5, 2.0))
++        }
++    }
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/chapter/model/ContentAccess.kt b/domain/src/main/java/tachiyomi/domain/chapter/model/ContentAccess.kt
+new file mode 100644
+index 000000000..5a745db78
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/chapter/model/ContentAccess.kt
+@@ -0,0 +1,28 @@
++package tachiyomi.domain.chapter.model
++
++import kotlin.time.Instant
++
++sealed interface ContentAccess {
++    data object Open : ContentAccess
++    data object Unlocked : ContentAccess
++    data object Locked : ContentAccess
++    data class Scheduled(val unlockAt: Instant) : ContentAccess
++
++    val code: Int
++        get() = when (this) {
++            Open -> 0
++            Unlocked -> 1
++            Locked -> 2
++            is Scheduled -> 3
++        }
++
++    companion object {
++        /** The access stored as [code], [Locked] for anything that can't be read back, so it's never shown as open. */
++        fun of(code: Int, unlockAt: Instant?): ContentAccess = when (code) {
++            0 -> Open
++            1 -> Unlocked
++            3 -> unlockAt?.let(::Scheduled) ?: Locked
++            else -> Locked
++        }
++    }
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/chapter/service/ChapterRecognition.kt b/domain/src/main/java/tachiyomi/domain/chapter/service/ChapterRecognition.kt
+index cca8e62f1..1ea77eba0 100644
+--- a/domain/src/main/java/tachiyomi/domain/chapter/service/ChapterRecognition.kt
++++ b/domain/src/main/java/tachiyomi/domain/chapter/service/ChapterRecognition.kt
+@@ -1,6 +1,7 @@
+ package tachiyomi.domain.chapter.service
+ 
+ import tachiyomi.domain.chapter.model.Chapter
++import java.math.RoundingMode
+ import java.text.DecimalFormat
+ import java.text.DecimalFormatSymbols
+ import java.util.Locale
+@@ -95,37 +96,31 @@ object ChapterRecognition {
+         override fun toString(): String = formatter.format(value) + (letter?.toString() ?: "")
+     }
+ 
+-    /**
+-     * Recognizes the chapter number of a single chapter, keeping [chapterNumber] when the source gave one.
+-     */
+-    fun parseChapterNumber(
+-        mangaTitle: String,
+-        chapterName: String,
+-        chapterNumber: Double? = null,
+-    ): Double {
+-        if (chapterNumber != null && chapterNumber.isKnown()) return chapterNumber
+-        return parseName(cleanName(mangaTitle, chapterName))?.let { toDouble(it.toString()) } ?: chapterNumber ?: -1.0
+-    }
+-
+     /**
+      * Recognizes the numbers of [chapters], given from the most to the least recent, using the whole list for what a
+      * name alone doesn't tell: numbers every similar name shares aren't the chapter number, and chapters without a
+-     * number are numbered after the chapters around them. Numbers the source gave are kept.
++     * number are numbered after the chapters around them. Numbers and volumes the source gave are kept.
+      */
+     fun parseChapterNumbers(mangaTitle: String, chapters: List<Chapter>): List<ChapterNumbering> {
+         val names = chapters.map { cleanName(mangaTitle, it.name) }
+         // Taken out before reading the names, so a number like the 2 in "Group 2 Chapter 386" can't be picked
+         val sharedNumbers = findSharedNumbers(names, chapters)
+         val chapterNumbers = Array(chapters.size) { index ->
+-            chapters[index].chapterNumber.takeIf { it.isKnown() }?.let(::RecognizedNumber)
++            chapters[index].takeIf { it.chapterNumber.isKnown() }?.number?.toRecognizedNumber()
+                 ?: parseName(names[index].removeRanges(sharedNumbers[index]))
+         }
++        val sourceVolumes = chapters.map { chapter -> chapter.volume?.takeIf(Chapter.numberPattern::matches) }
+         // Only from the name: newer chapters may not be in a volume yet, so neighbours don't tell
+-        val volumes = Array(chapters.size) { volume.find(names[it])?.groupValues?.get(1)?.toDouble() }
++        val volumes = Array(chapters.size) {
++            sourceVolumes[it]?.let(::toDouble) ?: volume.find(names[it])?.groupValues?.get(1)?.toDouble()
++        }
+ 
+         fillChapterNumbers(names, chapterNumbers, volumes)
+         return chapters.indices.map {
+-            ChapterNumbering(volumes[it]?.let(formatter::format), chapterNumbers[it]?.toString())
++            ChapterNumbering(
++                sourceVolumes[it] ?: volumes[it]?.let(formatter::format),
++                chapterNumbers[it]?.toString(),
++            )
+         }
+     }
+ 
+@@ -140,6 +135,18 @@ object ChapterRecognition {
+         return if (tenths != null && tenths < 10 && '.' !in number) value + tenths / 10.0 else value
+     }
+ 
++    /** Reverse of [toDouble] save for letters, `null` for an unknown number. */
++    fun fromDouble(chapterNumber: Double): String? {
++        if (!chapterNumber.isFinite() || !chapterNumber.isKnown()) return null
++        // BigDecimal over the shared formatter, which isn't thread-safe, rounded alike to drop float noise
++        return chapterNumber.toBigDecimal().setScale(3, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
++    }
++
++    private fun String.toRecognizedNumber(): RecognizedNumber {
++        val letter = last().takeIf { it.isLetter() }
++        return RecognizedNumber(removeSuffix(letter?.toString() ?: "").toDouble(), letter)
++    }
++
+     /**
+      * Whether the source gave a number: -1 and below mean it didn't, except -2 which some sources use on purpose.
+      */
+diff --git a/domain/src/main/java/tachiyomi/domain/library/service/LibraryPreferences.kt b/domain/src/main/java/tachiyomi/domain/library/service/LibraryPreferences.kt
+index 03a83a778..77e67d01e 100644
+--- a/domain/src/main/java/tachiyomi/domain/library/service/LibraryPreferences.kt
++++ b/domain/src/main/java/tachiyomi/domain/library/service/LibraryPreferences.kt
+@@ -191,6 +191,8 @@ class LibraryPreferences(
+         Manga.CHAPTER_SORT_DESC,
+     )
+ 
++    val displayChapterThumbnail: Preference<Long> = preferenceStore.getLong("default_display_chapter_thumbnail", 0L)
++
+     fun setChapterSettingsDefault(manga: Manga) {
+         filterChapterByRead.set(manga.unreadFilterRaw)
+         filterChapterByDownloaded.set(manga.downloadedFilterRaw)
+@@ -200,6 +202,7 @@ class LibraryPreferences(
+         sortChapterByAscendingOrDescending.set(
+             if (manga.sortDescending()) Manga.CHAPTER_SORT_DESC else Manga.CHAPTER_SORT_ASC,
+         )
++        displayChapterThumbnail.set(manga.chapterFlags and Manga.CHAPTER_THUMBNAIL_MASK)
+     }
+ 
+     val autoClearChapterCache: Preference<Boolean> = preferenceStore.getBoolean("auto_clear_chapter_cache", false)
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/interactor/SetMangaChapterFlags.kt b/domain/src/main/java/tachiyomi/domain/manga/interactor/SetMangaChapterFlags.kt
+index 9e0521976..7eeb8ad34 100644
+--- a/domain/src/main/java/tachiyomi/domain/manga/interactor/SetMangaChapterFlags.kt
++++ b/domain/src/main/java/tachiyomi/domain/manga/interactor/SetMangaChapterFlags.kt
+@@ -42,6 +42,16 @@ class SetMangaChapterFlags(
+         )
+     }
+ 
++    @IgnorableReturnValue
++    suspend fun awaitSetChapterThumbnail(manga: Manga, flag: Long): Boolean {
++        return mangaRepository.update(
++            MangaUpdate(manga.id) {
++                chapterFlags = manga.chapterFlags.setFlag(flag, Manga.CHAPTER_THUMBNAIL_MASK)
++            },
++        )
++    }
++
++    @IgnorableReturnValue
+     suspend fun awaitSetSortingModeOrFlipOrder(manga: Manga, flag: Long): Boolean {
+         val newFlags = manga.chapterFlags.let {
+             if (manga.sorting == flag) {
+@@ -74,6 +84,7 @@ class SetMangaChapterFlags(
+         sortingMode: Long,
+         sortingDirection: Long,
+         displayMode: Long,
++        showChapterThumbnail: Long,
+     ): Boolean {
+         val flags = 0L.setFlag(unreadFilter, Manga.CHAPTER_UNREAD_MASK)
+             .setFlag(downloadedFilter, Manga.CHAPTER_DOWNLOADED_MASK)
+@@ -81,6 +92,7 @@ class SetMangaChapterFlags(
+             .setFlag(sortingMode, Manga.CHAPTER_SORTING_MASK)
+             .setFlag(sortingDirection, Manga.CHAPTER_SORT_DIR_MASK)
+             .setFlag(displayMode, Manga.CHAPTER_DISPLAY_MASK)
++            .setFlag(showChapterThumbnail, Manga.CHAPTER_THUMBNAIL_MASK)
+         return mangaRepository.updateAll(mangaIds.map { MangaUpdate(it) { chapterFlags = flags } })
+     }
+ 
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/ContentRating.kt b/domain/src/main/java/tachiyomi/domain/manga/model/ContentRating.kt
+new file mode 100644
+index 000000000..43a6e9f4d
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/ContentRating.kt
+@@ -0,0 +1,13 @@
++package tachiyomi.domain.manga.model
++
++enum class ContentRating(val code: Int) {
++    Everyone(0),
++    Teen(1),
++    Mature(2),
++    Adults(3),
++    ;
++
++    companion object {
++        fun fromCode(code: Int): ContentRating? = entries.find { it.code == code }
++    }
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/ExternalLink.kt b/domain/src/main/java/tachiyomi/domain/manga/model/ExternalLink.kt
+new file mode 100644
+index 000000000..25f6ad7f9
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/ExternalLink.kt
+@@ -0,0 +1,6 @@
++package tachiyomi.domain.manga.model
++
++import kotlinx.serialization.Serializable
++
++@Serializable
++data class ExternalLink(val label: String, val url: String, val language: String? = null)
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/ExtraInfo.kt b/domain/src/main/java/tachiyomi/domain/manga/model/ExtraInfo.kt
+new file mode 100644
+index 000000000..f319ed3b3
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/ExtraInfo.kt
+@@ -0,0 +1,6 @@
++package tachiyomi.domain.manga.model
++
++import kotlinx.serialization.Serializable
++
++@Serializable
++data class ExtraInfo(val label: String, val value: String)
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/Manga.kt b/domain/src/main/java/tachiyomi/domain/manga/model/Manga.kt
+index 423638c88..4d010fb5d 100644
+--- a/domain/src/main/java/tachiyomi/domain/manga/model/Manga.kt
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/Manga.kt
+@@ -2,7 +2,6 @@ package tachiyomi.domain.manga.model
+ 
+ import android.annotation.SuppressLint
+ import androidx.compose.runtime.Immutable
+-import eu.kanade.tachiyomi.source.model.SManga
+ import eu.kanade.tachiyomi.source.model.UpdateStrategy
+ import kotlinx.serialization.Serializable
+ import kotlinx.serialization.json.Json
+@@ -36,6 +35,17 @@ data class Manga(
+     val ogGenre: List<String>?,
+     val ogStatus: Long,
+     // SY <--
++    val altTitles: List<String> = emptyList(),
++    val banner: String? = null,
++    val language: String? = null,
++    val originalLanguage: String? = null,
++    val contentRating: ContentRating? = null,
++    val rating: MangaRating? = null,
++    val preferredReadingMode: PreferredReadingMode? = null,
++    val externalLinks: List<ExternalLink> = emptyList(),
++    val extraInfo: List<ExtraInfo> = emptyList(),
++    val trackers: Map<MangaTracker, String> = emptyMap(),
++    val stats: MangaStats = MangaStats(),
+     val updateStrategy: UpdateStrategy,
+     val initialized: Boolean,
+     // SY -->
+@@ -77,12 +87,12 @@ data class Manga(
+     val genre: List<String>?
+         get() = userGenre ?: ogGenre
+ 
+-    val status: Long
+-        get() = userStatus ?: ogStatus
++    val status: MangaStatus
++        get() = MangaStatus.fromCode((userStatus ?: ogStatus).toInt())
+     // SY <--
+ 
+     val expectedNextUpdate: Instant?
+-        get() = nextUpdate?.takeIf { status != SManga.COMPLETED.toLong() }
++        get() = nextUpdate?.takeIf { status != MangaStatus.Completed }
+ 
+     val sorting: Long
+         get() = chapterFlags and CHAPTER_SORTING_MASK
+@@ -90,6 +100,9 @@ data class Manga(
+     val displayMode: Long
+         get() = chapterFlags and CHAPTER_DISPLAY_MASK
+ 
++    val showChapterThumbnail: Boolean
++        get() = chapterFlags and CHAPTER_THUMBNAIL_MASK != 0L
++
+     val unreadFilterRaw: Long
+         get() = chapterFlags and CHAPTER_UNREAD_MASK
+ 
+@@ -147,6 +160,8 @@ data class Manga(
+         const val CHAPTER_DISPLAY_NUMBER = 0x00100000L
+         const val CHAPTER_DISPLAY_MASK = 0x00100000L
+ 
++        const val CHAPTER_THUMBNAIL_MASK = 0x00200000L
++
+         /**
+          * [favoriteAt] of an entry added to the library before the time it was added was recorded.
+          */
+@@ -158,6 +173,7 @@ data class Manga(
+             // SY -->
+             ogTitle = "",
+             // SY <--
++            altTitles = emptyList(),
+             source = -1L,
+             lastUpdate = null,
+             nextUpdate = null,
+@@ -174,6 +190,16 @@ data class Manga(
+             ogGenre = null,
+             ogStatus = 0L,
+             // SY <--
++            banner = null,
++            language = null,
++            originalLanguage = null,
++            contentRating = null,
++            rating = null,
++            preferredReadingMode = null,
++            externalLinks = emptyList(),
++            extraInfo = emptyList(),
++            trackers = emptyMap(),
++            stats = MangaStats(),
+             updateStrategy = UpdateStrategy.ALWAYS_UPDATE,
+             initialized = false,
+             // SY -->
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/MangaRating.kt b/domain/src/main/java/tachiyomi/domain/manga/model/MangaRating.kt
+new file mode 100644
+index 000000000..9bee39ab3
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/MangaRating.kt
+@@ -0,0 +1,7 @@
++package tachiyomi.domain.manga.model
++
++import kotlinx.serialization.Serializable
++
++/** [score] is from 0 to 100. */
++@Serializable
++data class MangaRating(val score: Int, val votes: Int? = null)
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/MangaRemoteUpdate.kt b/domain/src/main/java/tachiyomi/domain/manga/model/MangaRemoteUpdate.kt
+index 7eefaca14..8bd8eff73 100644
+--- a/domain/src/main/java/tachiyomi/domain/manga/model/MangaRemoteUpdate.kt
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/MangaRemoteUpdate.kt
+@@ -11,8 +11,19 @@ data class MangaRemoteUpdate(
+     val artist: String?,
+     val description: String?,
+     val genre: List<String>?,
+-    val status: Long,
++    val status: MangaStatus,
+     val thumbnailUrl: String?,
++    val altTitles: List<String>,
++    val banner: String?,
++    val language: String?,
++    val originalLanguage: String?,
++    val contentRating: ContentRating?,
++    val rating: MangaRating?,
++    val preferredReadingMode: PreferredReadingMode?,
++    val externalLinks: List<ExternalLink>,
++    val extraInfo: List<ExtraInfo>,
++    val trackers: Map<MangaTracker, String>,
++    val stats: MangaStats,
+     val updateStrategy: UpdateStrategy,
+     val memo: JsonObject,
+     val initialized: Boolean,
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/MangaStats.kt b/domain/src/main/java/tachiyomi/domain/manga/model/MangaStats.kt
+new file mode 100644
+index 000000000..2eec81afe
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/MangaStats.kt
+@@ -0,0 +1,6 @@
++package tachiyomi.domain.manga.model
++
++import kotlinx.serialization.Serializable
++
++@Serializable
++data class MangaStats(val views: Long? = null, val likes: Long? = null, val followers: Long? = null)
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/MangaStatus.kt b/domain/src/main/java/tachiyomi/domain/manga/model/MangaStatus.kt
+new file mode 100644
+index 000000000..1dd81b7c3
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/MangaStatus.kt
+@@ -0,0 +1,18 @@
++package tachiyomi.domain.manga.model
++
++enum class MangaStatus(val code: Int) {
++    Unknown(0),
++    Ongoing(1),
++    Completed(2),
++    Licensed(3),
++    PublishingFinished(4),
++    Cancelled(5),
++    OnHiatus(6),
++    Dropped(7),
++    Upcoming(8),
++    ;
++
++    companion object {
++        fun fromCode(code: Int): MangaStatus = entries.find { it.code == code } ?: Unknown
++    }
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/MangaTracker.kt b/domain/src/main/java/tachiyomi/domain/manga/model/MangaTracker.kt
+new file mode 100644
+index 000000000..445cf6084
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/MangaTracker.kt
+@@ -0,0 +1,21 @@
++package tachiyomi.domain.manga.model
++
++/** A tracker whose ids mean the same everywhere, for a manga's id on it. */
++enum class MangaTracker(val key: String) {
++    AniList("anilist"),
++    Bangumi("bangumi"),
++    Comick("comick"),
++    Hikka("hikka"),
++    Kitsu("kitsu"),
++    MangaBaka("mangabaka"),
++    MangaUpdates("mangaupdates"),
++    MyAnimeList("myanimelist"),
++    Shikimori("shikimori"),
++    AnimePlanet("animeplanet"),
++    NovelUpdates("novelupdates"),
++    ;
++
++    companion object {
++        fun fromKey(key: String): MangaTracker? = entries.find { it.key == key }
++    }
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/model/PreferredReadingMode.kt b/domain/src/main/java/tachiyomi/domain/manga/model/PreferredReadingMode.kt
+new file mode 100644
+index 000000000..347b8dbb9
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/manga/model/PreferredReadingMode.kt
+@@ -0,0 +1,13 @@
++package tachiyomi.domain.manga.model
++
++/** The reading mode a source suggests for an entry, apart from the reader's own reading mode in the viewer flags. */
++enum class PreferredReadingMode(val code: Int) {
++    RightToLeft(0),
++    LeftToRight(1),
++    LongStrip(2),
++    ;
++
++    companion object {
++        fun fromCode(code: Int): PreferredReadingMode? = entries.find { it.code == code }
++    }
++}
+diff --git a/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt b/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
+index 52b03e23f..45b2399a7 100644
+--- a/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
++++ b/domain/src/main/java/tachiyomi/domain/manga/repository/MangaRepository.kt
+@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
+ import tachiyomi.domain.library.model.LibraryManga
+ import tachiyomi.domain.manga.model.Manga
+ import tachiyomi.domain.manga.model.MangaRemoteUpdate
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.manga.model.MangaUpdate
+ import tachiyomi.domain.manga.model.MangaUserInfoUpdate
+ import tachiyomi.domain.manga.model.MangaWithChapterCount
+@@ -32,7 +33,7 @@ interface MangaRepository {
+     suspend fun getDuplicateLibraryManga(id: Long, title: String): List<MangaWithChapterCount>
+ 
+     suspend fun getUpcomingManga(
+-        statuses: Set<Long>,
++        statuses: Set<MangaStatus>,
+         excludedCategories: List<Long>,
+         includedCategories: List<Long>,
+     ): Flow<List<Manga>>
+diff --git a/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt b/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt
+new file mode 100644
+index 000000000..c30eb5660
+--- /dev/null
++++ b/domain/src/main/java/tachiyomi/domain/source/model/SourceLanguage.kt
+@@ -0,0 +1,23 @@
++package tachiyomi.domain.source.model
++
++import eu.kanade.tachiyomi.source.Source
++
++/**
++ * The source's language in the form the app filters and groups by: [Source.lang], or for a source that only gives
