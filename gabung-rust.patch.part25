@@ -1,3 +1,31 @@
+     <string name="loader_not_implemented_error">소스를 찾을 수 없습니다</string>
+     <string name="page_list_empty_error">페이지를 찾을 수 없습니다</string>
+     <string name="pref_clear_history">내역 삭제</string>
+@@ -484,7 +461,6 @@
+     <string name="unread">읽지 않음</string>
+     <string name="cancelled">중단</string>
+     <string name="no_chapters_error">검색된 회차가 없습니다</string>
+-    <string name="source_unsupported">지원되지 않는 소스입니다</string>
+     <string name="spen_previous_page">이전 페이지</string>
+     <string name="action_show_manga">항목 표시</string>
+     <string name="action_desc">내림차순</string>
+@@ -565,7 +541,6 @@
+     <string name="action_close">닫기</string>
+     <string name="pref_clear_webview_data">WebView 데이터 지우기</string>
+     <string name="webview_data_deleted">WebView 데이터 삭제됨</string>
+-    <string name="split_tall_images_summary">리더 성능 향상</string>
+     <string name="ext_info_version">버전</string>
+     <string name="ext_info_language">언어</string>
+     <string name="reading_list">읽을 목록</string>
+@@ -579,7 +554,6 @@
+     <string name="delete_category">카테고리 삭제</string>
+     <string name="internal_error">내부 오류: 더 자세한 정보를 보고 싶으면 충돌 로그를 확인하세요</string>
+     <string name="description_placeholder">요약 없음</string>
+-    <string name="download_notifier_split_page_path_not_found">페이지 %d의 파일 경로를 찾을 수 없습니다</string>
+     <string name="unfinished_list">미완성된 목록</string>
+     <string name="empty_screen">와...이거 좀 어색하네</string>
+     <string name="custom_cover">맞춤 표지</string>
+@@ -590,18 +564,14 @@
      <string name="complete_list">완결 목록</string>
      <string name="pref_reset_viewer_flags_error">뷰어 설정을 초기화 할 수 없습니다</string>
      <string name="pref_reset_viewer_flags">시리즈마다 뷰어 설정 초기화</string>
@@ -625,30 +653,3 @@ index ef9515bb9..7bece00a9 100644
      <string name="label_library">संग्रहालय</string>
      <string name="label_download_queue">डाऊनलोड रांग</string>
      <string name="action_restore">पुनर्संचयित करा</string>
--    <string name="action_open_log">लॉग उघडा</string>
--    <string name="action_undo">पूर्ववत करा</string>
-     <string name="action_reset">रीसेट करा</string>
-     <string name="action_save">जतन करा</string>
-     <string name="action_share">शेअर</string>
-@@ -181,7 +178,6 @@
-     <string name="pref_library_update_interval">लायब्ररी अद्यतन वारंवारता</string>
-     <string name="pref_category_library_update">अद्यतने</string>
-     <string name="landscape">लँडस्केप</string>
--    <string name="portrait">पोर्ट्रेट</string>
-     <string name="pref_library_columns">आयटम प्रती पंक्ती</string>
-     <string name="pref_category_display">दाखवा</string>
-     <string name="hide_notification_content">सूचना सामग्री लपवा</string>
-@@ -206,7 +202,6 @@
-     <string name="confirm_lock_change">बदलांची पुष्टी करण्यासाठी प्रमाणीकरण करा</string>
-     <string name="label_warning">चेतावणी</string>
-     <string name="off">बंद</string>
--    <string name="action_set_interval">मध्यांतर</string>
-     <string name="action_filter_tracked">ट्रॅक केले</string>
-     <string name="action_filter_interval_custom">कस्टमाईज्ड फेच इंटरवल</string>
- </resources>
-diff --git a/i18n/src/commonMain/moko-resources/ms/strings.xml b/i18n/src/commonMain/moko-resources/ms/strings.xml
-index d1177e8df..ac6bd2207 100644
---- a/i18n/src/commonMain/moko-resources/ms/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/ms/strings.xml
-@@ -16,7 +16,6 @@
-     <string name="action_filter">Tapis</string>
