@@ -1,3 +1,22 @@
+     <string name="not_selected">Nevybrané</string>
+@@ -638,8 +605,6 @@
+     <string name="scanlator">Prekladateľ</string>
+     <string name="label_data_storage">Dáta a úložisko</string>
+     <string name="unlock_app_title">Odomknúť %s</string>
+-    <string name="action_set_interval">Nastaviť interval</string>
+-    <string name="action_sort_next_updated">Ďalšia očakávaná aktualizácia</string>
+     <string name="onboarding_heading">Vitajte!</string>
+     <string name="label_upcoming">Nadchádzajúce</string>
+     <string name="action_bar_up_description">Navigovať hore</string>
+@@ -703,7 +668,6 @@
+     <string name="pref_hide_missing_chapter_indicators">Schovať chýbajúce indikátory kapitol</string>
+     <string name="pref_disallow_non_ascii_filenames">Zakázať názvy súborov, ktoré nie sú v kódovaní ASCII</string>
+     <string name="pref_disallow_non_ascii_filenames_details">Zaručí kompatibilitu s niektorými úložiskami, ktoré nepodporujú kódovanie Unicode. Keď je táto možnosť zvolená, budete musieť manuálne premenovať priečinky zdrojov a mangy tak, že nahradíte znaky, ktoré nie sú podporované v kódovaní ASCII, ich malými hexadecimálnymi reprezentáciami. Súbory kapitol netreba premenovávať.</string>
+-    <string name="ext_remove">Odstrániť</string>
+     <string name="ext_permission_install_apps_warning">Na inštaláciu rozšírení sú potrebné povolenia. Ťuknite sem, aby ste ich udelili.</string>
+     <string name="ext_revoke_trust">Odstrániť status \"dôveryhodné\" z neznámych rozšírení</string>
+     <string name="pref_page_rotate">Otočiť široké strany, aby sa zmestili</string>
+diff --git a/i18n/src/commonMain/moko-resources/sq/strings.xml b/i18n/src/commonMain/moko-resources/sq/strings.xml
 index 39c489c0b..ad6f20a56 100644
 --- a/i18n/src/commonMain/moko-resources/sq/strings.xml
 +++ b/i18n/src/commonMain/moko-resources/sq/strings.xml
@@ -605,24 +624,3 @@ index f9a773946..5013a6303 100644
      <string name="updates_last_update_info">Biblioteket uppdaterades senast: %s</string>
      <string name="popular">Populära</string>
 @@ -616,7 +587,6 @@
-     <string name="pref_tracking_summary">Envägs synkronisering av läsförlopp, förbättrad synkronisering</string>
-     <string name="pref_backup_summary">Manuell och automatisk säkerhetskopiering, lagringsutrymme</string>
-     <string name="invalid_location">Ogiltig plats: %s</string>
--    <string name="missing_storage_permission">Lagrings rättigheter inte tillagda</string>
-     <string name="skipped_reason_not_always_update">Hoppat över för att serien inte behöver uppdateras</string>
-     <string name="crash_screen_description">%s stötte på ett oväntat fel. Vi föreslår att du delar med dig av kraschloggen i vår supportkanal på Discord.</string>
-     <string name="pref_appearance_summary">Tema, datum och tidsformat</string>
-@@ -637,8 +607,6 @@
-     <string name="action_open_random_manga">Öppna en slumpmässig manga</string>
-     <string name="pref_invalidate_download_cache">Omindexera nedladdningar</string>
-     <string name="pref_invalidate_download_cache_summary">Tvinga appen att läsa in nedladdade kapitel på nytt</string>
--    <string name="fdroid_warning">F-Droid-versioner stöds inte officiellt. \nTryck för att få veta mer.</string>
--    <string name="split_tall_images">Dela höga bilder</string>
-     <string name="action_update_category">Uppdatera kategori</string>
-     <string name="action_copy_to_clipboard">Kopiera till urklipp</string>
-     <string name="pref_hide_in_library_items">Dölj artiklar som redan finns i biblioteket</string>
-@@ -658,10 +626,7 @@
-     <string name="label_titles_in_global_update">I global uppdatering</string>
-     <string name="label_total_chapters">Totalt</string>
-     <string name="label_read_chapters">Läst</string>
--    <string name="manga_display_interval_title">Uppskatta varje</string>
