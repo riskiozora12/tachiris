@@ -1,3 +1,18 @@
+     <string name="pref_refresh_library_covers">ग्रन्थालयमाङ्गामुखचित्राणि नवीकरोतु</string>
+@@ -498,7 +480,6 @@
+     <string name="pref_update_only_started">पठिताः अध्यायाः न सन्ति</string>
+     <string name="update_check_no_new_updates">नूतननवीकरणानि न उपलभ्यानि</string>
+     <string name="chapter_settings_updated">अध्यायस्य प्राथमिकसमायोजनानि नवीकृतानि</string>
+-    <string name="source_unsupported">मूलं न भरितम्</string>
+     <string name="migration_dialog_what_to_include">संयोजयितुं दत्तांशान् चिनोतु</string>
+     <string name="requires_app_restart">प्रभावयितुम् अनुप्रयोगस्य पुनःप्रारम्भः आवश्यकः</string>
+     <string name="decode_image_error">चित्रस्य आरोहणं न अशक्नोत्</string>
+@@ -513,8 +494,6 @@
+     <string name="skipped_reason_completed">धारावाहिकः पूर्णः अतः लङ्घितः</string>
+     <string name="clear_database_source_item_count">दत्तनिधौ %1$d ग्रन्थालयपराः माङ्गाः सन्ति</string>
+     <string name="logout_success">इदानीं त्वं बहिर्गतम्</string>
+-    <string name="no_pinned_sources">अग्रिमस्थकृतमूलानि तव न सन्ति</string>
+-    <string name="myanimelist_relogin">कृपया MAL-अन्ते पुनः अन्तर्गच्छतु</string>
      <string name="information_webview_required">टाचीयोमेः कृते वेब्-व्यू-तन्त्रांशः अपेक्षितः</string>
      <string name="information_cloudflare_bypass_failure">क्लौड्-फ़्लेर्व्यवस्थायाः अतिक्रमणम् अनुत्तीर्णम्</string>
      <string name="download_insufficient_space">साधनसङ्ग्रहे आवश्यकरिक्तस्थानं न अस्ति इति कारणात् अध्यायानाम् अवारोपणं न शक्नुयात्</string>
@@ -608,22 +623,3 @@ index 0cfa9af9c..789c33172 100644
 -    <string name="onboarding_storage_selection_required">Priečinok musí byť vybraný</string>
      <string name="onboarding_storage_action_select">Vyberte priečinok</string>
      <string name="selected">Vybrané</string>
-     <string name="not_selected">Nevybrané</string>
-@@ -638,8 +605,6 @@
-     <string name="scanlator">Prekladateľ</string>
-     <string name="label_data_storage">Dáta a úložisko</string>
-     <string name="unlock_app_title">Odomknúť %s</string>
--    <string name="action_set_interval">Nastaviť interval</string>
--    <string name="action_sort_next_updated">Ďalšia očakávaná aktualizácia</string>
-     <string name="onboarding_heading">Vitajte!</string>
-     <string name="label_upcoming">Nadchádzajúce</string>
-     <string name="action_bar_up_description">Navigovať hore</string>
-@@ -703,7 +668,6 @@
-     <string name="pref_hide_missing_chapter_indicators">Schovať chýbajúce indikátory kapitol</string>
-     <string name="pref_disallow_non_ascii_filenames">Zakázať názvy súborov, ktoré nie sú v kódovaní ASCII</string>
-     <string name="pref_disallow_non_ascii_filenames_details">Zaručí kompatibilitu s niektorými úložiskami, ktoré nepodporujú kódovanie Unicode. Keď je táto možnosť zvolená, budete musieť manuálne premenovať priečinky zdrojov a mangy tak, že nahradíte znaky, ktoré nie sú podporované v kódovaní ASCII, ich malými hexadecimálnymi reprezentáciami. Súbory kapitol netreba premenovávať.</string>
--    <string name="ext_remove">Odstrániť</string>
-     <string name="ext_permission_install_apps_warning">Na inštaláciu rozšírení sú potrebné povolenia. Ťuknite sem, aby ste ich udelili.</string>
-     <string name="ext_revoke_trust">Odstrániť status \"dôveryhodné\" z neznámych rozšírení</string>
-     <string name="pref_page_rotate">Otočiť široké strany, aby sa zmestili</string>
-diff --git a/i18n/src/commonMain/moko-resources/sq/strings.xml b/i18n/src/commonMain/moko-resources/sq/strings.xml
