@@ -1,3 +1,4 @@
+     <string name="pref_library_update_interval">Actualizaciones automáticas</string>
      <string name="update_never">No</string>
 @@ -100,8 +98,6 @@
      <string name="pref_clear_database_summary">Borra del historial los títulos que hayas leído pero no formen parte de tu biblioteca</string>
@@ -608,4 +609,3 @@ index 6d826fe19..4aae62eec 100644
      <string name="label_total_chapters">مجموع</string>
      <string name="pref_reset_viewer_flags_summary">حالت مطالعه و جهت‌گیری تمام سری‌ها را بازنشانی می‌کند</string>
      <string name="manga_interval_custom_amount">بسامد به‌روزرسانی سفارشی:</string>
--    <string name="copied_to_clipboard_plain">در بریده‌دان رونوشت شد</string>

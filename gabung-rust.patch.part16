@@ -1,3 +1,5 @@
+@@ -659,14 +628,12 @@
+     <string name="pref_library_update_show_tab_badge">Жаңартулар белгішесінде оқылмаған тараулар санын көрсету</string>
      <string name="information_no_manga_category">Бұл санат бос</string>
      <string name="enhanced_services_not_installed">Қолжетімді, бірақ дереккөзі орнатылған жоқ: %s</string>
 -    <string name="copied_to_clipboard_plain">Аралық сақтағышқа көшірілді</string>
@@ -633,6 +635,3 @@ index a10cf5685..feac7b5f3 100644
      <string name="logout">Atsijungti</string>
      <string name="delete_category">Ištrinti kategoriją</string>
      <string name="action_sort_unread_count">Neskaitytų skaičius</string>
-@@ -402,7 +391,6 @@
-     <string name="network_not_metered">Kai duomenys neapmokestinami</string>
-     <string name="action_move_to_top_all_for_series">Perkelti seriją į viršų</string>

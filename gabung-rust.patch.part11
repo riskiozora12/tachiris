@@ -1,3 +1,4 @@
+-    <string name="copied_to_clipboard_plain">در بریده‌دان رونوشت شد</string>
      <string name="webview_data_deleted">داده‌های نمای وب پاک شد</string>
      <string name="migrationListScreen.noMatchFoundText">هیچ جایگزینی یافت نشد</string>
 -    <string name="pref_display_profile">نمایه نمایش سفارشی</string>
@@ -694,5 +695,3 @@ index fabc4ef08..6c96a9feb 100644
      <string name="pref_reset_viewer_flags_success">Paramètres du lecteur réinitialisés</string>
 @@ -581,7 +554,6 @@
      <string name="unfinished_list">Liste des non terminés</string>
-     <string name="complete_list">Liste des lectures terminées</string>
-     <string name="network_not_metered">Uniquement sur réseau illimité</string>

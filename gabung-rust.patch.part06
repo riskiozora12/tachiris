@@ -1,3 +1,4 @@
+     <string name="pref_reset_viewer_flags_success">All reader settings reset</string>
 @@ -772,6 +777,7 @@
      <string name="publishing_finished">Publishing finished</string>
      <string name="cancelled">Cancelled</string>
@@ -559,4 +560,3 @@ index 1f5fba5ce..2055e960a 100644
      <string name="version">ভার্সন</string>
 -    <string name="pref_enable_acra">ক্র‍্যাশের প্রতিবেদন পাঠান</string>
 -    <string name="pref_acra_summary">বাগ ঠিক করার জন্য সাহায্য করুন। কোন সংবেদনশীল তথ্য পাঠানো হবে না</string>
-     <string name="login_title">প্রবেশ করুন %1$sতে</string>

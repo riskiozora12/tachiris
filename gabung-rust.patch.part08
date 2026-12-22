@@ -1,3 +1,4 @@
+     <string name="restoring_backup">Obnovování zálohy</string>
      <string name="creating_backup">Vytváření zálohy</string>
      <string name="pref_clear_chapter_cache">Vymazat mezipaměť kapitol</string>
 @@ -215,8 +204,6 @@
@@ -672,4 +673,3 @@ index f6f01415d..cce8eda06 100644
      <string name="manga_interval_expected_update_soon">Bald</string>
      <string name="ext_revoke_trust">Zertifikatsbestätigungen zurücknehmen</string>
      <string name="pref_webtoon_disable_zoom_out">Rauszoomen deaktivieren</string>
--    <string name="pref_display_profile">Benutzerdefiniertes Anzeigeprofil</string>

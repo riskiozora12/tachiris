@@ -1,3 +1,4 @@
+     <string name="login_title">প্রবেশ করুন %1$sতে</string>
      <string name="username">ব্যাবহারকারীর নাম</string>
      <string name="password">গোপন শব্দ</string>
 @@ -161,7 +152,6 @@
@@ -592,4 +593,3 @@ index c6441e3ed..a9b892cc4 100644
      <string name="backup_created">Záloha vytvořena</string>
      <string name="restore_completed">Obnova dokončena</string>
 -    <string name="backup_choice">Co chcete zálohovat?</string>
-     <string name="restoring_backup">Obnovování zálohy</string>

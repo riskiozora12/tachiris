@@ -1,3 +1,4 @@
+     <string name="backup_created">बैकअप बनाया गया है</string>
      <string name="restore_completed">पुनर्स्थापना पूर्ण हुआ</string>
 -    <string name="backup_choice">आप बैकअप के लिए क्या चाहते हैं?</string>
      <string name="restoring_backup">बैकअप को पुनर्स्थापित करना</string>
@@ -584,5 +585,3 @@ index 796fdc11b..9fe39c785 100644
 -    <string name="no_pinned_sources">Nincs kitűzött forrás</string>
      <string name="chapter_not_found">A fejezet nem található</string>
      <string name="local_filter_order_by">Szűrés</string>
-     <string name="clipboard_copy_error">Nem sikerült másolni</string>
-@@ -489,7 +474,6 @@

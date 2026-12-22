@@ -1,3 +1,5 @@
+-    <string name="invalid_backup_file_missing_manga">Bản sao lưu không chứa truyện nào.</string>
+     <string name="invalid_backup_file">Tệp sao lưu không hợp lệ:</string>
      <string name="add_to_library">Thêm vào thư viện</string>
      <string name="pref_library_update_refresh_metadata">Tự động làm mới chi tiết truyện</string>
 @@ -361,7 +343,6 @@
@@ -718,6 +720,3 @@ index 1f1175167..50cc400a9 100644
 -import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 -import androidx.compose.foundation.gestures.AnchoredDraggableState
 -import androidx.compose.foundation.gestures.DraggableAnchors
--import androidx.compose.foundation.gestures.Orientation
--import androidx.compose.foundation.gestures.anchoredDraggable
--import androidx.compose.foundation.gestures.animateTo

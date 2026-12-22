@@ -1,3 +1,6 @@
+@@ -402,7 +391,6 @@
+     <string name="network_not_metered">Kai duomenys neapmokestinami</string>
+     <string name="action_move_to_top_all_for_series">Perkelti seriją į viršų</string>
      <string name="backup_restore_missing_trackers">Sekimo priemonės, neprijungtos prie:</string>
 -    <string name="split_tall_images_summary">Pagerina skaitytuvo našumą</string>
      <string name="ext_info_language">Kalba</string>
@@ -677,6 +680,3 @@ index d1177e8df..ac6bd2207 100644
      <string name="pref_relative_format">Cap masa relatif</string>
      <string name="pref_relative_format_summary">\"%1$s bukannya %2$s\"</string>
      <string name="onboarding_guides_new_user">Baru menggunakan %s? Kami mengesyorkan anda membaca panduan permulaan.</string>
-@@ -773,7 +733,6 @@
-     <string name="onboarding_permission_analytics_description">Hantar data penggunaan tanpa nama untuk meningkatkan ciri aplikasi.</string>
-     <string name="theme_catppuccin">Catppuccin</string>

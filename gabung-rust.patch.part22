@@ -1,3 +1,5 @@
+-    <string name="pref_enable_acra">Imbia raportos a pitzu de sos arrestos anòmalos</string>
+-    <string name="pref_acra_summary">Agiudat a acontzare cale si siat faddina. Perunu datu sensìbile at a èssere imbiadu</string>
      <string name="login_title">Intra in %1$s</string>
      <string name="username">Nùmene impreadore</string>
      <string name="password">Crae de intrada</string>
@@ -660,7 +662,3 @@ index dcbe06ad2..e48a79a2c 100644
      <string name="action_sort_alpha">Алфабетно</string>
      <string name="action_sort_total">Укупно поглавља</string>
      <string name="action_sort_last_read">Последње читано</string>
-@@ -60,8 +59,6 @@
-     <string name="action_share">Подели</string>
-     <string name="action_save">Сачувај</string>
-     <string name="action_reset">Ресетуј</string>

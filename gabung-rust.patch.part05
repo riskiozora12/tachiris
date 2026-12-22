@@ -1,3 +1,6 @@
+     <string name="update_never">إيقاف</string>
+@@ -127,13 +123,10 @@
+     <string name="pref_download_new">تنزيل الفصول الجديدة</string>
      <string name="services">المتتبِّعات</string>
      <string name="pref_create_backup">إنشاء نسخة إحتياطية</string>
 -    <string name="pref_create_backup_summ">يمكن استخدامها لإستعادة المكتبة الحالية</string>
@@ -539,4 +542,3 @@ index e1812301a..f1545dadb 100755
 -    <string name="pref_refresh_library_covers">Refresh library covers</string>
      <string name="pref_reset_viewer_flags">Reset per-series reader settings</string>
      <string name="pref_reset_viewer_flags_summary">Resets reading mode and orientation of all series</string>
-     <string name="pref_reset_viewer_flags_success">All reader settings reset</string>

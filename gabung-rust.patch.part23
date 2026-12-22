@@ -1,3 +1,7 @@
+@@ -60,8 +59,6 @@
+     <string name="action_share">Подели</string>
+     <string name="action_save">Сачувај</string>
+     <string name="action_reset">Ресетуј</string>
 -    <string name="action_undo">Врати назад</string>
 -    <string name="action_open_log">Отвори записник</string>
      <string name="action_restore">Врати</string>
@@ -574,4 +578,3 @@ index df6313b33..d3774cff9 100644
      <string name="invalid_backup_file">தவறான காப்புப்பிரதி கோப்பு:</string>
      <string name="invalid_backup_file_error">முழு பிழை:</string>
 -    <string name="invalid_backup_file_missing_manga">காப்புப்பிரதியில் எந்த நூலக உள்ளீடுகளும் இல்லை.</string>
-     <string name="invalid_backup_file_json">சாதொபொகு காப்புப்பிரதி ஆதரிக்கப்படவில்லை</string>

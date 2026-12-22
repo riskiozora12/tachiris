@@ -1,3 +1,11 @@
++        } else {
++            item(self).map(Some)
++        }
++    }
++
++    pub fn required<T>(
++        &mut self,
++        item: impl FnOnce(&mut Self) -> Result<T, String>,
 +    ) -> Result<T, String> {
 +        self.opt(item)?
 +            .ok_or_else(|| "NullPointerException: null value".to_string())
@@ -1310,6 +1318,3 @@ index 000000000..c852fdb7e
 +                    throw new Mismatch("not an array");
 +                }
 +                if (raw == SortedSet.class || raw == NavigableSet.class || raw == TreeSet.class) {
-+                    TreeSet<Object> out = new TreeSet<>();
-+                    Object prev = null;
-+                    for (Object x : (List<?>) v) {

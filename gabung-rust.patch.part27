@@ -1,3 +1,6 @@
+-import androidx.compose.foundation.gestures.Orientation
+-import androidx.compose.foundation.gestures.anchoredDraggable
+-import androidx.compose.foundation.gestures.animateTo
  import androidx.compose.foundation.layout.Box
  import androidx.compose.foundation.layout.fillMaxSize
 -import androidx.compose.foundation.layout.navigationBarsPadding
@@ -1439,11 +1442,3 @@ index 000000000..3e8455e28
 +    ) -> Result<Option<T>, String> {
 +        if self.tag()? == 0 {
 +            Ok(None)
-+        } else {
-+            item(self).map(Some)
-+        }
-+    }
-+
-+    pub fn required<T>(
-+        &mut self,
-+        item: impl FnOnce(&mut Self) -> Result<T, String>,

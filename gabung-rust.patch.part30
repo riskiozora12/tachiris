@@ -1,3 +1,10 @@
++            asyncChapters?.await() ?: if (delegateChapters) update!!.chapters() else chapters,
+         )
++        // SY <--
+     }
+ 
+     /**
+diff --git a/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt b/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt
 index 07a015033..887824e29 100755
 --- a/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt
 +++ b/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt

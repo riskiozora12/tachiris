@@ -1,3 +1,6 @@
++                    TreeSet<Object> out = new TreeSet<>();
++                    Object prev = null;
++                    for (Object x : (List<?>) v) {
 +                        Object item = convert(x, args[0]);
 +                        try {
 +                            out.add(item);
@@ -857,7 +860,7 @@ index 2ee6d7d23..93fe032d2 100755
 +    override var thumbnail: SChapter.Thumbnail? = null
  }
 diff --git a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SManga.kt b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SManga.kt
-index aa8e74c52..9f84a28e8 100755
+index aa8e74c52..caba3cdae 100755
 --- a/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SManga.kt
 +++ b/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/model/SManga.kt
 @@ -2,6 +2,7 @@
@@ -1010,8 +1013,9 @@ index aa8e74c52..9f84a28e8 100755
       */
      var memo: JsonObject
  
+-    fun getGenres(): List<String>? {
 +    // SY -->
-     fun getGenres(): List<String>? {
++    fun getGenresOrNull(): List<String>? {
 +        if (genres.isNotEmpty()) return genres
          if (genre.isNullOrBlank()) return null
          return genre?.split(", ")?.map { it.trim() }?.filterNot { it.isBlank() }?.distinct()
@@ -1461,10 +1465,3 @@ index 434c8851a..00d5a1e2b 100644
 -            asyncManga?.await() ?: update?.manga ?: manga,
 -            asyncChapters?.await() ?: update?.chapters ?: chapters,
 +            asyncManga?.await() ?: if (delegateDetails) update!!.manga() else manga,
-+            asyncChapters?.await() ?: if (delegateChapters) update!!.chapters() else chapters,
-         )
-+        // SY <--
-     }
- 
-     /**
-diff --git a/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt b/source-local/src/main/kotlin/tachiyomi/source/local/LocalSource.kt

@@ -1,3 +1,6 @@
+@@ -171,8 +164,6 @@
+     <string name="pref_clear_database_summary">Kitaplığa kaydedilmeyen girdilerin geçmiş bilgisini sil</string>
+     <string name="clear_database_completed">Girdiler silindi</string>
      <string name="version">Sürüm</string>
 -    <string name="pref_enable_acra">Çökme günlüklerini gönder</string>
 -    <string name="pref_acra_summary">Hataların düzeltilmesine yardımcı olur. Kişisel bilgi gönderilmeyecektir</string>
@@ -628,5 +631,3 @@ index 6f7f214da..8fa2c8f03 100644
      <string name="action_disable_all">Tắt tất cả</string>
      <string name="action_enable_all">Bật tất cả</string>
      <string name="action_sort_date_added">Ngày thêm</string>
--    <string name="invalid_backup_file_missing_manga">Bản sao lưu không chứa truyện nào.</string>
-     <string name="invalid_backup_file">Tệp sao lưu không hợp lệ:</string>

@@ -1157,7 +1157,7 @@ index 55f4156e0..d8640be1c 100644
                  )
              }
 diff --git a/domain/src/main/java/mihon/domain/manga/model/SManga.kt b/domain/src/main/java/mihon/domain/manga/model/SManga.kt
-index 428fb1e18..2d823033c 100644
+index 428fb1e18..9f70c4a6a 100644
 --- a/domain/src/main/java/mihon/domain/manga/model/SManga.kt
 +++ b/domain/src/main/java/mihon/domain/manga/model/SManga.kt
 @@ -1,7 +1,15 @@
@@ -1176,7 +1176,12 @@ index 428fb1e18..2d823033c 100644
  
  fun SManga.toDomainManga(sourceId: Long): Manga {
      return Manga.create().copy(
-@@ -15,9 +23,108 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
+@@ -11,13 +19,112 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
+         ogArtist = artist,
+         ogAuthor = author,
+         ogDescription = description,
+-        ogGenre = getGenres(),
++        ogGenre = getGenresOrNull(),
          ogStatus = status.toLong(),
          ogThumbnailUrl = thumbnail_url,
          // SY <--
@@ -2197,6 +2202,3 @@ index 97a734e1a..88c16eec9 100644
 -    <string name="portrait">طوليٌّ</string>
      <string name="landscape">عرضيٌّ</string>
      <string name="pref_library_update_interval">التحديثات التلقائية</string>
-     <string name="update_never">إيقاف</string>
-@@ -127,13 +123,10 @@
-     <string name="pref_download_new">تنزيل الفصول الجديدة</string>

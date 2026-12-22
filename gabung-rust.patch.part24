@@ -1,3 +1,4 @@
+     <string name="invalid_backup_file_json">சாதொபொகு காப்புப்பிரதி ஆதரிக்கப்படவில்லை</string>
      <string name="invalid_backup_file_unknown">காப்பு கோப்பு சிதைந்துள்ளது</string>
      <string name="backup_restore_missing_sources">ஆதாரங்களைக் காணவில்லை:</string>
 @@ -495,17 +476,14 @@
@@ -470,6 +471,3 @@ index 54cabf5de..86731de61 100644
      <string name="restoring_backup">Yedek geri yükleniyor</string>
      <string name="creating_backup">Yedek oluşturuluyor</string>
      <string name="pref_clear_chapter_cache">Bölüm önbelleğini temizle</string>
-@@ -171,8 +164,6 @@
-     <string name="pref_clear_database_summary">Kitaplığa kaydedilmeyen girdilerin geçmiş bilgisini sil</string>
-     <string name="clear_database_completed">Girdiler silindi</string>

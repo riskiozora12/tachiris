@@ -1,3 +1,6 @@
+@@ -773,7 +733,6 @@
+     <string name="onboarding_permission_analytics_description">Hantar data penggunaan tanpa nama untuk meningkatkan ciri aplikasi.</string>
+     <string name="theme_catppuccin">Catppuccin</string>
      <string name="action_add_anyway">Tambah sahaja</string>
 -    <string name="pref_display_profile">Paparan profil tersuai</string>
      <string name="theme_monochrome">Monokrom</string>
@@ -542,4 +545,3 @@ index 001587015..4962f08a2 100644
 -    <string name="ext_remove">हटाउनुहोस्</string>
 -    <string name="ext_confirm_remove">एक्सटेन्शन हटाउने हो?</string>
 -    <string name="remove_private_extension_message">के तपाई साँच्चै \"%s\" एक्सटेन्शन हटाउन चाहनुहुन्छ?</string>
-     <string name="pref_auto_update_manga_on_mark_read">पढिएको भनी चिन्ह लगाउँदा प्रगति अपडेट गर्नुहोस्</string>

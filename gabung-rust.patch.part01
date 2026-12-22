@@ -290,7 +290,7 @@ index bc903189c..ba9a32871 100644
 +    is ContentAccess.Scheduled -> SChapter.ContentAccess.Scheduled(unlockAt)
 +}
 diff --git a/app/src/main/java/eu/kanade/domain/manga/model/Manga.kt b/app/src/main/java/eu/kanade/domain/manga/model/Manga.kt
-index ae9624536..67f5d6da8 100644
+index ae9624536..996e9c6b1 100644
 --- a/app/src/main/java/eu/kanade/domain/manga/model/Manga.kt
 +++ b/app/src/main/java/eu/kanade/domain/manga/model/Manga.kt
 @@ -7,9 +7,13 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
@@ -339,7 +339,7 @@ index ae9624536..67f5d6da8 100644
 -    } else {
 -        ogGenre
 -    }
-+    val genres = other.getGenres() ?: ogGenre
++    val genres = other.getGenresOrNull() ?: ogGenre
      return this.copy(
          ogAuthor = author,
          ogArtist = artist,
