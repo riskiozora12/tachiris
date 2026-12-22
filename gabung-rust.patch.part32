@@ -1,3 +1,24 @@
+     <string name="pref_tracking_summary">Envägs synkronisering av läsförlopp, förbättrad synkronisering</string>
+     <string name="pref_backup_summary">Manuell och automatisk säkerhetskopiering, lagringsutrymme</string>
+     <string name="invalid_location">Ogiltig plats: %s</string>
+-    <string name="missing_storage_permission">Lagrings rättigheter inte tillagda</string>
+     <string name="skipped_reason_not_always_update">Hoppat över för att serien inte behöver uppdateras</string>
+     <string name="crash_screen_description">%s stötte på ett oväntat fel. Vi föreslår att du delar med dig av kraschloggen i vår supportkanal på Discord.</string>
+     <string name="pref_appearance_summary">Tema, datum och tidsformat</string>
+@@ -637,8 +607,6 @@
+     <string name="action_open_random_manga">Öppna en slumpmässig manga</string>
+     <string name="pref_invalidate_download_cache">Omindexera nedladdningar</string>
+     <string name="pref_invalidate_download_cache_summary">Tvinga appen att läsa in nedladdade kapitel på nytt</string>
+-    <string name="fdroid_warning">F-Droid-versioner stöds inte officiellt. \nTryck för att få veta mer.</string>
+-    <string name="split_tall_images">Dela höga bilder</string>
+     <string name="action_update_category">Uppdatera kategori</string>
+     <string name="action_copy_to_clipboard">Kopiera till urklipp</string>
+     <string name="pref_hide_in_library_items">Dölj artiklar som redan finns i biblioteket</string>
+@@ -658,10 +626,7 @@
+     <string name="label_titles_in_global_update">I global uppdatering</string>
+     <string name="label_total_chapters">Totalt</string>
+     <string name="label_read_chapters">Läst</string>
+-    <string name="manga_display_interval_title">Uppskatta varje</string>
 -    <string name="action_set_interval">Ange intervall</string>
      <string name="action_filter_interval_custom">Anpassat uppdateringsintervall</string>
 -    <string name="action_sort_next_updated">Nästa förväntade uppdatering</string>
@@ -453,17 +474,3 @@ index da2434796..98f2ba007 100644
      <string name="cover_saved">บันทึกปกแล้ว</string>
      <string name="error_saving_cover">ผิดพลาดในการบันทึกปก</string>
 -    <string name="source_unsupported">ไม่รองรับแหล่งที่มานี้</string>
-     <string name="label_default">ค่าเริ่มต้น</string>
-     <string name="error_sharing_cover">ผิดพลาดในการแบ่งปันปก</string>
-     <string name="action_start_downloading_now">เริ่มดาวน์โหลดเลย</string>
-     <string name="enhanced_services">ตัวติดตามขั้นสูง</string>
-     <string name="backup_info">ควรเก็บสำเนาของข้อมูลสำรองไว้ที่อื่นด้วยเช่นกัน การสำรองข้อมูลอาจมีข้อมูลที่ละเอียดอ่อนรวมถึงรหัสผ่านที่เก็บไว้ ควรระวังหากแบ่งปันสำเนา</string>
-     <string name="pref_verbose_logging_summary">บันทึกบันทึกอย่างละเอียดไปยังบันทึกของระบบ (ลดประสิทธิภาพของแอป)</string>
--    <string name="help_translate">แปลเป็นภาษาไทยโดย altqx</string>
-     <string name="local_invalid_format">รูปแบบตอนไม่ถูกต้อง</string>
-     <string name="manga_cover">ปก</string>
-     <string name="unread">ยังไม่ได้อ่าน</string>
-@@ -551,7 +528,6 @@
-     <string name="action_show_manga">แสดงรายการ</string>
-     <string name="pref_update_only_started">ข้ามรายการที่ยังไม่ได้เริ่มอ่าน</string>
-     <string name="skipped_reason_completed">ถูกข้ามเนื่องจากเรื่องนี้จบแล้ว</string>
