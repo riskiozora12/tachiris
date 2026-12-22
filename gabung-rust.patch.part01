@@ -122,10 +122,10 @@ index 17713f5a9..4263b810b 100644
    KinoPoisk HD
    """
 diff --git a/app/src/main/java/eu/kanade/domain/chapter/interactor/GetAvailableScanlators.kt b/app/src/main/java/eu/kanade/domain/chapter/interactor/GetAvailableScanlators.kt
-index aa005758f..68d57b1d0 100644
+index aa005758f..08ef2dd86 100644
 --- a/app/src/main/java/eu/kanade/domain/chapter/interactor/GetAvailableScanlators.kt
 +++ b/app/src/main/java/eu/kanade/domain/chapter/interactor/GetAvailableScanlators.kt
-@@ -10,18 +10,13 @@ class GetAvailableScanlators(
+@@ -10,29 +10,24 @@ class GetAvailableScanlators(
      private val repository: ChapterRepository,
  ) {
  
@@ -146,6 +146,19 @@ index aa005758f..68d57b1d0 100644
      }
  
      // SY -->
+     suspend fun awaitMerge(mangaId: Long): Set<String> {
+         return repository.getScanlatorsByMergeId(mangaId)
+-            .cleanupAvailableScanlators()
++            .toSet()
+     }
+ 
+     fun subscribeMerge(mangaId: Long): Flow<Set<String>> {
+         return repository.getScanlatorsByMergeIdAsFlow(mangaId)
+-            .map { it.cleanupAvailableScanlators() }
++            .map { it.toSet() }
+     }
+     // SY <--
+ }
 diff --git a/app/src/main/java/eu/kanade/domain/chapter/interactor/SyncChaptersWithSource.kt b/app/src/main/java/eu/kanade/domain/chapter/interactor/SyncChaptersWithSource.kt
 index d42670090..d1a633a5a 100644
 --- a/app/src/main/java/eu/kanade/domain/chapter/interactor/SyncChaptersWithSource.kt
@@ -1237,7 +1250,7 @@ index 70aefb4dd..9c1be11c2 100644
                          preference = sourcePreferences.applyContentWarningsToInstalled,
                          title = stringResource(MR.strings.pref_apply_content_warnings_to_installed),
 diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDataScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDataScreen.kt
-index 39b054042..72172b5ac 100644
+index 39b054042..e1c6e6a5b 100644
 --- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDataScreen.kt
 +++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDataScreen.kt
 @@ -77,6 +77,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
@@ -1257,6 +1270,15 @@ index 39b054042..72172b5ac 100644
 +                                    context.pluralStringResource(MR.plurals.cache_deleted, deletedFiles, deletedFiles),
 +                                )
                                  cacheReadableSizeSema++
+                             } catch (e: Exception) {
+                                 if (e is CancellationException) throw e
+@@ -354,7 +357,7 @@ data object SettingsDataScreen : SearchableSettings {
+                         context.appGraph.appScope.launch(Dispatchers.Main) {
+                             try {
+                                 val deletedFiles = pagePreviewCache.clear()
+-                                context.toast(context.stringResource(MR.strings.cache_deleted, deletedFiles))
++                                context.toast(context.pluralStringResource(MR.plurals.cache_deleted, deletedFiles, deletedFiles))
+                                 pagePreviewReadableSizeSema++
                              } catch (e: Exception) {
                                  if (e is CancellationException) throw e
 diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsSearchScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsSearchScreen.kt
@@ -1465,6 +1487,19 @@ index 21e568d4f..279887e88 100644
                                  onDismissRequest()
                              }
                          }
+diff --git a/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt b/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt
+index 08101ac3f..6d834d351 100644
+--- a/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt
++++ b/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt
+@@ -102,6 +102,8 @@ fun ChapterListDialog(
+                     readProgress = null,
+                     scanlator = chapterItem.chapter.scanlator,
+                     sourceName = null,
++                    thumbnail = null,
++                    thumbnailRatio = 1f,
+                     read = chapterItem.chapter.read,
+                     bookmark = chapterItem.chapter.bookmark,
+                     selected = false,
 diff --git a/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt b/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
 index abf158d94..ff4b6a99d 100644
 --- a/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
@@ -1958,31 +1993,3 @@ index 59a452a43..7abfc816e 100644
 +                followers = this@BackupManga.followers?.takeIf { it >= 0 },
 +            ),
              source = this@BackupManga.source,
-             // For libraries older than dateAdded, the favorite timestamp is the only record of when
-             // an entry was added. It was written by a trigger in seconds, unlike dateAdded.
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt
-index 1e2e236a6..448a86366 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt
-@@ -11,4 +11,5 @@ data class BackupSource(
-     @EncodeDefault
-     @ProtoNumber(2) var sourceId: Long = 0,
-     // SY <--
-+    @ProtoNumber(3) var language: String = "",
- )
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt
-index 887ac49f0..327256e2c 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt
-@@ -207,7 +207,7 @@ class BackupRestorer(
-             .filter {
-                 sourceManager.get(it.sourceId) == null && stubSourceRepository.getStubSource(it.sourceId) == null
-             }
--            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, lang = "", name = it.name) }
-+            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, language = it.language, name = it.name) }
-     }
- 
-     private fun CoroutineScope.restoreCategories(backupCategories: List<BackupCategory>) = launch {
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt
-index cd0171369..4fa380bc9 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt

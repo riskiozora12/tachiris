@@ -1,3 +1,198 @@
++                                }
++                            }
++                        },
+                         // SY -->
+                         onShareCombined = { viewModel.shareImages(viewer, it) },
+                         onSaveCombined = { viewModel.saveImages(viewer) },
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt
+index f7e63db10..348c5196a 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt
+@@ -800,7 +800,7 @@ class ReaderViewModel(
+      */
+     private fun updateChapterProgress(
+         readerChapter: ReaderChapter,
+-        page: Page/* SY --> */,
++        page: ReaderPage/* SY --> */,
+         hasExtraPage: Boolean, /* SY <-- */
+     ) {
+         val pageIndex = page.index
+@@ -1193,15 +1193,19 @@ class ReaderViewModel(
+      * Saves the image of the selected page on the pictures directory and notifies the UI of the result.
+      * There's also a notification to allow sharing the image somewhere else or deleting it.
+      */
++    // SY -->
+     fun saveImage(useExtraPage: Boolean) {
+-        // SY -->
+         val page = if (useExtraPage) {
+             (state.value.dialog as? Dialog.PageActions)?.extraPage
+         } else {
+             (state.value.dialog as? Dialog.PageActions)?.page
+-        }
+-        // SY <--
+-        if (page?.status != Page.State.Ready) return
++        } ?: return
++        saveImage(page)
++    }
++    // SY <--
++
++    fun saveImage(page: ReaderPage) {
++        if (page.status != Page.State.Ready) return
+         val manga = manga ?: return
+ 
+         val notifier = SaveImageNotifier(context)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
+index 99296bdab..66b451269 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
+@@ -1,7 +1,6 @@
+ package eu.kanade.tachiyomi.ui.reader.loader
+ 
+ import android.content.Context
+-import android.net.Uri
+ import com.hippo.unifile.UniFile
+ import eu.kanade.tachiyomi.data.download.DownloadManager
+ import eu.kanade.tachiyomi.data.download.DownloadProvider
+@@ -61,11 +60,9 @@ internal class DownloadPageLoader(
+     }
+ 
+     private suspend fun getPagesFromDirectory(): List<ReaderPage> {
+-        val pages = downloadManager.buildPageList(source, manga, chapter.chapter)
+-        return pages.map { page ->
+-            ReaderPage(page.index, page.url, page.imageUrl) {
+-                context.contentResolver.openInputStream(page.uri ?: Uri.EMPTY)!!
+-            }.apply {
++        val files = downloadManager.getPageFiles(source, manga, chapter.chapter)
++        return files.mapIndexed { index, file ->
++            ReaderPage(index) { file.openInputStream() }.apply {
+                 status = Page.State.Ready
+             }
+         }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
+index c3a3d2f93..8748f5052 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
+@@ -68,7 +68,7 @@ internal class HttpPageLoader(
+             ?: source.getPageList(chapter.chapter.toSChapter())
+         return pages.mapIndexed { index, page ->
+             // Don't trust sources and use our own indexing
+-            ReaderPage(index, page.url, page.imageUrl)
++            ReaderPage(index, page.url, page.imageUrl, page.musicKey)
+         }
+             .also {
+                 // Nothing loads ahead until the chapter is read, so a preloaded one only loads what the viewer asks
+@@ -164,7 +164,7 @@ internal class HttpPageLoader(
+             appScope.launch(Dispatchers.IO) {
+                 try {
+                     // Convert to pages without reader information
+-                    val pagesToSave = pages.map { Page(it.index, it.url, it.imageUrl) }
++                    val pagesToSave = pages.map { Page(it.index, it.url, it.imageUrl, it.musicKey) }
+                     chapterCache.putPageList(chapter.chapter, pagesToSave)
+                 } catch (e: Throwable) {
+                     if (e is CancellationException) {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
+index 53b6ea114..e80bcd579 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
+@@ -8,6 +8,8 @@ import java.io.InputStream
+  * closed, it stops keeping them; [append] never throws, so the download itself carries on.
+  */
+ class DownloadStream {
++    // wait() and notify() are only on java.lang.Object
++    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
+     private val lock = Object()
+     private var data = ByteArray(1 shl 16)
+     private var size = 0
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
+index 40bb702f1..69a318cd2 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
+@@ -1,6 +1,6 @@
+ package eu.kanade.tachiyomi.ui.reader.model
+ 
+-class InsertPage(val parent: ReaderPage) : ReaderPage(parent.index, parent.url, parent.imageUrl) {
++class InsertPage(val parent: ReaderPage) : ReaderPage(parent.index, parent.url, parent.imageUrl, parent.musicKey) {
+ 
+     override var chapter: ReaderChapter = parent.chapter
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
+index 879e0d678..7ab3e371d 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
+@@ -4,9 +4,11 @@ import eu.kanade.tachiyomi.source.model.Page
+ import java.io.InputStream
+ 
+ open class ReaderPage(
+-    index: Int,
++    @Suppress("OVERRIDE_DEPRECATION")
++    override val index: Int,
+     url: String = "",
+     imageUrl: String? = null,
++    musicKey: String? = null,
+     // SY -->
+     /** Value to check if this page is used to as if it was too wide */
+     var shiftedPage: Boolean = false,
+@@ -14,8 +16,10 @@ open class ReaderPage(
+     var isolatedPage: Boolean = false,
+     // SY <--
+     var stream: (() -> InputStream)? = null,
++) : Page(url, imageUrl, musicKey)/* SY --> */, ReaderItem/* SY <-- */ {
+ 
+-) : Page(index, url, imageUrl, null)/* SY --> */, ReaderItem/* SY <-- */ {
++    val number: Int
++        get() = index + 1
+ 
+     open lateinit var chapter: ReaderChapter
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
+index 898f98a45..f6a10a113 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
+@@ -128,6 +128,8 @@ open class WebGpuViewer(
+     private val animationDispatcher = Dispatchers.Default.limitedParallelism(2)
+ 
+     // Guards pageCache, decodeQueue, deferredCleanup and chapterPreloadsInFlight.
++    // wait() and notify() are only on java.lang.Object
++    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
+     private val lock = Object()
+ 
+     /** Without it the worker parks in [lock].wait() after [destroy], keeping the activity alive. */
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
+index 5305fe308..fa72d849f 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
+@@ -35,8 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+-import androidx.compose.ui.platform.LocalConfiguration
+ import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.platform.LocalWindowInfo
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.text.input.KeyboardType
+@@ -98,11 +98,11 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
+     val isPaged = resolved.type is ReadingMode.ViewerType.Pager
+ 
+     val dualPageView by viewModel.preferences.dualPageView.collectAsState()
+-    val configuration = LocalConfiguration.current
++    val windowSize = LocalWindowInfo.current.containerSize
+     val isDual = isPaged && when (dualPageView) {
+         ReaderPreferences.DualPageView.NEVER -> false
+         ReaderPreferences.DualPageView.ALWAYS -> true
+-        ReaderPreferences.DualPageView.WIDE -> configuration.screenWidthDp > configuration.screenHeightDp
++        ReaderPreferences.DualPageView.WIDE -> windowSize.width > windowSize.height
+     }
+     val isSingle = isPaged && !isDual
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
+index da8bd0fea..fc4f8de85 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
+@@ -14,7 +14,6 @@ import eu.kanade.presentation.more.stats.StatsScreenState
+ import eu.kanade.presentation.more.stats.data.StatsData
+ import eu.kanade.tachiyomi.data.download.DownloadManager
+ import eu.kanade.tachiyomi.data.track.TrackerManager
 -import eu.kanade.tachiyomi.source.model.SManga
  import kotlinx.coroutines.Dispatchers
  import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +253,64 @@ index 55a5a508c..a7b9451d1 100644
                  )
              }
          }
+diff --git a/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt b/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
+index d2591481d..ae7d77dc1 100644
+--- a/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
++++ b/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
+@@ -17,6 +17,8 @@ import tachiyomi.domain.category.interactor.SetMangaCategories
+ import tachiyomi.domain.chapter.interactor.GetChapterByUrl
+ import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
+ import tachiyomi.domain.chapter.model.Chapter
++import tachiyomi.domain.chapter.model.ContentAccess
++import tachiyomi.domain.chapter.model.ChapterStats
+ import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
+ import tachiyomi.domain.chapter.repository.ChapterRepository
+ import tachiyomi.domain.history.interactor.GetHistory
+@@ -253,8 +255,15 @@ class EHentaiUpdateHelper(
+                         },
+                         dateFetch = chapter.dateFetch,
+                         dateUpload = chapter.dateUpload,
+-                        chapterNumber = -1.0,
+-                        scanlator = null,
++                        volume = null,
++                        number = null,
++                        scanlators = emptyList(),
++                        language = null,
++                        contentAccess = ContentAccess.Open,
++                        note = null,
++                        thumbnail = null,
++                        stats = ChapterStats(),
++                        hasMusic = false,
+                         sourceOrder = -1,
+                         lastModifiedAt = 0,
+                         version = 0,
+@@ -277,7 +286,7 @@ class EHentaiUpdateHelper(
+                 -1L -> newChapters.add(
+                     chapter.copy(
+                         name = name,
+-                        chapterNumber = chapterNumber,
++                        number = chapterNumber.toString(),
+                         sourceOrder = sourceOrder,
+                     ),
+                 )
+@@ -285,8 +294,15 @@ class EHentaiUpdateHelper(
+                     ChapterRemoteUpdate(
+                         id = chapter.id,
+                         name = name,
+-                        scanlator = chapter.scanlator,
+-                        chapterNumber = chapterNumber,
++                        volume = chapter.volume,
++                        number = chapterNumber.toString(),
++                        scanlators = chapter.scanlators,
++                        language = chapter.language,
++                        contentAccess = chapter.contentAccess,
++                        note = chapter.note,
++                        thumbnail = chapter.thumbnail,
++                        stats = chapter.stats,
++                        hasMusic = chapter.hasMusic,
+                         dateUpload = chapter.dateUpload,
+                         sourceOrder = sourceOrder,
+                         memo = chapter.memo,
 diff --git a/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt b/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
 index 35dd4a966..608c5a05d 100644
 --- a/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
@@ -1820,303 +2073,3 @@ index 32a5a1b5b..5c8adf3e4 100644
  import tachiyomi.domain.library.model.LibraryManga
 +import tachiyomi.domain.manga.model.ContentRating
 +import tachiyomi.domain.manga.model.ExternalLink
-+import tachiyomi.domain.manga.model.ExtraInfo
- import tachiyomi.domain.manga.model.Manga
-+import tachiyomi.domain.manga.model.MangaRating
-+import tachiyomi.domain.manga.model.MangaStats
-+import tachiyomi.domain.manga.model.MangaStatus
-+import tachiyomi.domain.manga.model.MangaTracker
- import tachiyomi.domain.manga.model.MangaWithChapterCount
-+import tachiyomi.domain.manga.model.PreferredReadingMode
-+// SY -->
- import tachiyomi.view.LibraryView
-+// SY <--
- import kotlin.time.Instant
- 
- object MangaMapper {
-@@ -18,10 +28,21 @@ object MangaMapper {
-         remoteArtist: String?,
-         remoteDescription: String?,
-         remoteGenre: List<String>?,
--        remoteStatus: Long,
-+        remoteStatus: MangaStatus,
-         remoteCover: String?,
-         remoteUpdateStrategy: UpdateStrategy,
-         remoteMemo: JsonObject,
-+        remoteAltTitles: List<String>,
-+        remoteBanner: String?,
-+        remoteLanguage: String?,
-+        remoteOriginalLanguage: String?,
-+        remoteContentRating: ContentRating?,
-+        remoteRating: MangaRating?,
-+        remoteReadingMode: Long?,
-+        remoteExternalLinks: List<ExternalLink>,
-+        remoteExtraInfo: List<ExtraInfo>,
-+        remoteTrackers: Map<MangaTracker, String>,
-+        remoteStats: MangaStats,
-         userFavoriteAt: Instant?,
-         userNotes: String,
-         userReaderFlags: Long,
-@@ -60,9 +81,20 @@ object MangaMapper {
-         ogAuthor = remoteAuthor,
-         ogDescription = remoteDescription,
-         ogGenre = remoteGenre,
--        ogStatus = remoteStatus,
-+        ogStatus = remoteStatus.code.toLong(),
-         ogThumbnailUrl = remoteCover,
-         // SY <--
-+        altTitles = remoteAltTitles,
-+        banner = remoteBanner,
-+        language = remoteLanguage,
-+        originalLanguage = remoteOriginalLanguage,
-+        contentRating = remoteContentRating,
-+        rating = remoteRating,
-+        preferredReadingMode = remoteReadingMode?.toInt()?.let(PreferredReadingMode::fromCode),
-+        externalLinks = remoteExternalLinks,
-+        extraInfo = remoteExtraInfo,
-+        trackers = remoteTrackers,
-+        stats = remoteStats,
-         updateStrategy = remoteUpdateStrategy,
-         initialized = stateInitialized,
-         // SY -->
-@@ -82,6 +114,91 @@ object MangaMapper {
-         // SY <--
-     )
- 
-+    // SY -->
-+    /**
-+     * For the SY queries in manga.sq (getBySource, getAll, getMangasToSync,
-+     * getMangasModifiedSince) that do not select the tachiyomix 1.7 columns yet;
-+     * those fields come back as their defaults. Prefer adding the columns there
-+     * and dropping this overload.
-+     */
-+    fun mapManga(
-+        id: Long,
-+        sourceId: Long,
-+        remoteUrl: String,
-+        remoteTitle: String,
-+        remoteAuthor: String?,
-+        remoteArtist: String?,
-+        remoteDescription: String?,
-+        remoteGenre: List<String>?,
-+        remoteStatus: MangaStatus,
-+        remoteCover: String?,
-+        remoteUpdateStrategy: UpdateStrategy,
-+        remoteMemo: JsonObject,
-+        userFavoriteAt: Instant?,
-+        userNotes: String,
-+        userReaderFlags: Long,
-+        userChapterFlags: Long,
-+        stateChapterLastUpdate: Instant?,
-+        stateChapterNextUpdate: Instant?,
-+        stateChapterFetchInterval: Long,
-+        stateCoverLastModified: Instant?,
-+        stateInitialized: Boolean,
-+        stateLastModifiedAt: Long,
-+        stateVersion: Long,
-+        stateIsSyncing: Long,
-+        userTitle: String?,
-+        userAuthor: String?,
-+        userArtist: String?,
-+        userThumbnailUrl: String?,
-+        userDescription: String?,
-+        userGenre: List<String>?,
-+        userStatus: Long?,
-+    ): Manga = mapManga(
-+        id = id,
-+        sourceId = sourceId,
-+        remoteUrl = remoteUrl,
-+        remoteTitle = remoteTitle,
-+        remoteAuthor = remoteAuthor,
-+        remoteArtist = remoteArtist,
-+        remoteDescription = remoteDescription,
-+        remoteGenre = remoteGenre,
-+        remoteStatus = remoteStatus,
-+        remoteCover = remoteCover,
-+        remoteUpdateStrategy = remoteUpdateStrategy,
-+        remoteMemo = remoteMemo,
-+        remoteAltTitles = emptyList(),
-+        remoteBanner = null,
-+        remoteLanguage = null,
-+        remoteOriginalLanguage = null,
-+        remoteContentRating = null,
-+        remoteRating = null,
-+        remoteReadingMode = null,
-+        remoteExternalLinks = emptyList(),
-+        remoteExtraInfo = emptyList(),
-+        remoteTrackers = emptyMap(),
-+        remoteStats = MangaStats(),
-+        userFavoriteAt = userFavoriteAt,
-+        userNotes = userNotes,
-+        userReaderFlags = userReaderFlags,
-+        userChapterFlags = userChapterFlags,
-+        stateChapterLastUpdate = stateChapterLastUpdate,
-+        stateChapterNextUpdate = stateChapterNextUpdate,
-+        stateChapterFetchInterval = stateChapterFetchInterval,
-+        stateCoverLastModified = stateCoverLastModified,
-+        stateInitialized = stateInitialized,
-+        stateLastModifiedAt = stateLastModifiedAt,
-+        stateVersion = stateVersion,
-+        stateIsSyncing = stateIsSyncing,
-+        userTitle = userTitle,
-+        userAuthor = userAuthor,
-+        userArtist = userArtist,
-+        userThumbnailUrl = userThumbnailUrl,
-+        userDescription = userDescription,
-+        userGenre = userGenre,
-+        userStatus = userStatus,
-+    )
-+    // SY <--
-+
-     fun mapLibraryManga(
-         id: Long,
-         sourceId: Long,
-@@ -91,10 +208,21 @@ object MangaMapper {
-         remoteArtist: String?,
-         remoteDescription: String?,
-         remoteGenre: List<String>?,
--        remoteStatus: Long,
-+        remoteStatus: MangaStatus,
-         remoteCover: String?,
-         remoteUpdateStrategy: UpdateStrategy,
-         remoteMemo: JsonObject,
-+        remoteAltTitles: List<String>,
-+        remoteBanner: String?,
-+        remoteLanguage: String?,
-+        remoteOriginalLanguage: String?,
-+        remoteContentRating: ContentRating?,
-+        remoteRating: MangaRating?,
-+        remoteReadingMode: Long?,
-+        remoteExternalLinks: List<ExternalLink>,
-+        remoteExtraInfo: List<ExtraInfo>,
-+        remoteTrackers: Map<MangaTracker, String>,
-+        remoteStats: MangaStats,
-         userFavoriteAt: Instant,
-         userNotes: String,
-         userReaderFlags: Long,
-@@ -137,6 +265,17 @@ object MangaMapper {
-             remoteCover = remoteCover,
-             remoteUpdateStrategy = remoteUpdateStrategy,
-             remoteMemo = remoteMemo,
-+            remoteAltTitles = remoteAltTitles,
-+            remoteBanner = remoteBanner,
-+            remoteLanguage = remoteLanguage,
-+            remoteContentRating = remoteContentRating,
-+            remoteRating = remoteRating,
-+            remoteReadingMode = remoteReadingMode,
-+            remoteOriginalLanguage = remoteOriginalLanguage,
-+            remoteExternalLinks = remoteExternalLinks,
-+            remoteExtraInfo = remoteExtraInfo,
-+            remoteTrackers = remoteTrackers,
-+            remoteStats = remoteStats,
-             userFavoriteAt = userFavoriteAt,
-             userNotes = userNotes,
-             userReaderFlags = userReaderFlags,
-@@ -177,10 +316,21 @@ object MangaMapper {
-         remoteArtist: String?,
-         remoteDescription: String?,
-         remoteGenre: List<String>?,
--        remoteStatus: Long,
-+        remoteStatus: MangaStatus,
-         remoteCover: String?,
-         remoteUpdateStrategy: UpdateStrategy,
-         remoteMemo: JsonObject,
-+        remoteAltTitles: List<String>,
-+        remoteBanner: String?,
-+        remoteLanguage: String?,
-+        remoteOriginalLanguage: String?,
-+        remoteContentRating: ContentRating?,
-+        remoteRating: MangaRating?,
-+        remoteReadingMode: Long?,
-+        remoteExternalLinks: List<ExternalLink>,
-+        remoteExtraInfo: List<ExtraInfo>,
-+        remoteTrackers: Map<MangaTracker, String>,
-+        remoteStats: MangaStats,
-         userFavoriteAt: Instant?,
-         userNotes: String,
-         userReaderFlags: Long,
-@@ -217,6 +367,17 @@ object MangaMapper {
-             remoteCover = remoteCover,
-             remoteUpdateStrategy = remoteUpdateStrategy,
-             remoteMemo = remoteMemo,
-+            remoteAltTitles = remoteAltTitles,
-+            remoteBanner = remoteBanner,
-+            remoteLanguage = remoteLanguage,
-+            remoteContentRating = remoteContentRating,
-+            remoteRating = remoteRating,
-+            remoteReadingMode = remoteReadingMode,
-+            remoteOriginalLanguage = remoteOriginalLanguage,
-+            remoteExternalLinks = remoteExternalLinks,
-+            remoteExtraInfo = remoteExtraInfo,
-+            remoteTrackers = remoteTrackers,
-+            remoteStats = remoteStats,
-             userFavoriteAt = userFavoriteAt,
-             userNotes = userNotes,
-             userReaderFlags = userReaderFlags,
-@@ -260,8 +421,20 @@ object MangaMapper {
-                 ogAuthor = libraryView.remote_author,
-                 ogDescription = libraryView.remote_description,
-                 ogGenre = libraryView.remote_genre,
--                ogStatus = libraryView.remote_status,
-+                ogStatus = libraryView.remote_status.code.toLong(),
-                 ogThumbnailUrl = libraryView.remote_cover,
-+                altTitles = libraryView.remote_alt_titles,
-+                banner = libraryView.remote_banner,
-+                language = libraryView.remote_language,
-+                originalLanguage = libraryView.remote_original_language,
-+                contentRating = libraryView.remote_content_rating,
-+                rating = libraryView.remote_rating,
-+                preferredReadingMode = libraryView.remote_reading_mode?.toInt()
-+                    ?.let(PreferredReadingMode::fromCode),
-+                externalLinks = libraryView.remote_external_links,
-+                extraInfo = libraryView.remote_extra_info,
-+                trackers = libraryView.remote_trackers,
-+                stats = libraryView.remote_stats,
-                 updateStrategy = libraryView.remote_update_strategy,
-                 initialized = libraryView.state_initialized,
-                 fetchInterval = libraryView.state_chapter_fetch_interval.toInt(),
-diff --git a/data/src/main/java/tachiyomi/data/manga/MangaMergeRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/manga/MangaMergeRepositoryImpl.kt
-index 770d5766b..c9613abda 100644
---- a/data/src/main/java/tachiyomi/data/manga/MangaMergeRepositoryImpl.kt
-+++ b/data/src/main/java/tachiyomi/data/manga/MangaMergeRepositoryImpl.kt
-@@ -14,6 +14,7 @@ import tachiyomi.domain.manga.model.MergeReadState
- import tachiyomi.domain.manga.model.MergeSettings
- import tachiyomi.domain.manga.model.MergedEntry
- import tachiyomi.domain.manga.repository.MangaMergeRepository
-+import tachiyomi.domain.manga.model.MangaStatus
- 
- /**
-  * SY-specific file
-@@ -207,7 +208,7 @@ class MangaMergeRepositoryImpl(
-                 remoteDescription = mergedManga.ogDescription,
-                 remoteGenre = mergedManga.ogGenre,
-                 remoteTitle = mergedManga.ogTitle,
--                remoteStatus = mergedManga.ogStatus,
-+                remoteStatus = MangaStatus.fromCode(mergedManga.ogStatus.toInt()),
-                 remoteCover = mergedManga.ogThumbnailUrl,
-                 userFavoriteAt = mergedManga.favoriteAt,
-                 stateChapterLastUpdate = mergedManga.lastUpdate,
-@@ -219,6 +220,17 @@ class MangaMergeRepositoryImpl(
-                 stateCoverLastModified = mergedManga.coverLastModified,
-                 remoteUpdateStrategy = mergedManga.updateStrategy,
-                 remoteMemo = mergedManga.memo,
-+                remoteAltTitles = mergedManga.altTitles,
-+                remoteBanner = mergedManga.banner,
-+                remoteLanguage = mergedManga.language,
-+                remoteOriginalLanguage = mergedManga.originalLanguage,
-+                remoteContentRating = mergedManga.contentRating,
-+                remoteRating = mergedManga.rating,
-+                remoteReadingMode = mergedManga.preferredReadingMode?.code?.toLong(),
-+                remoteExternalLinks = mergedManga.externalLinks,
-+                remoteExtraInfo = mergedManga.extraInfo,
-+                remoteTrackers = mergedManga.trackers,
-+                remoteStats = mergedManga.stats,
-                 stateVersion = mergedManga.version,
-                 updateTitle = mergedManga.ogTitle.isNotBlank(),
-                 updateCover = !mergedManga.ogThumbnailUrl.isNullOrBlank(),
-diff --git a/data/src/main/java/tachiyomi/data/manga/MangaRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/manga/MangaRepositoryImpl.kt
-index 95479f2f1..686cfb214 100644
---- a/data/src/main/java/tachiyomi/data/manga/MangaRepositoryImpl.kt
-+++ b/data/src/main/java/tachiyomi/data/manga/MangaRepositoryImpl.kt
-@@ -27,7 +27,10 @@ import tachiyomi.data.subscribeToOneOrNull
- import tachiyomi.domain.library.model.LibraryManga
