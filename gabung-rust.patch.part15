@@ -1,3 +1,23 @@
+     <string name="migrate">Мигрирай</string>
+@@ -368,7 +351,6 @@
+     <string name="requires_app_restart">Изисква рестартиране, за да влезе в сила</string>
+     <string name="label_network">Мрежа</string>
+     <string name="backup_restore_missing_sources">Липсващи източници:</string>
+-    <string name="invalid_backup_file_missing_manga">Резервното копие не съдържа манга.</string>
+     <string name="invalid_backup_file">Невалиден резервен файл</string>
+     <string name="pref_show_reading_mode_summary">Накратко показване на текущия режим при отваряне на четеца</string>
+     <string name="pref_show_reading_mode">Покажи режим на четене</string>
+@@ -388,9 +370,7 @@
+     <string name="channel_complete">Готово</string>
+     <string name="channel_progress">Прогрес</string>
+     <string name="download_insufficient_space">Главите не можаха да бъдат изтеглени поради недостатъчно място</string>
+-    <string name="unknown_status">Неизвестен статус</string>
+     <string name="unknown_author">Неизвестен автор</string>
+-    <string name="no_pinned_sources">Нямате отметнати източници</string>
+     <string name="action_global_search_query">Търси „%1$s“ глобално</string>
+     <string name="whats_new">Какво е новото</string>
+     <string name="backup_restore_missing_trackers">Не сте влезли като потребител в:</string>
+@@ -490,7 +470,6 @@
      <string name="enhanced_tracking_info">Услуги, предлагащи подобрени особености за определени източници. Манга се проследява автоматично, щом бъде добавена към библиотеката Ви.</string>
      <string name="backup_info">Автоматичното запазване е препоръчително. Препоръчваме да съхранявате резервните копия на няколко места.</string>
      <string name="pref_verbose_logging">Описателно записване</string>
@@ -512,24 +532,3 @@ index d4a75caf9..e07179498 100644
 -    <string name="download_notifier_split_page_path_not_found">No s’ha trobat el camí del fitxer de la pàgina %d</string>
      <string name="pref_reset_viewer_flags">Restableix les opcions del lector per sèrie</string>
      <string name="pref_reset_viewer_flags_summary">Restableix el mode de lectura i l’orientació de totes les sèries</string>
-     <string name="pref_reset_viewer_flags_success">S’han restablert tota la configuració del lector</string>
-@@ -581,7 +554,6 @@
-     <string name="on_hold_list">Llista de pausats</string>
-     <string name="unfinished_list">Llista d’inacabats</string>
-     <string name="network_not_metered">Només en xarxes sense límits de dades</string>
--    <string name="cant_open_last_read_chapter">No s’ha pogut obrir el darrer capítol llegit</string>
-     <string name="custom_cover">Portada personalitzada</string>
-     <string name="not_installed">No instal·lat</string>
-     <string name="pref_app_language">Llengua de l’aplicació</string>
-@@ -597,7 +569,6 @@
-     <string name="action_remove_everything">Elimina-ho tot</string>
-     <string name="update_already_running">Ja s’està executant una actualització</string>
-     <string name="theme_tidalwave">Tsunami</string>
--    <string name="error_user_agent_string_blank">La cadena de l’agent d’usuari no pot estar buida</string>
-     <string name="pref_appearance_summary">Tema, formats de data i hora</string>
-     <string name="pref_library_summary">Categories, actualitzacions globals i lliscament en capítols</string>
-     <string name="are_you_sure">N’esteu segur?</string>
-@@ -606,7 +577,6 @@
-     <string name="download_ahead_info">Només funciona si el capítol actual i el següent ja estan baixats.</string>
-     <string name="crash_screen_title">Ups!</string>
-     <string name="crash_screen_description">S’ha produït un error inesperat al %s. Us suggerim que compartiu el registre d’errors al nostre canal d’assistència al Discord.</string>
