@@ -1,3 +1,30 @@
+-    <string name="action_open_log">लॉग उघडा</string>
+-    <string name="action_undo">पूर्ववत करा</string>
+     <string name="action_reset">रीसेट करा</string>
+     <string name="action_save">जतन करा</string>
+     <string name="action_share">शेअर</string>
+@@ -181,7 +178,6 @@
+     <string name="pref_library_update_interval">लायब्ररी अद्यतन वारंवारता</string>
+     <string name="pref_category_library_update">अद्यतने</string>
+     <string name="landscape">लँडस्केप</string>
+-    <string name="portrait">पोर्ट्रेट</string>
+     <string name="pref_library_columns">आयटम प्रती पंक्ती</string>
+     <string name="pref_category_display">दाखवा</string>
+     <string name="hide_notification_content">सूचना सामग्री लपवा</string>
+@@ -206,7 +202,6 @@
+     <string name="confirm_lock_change">बदलांची पुष्टी करण्यासाठी प्रमाणीकरण करा</string>
+     <string name="label_warning">चेतावणी</string>
+     <string name="off">बंद</string>
+-    <string name="action_set_interval">मध्यांतर</string>
+     <string name="action_filter_tracked">ट्रॅक केले</string>
+     <string name="action_filter_interval_custom">कस्टमाईज्ड फेच इंटरवल</string>
+ </resources>
+diff --git a/i18n/src/commonMain/moko-resources/ms/strings.xml b/i18n/src/commonMain/moko-resources/ms/strings.xml
+index d1177e8df..ac6bd2207 100644
+--- a/i18n/src/commonMain/moko-resources/ms/strings.xml
++++ b/i18n/src/commonMain/moko-resources/ms/strings.xml
+@@ -16,7 +16,6 @@
+     <string name="action_filter">Tapis</string>
      <string name="action_filter_bookmarked">Ditanda</string>
      <string name="action_filter_unread">Belum dibaca</string>
 -    <string name="action_filter_empty">Kosongkan tapisan</string>
@@ -604,21 +631,3 @@ index 001587015..4962f08a2 100644
      <string name="extension_api_error">एक्सटेन्शनहरूको सूची प्राप्त गर्न असफल भयो</string>
      <string name="zoom_start_right">दायाँ</string>
      <string name="pref_restore_backup">ब्याकअप रिस्टोर गर्नुहोस्</string>
--    <string name="pref_restore_backup_summ">ब्याकअप फाइलबाट पुस्तकालय रिस्टोर गर्नुहोस्</string>
--    <string name="invalid_backup_file_missing_manga">ब्याकअपमा कुनै पनि पुस्तकालयका इन्ट्री समावेश छैन।</string>
-     <string name="pref_backup_interval">स्वचालित ब्याकअप फ्रिक्वेन्सी</string>
-     <string name="used_cache">प्रयोग गरिएको: %1$s</string>
-     <string name="cache_deleted">Cache खाली गरियो। %1$d फाइलहरू हटाएका छन्</string>
-@@ -387,7 +376,6 @@
-     <string name="pref_verbose_logging_summary">सिस्टम log मा verbose logs प्रिन्ट गर्नुहोस् (एपको कार्यसम्पादन घटाउँछ)</string>
-     <string name="privacy_policy">गोपनीयता नीति</string>
-     <string name="email">इमेल ठेगाना</string>
--    <string name="no_more_results">थप परिणामहरू छैनन्</string>
-     <string name="local_source">लोकल स्रोत</string>
-     <string name="other_source">अन्य</string>
-     <string name="manga_from_library">पुस्तकालयबाट</string>
-@@ -401,7 +389,6 @@
-     <string name="unknown_error">अज्ञात त्रुटि</string>
-     <string name="downloaded_chapters">डाउनलोड गरिएका अध्यायहरू</string>
-     <string name="chapter_not_found">अध्याय फेला परेन</string>
--    <string name="no_pinned_sources">तपाईंसँग पिन गरिएको स्रोतहरू छैनन्</string>
