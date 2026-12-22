@@ -1,0 +1,1351 @@
++        .map_or(std::ptr::null_mut(), jni::objects::JString::into_raw)
++}
++
++/// `rustanything.RustAnythingError` and its `(String, String)` constructor, resolved once per process.
++type Exception = (jni::objects::GlobalRef, jni::objects::JMethodID);
++static RUST_ANYTHING_ERROR: std::sync::OnceLock<Option<Exception>> = std::sync::OnceLock::new();
++
++fn rust_anything_error(env: &mut jni::JNIEnv) -> Option<Exception> {
++    RUST_ANYTHING_ERROR
++        .get_or_init(|| {
++            let class = env.find_class("rustanything/RustAnythingError").ok()?;
++            let ctor = env
++                .get_method_id(&class, "<init>", "(Ljava/lang/String;Ljava/lang/String;)V")
++                .ok()?;
++            Some((env.new_global_ref(class).ok()?, ctor))
++        })
++        .clone()
++}
++
++/// Splits `"Type: message"`; anything else has no type, and Java decides from the whole message
++/// (a bare `"Type"` is that exception, the rest a RuntimeException).
++fn split_error(message: &str) -> (&str, &str) {
++    message
++        .split_once(": ")
++        .filter(|(k, _)| {
++            k.starts_with(|c: char| c.is_ascii_alphabetic())
++                && k.chars()
++                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '$'))
++        })
++        .unwrap_or(("", message))
++}
++
++#[allow(dead_code)]
++/// Hands an error back through the caller's `String[2]` slot: type and message. The Java side
++/// throws it, which is much cheaper than an exception raised from native code.
++fn report(env: &mut jni::JNIEnv, slot: &jni::objects::JObjectArray, message: &str) {
++    let (kind, text) = split_error(message);
++    let Ok(kind) = env.new_string(kind) else {
++        return;
++    };
++    let Ok(text) = env.new_string(text) else {
++        return;
++    };
++    if env.set_object_array_element(slot, 0, &kind).is_err() {
++        return;
++    }
++    let _ = env.set_object_array_element(slot, 1, &text);
++}
++
++#[allow(dead_code)]
++/// Throws `"Type: message"` as a `RustAnythingError` without a stack trace, which is cheap from
++/// native code; the generated Java turns it into a `Type` exception, built in Java.
++fn throw(env: &mut jni::JNIEnv, message: &str) {
++    let (kind, text) = split_error(message);
++    let Some((class, ctor)) = rust_anything_error(env) else {
++        let _ = env.exception_clear();
++        let _ = env.throw_new("java/lang/RuntimeException", message);
++        return;
++    };
++    let Ok(kind) = env.new_string(kind) else {
++        return;
++    };
++    let Ok(text) = env.new_string(text) else {
++        return;
++    };
++    let class: &jni::objects::JClass = class.as_obj().into();
++    let args = [
++        jni::objects::JValue::Object(&kind).as_jni(),
++        jni::objects::JValue::Object(&text).as_jni(),
++    ];
++    // SAFETY: `ctor` is the `(String, String)` constructor of `class`, looked up together, and
++    // both arguments are Strings.
++    if let Ok(object) = unsafe { env.new_object_unchecked(class, ctor, &args) } {
++        let _ = env.throw(jni::objects::JThrowable::from(object));
++    }
++}
++
++/// Runs the port; a panic becomes an error instead of unwinding into the JVM.
++#[allow(dead_code)]
++fn run<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
++    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_else(|panic| {
++        let text = panic
++            .downcast_ref::<&str>()
++            .map(ToString::to_string)
++            .or_else(|| panic.downcast_ref::<String>().cloned())
++            .unwrap_or_default();
++        Err(format!("RuntimeException: Rust panic: {text}"))
++    })
++}
++
++/// A `String` argument; `None` (with a NullPointerException thrown) for null.
++#[allow(dead_code)]
++fn string_arg(env: &mut jni::JNIEnv, s: &jni::objects::JString) -> Option<String> {
++    if s.is_null() {
++        let _ = env.throw_new("java/lang/NullPointerException", "null String argument");
++        return None;
++    }
++    let raw = env.get_raw();
++    let mut stack = [0u16; 128];
++    // SAFETY: `raw` is this thread's JNIEnv and `s` a live, non-null String reference; the JVM
++    // fills every entry of the function table.
++    let len = unsafe { ((**raw).GetStringLength?)(raw, s.as_raw()) };
++    if len < 0 || env.exception_check().unwrap_or(true) {
++        return None;
++    }
++    let n = usize::try_from(len).ok()?;
++    let mut heap = Vec::new();
++    let units: &mut [u16] = if n <= stack.len() {
++        &mut stack[..n]
++    } else {
++        heap.resize(n, 0);
++        &mut heap
++    };
++    // SAFETY: as above; `units` holds exactly `len` UTF-16 code units.
++    unsafe { ((**raw).GetStringRegion?)(raw, s.as_raw(), 0, len, units.as_mut_ptr()) };
++    if env.exception_check().unwrap_or(true) {
++        return None;
++    }
++    // UTF-16 straight from the String: no modified UTF-8 in between.
++    Some(String::from_utf16_lossy(units))
++}
++
++/// A Java String from Rust text, built from UTF-16 (`NewString`), not modified UTF-8.
++#[allow(dead_code)]
++fn java_string(env: &mut jni::JNIEnv, text: &str) -> jni::sys::jstring {
++    let mut stack = [0u16; 128];
++    let mut heap = Vec::new();
++    let units: &[u16] = if text.len() <= stack.len() {
++        let mut n = 0;
++        for u in text.encode_utf16() {
++            stack[n] = u;
++            n += 1;
++        }
++        &stack[..n]
++    } else {
++        heap.extend(text.encode_utf16());
++        &heap
++    };
++    let Ok(len) = jni::sys::jsize::try_from(units.len()) else {
++        return std::ptr::null_mut();
++    };
++    let raw = env.get_raw();
++    // SAFETY: `raw` is this thread's JNIEnv, valid for the call.
++    let Some(new_string) = (unsafe { (**raw).NewString }) else {
++        return std::ptr::null_mut();
++    };
++    // SAFETY: `units` holds `len` UTF-16 code units, read during the call only.
++    unsafe { new_string(raw, units.as_ptr(), len) }
++}
++
++/// `exh.metadata.MetadataUtil.humanReadableByteCount(Long bytes, Boolean si)`: typed, no JSON.
++// SAFETY: the JNI symbol of `rustanything.MetadatautilRsNative.n_humanReadableByteCount`; nothing else defines it.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_MetadatautilRsNative_n_1humanReadableByteCount<'local>(
++    mut env: jni::JNIEnv<'local>,
++    _class: jni::objects::JClass<'local>,
++    arg0: jni::sys::jlong,
++    arg1: jni::sys::jboolean,
++    slot: jni::objects::JObjectArray<'local>,
++) -> jni::sys::jstring {
++    match run(|| port::human_readable_byte_count(arg0, arg1 != 0)) {
++        Ok(out) => java_string(&mut env, &out),
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            std::ptr::null_mut()
++        }
++    }
++}
++
++/// `exh.metadata.MetadataUtil.parseHumanReadableByteCount(String bytes)`: binary wire.
++// SAFETY: the JNI symbol of `rustanything.MetadatautilRsNative.w_parseHumanReadableByteCount`; nothing else defines it.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_MetadatautilRsNative_w_1parseHumanReadableByteCount<
++    'local,
++>(
++    mut env: jni::JNIEnv<'local>,
++    _class: jni::objects::JClass<'local>,
++    args: jni::objects::JByteArray<'local>,
++    slot: jni::objects::JObjectArray<'local>,
++) -> jni::sys::jbyteArray {
++    let Ok(input) = env.convert_byte_array(&args) else {
++        return std::ptr::null_mut();
++    };
++    let result = run(|| {
++        let r = &mut wire::Reader::new(&input);
++        let arg0: String = r.string()?;
++        let w = &mut wire::Writer::default();
++        let out = &port::parse_human_readable_byte_count(arg0)?;
++        match out {
++            Some(x0) => {
++                w.tag(1);
++                w.f64(*x0);
++            }
++            None => w.tag(0),
++        }
++        Ok(std::mem::take(&mut w.0))
++    });
++    match result {
++        Ok(bytes) => env
++            .byte_array_from_slice(&bytes)
++            .map_or(std::ptr::null_mut(), jni::objects::JByteArray::into_raw),
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            std::ptr::null_mut()
++        }
++    }
++}
+diff --git a/rust/metadatautil/src/port.rs b/rust/metadatautil/src/port.rs
+new file mode 100644
+index 000000000..d9daae6df
+--- /dev/null
++++ b/rust/metadatautil/src/port.rs
+@@ -0,0 +1,161 @@
++//! The Rust port of `src/main/kotlin/exh/metadata/MetadataUtil.kt`.
++//!
++//! Ported from TachiyomiSY `source-api/src/main/kotlin/exh/metadata/MetadataUtil.kt`
++//! (the copy bridged here differs only by two `@JvmStatic` annotations, which
++//! rust-anything requires to see the exports; behavior is unchanged).
++
++#![forbid(unsafe_code)]
++
++/// Port of `humanReadableByteCount` (`src/main/kotlin/exh/metadata/MetadataUtil.kt:13`).
++pub fn human_readable_byte_count(bytes: i64, si: bool) -> Result<String, String> {
++    let unit: i64 = if si { 1000 } else { 1024 };
++    if bytes < unit {
++        return Ok(format!("{bytes} B"));
++    }
++    // Kotlin: (ln(bytes.toDouble()) / ln(unit.toDouble())).toInt()  (truncation)
++    let exp = ((bytes as f64).ln() / (unit as f64).ln()) as i32;
++    // Kotlin: (if (si) "kMGTPE" else "KMGTPE")[exp - 1] + if (si) "" else "i"
++    // Indexing past the end throws StringIndexOutOfBoundsException there.
++    let prefixes: &[u8] = if si { b"kMGTPE" } else { b"KMGTPE" };
++    let idx = exp - 1;
++    if idx < 0 || idx as usize >= prefixes.len() {
++        return Err(format!(
++            "StringIndexOutOfBoundsException: String index out of range: {idx}"
++        ));
++    }
++    let pre = prefixes[idx as usize] as char;
++    let suffix = if si { "" } else { "i" };
++    // Kotlin: String.format("%.1f %sB", bytes / unit.toDouble().pow(exp.toDouble()), pre)
++    // Java's Formatter rounds HALF_UP; Rust's {:.1} rounds half-to-even, so
++    // format with spare digits and round the decimal text half-up instead.
++    let value = bytes as f64 / (unit as f64).powf(exp as f64);
++    Ok(format!(
++        "{} {pre}{suffix}B",
++        format_one_decimal_half_up(value)
++    ))
++}
++
++/// `%.1f` with Java Formatter semantics (HALF_UP) for the non-negative,
++/// finite values `human_readable_byte_count` produces.
++fn format_one_decimal_half_up(value: f64) -> String {
++    let text = format!("{value:.10}");
++    let (int_part, frac_part) = text.split_once('.').unwrap_or((text.as_str(), ""));
++    let mut int_digits: Vec<u8> = int_part.bytes().collect();
++    let frac: Vec<u8> = frac_part.bytes().collect();
++    let mut first = frac.first().copied().unwrap_or(b'0');
++    // Round up when the dropped tail is at least half of the last kept digit.
++    if frac.get(1).is_some_and(|d| *d >= b'5') {
++        if first == b'9' {
++            first = b'0';
++            let mut i = int_digits.len();
++            loop {
++                if i == 0 {
++                    int_digits.insert(0, b'1');
++                    break;
++                }
++                i -= 1;
++                if int_digits[i] == b'9' {
++                    int_digits[i] = b'0';
++                } else {
++                    int_digits[i] += 1;
++                    break;
++                }
++            }
++        } else {
++            first += 1;
++        }
++    }
++    format!("{}.{}", String::from_utf8_lossy(&int_digits), first as char)
++}
++
++/// Port of `parseHumanReadableByteCount` (`src/main/kotlin/exh/metadata/MetadataUtil.kt:29`).
++pub fn parse_human_readable_byte_count(bytes: String) -> Result<Option<f64>, String> {
++    // Kotlin: bytes.substringBefore(' ').toDouble()
++    let head = bytes.split(' ').next().unwrap_or("");
++    let ret = parse_kotlin_double(head)?;
++    // Kotlin: when (bytes.substringAfter(' ')) — with no ' ', substringAfter
++    // returns the whole string, which matches no unit and yields null.
++    let tail = match bytes.split_once(' ') {
++        Some((_, rest)) => rest,
++        None => bytes.as_str(),
++    };
++    const KB: f64 = 1000.0;
++    const KIB: f64 = 1024.0;
++    let factor = match tail {
++        "GB" => KB * KB * 1000.0,
++        "GiB" => KIB * KIB * 1024.0,
++        "MB" => KB * 1000.0,
++        "MiB" => KIB * 1024.0,
++        "KB" => KB,
++        "KiB" => KIB,
++        _ => return Ok(None),
++    };
++    Ok(Some(ret * factor))
++}
++
++/// Kotlin `String.toDouble()` is `Double.parseDouble`: it trims, accepts a
++/// trailing `f`/`F`/`d`/`D`, `NaN` and `Infinity`, and throws
++/// NumberFormatException otherwise.
++fn parse_kotlin_double(text: &str) -> Result<f64, String> {
++    let trimmed = text.trim();
++    let body = trimmed
++        .strip_suffix(['f', 'F', 'd', 'D'])
++        .unwrap_or(trimmed);
++    let parsed = match body {
++        "NaN" | "+NaN" | "-NaN" => Some(f64::NAN),
++        "Infinity" | "+Infinity" => Some(f64::INFINITY),
++        "-Infinity" => Some(f64::NEG_INFINITY),
++        _ => body
++            .parse::<f64>()
++            .ok()
++            .filter(|_| is_decimal_literal(body)),
++    };
++    parsed.ok_or_else(|| {
++        if trimmed.is_empty() {
++            "NumberFormatException: empty String".to_string()
++        } else {
++            format!("NumberFormatException: For input string: \"{text}\"")
++        }
++    })
++}
++
++/// `Double.parseDouble` rejects things Rust's parser accepts (`inf`, hex
++/// without the Java form, underscores in some positions); keep to the
++/// decimal grammar both share: sign, digits, '.', exponent.
++fn is_decimal_literal(text: &str) -> bool {
++    let bytes = text.as_bytes();
++    let mut i = 0;
++    if i < bytes.len() && (bytes[i] == b'+' || bytes[i] == b'-') {
++        i += 1;
++    }
++    let mut digits = 0;
++    while i < bytes.len() && bytes[i].is_ascii_digit() {
++        i += 1;
++        digits += 1;
++    }
++    if i < bytes.len() && bytes[i] == b'.' {
++        i += 1;
++        while i < bytes.len() && bytes[i].is_ascii_digit() {
++            i += 1;
++            digits += 1;
++        }
++    }
++    if digits == 0 {
++        return false;
++    }
++    if i < bytes.len() && (bytes[i] == b'e' || bytes[i] == b'E') {
++        i += 1;
++        if i < bytes.len() && (bytes[i] == b'+' || bytes[i] == b'-') {
++            i += 1;
++        }
++        let mut exp_digits = 0;
++        while i < bytes.len() && bytes[i].is_ascii_digit() {
++            i += 1;
++            exp_digits += 1;
++        }
++        if exp_digits == 0 {
++            return false;
++        }
++    }
++    i == bytes.len()
++}
+diff --git a/rust/metadatautil/src/wire.rs b/rust/metadatautil/src/wire.rs
+new file mode 100644
+index 000000000..3e8455e28
+--- /dev/null
++++ b/rust/metadatautil/src/wire.rs
+@@ -0,0 +1,738 @@
++//! The binary wire between the source language and the port. Generated by rust-anything.
++
++#![forbid(unsafe_code)]
++#![allow(dead_code)]
++
++use serde_json::{Map, Value, json};
++
++/// A wire type, for converting `serde_json::Value`s.
++pub enum Schema {
++    I64,
++    F64,
++    Bool,
++    Str,
++    List(&'static Schema),
++    Map(&'static Schema),
++    Opt(&'static Schema),
++    Struct(&'static [(&'static str, Schema)]),
++    Tuple(&'static [Schema]),
++    Num,
++    Str16,
++    OptJs(&'static Schema),
++    Obj(&'static [(&'static str, Schema)]),
++    Map16(&'static Schema),
++    Dyn,
++}
++
++impl Schema {
++    /// The item type of a list, map or option.
++    pub const fn inner(&self) -> &Schema {
++        match self {
++            Self::List(s) | Self::Map(s) | Self::Opt(s) | Self::OptJs(s) | Self::Map16(s) => s,
++            _ => self,
++        }
++    }
++}
++
++pub struct Reader<'a> {
++    bytes: &'a [u8],
++    at: usize,
++}
++
++const SHORT: &str = "TypeError: wire data ended early";
++
++impl<'a> Reader<'a> {
++    pub fn new(bytes: &'a [u8]) -> Self {
++        Self { bytes, at: 0 }
++    }
++
++    fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
++        let end = self
++            .at
++            .checked_add(n)
++            .filter(|&e| e <= self.bytes.len())
++            .ok_or(SHORT)?;
++        let out = &self.bytes[self.at..end];
++        self.at = end;
++        Ok(out)
++    }
++
++    pub fn tag(&mut self) -> Result<u8, String> {
++        Ok(self.take(1)?[0])
++    }
++
++    pub fn count(&mut self) -> Result<usize, String> {
++        let b = self.take(4)?;
++        Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize)
++    }
++
++    pub fn i64(&mut self) -> Result<i64, String> {
++        let b = self.take(8)?;
++        Ok(i64::from_le_bytes(b.try_into().map_err(|_| SHORT)?))
++    }
++
++    pub fn f64(&mut self) -> Result<f64, String> {
++        let b = self.take(8)?;
++        Ok(f64::from_le_bytes(b.try_into().map_err(|_| SHORT)?))
++    }
++
++    pub fn bool(&mut self) -> Result<bool, String> {
++        Ok(self.tag()? != 0)
++    }
++
++    /// A string; `None` for null.
++    pub fn opt_string(&mut self) -> Result<Option<String>, String> {
++        if self.tag()? == 0 {
++            return Ok(None);
++        }
++        let n = self.count()?;
++        Ok(Some(String::from_utf8_lossy(self.take(n)?).into_owned()))
++    }
++
++    pub fn string(&mut self) -> Result<String, String> {
++        self.opt_string()?
++            .ok_or_else(|| "NullPointerException: null string".to_string())
++    }
++
++    pub fn opt<T>(
++        &mut self,
++        item: impl FnOnce(&mut Self) -> Result<T, String>,
++    ) -> Result<Option<T>, String> {
++        if self.tag()? == 0 {
++            Ok(None)
++        } else {
++            item(self).map(Some)
++        }
++    }
++
++    pub fn required<T>(
++        &mut self,
++        item: impl FnOnce(&mut Self) -> Result<T, String>,
++    ) -> Result<T, String> {
++        self.opt(item)?
++            .ok_or_else(|| "NullPointerException: null value".to_string())
++    }
++
++    /// A JS string as UTF-16 code units.
++    pub fn units(&mut self) -> Result<Vec<u16>, String> {
++        if self.tag()? == 0 {
++            return Err("TypeError: expected a string".into());
++        }
++        let n = self.count()?;
++        let bytes = self.take(n.checked_mul(2).ok_or(SHORT)?)?;
++        Ok(bytes
++            .as_chunks::<2>()
++            .0
++            .iter()
++            .map(|b| u16::from_le_bytes(*b))
++            .collect())
++    }
++
++    /// A JS string; lone surrogates become U+FFFD, as napi's own conversion does.
++    pub fn string16(&mut self) -> Result<String, String> {
++        Ok(String::from_utf16_lossy(&self.units()?))
++    }
++
++    /// A JS optional value: 0 `undefined`, 1 a value, 2 `null`.
++    pub fn opt_js<T>(
++        &mut self,
++        item: impl FnOnce(&mut Self) -> Result<T, String>,
++    ) -> Result<Option<T>, String> {
++        if self.tag()? == 1 {
++            item(self).map(Some)
++        } else {
++            Ok(None)
++        }
++    }
++
++    pub fn required_js<T>(
++        &mut self,
++        item: impl FnOnce(&mut Self) -> Result<T, String>,
++    ) -> Result<T, String> {
++        self.opt_js(item)?
++            .ok_or_else(|| "TypeError: expected a value, got undefined or null".to_string())
++    }
++
++    /// A string-keyed record (keys as JS strings).
++    pub fn map16<T>(
++        &mut self,
++        mut item: impl FnMut(&mut Self) -> Result<T, String>,
++    ) -> Result<Vec<(String, T)>, String> {
++        if self.tag()? == 0 {
++            return Ok(Vec::new());
++        }
++        let n = self.count()?;
++        let mut out = Vec::with_capacity(n.min(1 << 16));
++        for _ in 0..n {
++            let key = self.string16()?;
++            out.push((key, item(self)?));
++        }
++        Ok(out)
++    }
++
++    /// A list; nil reads as empty.
++    pub fn list<T>(
++        &mut self,
++        mut item: impl FnMut(&mut Self) -> Result<T, String>,
++    ) -> Result<Vec<T>, String> {
++        if self.tag()? == 0 {
++            return Ok(Vec::new());
++        }
++        let n = self.count()?;
++        let mut out = Vec::with_capacity(n.min(1 << 16));
++        for _ in 0..n {
++            out.push(item(self)?);
++        }
++        Ok(out)
++    }
++
++    /// A map's entries; nil reads as empty.
++    pub fn map<T>(
++        &mut self,
++        mut item: impl FnMut(&mut Self) -> Result<T, String>,
++    ) -> Result<Vec<(String, T)>, String> {
++        if self.tag()? == 0 {
++            return Ok(Vec::new());
++        }
++        let n = self.count()?;
++        let mut out = Vec::with_capacity(n.min(1 << 16));
++        for _ in 0..n {
++            let key = self.string()?;
++            out.push((key, item(self)?));
++        }
++        Ok(out)
++    }
++}
++
++#[derive(Default)]
++pub struct Writer(pub Vec<u8>);
++
++impl Writer {
++    pub fn tag(&mut self, t: u8) {
++        self.0.push(t);
++    }
++
++    pub fn count(&mut self, n: usize) {
++        self.0
++            .extend_from_slice(&u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes());
++    }
++
++    pub fn i64(&mut self, v: i64) {
++        self.0.extend_from_slice(&v.to_le_bytes());
++    }
++
++    pub fn f64(&mut self, v: f64) {
++        self.0.extend_from_slice(&v.to_le_bytes());
++    }
++
++    pub fn bool(&mut self, v: bool) {
++        self.0.push(u8::from(v));
++    }
++
++    pub fn string(&mut self, s: &str) {
++        self.tag(1);
++        self.count(s.len());
++        self.0.extend_from_slice(s.as_bytes());
++    }
++
++    /// A JS string from a Rust one (well-formed: tag 1).
++    pub fn string16(&mut self, s: &str) {
++        self.tag(1);
++        let at = self.0.len();
++        self.count(0);
++        let mut n = 0usize;
++        for u in s.encode_utf16() {
++            self.0.extend_from_slice(&u.to_le_bytes());
++            n += 1;
++        }
++        self.0[at..at + 4].copy_from_slice(&u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes());
++    }
++
++    /// A JS string from code units, lone surrogates included (tag 4).
++    pub fn units(&mut self, units: &[u16]) {
++        self.tag(4);
++        self.count(units.len());
++        for u in units {
++            self.0.extend_from_slice(&u.to_le_bytes());
++        }
++    }
++}
++
++fn float_value(x: f64) -> Value {
++    if x.is_nan() {
++        json!({"$num": "NaN"})
++    } else if x.is_infinite() {
++        json!({"$num": if x > 0.0 { "Infinity" } else { "-Infinity" }})
++    } else if x == 0.0 && x.is_sign_negative() {
++        json!({"$num": "-0"})
++    } else {
++        json!(x)
++    }
++}
++
++fn value_float(v: &Value) -> Option<f64> {
++    match v {
++        Value::Number(n) => n.as_f64(),
++        Value::Object(o) => match o.get("$num")?.as_str()? {
++            "NaN" => Some(f64::NAN),
++            "Infinity" => Some(f64::INFINITY),
++            "-Infinity" => Some(f64::NEG_INFINITY),
++            "-0" => Some(-0.0),
++            _ => None,
++        },
++        _ => None,
++    }
++}
++
++/// Reads a value of `schema` as JSON: null for nil, `{"$num": ...}` for NaN and infinities.
++pub fn read_value(r: &mut Reader, schema: &Schema) -> Result<Value, String> {
++    Ok(match schema {
++        Schema::I64 => json!(r.i64()?),
++        Schema::F64 => float_value(r.f64()?),
++        Schema::Bool => Value::Bool(r.bool()?),
++        Schema::Str => r.opt_string()?.map_or(Value::Null, Value::String),
++        Schema::Opt(inner) => r.opt(|r| read_value(r, inner))?.unwrap_or(Value::Null),
++        Schema::List(item) => {
++            if r.tag()? == 0 {
++                Value::Null
++            } else {
++                let n = r.count()?;
++                let mut out = Vec::with_capacity(n.min(1 << 16));
++                for _ in 0..n {
++                    out.push(read_value(r, item)?);
++                }
++                Value::Array(out)
++            }
++        }
++        Schema::Map(item) => {
++            if r.tag()? == 0 {
++                Value::Null
++            } else {
++                let n = r.count()?;
++                let mut out = Map::new();
++                for _ in 0..n {
++                    let key = r.string()?;
++                    out.insert(key, read_value(r, item)?);
++                }
++                Value::Object(out)
++            }
++        }
++        Schema::Struct(fields) => {
++            if r.tag()? == 0 {
++                Value::Null
++            } else {
++                let mut out = Map::new();
++                for (key, field) in *fields {
++                    out.insert((*key).to_string(), read_value(r, field)?);
++                }
++                Value::Object(out)
++            }
++        }
++        Schema::Tuple(items) => Value::Array(
++            items
++                .iter()
++                .map(|s| read_value(r, s))
++                .collect::<Result<_, _>>()?,
++        ),
++        Schema::Num => js_number(r.f64()?),
++        Schema::Str16 => js_string(r.units()?),
++        Schema::OptJs(inner) => match r.tag()? {
++            1 => read_value(r, inner)?,
++            2 => Value::Null,
++            _ => json!({"$undefined": true}),
++        },
++        Schema::Obj(fields) => {
++            let n = r.tag()?;
++            let mut out = Map::new();
++            for _ in 0..n {
++                let index = usize::from(r.tag()?);
++                if index < 255
++                    && let Some((key, field)) = fields.get(index)
++                {
++                    out.insert((*key).to_string(), read_value(r, field)?);
++                } else {
++                    let key = r.string16()?;
++                    out.insert(key, read_dyn(r)?);
++                }
++            }
++            Value::Object(out)
++        }
++        Schema::Map16(item) => {
++            if r.tag()? == 0 {
++                Value::Null
++            } else {
++                let n = r.count()?;
++                let mut out = Map::new();
++                for _ in 0..n {
++                    let key = r.string16()?;
++                    out.insert(key, read_value(r, item)?);
++                }
++                Value::Object(out)
++            }
++        }
++        Schema::Dyn => read_dyn(r)?,
++    })
++}
++
++/// A JS number as JSON, as the JSON bridge reads it: integers as integers, markers for the rest.
++///
++/// `JSON.stringify` writes an integral number below `1e21` as its shortest round-trip digits, and
++/// `serde_json` reads those digits back as an `i64`, a `u64` above that, or a float past
++/// `u64::MAX`. Rust's `Display` for `f64` writes the same shortest digits without an exponent, so
++/// parsing them gives the port the `Value` the JSON bridge gives it, digit for digit: the nearest
++/// `f64` to `1000000000000000100` reads as `1000000000000000100`, not the `…128` a cast gives.
++fn js_number(x: f64) -> Value {
++    if x.is_finite() && !(x == 0.0 && x.is_sign_negative()) && x.fract() == 0.0 {
++        let digits = x.to_string();
++        if let Ok(n) = digits.parse::<i64>() {
++            return json!(n);
++        }
++        if let Ok(n) = digits.parse::<u64>() {
++            return json!(n);
++        }
++    }
++    float_value(x)
++}
++
++/// A JS string as JSON: lone surrogates as `{"$utf16": [...]}`.
++fn js_string(units: Vec<u16>) -> Value {
++    match String::from_utf16(&units) {
++        Ok(s) => Value::String(s),
++        Err(_) => json!({"$utf16": units}),
++    }
++}
++
++/// A JS number for a scalar float port: tag 4's bits as they are, so NaN, the infinities and
++/// -0 reach the port. Any other value goes through a `Value`, for serde's own message.
++pub fn read_dyn_f64(r: &mut Reader) -> Result<f64, String> {
++    if matches!(r.bytes.get(r.at), Some(4)) {
++        r.at += 1;
++        return r.f64();
++    }
++    serde_json::from_value(read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))
++}
++
++/// The same for an `f32` port: tag 4's bits are cast, so its message still names `f32`.
++pub fn read_dyn_f32(r: &mut Reader) -> Result<f32, String> {
++    if matches!(r.bytes.get(r.at), Some(4)) {
++        r.at += 1;
++        return Ok(r.f64()? as f32);
++    }
++    serde_json::from_value(read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))
++}
++
++/// An optional JS value: `undefined` and `null` are `None`, as JSON gives for an `Option`.
++pub fn read_dyn_opt(r: &mut Reader) -> Result<Option<Value>, String> {
++    if matches!(r.bytes.get(r.at), Some(0 | 1)) {
++        r.at += 1;
++        return Ok(None);
++    }
++    read_dyn(r).map(Some)
++}
++
++/// Any JS value, tagged: 0 undefined, 1 null, 2 false, 3 true, 4 number, 5 string, 6 array,
++/// 7 object, and from JS only 8 JSON text with markers and 9 a `Date`'s time value.
++pub fn read_dyn(r: &mut Reader) -> Result<Value, String> {
++    let units = |r: &mut Reader| -> Result<Vec<u16>, String> {
++        let n = r.count()?;
++        let bytes = r.take(n.checked_mul(2).ok_or(SHORT)?)?;
++        Ok(bytes
++            .as_chunks::<2>()
++            .0
++            .iter()
++            .map(|b| u16::from_le_bytes(*b))
++            .collect())
++    };
++    Ok(match r.tag()? {
++        0 => json!({"$undefined": true}),
++        1 => Value::Null,
++        2 => Value::Bool(false),
++        3 => Value::Bool(true),
++        4 => js_number(r.f64()?),
++        5 => js_string(units(r)?),
++        6 => {
++            let n = r.count()?;
++            let mut out = Vec::with_capacity(n.min(1 << 16));
++            for _ in 0..n {
++                out.push(read_dyn(r)?);
++            }
++            Value::Array(out)
++        }
++        7 => {
++            let n = r.count()?;
++            let mut out = Map::new();
++            for _ in 0..n {
++                let key = String::from_utf16_lossy(&units(r)?);
++                out.insert(key, read_dyn(r)?);
++            }
++            Value::Object(out)
++        }
++        // A bigint, Date, Map, Set or bytes: the JSON text, markers included, that the JSON path
++        // would have sent for it (JS only; see `JSON_TEXT`).
++        8 => json_text(&units(r)?)?,
++        // A `Date` as its time value (JS only): the marker the JSON path gives the port for it.
++        9 => date_value(r)?,
++        t => return Err(format!("TypeError: unknown value tag {t}")),
++    })
++}
++
++/// The markers `write_dyn` sends as JSON text (tag 8) for the JS codec's `revive`, where the
++/// language's side of the wire reads that tag (`JSON_TEXT`).
++const REVIVED: [&str; 8] = [
++    "$bigint", "$date", "$regexp", "$bytes", "$buffer", "$map", "$set", "$object",
++];
++
++fn marker<'v>(v: &'v Value, key: &str) -> Option<&'v Value> {
++    v.as_object()
++        .filter(|o| o.len() == 1)
++        .and_then(|o| o.get(key))
++}
++
++fn write_units16(w: &mut Writer, v: &Value) -> Option<()> {
++    if let Value::String(s) = v {
++        w.string16(s);
++        return Some(());
++    }
++    let units: Vec<u16> = marker(v, "$utf16")?
++        .as_array()?
++        .iter()
++        .map(|u| u.as_u64().and_then(|u| u16::try_from(u).ok()))
++        .collect::<Option<_>>()?;
++    w.units(&units);
++    Some(())
++}
++
++/// Writes any JSON value as a tagged JS value; markers become what they stand for.
++pub fn write_dyn(w: &mut Writer, v: &Value) {
++    match v {
++        Value::Null => w.tag(1),
++        Value::Bool(b) => w.tag(if *b { 3 } else { 2 }),
++        Value::Number(n) => {
++            w.tag(4);
++            w.f64(n.as_f64().unwrap_or(f64::NAN));
++        }
++        Value::String(s) => {
++            w.tag(5);
++            let units: Vec<u16> = s.encode_utf16().collect();
++            w.count(units.len());
++            for u in units {
++                w.0.extend_from_slice(&u.to_le_bytes());
++            }
++        }
++        Value::Array(items) => {
++            w.tag(6);
++            w.count(items.len());
++            for x in items {
++                write_dyn(w, x);
++            }
++        }
++        Value::Object(o) => {
++            if marker(v, "$undefined").is_some() {
++                w.tag(0);
++            } else if let Some(x) = value_float(v).filter(|_| marker(v, "$num").is_some()) {
++                w.tag(4);
++                w.f64(x);
++            } else if let Some(units) = marker(v, "$utf16").and_then(Value::as_array) {
++                w.tag(5);
++                w.count(units.len());
++                for u in units {
++                    w.0.extend_from_slice(
++                        &u16::try_from(u.as_u64().unwrap_or(0xFFFD))
++                            .unwrap_or(0xFFFD)
++                            .to_le_bytes(),
++                    );
++                }
++            } else if let Some(t) = date_time(v) {
++                w.tag(9);
++                w.f64(t);
++            } else if JSON_TEXT && o.len() == 1 && o.keys().any(|k| REVIVED.contains(&k.as_str())) {
++                // A bigint, a Date, a Map, a Set, bytes or an escaped plain object has no tag of
++                // its own: it goes as JSON text, which JS revives as the JSON path does.
++                w.tag(8);
++                w.string16(&serde_json::to_string(v).unwrap_or_default());
++            } else {
++                w.tag(7);
++                w.count(o.len());
++                for (k, x) in o {
++                    let units: Vec<u16> = k.encode_utf16().collect();
++                    w.count(units.len());
++                    for u in units {
++                        w.0.extend_from_slice(&u.to_le_bytes());
++                    }
++                    write_dyn(w, x);
++                }
++            }
++        }
++    }
++}
++
++/// Writes a typed result's JSON value as a tagged JS value, as `to_plain_json` sends it on the JSON
++/// path: a typed value holds no markers, so an object shaped like one (`{"$date": "x"}` from a
++/// map) stays a plain object instead of becoming what the marker stands for.
++pub fn write_dyn_plain(w: &mut Writer, v: &Value) {
++    match v {
++        Value::Array(items) => {
++            w.tag(6);
++            w.count(items.len());
++            for x in items {
++                write_dyn_plain(w, x);
++            }
++        }
++        Value::Object(o) => {
++            w.tag(7);
++            w.count(o.len());
++            for (k, x) in o {
++                let units: Vec<u16> = k.encode_utf16().collect();
++                w.count(units.len());
++                for u in units {
++                    w.0.extend_from_slice(&u.to_le_bytes());
++                }
++                write_dyn_plain(w, x);
++            }
++        }
++        _ => write_dyn(w, v),
++    }
++}
++
++/// The start of the error a result of the wrong shape raises; JS bridges answer it by running
++/// the call through JSON instead.
++pub const MISMATCH: &str = "TypeError: the port returned ";
++
++fn mismatch(schema: &str, v: &Value) -> String {
++    format!("{MISMATCH}{v} where the original returns {schema}")
++}
++
++/// Writes a JSON value as `schema`; the port's value must fit the original's type.
++pub fn write_value(w: &mut Writer, v: &Value, schema: &Schema) -> Result<(), String> {
++    match schema {
++        Schema::I64 => w.i64(
++            v.as_i64()
++                .or_else(|| {
++                    v.as_f64()
++                        .filter(|&f| {
++                            f.is_finite()
++                                && f.fract() == 0.0
++                                && f >= (i64::MIN as f64)
++                                && f < 9_223_372_036_854_775_808.0
++                        })
++                        .map(|f| f as i64)
++                })
++                .ok_or_else(|| mismatch("an integer", v))?,
++        ),
++        Schema::F64 => w.f64(value_float(v).ok_or_else(|| mismatch("a float", v))?),
++        Schema::Bool => w.bool(v.as_bool().ok_or_else(|| mismatch("a bool", v))?),
++        Schema::Str => match v {
++            Value::Null => w.tag(0),
++            Value::String(s) => w.string(s),
++            _ => return Err(mismatch("a string", v)),
++        },
++        Schema::Opt(inner) => {
++            if v.is_null() {
++                w.tag(0);
++            } else {
++                w.tag(1);
++                write_value(w, v, inner)?;
++            }
++        }
++        Schema::List(item) => match v {
++            Value::Null => w.tag(0),
++            Value::Array(items) => {
++                w.tag(1);
++                w.count(items.len());
++                for x in items {
++                    write_value(w, x, item)?;
++                }
++            }
++            _ => return Err(mismatch("a list", v)),
++        },
++        Schema::Map(item) => match v {
++            Value::Null => w.tag(0),
++            Value::Object(o) => {
++                w.tag(1);
++                w.count(o.len());
++                for (k, x) in o {
++                    w.string(k);
++                    write_value(w, x, item)?;
++                }
++            }
++            _ => return Err(mismatch("a map", v)),
++        },
++        Schema::Struct(fields) => match v {
++            Value::Null => w.tag(0),
++            Value::Object(o) => {
++                w.tag(1);
++                for (key, field) in *fields {
++                    write_value(w, o.get(*key).unwrap_or(&Value::Null), field)?;
++                }
++            }
++            _ => return Err(mismatch("a struct", v)),
++        },
++        Schema::Tuple(items) => match v {
++            Value::Array(values) if values.len() == items.len() => {
++                for (x, s) in values.iter().zip(*items) {
++                    write_value(w, x, s)?;
++                }
++            }
++            _ => return Err(mismatch("several results", v)),
++        },
++        Schema::Num => w.f64(value_float(v).ok_or_else(|| mismatch("a number", v))?),
++        Schema::Str16 => write_units16(w, v).ok_or_else(|| mismatch("a string", v))?,
++        Schema::OptJs(inner) => {
++            if marker(v, "$undefined").is_some() {
++                w.tag(0);
++            } else if v.is_null() {
++                w.tag(2);
++            } else {
++                w.tag(1);
++                write_value(w, v, inner)?;
++            }
++        }
++        Schema::Obj(fields) => {
++            let o = v.as_object().ok_or_else(|| mismatch("an object", v))?;
++            w.tag(u8::try_from(o.len()).map_err(|_| mismatch("an object of at most 255 keys", v))?);
++            for (k, x) in o {
++                match fields.iter().position(|(key, _)| key == k) {
++                    Some(i) if i < 255 => {
++                        w.tag(i as u8);
++                        write_value(w, x, &fields[i].1)?;
++                    }
++                    _ => {
++                        w.tag(255);
++                        w.string16(k);
++                        write_dyn(w, x);
++                    }
++                }
++            }
++        }
++        Schema::Map16(item) => match v {
++            Value::Null => w.tag(0),
++            Value::Object(o) => {
++                w.tag(1);
++                w.count(o.len());
++                for (k, x) in o {
++                    w.string16(k);
++                    write_value(w, x, item)?;
++                }
++            }
++            _ => return Err(mismatch("a record", v)),
++        },
++        Schema::Dyn => write_dyn(w, v),
++    }
++    Ok(())
++}
++
++/// This language's side of the wire has no JSON text tag: every value goes by its own tags.
++const JSON_TEXT: bool = false;
++
++fn json_text(_: &[u16]) -> Result<Value, String> {
++    Err("TypeError: unknown value tag 8".to_string())
++}
++
++fn date_value(_: &mut Reader) -> Result<Value, String> {
++    Err("TypeError: unknown value tag 9".to_string())
++}
++
++/// No `Date` tag either: a `$date` marker is an object like any other.
++fn date_time(_: &Value) -> Option<f64> {
++    None
++}
+diff --git a/source-api/consumer-proguard.pro b/source-api/consumer-proguard.pro
+index 4574f2b38..4df3ff568 100644
+--- a/source-api/consumer-proguard.pro
++++ b/source-api/consumer-proguard.pro
+@@ -4,6 +4,8 @@
+ -keep class eu.kanade.tachiyomi.source.CatalogueSource { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.CatalogueSource$DefaultImpls { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.ConfigurableSource { public protected *; }
++-keep class eu.kanade.tachiyomi.source.ResolvableSource { public protected *; }
++-keep class eu.kanade.tachiyomi.source.ResolvableSource$Resource* { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.SourceFactory { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.UnmeteredSource { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.Filter { public protected *; }
+@@ -13,8 +15,18 @@
+ -keep class eu.kanade.tachiyomi.source.model.Page { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SChapter { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SChapter$Companion { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SChapter$ContentAccess* { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SChapter$Thumbnail { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SChapter$Stats { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SManga { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SManga$Companion { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ContentRating { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ReadingMode { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$Rating { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ExternalLink { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ExtraInfo { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$Tracker { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$Stats { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SMangaUpdate { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.UpdateStrategy { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.online.HttpSource { public protected *; }
+@@ -40,6 +52,7 @@
+ -keep,allowoptimization class eu.kanade.tachiyomi.network.RequestsKt { public protected *; }
+ -keep,allowoptimization class eu.kanade.tachiyomi.network.interceptor.RateLimitInterceptorKt { public protected *; }
+ -keep,allowoptimization class eu.kanade.tachiyomi.network.interceptor.SpecificHostRateLimitInterceptorKt { public protected *; }
++-keep,allowoptimization class eu.kanade.tachiyomi.util.ImageDecoder { public protected *; }
+ -keep,allowoptimization class eu.kanade.tachiyomi.util.JsoupExtensionsKt { public protected *; }
+ 
+ -keep class exh.metadata.** { public protected *; }
+\ No newline at end of file
+diff --git a/source-api/src/main/java/rustanything/MetadatautilRsNative.java b/source-api/src/main/java/rustanything/MetadatautilRsNative.java
+new file mode 100644
+index 000000000..83d61610d
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/MetadatautilRsNative.java
+@@ -0,0 +1,82 @@
++package rustanything;
++
++import java.lang.reflect.Type;
++import java.util.*;
++
++/** Generated by rust-anything: calls the Rust port of `src/main/kotlin/exh/metadata/MetadataUtil.kt` through JNI. */
++public final class MetadatautilRsNative {
++    private MetadatautilRsNative() {}
++
++    static {
++        String path = System.getProperty("rust-anything.lib.metadatautil_rs");
++        if (path != null) {
++            System.load(path);
++        } else {
++            System.loadLibrary("metadatautil_rs");
++        }
++    }
++
++    private static native String call(String name, String args);
++
++    // Typed methods: primitives and strings cross JNI directly, without JSON.
++    public static native String n_humanReadableByteCount(long arg0, boolean arg1, String[] slot);
++
++    public static String call_humanReadableByteCount(long arg0, boolean arg1) {
++        try {
++            String[] slot = RustAnythingError.slot();
++            String out = n_humanReadableByteCount(arg0, arg1, slot);
++            RustAnythingError.check(slot);
++            return out;
++        } catch (RustAnythingError e) {
++            throw e.real();
++        }
++    }
++
++    private static native byte[] w_parseHumanReadableByteCount(byte[] args, String[] slot);
++
++    @SuppressWarnings("unchecked")
++    public static Double call_parseHumanReadableByteCount(String arg0) {
++        try {
++        RustAnythingWire.Writer w = new RustAnythingWire.Writer();
++        w.str(arg0);
++        String[] slot = RustAnythingError.slot();
++        byte[] out = w_parseHumanReadableByteCount(w.bytes(), slot);
++        RustAnythingError.check(slot);
++        RustAnythingWire.Reader r = new RustAnythingWire.Reader(out);
++        return (r.tag() == 0 ? null : (Double) r.f64());
++        } catch (RustAnythingError e) {
++            throw e.real();
++        }
++    }
++
++
++    /**
++     * Calls the port of {@code name}, which changes arguments or prints: answers {@code ret},
++     * {@code after} (each changed argument), {@code error} and {@code stdout}.
++     */
++    @SuppressWarnings("unchecked")
++    public static Map<String, Object> effects(String name, Object... args) {
++        String answer = call(name, RustAnythingJson.write(java.util.Arrays.asList(args)));
++        Map<String, Object> parsed = (Map<String, Object>) RustAnythingJson.parse(answer);
++        if (parsed.containsKey("ok")) {
++            return (Map<String, Object>) parsed.get("ok");
++        }
++        throw RustAnythingError.from(parsed.containsKey("error")
++            ? String.valueOf(parsed.get("error"))
++            : "Rust panic: " + parsed.get("panic"));
++    }
++
++    /** Calls the port of {@code name}; its answer is converted to {@code type}. */
++    public static Object invoke(String name, Type type, Object... args) {
++        String answer = call(name, RustAnythingJson.write(java.util.Arrays.asList(args)));
++        @SuppressWarnings("unchecked")
++        Map<String, Object> parsed = (Map<String, Object>) RustAnythingJson.parse(answer);
++        if (parsed.containsKey("ok")) {
++            return type == void.class ? null : RustAnythingJson.convert(parsed.get("ok"), type);
++        }
++        String message = parsed.containsKey("error")
++            ? String.valueOf(parsed.get("error"))
++            : "Rust panic: " + parsed.get("panic");
++        throw RustAnythingError.from(message);
++    }
++}
+diff --git a/source-api/src/main/java/rustanything/RustAnythingError.java b/source-api/src/main/java/rustanything/RustAnythingError.java
+new file mode 100644
+index 000000000..1f6a3dfb6
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/RustAnythingError.java
+@@ -0,0 +1,175 @@
++package rustanything;
++
++import java.lang.reflect.Constructor;
++import java.lang.reflect.Method;
++import java.util.Objects;
++import java.util.Optional;
++import java.util.concurrent.ConcurrentHashMap;
++
++/** Generated by rust-anything: a port's error, thrown from Rust without a stack trace (cheap from native code). */
++public final class RustAnythingError extends RuntimeException {
++    private static final long serialVersionUID = 1L;
++    private static final String[] PREFIXES = {
++        "", "java.lang.", "java.util.", "java.io.", "java.time.", "java.util.concurrent.",
++        "java.time.format.", "java.util.regex.", "java.text.", "java.nio.file."
++    };
++    private static final ConcurrentHashMap<String, Optional<Class<? extends Throwable>>> CLASSES = new ConcurrentHashMap<>();
++
++    public final String type;
++
++    public RustAnythingError(String type, String message) {
++        super(message, null, false, false);
++        this.type = type;
++    }
++
++    // Plain reflection, not MethodHandle: Android only supports MethodHandle.invokeExact from
++    // API 26, and these libraries run on older phones too.
++    private static Optional<Class<? extends Throwable>> resolve(String type) {
++        for (String prefix : PREFIXES) {
++            try {
++                Class<?> c = Class.forName(prefix + type);
++                if (Throwable.class.isAssignableFrom(c)) {
++                    return Optional.of(c.asSubclass(Throwable.class));
++                }
++            } catch (ReflectiveOperationException | IllegalArgumentException | LinkageError e) {
++                // try the next package
++            }
++        }
++        return Optional.empty();
++    }
++
++    /**
++     * Turns {@code "Type: message"} into that exception, and a bare {@code "Type"} into it with
++     * no message; anything else is a RuntimeException. A checked exception is thrown from here.
++     */
++    public static RuntimeException from(String message) {
++        if (message != null) {
++            int colon = message.indexOf(": ");
++            if (colon > 0 && isTypeName(message, colon)) {
++                return make(message.substring(0, colon), message.substring(colon + 2));
++            }
++            if (colon < 0 && !message.isEmpty() && isTypeName(message, message.length())
++                && CLASSES.computeIfAbsent(message, RustAnythingError::resolve).isPresent()) {
++                return make(message, null);
++            }
++        }
++        return new RuntimeException(message);
++    }
++
++    /** Like {@link #from}, but returns a checked exception instead of throwing it. */
++    public static Throwable of(String message) {
++        try {
++            return from(message);
++        } catch (Throwable t) {
++            return t;
++        }
++    }
++
++    private static boolean isTypeName(String s, int end) {
++        char first = s.charAt(0);
++        if (!((first >= 'A' && first <= 'Z') || (first >= 'a' && first <= 'z'))) {
++            return false;
++        }
++        for (int i = 1; i < end; i++) {
++            char c = s.charAt(i);
++            boolean ok = (c >= 'A' && c <= 'Z')
++                || (c >= 'a' && c <= 'z')
++                || (c >= '0' && c <= '9')
++                || c == '.'
++                || c == '_'
++                || c == '$';
++            if (!ok) {
++                return false;
++            }
++        }
++        return true;
++    }
++
++    /** The exception the original throws: `type` with the message, else a RuntimeException. */
++    public RuntimeException real() {
++        return make(type, getMessage());
++    }
++
++    private static final ThreadLocal<String[]> SLOTS = ThreadLocal.withInitial(() -> new String[2]);
++
++    /** This thread's error slot: the Rust side writes a failed call's type and message there. */
++    public static String[] slot() {
++        return SLOTS.get();
++    }
