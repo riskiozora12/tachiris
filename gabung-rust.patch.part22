@@ -1,3 +1,31 @@
+     <string name="download_insufficient_space">Neuspjelo preuzimanje poglavlja zbog nedovoljne memorije</string>
+@@ -393,7 +374,6 @@
+     <string name="pref_category_reading_mode">Modus čitanja</string>
+     <string name="pref_category_theme">Tema</string>
+     <string name="action_sort_date_added">Datum dodavanja</string>
+-    <string name="no_pinned_sources">Nemaš označenih izvora</string>
+     <string name="channel_complete">Gotovo</string>
+     <string name="channel_progress">Napredak</string>
+     <string name="channel_errors">Greške</string>
+@@ -419,7 +399,6 @@
+     <string name="spen_previous_page">Prethodna stranica</string>
+     <string name="migration_help_guide">Vodič za migraciju izvora</string>
+     <string name="file_picker_error">Nije pronađena nijedna aplikacija za biranje datoteka</string>
+-    <string name="myanimelist_relogin">Ponovo se prijavi na MAL</string>
+     <string name="track_finished_reading_date">Datum kraja</string>
+     <string name="track_started_reading_date">Datum početka</string>
+     <string name="pref_dump_crash_logs_summary">Sprema zapise grešaka u datoteku za dijeljenje podataka s programerima</string>
+@@ -474,7 +453,6 @@
+     <string name="cover_saved">Naslovnica spremljena</string>
+     <string name="information_empty_category_dialog">Još nemaš kategorija.</string>
+     <string name="error_no_match">Ništa nije pronađeno</string>
+-    <string name="source_unsupported">Izvor nije podržan</string>
+     <string name="manga_cover">Naslovnica</string>
+     <string name="date">Datum</string>
+     <string name="local_filter_order_by">Redoslijed</string>
+@@ -502,7 +480,6 @@
+     <string name="confirm_lock_change">Ovjeri za potvrditi promjenu</string>
+     <string name="label_default">Standardno</string>
      <string name="restore_miui_warning">Spremanje sigurnosne kopije i obnavljanje možda neće ispravno raditi, ako MIUI optimizacija nije aktivirana.</string>
 -    <string name="help_translate">Pomogni prevoditi</string>
      <string name="action_sort_count">Ukupan broj unosa</string>
@@ -661,29 +689,3 @@ index 417db66e6..6292200c3 100644
      <string name="licensed">Concesso in licenza</string>
 -    <string name="remove_from_library">Rimuovi dalla libreria</string>
      <string name="display_mode_chapter">Capitolo %1$s</string>
-     <string name="chapter_downloading_progress">Scaricando (%1$d/%2$d)</string>
-     <string name="chapter_error">Errore</string>
-@@ -165,12 +160,9 @@
-     <string name="no_next_chapter">Capitolo successivo non trovato</string>
-     <string name="decode_image_error">Non è stato possibile caricare l\'immagine</string>
-     <string name="confirm_set_image_as_cover">Usare questa immagine come copertina?</string>
--    <string name="download_queue_error">Impossibile scaricare i capitoli. Puoi riprovare nella sezione download</string>
-     <string name="notification_new_chapters">Nuovi capitoli trovati</string>
-     <string name="notification_cover_update_failed">Impossibile aggiornare la copertina</string>
-     <string name="notification_first_add_to_library">Prima di compiere questa azione per favore aggiungi la voce alla libreria</string>
--    <string name="file_select_cover">Seleziona immagine di copertina</string>
--    <string name="file_select_backup">Seleziona file di backup</string>
-     <string name="update_check_confirm">Scarica</string>
-     <string name="update_check_no_new_updates">Non ci sono nuovi aggiornamenti disponibili</string>
-     <string name="update_check_notification_update_available">Nuova versione disponibile!</string>
-@@ -188,8 +180,6 @@
-     <string name="history">Cronologia</string>
-     <string name="action_sort_total">Capitoli totali</string>
-     <string name="action_add">Aggiungi</string>
--    <string name="action_undo">Annulla</string>
--    <string name="action_open_log">Apri registro</string>
-     <string name="action_restore">Ripristina</string>
-     <string name="app_not_available">App non disponibile</string>
-     <string name="update_weekly">Ogni settimana</string>
-@@ -200,16 +190,12 @@
-     <string name="pref_crop_borders">Ritaglia bordi</string>
