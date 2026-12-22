@@ -1,3 +1,30 @@
+-    <string name="myanimelist_relogin">Bonvolu ensaluti al MAL denove</string>
+     <string name="plan_to_read">Planas legi</string>
+     <string name="paused">Paŭzitaj</string>
+     <string name="on_hold">Haltetitaj</string>
+@@ -367,10 +352,8 @@
+     <string name="local_source">Loka fonto</string>
+     <string name="updating_category">Ĝisdatigado de kategorio</string>
+     <string name="check_for_updates">Kontroli ĝisdatigojn</string>
+-    <string name="help_translate">Helpu traduki</string>
+     <string name="restoring_backup">Savkopia restaŭro</string>
+     <string name="restore_completed">Restaŭro finita</string>
+-    <string name="invalid_backup_file_missing_manga">Savkopio enhavas neniun bibliotekan elementon.</string>
+     <string name="rotation_force_landscape">Devige horizontala</string>
+     <string name="rotation_force_portrait">Devige vertikala</string>
+     <string name="rotation_portrait">Vertikala</string>
+@@ -390,7 +373,6 @@
+     <string name="restore_in_progress">Restaŭro jam estas farata</string>
+     <string name="backup_in_progress">Savkopio jam estas farata</string>
+     <string name="pref_backup_interval">Ofteco de aŭtomata savkopio</string>
+-    <string name="pref_restore_backup_summ">Restaŭri bibliotekon de savkopia dosiero</string>
+     <string name="pref_restore_backup">Restaŭri savkopion</string>
+     <string name="action_track">Sekvi</string>
+     <string name="services">Sekviloj</string>
+@@ -421,7 +403,6 @@
+     <string name="secure_screen">Sekura ekrano</string>
+     <string name="lock_with_biometrics">Devigi malŝlosi</string>
+     <string name="pref_refresh_library_covers">Aktualigi kovrilojn en biblioteko</string>
 -    <string name="file_select_cover">Elektu kovrilbildon</string>
      <string name="confirm_set_image_as_cover">Ĉu uzi ĉi tiun bildon kiel kovrilo?</string>
      <string name="notification_cover_update_failed">Aktualigo de kovrilo fiaskis</string>
@@ -639,23 +666,3 @@ index 6d826fe19..4aae62eec 100644
 -    <string name="manga_added_library">به کتابخانه اضافه شد</string>
 -    <string name="remove_from_library">حذف از کتابخانه</string>
      <string name="in_library">در کتابخانه</string>
-     <string name="tracking_info">برای به روز رسانی وضعیت پیشرفت قسمت ها، در سایت های خدمات ردیابی، همگام سازی یک طرفه انجام دهید. برای ردیابی هر داده از تب ردیابی اقدام کنید.</string>
-     <string name="webtoon_viewer">وب تون(Webtoon)</string>
-@@ -113,12 +106,9 @@
-     <string name="other_source">دیگر</string>
-     <string name="local_source">منبع محلی</string>
-     <string name="no_results_found">هیچ نتیجه ای یافت نشد</string>
--    <string name="no_more_results">نتیجه بیشتری یافت نشد</string>
-     <string name="tabs_header">تب ها</string>
-     <string name="pref_backup_interval">زمان پشتیبان گیری</string>
--    <string name="pref_restore_backup_summ">بازگرداندن کتابخانه از فایل پشتیبان</string>
-     <string name="pref_restore_backup">برگرداندن نسخه پشتیبان</string>
--    <string name="pref_create_backup_summ">می تواند برای بازگرداندن کتابخانه فعلی استفاده شود</string>
-     <string name="pref_create_backup">تهیه نسخه پشتیبان</string>
-     <string name="services">خدمات</string>
-     <string name="pref_auto_update_manga_sync">بعد از خوانده‌شدن، وضعیت قسمت بروزرسانی شود</string>
-@@ -233,7 +223,6 @@
-     <string name="pref_library_update_interval">به‌روزرسانی‌های خودکار</string>
-     <string name="pref_category_library_update">به‌روزرسانی همگانی</string>
-     <string name="landscape">افقی</string>
--    <string name="portrait">عمودی</string>
