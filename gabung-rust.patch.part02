@@ -1,3 +1,12 @@
+                 overflow = TextOverflow.Ellipsis,
+@@ -625,7 +631,7 @@ private fun ColumnScope.MangaContentInfo(
+     }
+ }
+ 
+-private fun Source.query(): String = """src:"$name" lang:$lang""".takeIf { name.isNotBlank() } ?: "srcid:$id"
++private fun Source.query(): String = """src:"$name" lang:$legacyLang""".takeIf { name.isNotBlank() } ?: "srcid:$id"
+ 
+ @Composable
  private fun descriptionAnnotator(loadImages: Boolean, linkStyle: SpanStyle) = remember(loadImages, linkStyle) {
 diff --git a/app/src/main/java/eu/kanade/presentation/manga/components/MangaNotesDisplay.kt b/app/src/main/java/eu/kanade/presentation/manga/components/MangaNotesDisplay.kt
 index a7b93fbed..81e65e170 100644
@@ -790,7 +799,7 @@ index 70ae77c39..2dfe87571 100644
                                      },
                              )
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/App.kt b/app/src/main/java/eu/kanade/tachiyomi/App.kt
-index 3c34d7c8f..4e6bae9b7 100755
+index 3c34d7c8f..958573288 100755
 --- a/app/src/main/java/eu/kanade/tachiyomi/App.kt
 +++ b/app/src/main/java/eu/kanade/tachiyomi/App.kt
 @@ -18,6 +18,7 @@ import androidx.work.Configuration
@@ -825,12 +834,12 @@ index 3c34d7c8f..4e6bae9b7 100755
                  add(InstalledExtensionIconKeyer())
                  add(InstalledSourceIconKeyer())
                  // SY -->
-@@ -310,11 +314,11 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+@@ -310,17 +314,17 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
  
              memoryCache(
                  MemoryCache.Builder()
 -                    .maxSizePercent(context)
-+                    .maxSizePercent(context, 0.35)
++                    .maxSizePercent(context, 0.25)
                      .build(),
              )
  
@@ -839,6 +848,14 @@ index 3c34d7c8f..4e6bae9b7 100755
              allowRgb565(DeviceUtil.isLowRamDevice(this@App))
              if (networkPreferences.verboseLogging.get()) logger(DebugLogger())
  
+             // Coil spawns a new thread for every image load by default
+-            fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(8))
+-            decoderCoroutineContext(Dispatchers.IO.limitedParallelism(3))
++            fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(6))
++            decoderCoroutineContext(Dispatchers.IO.limitedParallelism(2))
+         }
+             .build()
+     }
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt b/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt
 index 1a6d3db63..786667970 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt
@@ -945,19 +962,3 @@ index e4ac3ae1b..a85a12f31 100644
      )
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt
 index 61b43332c..f6f610e5b 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt
-@@ -9,6 +9,10 @@ import mihon.core.common.extensions.toEpochMillisOrZero
- import mihon.core.common.extensions.toInstantOrNull
- import mihon.core.common.extensions.toJsonObject
- import tachiyomi.domain.chapter.model.Chapter
-+import tachiyomi.domain.chapter.model.ChapterStats
-+import tachiyomi.domain.chapter.model.ChapterThumbnail
-+import tachiyomi.domain.chapter.model.ContentAccess
-+import tachiyomi.domain.chapter.service.ChapterRecognition
- import kotlin.time.Instant
- 
- @Serializable
-@@ -36,13 +40,42 @@ class BackupChapter(
-     @ProtoNumber(12) var version: Long = 0,
-     // SY <--
