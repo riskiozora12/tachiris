@@ -515,7 +515,7 @@ index ae9624536..996e9c6b1 100644
          categories = categories?.let { ComicInfo.CategoriesTachiyomi(it.joinToString()) },
          source = ComicInfo.SourceMihon(sourceName),
 diff --git a/app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt b/app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt
-index b7b20e371..d7f480f75 100644
+index b7b20e371..a8425e877 100644
 --- a/app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt
 +++ b/app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt
 @@ -13,6 +13,7 @@ import tachiyomi.core.common.preference.getEnum
@@ -539,7 +539,7 @@ index b7b20e371..d7f480f75 100644
      val applyContentWarningsToInstalled: Preference<Boolean> = preferenceStore.getBoolean(
          "apply_content_warnings_to_installed",
          true,
-@@ -74,6 +81,26 @@ class SourcePreferences(
+@@ -74,6 +81,31 @@ class SourcePreferences(
          emptySet(),
      )
  
@@ -560,6 +560,11 @@ index b7b20e371..d7f480f75 100644
 +    val autoUpdateExtensions: Preference<Boolean> = preferenceStore.getBoolean(
 +        "auto_update_extensions",
 +        true,
++    )
++
++    val lastExtensionUpdateCheck: Preference<Long> = preferenceStore.getLong(
++        Preference.appStateKey("last_extension_update_check"),
++        0,
 +    )
 +    // SY <--
 +
@@ -603,7 +608,7 @@ index 6aaf782e5..90b8eb701 100644
          widget = {
              Row(
 diff --git a/app/src/main/java/eu/kanade/presentation/browse/ExtensionsScreen.kt b/app/src/main/java/eu/kanade/presentation/browse/ExtensionsScreen.kt
-index ff24c47db..2e9f2b19c 100644
+index ff24c47db..51ce33dc6 100644
 --- a/app/src/main/java/eu/kanade/presentation/browse/ExtensionsScreen.kt
 +++ b/app/src/main/java/eu/kanade/presentation/browse/ExtensionsScreen.kt
 @@ -45,6 +45,7 @@ import eu.kanade.presentation.components.WarningBanner
@@ -673,7 +678,30 @@ index ff24c47db..2e9f2b19c 100644
                              if (header.textRes == MR.strings.ext_updates_pending) {
                                  {
                                      Button(onClick = { onClickUpdateAll() }) {
-@@ -282,6 +309,39 @@ private fun ExtensionContent(
+@@ -193,14 +220,12 @@ private fun ExtensionContent(
+                             }
+                         ExtensionHeader(
+                             textRes = header.textRes,
+-                            modifier = Modifier.animateItem(),
+                             action = action,
+                         )
+                     }
+                     is ExtensionUiModel.Header.Text -> {
+                         ExtensionHeader(
+                             text = header.text,
+-                            modifier = Modifier.animateItem(),
+                         )
+                     }
+                 }
+@@ -212,7 +237,6 @@ private fun ExtensionContent(
+                 key = { it.key },
+             ) { item ->
+                 ExtensionItem(
+-                    modifier = Modifier.animateItem(),
+                     item = item,
+                     onClickItem = {
+                         when (it) {
+@@ -282,6 +306,39 @@ private fun ExtensionContent(
              )
          }
      }
@@ -713,7 +741,7 @@ index ff24c47db..2e9f2b19c 100644
  }
  
  @Composable
-@@ -494,6 +554,9 @@ private fun ExtensionItemActions(
+@@ -494,6 +551,9 @@ private fun ExtensionItemActions(
  
          val action = when {
              installStep == InstallStep.Error -> MaterialSymbols.Rounded.Refresh to MR.strings.action_retry
@@ -723,7 +751,7 @@ index ff24c47db..2e9f2b19c 100644
              extension is Extension.Available -> MaterialSymbols.Rounded.Download to MR.strings.ext_install
              extension is Extension.Installed && extension.hasUpdate -> {
                  MaterialSymbols.Rounded.Download to MR.strings.ext_update
-@@ -646,6 +709,26 @@ private fun ExtensionTrustDialog(
+@@ -646,6 +706,26 @@ private fun ExtensionTrustDialog(
      )
  }
  
@@ -771,6 +799,39 @@ index 9703c9f3b..9da1616e8 100644
                      onClick = { onClickSource(source) },
                      modifier = Modifier.animateItem(),
                  ) {
+diff --git a/app/src/main/java/eu/kanade/presentation/browse/components/BrowseIcons.kt b/app/src/main/java/eu/kanade/presentation/browse/components/BrowseIcons.kt
+index 4f031aec8..591e36f68 100644
+--- a/app/src/main/java/eu/kanade/presentation/browse/components/BrowseIcons.kt
++++ b/app/src/main/java/eu/kanade/presentation/browse/components/BrowseIcons.kt
+@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
+ import androidx.core.content.ContextCompat
+ import androidx.core.graphics.drawable.toBitmap
+ import coil3.compose.AsyncImage
++import coil3.request.ImageRequest
+ import eu.kanade.presentation.util.rememberResourceBitmapPainter
+ import eu.kanade.tachiyomi.R
+ import eu.kanade.tachiyomi.data.coil.InstalledExtensionIcon
+@@ -94,8 +95,19 @@ fun ExtensionIcon(
+ ) {
+     when (extension) {
+         is Extension.Available -> {
++            // SY -->
++            // Icons render at 40dp; decoding the full-size store icon for
++            // every row is wasted work while scrolling hundreds of them
++            val context = LocalContext.current
++            val request = remember(extension.iconUrl) {
++                ImageRequest.Builder(context)
++                    .data(extension.iconUrl)
++                    .size(128)
++                    .build()
++            }
+             AsyncImage(
+-                model = extension.iconUrl,
++                model = request,
++            // SY <--
+                 contentDescription = null,
+                 placeholder = ColorPainter(Color(0x1F888888)),
+                 error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
 diff --git a/app/src/main/java/eu/kanade/presentation/category/components/CategoryDialogs.kt b/app/src/main/java/eu/kanade/presentation/category/components/CategoryDialogs.kt
 index 59b779190..a71b66a28 100644
 --- a/app/src/main/java/eu/kanade/presentation/category/components/CategoryDialogs.kt
@@ -1032,51 +1093,4 @@ index bdfaa05bd..dcb0d2d49 100644
 +                MangaStatus.Ongoing -> MaterialSymbols.Rounded.Schedule
 +                MangaStatus.Completed -> MaterialSymbols.Rounded.DoneAll
 +                MangaStatus.Licensed -> MaterialSymbols.Rounded.AttachMoney
-+                MangaStatus.PublishingFinished -> MaterialSymbols.Rounded.Check
-+                MangaStatus.Cancelled -> MaterialSymbols.Rounded.Close
-+                MangaStatus.OnHiatus -> MaterialSymbols.RoundedFilled.Pause
-+                MangaStatus.Dropped -> MaterialSymbols.Rounded.UpdateDisabled
-+                MangaStatus.Upcoming -> MaterialSymbols.Rounded.HourglassEmpty
-                 else -> MaterialSymbols.Rounded.Block
-             },
-         )
-diff --git a/app/src/main/java/eu/kanade/presentation/manga/MangaScreen.kt b/app/src/main/java/eu/kanade/presentation/manga/MangaScreen.kt
-index b3c1340f8..c10b39291 100644
---- a/app/src/main/java/eu/kanade/presentation/manga/MangaScreen.kt
-+++ b/app/src/main/java/eu/kanade/presentation/manga/MangaScreen.kt
-@@ -62,6 +62,7 @@ import eu.kanade.presentation.manga.components.PagePreviewItems
- import eu.kanade.presentation.manga.components.PagePreviews
- import eu.kanade.presentation.manga.components.SearchMetadataChips
- import eu.kanade.presentation.util.formatChapterNumber
-+import eu.kanade.tachiyomi.data.coil.ChapterThumbnailImage
- import eu.kanade.tachiyomi.data.download.model.Download
- import eu.kanade.tachiyomi.source.Source
- import eu.kanade.tachiyomi.source.online.MetadataSource
-@@ -97,6 +98,7 @@ import mihon.icons.materialsymbols.roundedfilled.PlayArrow
- import tachiyomi.domain.chapter.model.Chapter
- import tachiyomi.domain.library.service.LibraryPreferences
- import tachiyomi.domain.manga.model.Manga
-+import tachiyomi.domain.manga.model.asMangaCover
- import tachiyomi.domain.source.model.StubSource
- import tachiyomi.i18n.MR
- import tachiyomi.presentation.core.components.TwoPanelBox
-@@ -586,6 +588,7 @@ private fun MangaScreenSmallImpl(
-                         downloadProgressProvider = downloadProgressProvider,
-                         onChapterSelected = onChapterSelected,
-                         onChapterSwipe = onChapterSwipe,
-+                        thumbnailRatio = state.chapterThumbnailRatio,
-                     )
-                 }
-             }
-@@ -875,6 +878,7 @@ fun MangaScreenLargeImpl(
-                                 downloadProgressProvider = downloadProgressProvider,
-                                 onChapterSelected = onChapterSelected,
-                                 onChapterSwipe = onChapterSwipe,
-+                                thumbnailRatio = state.chapterThumbnailRatio,
-                             )
-                         }
-                     }
-@@ -943,6 +947,7 @@ private fun LazyListScope.sharedChapterItems(
-     downloadProgressProvider: (chapterId: Long) -> Int,
-     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
-     onChapterSwipe: (ChapterList.Item, LibraryPreferences.ChapterSwipeAction) ->
++                MangaStatus.PublishingFinished -> MaterialSymbols.Ro

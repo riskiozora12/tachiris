@@ -1,4 +1,85 @@
-string>
+te_check_skip_message">Ang mga update ay karaniwang may kasamang mga bug fix at pagpapahusay sa seguridad. Hindi ka na muling ipapaalala tungkol sa bersyong ito, ngunit makakatanggap ka pa rin ng abiso kapag may lumabas na mas bagong bersyon.</string>
+     <string name="information_webview_crashed">Huminto sa paggana ang WebView at isinarado ang pahina</string>
++    <string name="action_start_auto_scroll">Simulan ang auto scroll</string>
++    <string name="action_auto_scroll_faster">Bilisan</string>
++    <string name="action_auto_scroll_slower">Bagalan</string>
++    <string name="pref_time_format">Pormat ng oras</string>
++    <string name="follow_system">Sundan ang system</string>
++    <string name="follow_language">Sundan ang wika</string>
++    <string name="time_24_hours">24-oras</string>
++    <string name="time_12_hours">12-oras</string>
++    <string name="ext_confirm_uninstall">I-uninstall ang extension na ito?</string>
++    <string name="pref_auto_scroll">Autoscroll</string>
++    <string name="pref_auto_scroll_controls">Ipakita ang mga kontrol sa menu ng pagbabasa</string>
++    <string name="pref_auto_scroll_controls_summary">Mag-scroll o maglipat ng mga pahina nang mag-isa, hanggang sa mahawakan mo ang screen</string>
++    <string name="pref_crop_instead_of_zoom">I-crop sa halip na i-zoom</string>
++    <string name="pref_fast_rendering_only">Di-paganahin ang mga tile</string>
++    <string name="pref_hold_until_final">Ipakita ang lahat ng tile nang magkakasama</string>
++    <string name="pref_read_with_volume_keys_summary">Maglipat ng pahina o mag-scroll gamit ang mga ito; sa long strip, pindutin at hawakan ang isa para patuloy na mag-scroll</string>
++    <string name="pref_image_filters">Mga filter ng imahe</string>
++    <string name="pref_tile_filters">Mga filter ng tile</string>
++    <string name="pref_upscaler">Upscaler</string>
++    <string name="pref_downscaler">Downscaler</string>
++    <string name="action_choose_shader">Pumili ng shader</string>
++    <string name="pref_disable_double_tap_gestures">Di-paganahin ang mga double tap gesture</string>
++    <string name="action_add_shader">Idagdag ang shader</string>
++    <string name="image_filter_invalid">Hindi maidagdag ang shader</string>
++    <string name="shader_parameters">Mga parameter</string>
++    <string name="shader_param_range">%1$s hanggang %2$s, default %3$s</string>
++    <string name="shader_param_default">Default %1$s</string>
++    <string name="pref_redact_sensitive_headers">Itago ang mga sensitibong header</string>
++    <string name="pref_redact_sensitive_headers_summary">Itinatago ang ilang sensitibong value sa mga log. Panatilihing naka-on para sa iyong seguridad kapag nagbabahagi ng mga log sa iba.</string>
++    <string name="no_app_found">Walang nakitang app para buksan ito</string>
+ </resources>
+diff --git a/i18n/src/commonMain/moko-resources/fr/strings.xml b/i18n/src/commonMain/moko-resources/fr/strings.xml
+index fabc4ef08..6c96a9feb 100644
+--- a/i18n/src/commonMain/moko-resources/fr/strings.xml
++++ b/i18n/src/commonMain/moko-resources/fr/strings.xml
+@@ -11,7 +11,6 @@
+     <string name="action_filter">Filtre</string>
+     <string name="action_filter_bookmarked">Favori</string>
+     <string name="action_filter_unread">Non lus</string>
+-    <string name="action_filter_empty">Retirer le filtre</string>
+     <string name="action_sort_alpha">Alphabétiquement</string>
+     <string name="action_sort_last_read">Dernier lu</string>
+     <string name="action_search">Rechercher</string>
+@@ -56,7 +55,6 @@
+     <string name="pref_category_advanced">Avancé</string>
+     <string name="pref_category_about">À propos</string>
+     <string name="pref_library_columns">Éléments par ligne</string>
+-    <string name="portrait">Portrait</string>
+     <string name="landscape">Paysage</string>
+     <string name="pref_library_update_interval">Mises à jour automatiques</string>
+     <string name="update_never">Désactivé</string>
+@@ -122,8 +120,6 @@
+     <string name="pref_clear_database_summary">Supprimer l\'historique des séries qui ne sont pas enregistrées dans votre bibliothèque</string>
+     <string name="clear_database_completed">Séries supprimées</string>
+     <string name="version">Version</string>
+-    <string name="pref_enable_acra">Envoyer des rapports de plantage</string>
+-    <string name="pref_acra_summary">Aident à corriger les bugs. Aucune donnée sensible ne sera envoyée</string>
+     <string name="login_title">Connexion à %1$s</string>
+     <string name="username">Nom d\'utilisateur</string>
+     <string name="password">Mot de passe</string>
+@@ -132,7 +128,6 @@
+     <string name="ongoing">En cours</string>
+     <string name="unknown">Inconnu</string>
+     <string name="licensed">Licencié</string>
+-    <string name="remove_from_library">Retirer de la bibliothèque</string>
+     <string name="display_mode_chapter">Chapitre %1$s</string>
+     <string name="chapter_downloading_progress">En téléchargement (%1$d/%2$d)</string>
+     <string name="chapter_error">Erreur</string>
+@@ -163,12 +158,9 @@
+     <string name="no_next_chapter">Chapitre suivant non trouvé</string>
+     <string name="decode_image_error">L\'image n\'a pas pu être chargée</string>
+     <string name="confirm_set_image_as_cover">Voulez-vous mettre cette image comme couverture ?</string>
+-    <string name="download_queue_error">Une erreur est survenue lors du téléchargement des chapitres. Vous pouvez réessayer dans la section téléchargements</string>
+     <string name="notification_new_chapters">Des nouveaux chapitres ont été trouvés</string>
+     <string name="notification_cover_update_failed">La mise à jour de la couverture a échoué</string>
+     <string name="notification_first_add_to_library">Veuillez ajouter cette série à votre bibliothèque avant de faire cela</string>
+-    <string name="file_select_cover">Sélectionner l\'image de couverture</string>
+-    <string name="file_select_backup">Sélectionner fichier de sauvegarde</string>
+     <string name="update_check_confirm">Télécharger</string>
+     <string name="update_check_no_new_updates">Aucune mise à jour disponible</string>
      <string name="update_check_notification_update_available">Mise à jour disponible !</string>
 @@ -188,9 +180,6 @@
      <string name="pref_remove_after_marked_as_read">Après avoir été marqué comme lu</string>
@@ -585,74 +666,4 @@ index 50b68d8a5..92076f6fd 100644
      <string name="backup_in_progress">כבר מתרחש גיבוי</string>
      <string name="local_source_help_guide">מדריך למנגה מקומית</string>
 -    <string name="no_pinned_sources">אין מקורות נעוצים</string>
-     <string name="chapter_not_found">פרק לא נמצא</string>
-     <string name="pref_category_for_this_series">לסדרה הזאת</string>
-     <string name="backup_restore_content_full">מידע מקובץ הגיבוי ישוחזר. \n \nלאחר מכן צריך להתקין הרחבות חסרות ולהתחבר לשירותי המעקב כדי להשתמש בהם.</string>
-@@ -453,7 +434,6 @@
-     <string name="track_started_reading_date">תאריך התחלה</string>
-     <string name="track_finished_reading_date">תאריך סיום</string>
-     <string name="whats_new">מה חדש</string>
--    <string name="help_translate">עזור לתרגם</string>
-     <string name="label_downloaded_only">רק מה שירד</string>
-     <string name="browse">דפדפן</string>
-     <string name="unread">לא נקרא</string>
-@@ -497,7 +477,6 @@
-     <string name="source_filter_empty_screen">לא נמצאו מקורות מותקנים</string>
-     <string name="notification_size_warning">הורדות גדולות פוגעות במקורות ויכולות לגרום לעדכונים איטיים יותר וגם לשימוש מוגבר בסוללה. לחץ כדי ללמוד עוד.</string>
-     <string name="information_empty_category_dialog">עדיין אין קטגוריות.</string>
--    <string name="learn_more">לחץ כדי ללמוד עוד</string>
-     <string name="pref_clear_history">נקה היסטוריה</string>
-     <string name="pref_reset_viewer_flags_error">נכשל איפוס הגדרות מצב הקריאה</string>
-     <string name="action_sort_last_manga_update">נבדקו לעדכונים לאחרונה</string>
-@@ -507,9 +486,7 @@
-     <string name="update_check_eol">גרסת האנדרואיד הזאת כבר לא נתמכת</string>
-     <string name="information_webview_required">WebView נצרך ל-Mihon</string>
-     <string name="action_display_cover_only_grid">רשת כריכות בלבד</string>
--    <string name="action_open_log">פתח את יומן האירועים</string>
-     <string name="pref_landscape_zoom">בצע קירוב לתמונות אופקיות באופן אוטומטי</string>
--    <string name="split_tall_images_summary">משפר את ביצועי מצב הקריאה</string>
-     <string name="skipped_reason_completed">דולג בגלל שהסדרה נגמרה</string>
-     <string name="skipped_reason_not_caught_up">דולג בגלל שיש פרקים שלא נקראו</string>
-     <string name="skipped_reason_not_started">דולג בגלל שאין פרקים שנקראו</string>
-@@ -555,7 +532,6 @@
-     <string name="label_started">הותחלו</string>
-     <string name="label_downloaded">בהורדות</string>
-     <string name="theme_tidalwave">גלים</string>
--    <string name="action_set_interval">הגדרת תדירות</string>
-     <string name="action_filter_interval_custom">תדירות עדכון מותאמת אישית</string>
-     <string name="unknown_title">כותרת לא מוכרת</string>
-     <string name="download_notifier_downloader_title">מנהל ההורדות</string>
-@@ -571,13 +547,10 @@
-     <string name="action_not_now">לא עכשיו</string>
-     <string name="download_notifier_cache_renewal">בודק הורדות</string>
-     <string name="delete_downloaded">מחיקת פרקים שהורדו</string>
--    <string name="action_sort_next_updated">העדכון הצפוי הבא</string>
-     <string name="pref_advanced_summary">הורד קבצי קריסה, אופטימיזציה לסוללה</string>
-     <string name="theme_lavender">לבנדר</string>
-     <string name="information_cloudflare_help">לחץ כאן לעזרה עם Cloudflare</string>
--    <string name="download_notifier_split_page_not_found">עמוד %d לא נמצא בעת פיצול</string>
-     <string name="appwidget_updates_description">צפה בפריטי הספריה העדכניים ביותר</string>
--    <string name="download_notifier_split_page_path_not_found">נכשל במציאת כתובת עמוד %d</string>
-     <string name="pref_downloads_summary">הורדה אוטומטית, הורד את הבאים</string>
-     <string name="pref_appearance_summary">ערכת נושא, תצורת תאריך ושעה</string>
-     <string name="pref_library_summary">קטגוריות, עדכון כללי, החלקת פרק</string>
-@@ -588,7 +561,6 @@
-     <string name="updates_last_update_info">ספריה עודכנה לאחרונה ב: %s</string>
-     <string name="pref_navigate_pan">שטח תמונה רחבה</string>
-     <string name="pref_hide_in_library_items">הסתר פריטים שכבר בספרייה</string>
--    <string name="missing_storage_permission">הרשאות אחסון לא ניתנו</string>
-     <string name="empty_backup_error">אין פרטי ספרייה לגיבוי</string>
-     <string name="create_backup_file_error">נכשל ביצירת קובץ גיבוי</string>
-     <string name="error_user_agent_string_invalid">מחרוזת משתמש לא תקינה</string>
-@@ -604,7 +576,6 @@
-     <string name="enhanced_services_not_installed">זמין אבל המקור לא מותקן: %s</string>
-     <string name="tracking_info">סנכרון חד צדדי לעדכון ההתקדמות בפרקים בשיקות המעקב. קבע מעקב עבור פריטים ספציפיים מכפתור המעקב שלהם.</string>
-     <string name="pref_library_update_show_tab_badge">הצג כמות פרקים שלא נקראו בסמל העדכונים</string>
--    <string name="split_tall_images">פצל תמונה מוארכת</string>
-     <string name="pref_dump_crash_logs_summary">שומר דוח שגיאות לקובץ עבור שיתוף עם המפתחים</string>
-     <string name="custom_cover">כריכה מותאמת אישית</string>
-     <string name="track_remove_date_conf_title">להסיר תאריך?</string>
-@@ -612,9 +583,7 @@
-     <string name="label_background_activity">פעילות רקע</string>
-     <string name="label_tracked_titles">פריטים במעקב</string>
-     <string name="pref_user_agent_string">מחרוזת משתמש דיפו�
+     <string name="c

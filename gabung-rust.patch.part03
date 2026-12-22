@@ -1,4 +1,74 @@
-                   trailingIcon = {
+rm.LocalContext
+ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.unit.dp
+-import androidx.core.app.ActivityCompat
+ import eu.kanade.domain.ui.model.AppTheme
+ import eu.kanade.presentation.manga.components.MangaCover
+ import eu.kanade.presentation.theme.TachiyomiTheme
+@@ -71,7 +68,6 @@ private fun AppThemesList(
+     amoled: Boolean,
+     onItemClick: (AppTheme) -> Unit,
+ ) {
+-    val context = LocalContext.current
+     val appThemes = remember {
+         AppTheme.entries
+             .filterNot { it.titleRes == null || (it == AppTheme.MONET && !DeviceUtil.isDynamicColorAvailable) }
+@@ -95,10 +91,7 @@ private fun AppThemesList(
+                 ) {
+                     AppThemePreviewItem(
+                         selected = currentTheme == appTheme,
+-                        onClick = {
+-                            onItemClick(appTheme)
+-                            (context as? Activity)?.let { ActivityCompat.recreate(it) }
+-                        },
++                        onClick = { onItemClick(appTheme) },
+                     )
+                 }
+ 
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/widget/EditTextPreferenceWidget.kt b/app/src/main/java/eu/kanade/presentation/more/settings/widget/EditTextPreferenceWidget.kt
+index 21e568d4f..279887e88 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/widget/EditTextPreferenceWidget.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/widget/EditTextPreferenceWidget.kt
+@@ -1,6 +1,9 @@
+ package eu.kanade.presentation.more.settings.widget
+ 
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.text.input.TextFieldLineLimits
++import androidx.compose.foundation.text.input.clearText
++import androidx.compose.foundation.text.input.rememberTextFieldState
+ import androidx.compose.material3.AlertDialog
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.IconButton
+@@ -12,11 +15,9 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+-import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.vector.ImageVector
+-import androidx.compose.ui.text.input.TextFieldValue
+ import androidx.compose.ui.window.DialogProperties
+ import kotlinx.coroutines.launch
+ import mihon.icons.materialsymbols.MaterialSymbols
+@@ -51,27 +52,25 @@ fun EditTextPreferenceWidget(
+     if (isDialogShown) {
+         val scope = rememberCoroutineScope()
+         val onDismissRequest = { isDialogShown = false }
+-        var textFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+-            mutableStateOf(TextFieldValue(value))
+-        }
++        val textFieldState = rememberTextFieldState(value)
++        val text = textFieldState.text.toString()
+         AlertDialog(
+             onDismissRequest = onDismissRequest,
+             title = { Text(text = title) },
+             text = {
+                 OutlinedTextField(
+-                    value = textFieldValue,
+-                    onValueChange = { textFieldValue = it },
++                    state = textFieldState,
+                     trailingIcon = {
 -                        if (textFieldValue.text.isBlank()) {
 +                        if (text.isBlank()) {
                              Icon(imageVector = MaterialSymbols.RoundedFilled.Error, contentDescription = null)
@@ -934,65 +1004,4 @@ diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNot
 index f83906f5e..8f37c47c7 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt
 +++ b/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateNotifier.kt
-@@ -340,8 +340,9 @@ class LibraryUpdateNotifier(
-                     )
-                 } else {
-                     // "Chapter 2.5 and 10 more"
--                    context.stringResource(
--                        MR.strings.notification_chapters_single_and_more,
-+                    context.pluralStringResource(
-+                        MR.plurals.notification_chapters_single_and_more,
-+                        remaining,
-                         displayableChapterNumbers.first(),
-                         remaining,
-                     )
-@@ -390,7 +391,7 @@ class LibraryUpdateNotifier(
-     }
- 
-     companion object {
--        const val HELP_WARNING_URL = "https://mihon.app/docs/faq/library#why-am-i-warned-about-large-bulk-updates-and-downloads"
-+        const val HELP_WARNING_URL = "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug"
-     }
- }
- 
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateWorker.kt b/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateWorker.kt
-index eda811c3f..e9c42591c 100755
---- a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateWorker.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateWorker.kt
-@@ -30,7 +30,6 @@ import eu.kanade.tachiyomi.data.notification.Notifications
- import eu.kanade.tachiyomi.data.sync.SyncDataJob
- import eu.kanade.tachiyomi.data.track.TrackStatus
- import eu.kanade.tachiyomi.data.track.TrackerManager
--import eu.kanade.tachiyomi.source.model.SManga
- import eu.kanade.tachiyomi.source.model.UpdateStrategy
- import eu.kanade.tachiyomi.util.storage.getUriCompat
- import eu.kanade.tachiyomi.util.system.createFileInCacheDir
-@@ -90,6 +89,7 @@ import tachiyomi.domain.manga.interactor.GetManga
- import tachiyomi.domain.manga.interactor.GetMergedMangaForDownloading
- import tachiyomi.domain.manga.interactor.NetworkToLocalManga
- import tachiyomi.domain.manga.model.Manga
-+import tachiyomi.domain.manga.model.MangaStatus
- import tachiyomi.domain.manga.model.MangaUpdate
- import tachiyomi.domain.manga.repository.MangaRepository
- import tachiyomi.domain.source.model.SourceNotInstalledException
-@@ -287,7 +287,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
-                 LibraryGroup.BY_STATUS -> {
-                     val statusExtra = groupExtra?.toLongOrNull() ?: -1
-                     libraryManga.filter {
--                        it.manga.status == statusExtra
-+                        it.manga.status.code.toLong() == statusExtra
-                     }
-                 }
- 
-@@ -318,7 +318,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
-                         false
-                     }
- 
--                    MANGA_NON_COMPLETED in restrictions && it.manga.status.toInt() == SManga.COMPLETED -> {
-+                    MANGA_NON_COMPLETED in restrictions && it.manga.status == MangaStatus.Completed -> {
-                         skippedUpdates.add(it.manga to context.stringResource(MR.strings.skipped_reason_completed))
-                         false
-                     }
-@@ -376,6 +376,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
-         val hasDownloads = AtomicBoolean(false)
-         val timeZone = TimeZone.currentS
+@@ 

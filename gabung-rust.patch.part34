@@ -1,4 +1,59 @@
-�ื่อง</string>
+าของแอพ</string>
+@@ -595,7 +567,6 @@
+     <string name="action_remove_everything">นำทุกอย่างออก</string>
+     <string name="appwidget_updates_description">แสดงรายการในคลังที่อัปเดตล่าสุดของคุณ</string>
+     <string name="appwidget_unavailable_locked">วิดเจ็ตไม่พร้อมใช้งานขณะการล็อกแอปเปิดไว้</string>
+-    <string name="error_user_agent_string_blank">สตริงตัวแทนผู้ใช้ไม่สามารถทิ้งว่างเปล่าไว้ได้</string>
+     <string name="update_already_running">กำลังอัปเดตอยู่แล้ว</string>
+     <string name="theme_tidalwave">ไทเดลเวฟ</string>
+     <string name="download_ahead">ดาวน์โหลดล่วงหน้า</string>
+@@ -606,7 +577,6 @@
+     <string name="updates_last_update_info">อัปเดตคลังล่าสุด: %s</string>
+     <string name="remove_manga">คุณกำลังจะนำ \"%s\" ออกจากคลัง</string>
+     <string name="popular">ยอดนิยม</string>
+-    <string name="missing_storage_permission">ไม่ได้รับการอนุญาตให้ใช้งานที่จัดเก็บ</string>
+     <string name="action_search_hint">ค้นหา…</string>
+     <string name="skipped_reason_not_always_update">ถูกข้ามเนื่องจากเรื่องไม่จำเป็นต้องถูกอัปเดต</string>
+     <string name="pref_appearance_summary">ธีม, รูปแบบวันที่และเวลา</string>
+@@ -626,7 +596,6 @@
+     <string name="updates_last_update_info_just_now">เมื่อสักครู่</string>
+     <string name="error_user_agent_string_invalid">สตริงตัวแทนผู้ใช้ไม่ถูกต้อง</string>
+     <string name="action_open_random_manga">สุ่มเปิดรายการ</string>
+-    <string name="fdroid_warning">บิลด์ F-Droid ไม่ได้ถูกรองรับอย่างเป็นทางการ \nแตะเพื่อเรียนรู้เพิ่มเติม</string>
+     <string name="information_no_entries_found">ไม่พบรายการใด ๆ ในหมวดหมู่นี้</string>
+     <string name="download_notifier_cache_renewal">กำลังตรวจสอบการดาวน์โหลด</string>
+     <string name="action_display_show_continue_reading_button">ปุ่มอ่านต่อ</string>
+@@ -658,7 +627,6 @@
+     <string name="action_not_now">ไม่ใช่ตอนนี้</string>
+     <string name="pref_library_update_show_tab_badge">แสดงจำนวนที่ยังไม่ได้อ่านบนไอคอนการอัปเดต</string>
+     <string name="information_no_manga_category">หมวดหมู่ว่างเปล่า</string>
+-    <string name="copied_to_clipboard_plain">คัดลอกไปยังคลิปบอร์ดแล้ว</string>
+     <string name="pref_skip_dupe_chapters">ข้ามตอนที่ซ้ำกัน</string>
+     <string name="enhanced_services_not_installed">พร้อมใช้งานแต่ไม่ได้ติดตั้งแหล่งที่มา: %s</string>
+     <string name="track_error">%1$s ข้อผิดพลาด: %2$s</string>
+@@ -666,7 +634,6 @@
+     <string name="pref_hide_in_library_items">ซ่อนรายการที่มีอยู่ในคลังอยู่แล้ว</string>
+     <string name="action_copy_to_clipboard">คัดลอกไปยังคลิปบอร์ด</string>
+     <string name="action_update_category">อัปเดตหมวดหมู่</string>
+-    <string name="split_tall_images">แยกภาพสูงยาว</string>
+     <string name="overlay_header">โอเวอร์เลย์</string>
+     <string name="pref_page_rotate">หมุนหน้ากว้างให้พอดี</string>
+     <string name="pref_page_rotate_invert">พลิกการวางแนวของหน้ากว้างที่หมุน</string>
+@@ -674,14 +641,9 @@
+     <string name="pref_chapter_swipe_end">เปิดตอนเมื่อปัดไปทางขวา</string>
+     <string name="pref_chapter_swipe_start">เปิดตอนเมื่อปัดไปทางซ้าย</string>
+     <string name="pref_double_tap_zoom">แตะสองครั้งเพื่อซูม</string>
+-    <string name="action_set_interval">กำหนดช่วงเวลา</string>
+     <string name="action_filter_interval_custom">กำหนดความถี่ในการอัปเดต</string>
+-    <string name="action_sort_next_updated">การอัปเดตที่คาดไว้ต่อไป</string>
+     <string name="pref_update_only_in_release_period">คาดการณ์เวลาออกครั้งต่อไป</string>
+     <string name="skipped_reason_not_in_release_period">ข้ามไปเนื่องจากคาดว่าจะไม่มีการออกในวันนี้</string>
+-    <string name="manga_display_interval_title">ประมาณทุกๆ</string>
+-    <string name="manga_display_modified_interval_title">ตั้งค่าให้อัพเดตทุกๆ</string>
+-    <string name="intervals_header">ช่วงเวลา</string>
+     <string name="action_ok">ตกลง</string>
+     <string name="track_delete_title">นำการติดตามของ %s ออกไหม?</string>
+     <string name="track_delete_text">การกระทำนี้จะเป็นการลบการติดตามภายในเครื่อง</string>
 @@ -729,14 +691,12 @@
      <string name="onboarding_guides_new_user">เพิ่งรู้จัก %s? เราขอแนะนำให้ดูคู่มือการเริ่มต้นใช้งาน</string>
      <string name="onboarding_action_finish">เริ่มต้น</string>
@@ -540,71 +595,3 @@ index 6cebac2f8..46df730fd 100644
 @@ -674,13 +641,8 @@
      <string name="pref_chapter_swipe_end">Розділ при проведені пальцем вправоруч</string>
      <string name="pref_chapter_swipe_start">Розділ при проведені пальцем ліворуч</string>
-     <string name="pref_double_tap_zoom">Двічі торкніться, щоб збільшити</string>
--    <string name="action_set_interval">Встановити інтервал</string>
--    <string name="manga_display_interval_title">Оцініть кожну</string>
-     <string name="action_filter_interval_custom">Налаштувати інтервал оновленнь</string>
-     <string name="pref_update_only_in_release_period">Передбачити наступний випуск</string>
--    <string name="action_sort_next_updated">Наступне очікуване оновлення</string>
--    <string name="intervals_header">Інтервали</string>
--    <string name="manga_display_modified_interval_title">Налаштовано на оновлення кожної</string>
-     <string name="skipped_reason_not_in_release_period">Пропущено, оскільки сьогодні не очікується жодного релізу</string>
-     <string name="action_ok">ОК</string>
-     <string name="track_delete_remote_text">Також видалити з %s</string>
-@@ -726,7 +688,6 @@
-     <string name="private_settings">Включати конфіденційні налаштування (наприклад, токени для входу в трекери)</string>
-     <string name="available_disk_space_info">Доступні: %1$s / Усього: %2$s</string>
-     <string name="onboarding_permission_ignore_battery_opts">Використання батареї на фоні</string>
--    <string name="onboarding_storage_selection_required">Потрібно обрати папку</string>
-     <string name="onboarding_permission_notifications">Дозвіл на сповіщення</string>
-     <string name="onboarding_permission_notifications_description">Отримувати сповіщення про оновлення бібліотек та інше.</string>
-     <string name="pref_library_update_smart_update">Розумні оновлення</string>
-@@ -750,7 +711,6 @@
-     <string name="onboarding_storage_action_select">Оберіть папку</string>
-     <string name="onboarding_heading">Вітаємо!</string>
-     <string name="onboarding_action_next">Далі</string>
--    <string name="onboarding_action_skip">Пропустити</string>
-     <string name="onboarding_storage_info">Оберіть папку де %1$s буде зберігати збережені розділи, бекапи, та інше. \n \nРекомендуємо обрати окрему папку. \n \nОбрана папка: %2$s</string>
-     <string name="onboarding_action_finish">Почнемо</string>
-     <string name="onboarding_description">Давайте для початку налаштуємо дещо. Ви завжди зможете змінити ці налаштування потім.</string>
-@@ -758,7 +718,6 @@
-     <string name="action_add_anyway">Додати у будь-якому разі</string>
-     <string name="action_view_upcoming">Переглянути майбутні оновлення</string>
-     <string name="upcoming_calendar_prev">Попередній місяць</string>
--    <string name="pref_display_profile">Власний профіль відображення</string>
-     <string name="pref_webtoon_disable_zoom_out">Вимкнути зменшення масштабу</string>
-     <string name="label_upcoming">Незабаром</string>
-     <string name="upcoming_calendar_next">Наступний місяць</string>
-@@ -774,9 +733,6 @@
-     <string name="onboarding_permission_analytics_description">Надсилати анонімну інформацію про використання для покращення застосунку.</string>
-     <string name="pref_security">Безпека</string>
-     <string name="firebase_summary">Надсилання звітів про помилки та аналітику дозволить нам ідентифікувати та виправити недоліки, покращити працездатність та зробити майбутні оновлення більш актуальними для ваших потреб</string>
--    <string name="ext_confirm_remove">Видалити Розширення?</string>
--    <string name="ext_remove">Видалити</string>
--    <string name="remove_private_extension_message">Дійсно видалити \"%s\"?</string>
-     <string name="pref_download_new_unread_chapters_only">Пропустити завантаження копій прочитаних розділів</string>
-     <string name="label_auto">Автоматичний</string>
-     <string name="theme_monochrome">Монохромний режим</string>
-diff --git a/i18n/src/commonMain/moko-resources/uz/strings.xml b/i18n/src/commonMain/moko-resources/uz/strings.xml
-index df99456df..859dea062 100644
---- a/i18n/src/commonMain/moko-resources/uz/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/uz/strings.xml
-@@ -29,7 +29,6 @@
-     <string name="action_sort_last_read">Oxirgi õqilgan</string>
-     <string name="action_sort_total">Umumiy bõlimlar</string>
-     <string name="action_sort_alpha">Alifbo ko\'rinishida</string>
--    <string name="action_filter_empty">Filtrni o\'chirish</string>
-     <string name="action_filter_unread">O\'qilmagan</string>
-     <string name="action_filter_bookmarked">Xatchopda</string>
-     <string name="action_filter">Filtr</string>
-@@ -158,14 +157,12 @@
-     <string name="action_move_to_bottom">Oxiriga</string>
-     <string name="action_share">Ulashish</string>
-     <string name="action_reset">Tashlash</string>
--    <string name="action_undo">Bekor qilish</string>
-     <string name="pref_category_security">Xavfsizlik</string>
-     <string name="pref_dark_theme_pure_black">Qop-qora qorong\'u rejim</string>
-     <string name="action_open_random_manga">Tasodifiy qismni ochish</string>
-     <string name="action_display_list">Ro\'yhat</string>
-     <string name="action_display_cover_only_grid">Nomsiz ko\'rinish</string>
-     <string name="action_di

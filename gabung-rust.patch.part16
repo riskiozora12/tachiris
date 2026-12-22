@@ -1,4 +1,65 @@
-�пусни</string>
+">Тази версия на Android повече не се поддържа</string>
+@@ -558,7 +535,6 @@
+     <string name="crash_screen_description">%s се сблъска с неочаквана грешка. Препоръчваме да заснемете това съобщение, да запазите записите от крашовете и да ги споделите в нашия канал за поддръжка в Discord.</string>
+     <string name="updates_last_update_info">Последно обновяване на библиотеката: %s</string>
+     <string name="reading_list">Списък за четене</string>
+-    <string name="cant_open_last_read_chapter">Не може да се отвори последната прочетена глава</string>
+     <string name="source_empty_screen">Не беше намерен източник</string>
+     <string name="crash_screen_restart_application">Рестартирай приложението</string>
+     <string name="skipped_reason_completed">Пропусната, понеже поредицата е завършена</string>
+@@ -570,7 +546,6 @@
+     <string name="pref_reset_viewer_flags">Нулирай отделните настройки на четеца</string>
+     <string name="skipped_reason_not_caught_up">Пропусната, понеже има непрочетени глави</string>
+     <string name="pref_user_agent_string">User agent string по подразбиране</string>
+-    <string name="error_user_agent_string_blank">User agent string-ът не може да бъде празен</string>
+     <string name="pref_reset_user_agent_string">Нулирай user agent string-a по подразбиране</string>
+     <string name="pref_landscape_zoom">Увеличи пейзажно изображение</string>
+     <string name="complete_list">Списък със завършени</string>
+@@ -578,7 +553,6 @@
+     <string name="download_ahead">Предстоящо изтегляне</string>
+     <string name="download_ahead_info">Работи само със заглавия в библиотеката и ако текущата и следващата глава са вече изтеглени</string>
+     <string name="appwidget_updates_description">Виж наскоро обновената манга</string>
+-    <string name="download_notifier_split_page_path_not_found">Не можа да бъде намерен файловият път на страница %d</string>
+     <string name="action_sort_last_manga_update">Последно обновяване</string>
+     <string name="pref_clear_webview_data">Изчисти данните на WebView</string>
+     <string name="empty_screen">Това е неудобно</string>
+@@ -602,7 +576,6 @@
+     <string name="custom_cover">Корица по избор</string>
+     <string name="action_search_hint">Търсене…</string>
+     <string name="disabled_nav">Деактивирано</string>
+-    <string name="learn_more">Натисни, за да научиш повече</string>
+     <string name="remove_manga">Искате да премахнете \"%s\" от библиотеката си</string>
+     <string name="action_close">Затвори</string>
+     <string name="pref_reset_viewer_flags_success">Всички настройки на четеца нулирани</string>
+@@ -617,16 +590,12 @@
+     <string name="pref_advanced_summary">Покажи записи от крашове, оптимизации за батерията</string>
+     <string name="multi_lang">Мулти</string>
+     <string name="pref_navigate_pan">Увеличи широките изображения при натискане</string>
+-    <string name="split_tall_images_summary">Подобрява производителността на четеца</string>
+-    <string name="missing_storage_permission">Не е дадено разрешение за съхранение</string>
+     <string name="publishing_finished">Приключено издаване</string>
+-    <string name="download_notifier_split_page_not_found">Страница %d не беше намерена при разделяне</string>
+     <string name="manga_interval_expected_update_soon">Скоро</string>
+     <string name="pref_chapter_swipe_start">Глава на ляво плъзгане</string>
+     <string name="selected">Избрано</string>
+     <string name="action_display_show_continue_reading_button">Продължи да четеш</string>
+     <string name="action_copy_link">Копирай връзка</string>
+-    <string name="action_sort_next_updated">Следващо очаквано обновление</string>
+     <string name="onboarding_storage_action_select">Избери папка</string>
+     <string name="onboarding_storage_help_info">Обновяваш от по-стара версия и не си сигурен какво да избереш? Объръни се към ръководството за съхранение за повече информация.</string>
+     <string name="theme_nord">Норд</string>
+@@ -635,15 +604,12 @@
+     <string name="pref_flash_style_white">Бяло</string>
+     <string name="pref_flash_style_white_black">Бяло и черно</string>
+     <string name="available_disk_space_info">Налични: %1$s / Общо: %2$s</string>
+-    <string name="manga_display_modified_interval_title">Задай обновление на всеки</string>
+     <string name="label_auto">Автоматично</string>
+     <string name="label_local">Локален</string>
+     <string name="action_sort_random">Случайно</string>
+     <string name="onboarding_heading">Добре дошли!</string>
+     <string name="onboarding_description">Първо хайде да настрим някои неща. Можеш по всяко време да ги промениш от настройките.</string>
+     <string name="onboarding_action_finish">Започни</string>
+-    <string name="onboarding_action_skip">Пропусни</string>
 -    <string name="onboarding_storage_selection_required">Трябва да бъде избрана папка</string>
      <string name="onboarding_storage_help_action">Ръководство за съхранение</string>
      <string name="onboarding_permission_install_apps_description">Да инсталира разширения за източници.</string>
@@ -480,92 +541,4 @@ index d4a75caf9..e07179498 100644
 @@ -666,7 +634,6 @@
      <string name="pref_hide_in_library_items">Amaga els elements que ja són a la biblioteca</string>
      <string name="action_copy_to_clipboard">Copia al porta-retalls</string>
-     <string name="action_update_category">Actualitza la categoria</string>
--    <string name="split_tall_images">Divideix les imatges altes</string>
-     <string name="pref_chapter_swipe_end">En lliscar cap a la dreta en un capítol</string>
-     <string name="pref_chapter_swipe_start">En lliscar cap a l’esquerra en un capítol</string>
-     <string name="pref_double_tap_zoom">Toca dues vegades per a ampliar</string>
-@@ -674,14 +641,9 @@
-     <string name="pref_page_rotate_invert">Inverteix l’orientació de les pàgines amples rotades</string>
-     <string name="pref_page_rotate">Rota les pàgines amples perquè s’ajustin a la pantalla</string>
-     <string name="pref_debug_info">Informació de depuració</string>
--    <string name="action_set_interval">Estableix l’interval</string>
-     <string name="action_filter_interval_custom">Freqüència d’actualització personalitzat</string>
--    <string name="action_sort_next_updated">Pròxima actualització prevista</string>
-     <string name="action_ok">D’acord</string>
-     <string name="pref_update_only_in_release_period">Preveu el moment de la pròxima publicació</string>
--    <string name="intervals_header">Intervals</string>
--    <string name="manga_display_interval_title">Estima cada</string>
--    <string name="manga_display_modified_interval_title">S’actualitzarà cada</string>
-     <string name="track_delete_title">Voleu deixar de seguir %s?</string>
-     <string name="track_delete_remote_text">Elimina també de %s</string>
-     <string name="track_delete_text">Se n’eliminarà el seguiment local.</string>
-@@ -728,10 +690,8 @@
-     <string name="pref_onboarding_guide">Guia de benvinguda</string>
-     <string name="onboarding_guides_new_user">No heu fet servir mai el %s? Us recomanem que reviseu la guia de benvinguda.</string>
-     <string name="onboarding_action_finish">Comença</string>
--    <string name="onboarding_storage_selection_required">Cal que seleccioneu una carpeta</string>
-     <string name="onboarding_heading">Et donem la benvinguda!</string>
-     <string name="onboarding_guides_returning_user">Heu reinstal·lat %s?</string>
--    <string name="onboarding_action_skip">Omet</string>
-     <string name="onboarding_action_next">Següent</string>
-     <string name="onboarding_description">Primer cal configurar unes quantes coses. Sempre podràs canviar aquestes opcions a la configuració.</string>
-     <string name="no_location_set">No s’ha definit una ubicació d’emmagatzematge</string>
-@@ -761,7 +721,6 @@
-     <string name="upcoming_calendar_next">Mes següent</string>
-     <string name="action_add_anyway">Afegeix igualment</string>
-     <string name="pref_webtoon_disable_zoom_out">Desactiva l’allunyament</string>
--    <string name="pref_display_profile">Perfil de visualització personalitzat</string>
-     <string name="action_view_upcoming">Mostra les pròximes actualitzacions</string>
-     <string name="upcoming_calendar_prev">Mes anterior</string>
-     <string name="pref_flash_duration">Durada del flaix</string>
-@@ -790,9 +749,6 @@
-     <string name="pref_incognito_mode_extension_summary">Pausa l’historial de lectura per a aquesta extensió</string>
-     <string name="trackers_updated_summary">Els serveis de seguiment s’han actualitzat al capítol %d</string>
-     <string name="pref_auto_update_manga_on_mark_read">Actualitza el progrés en marcar com a llegit</string>
--    <string name="ext_remove">Elimina</string>
--    <string name="ext_confirm_remove">Voleu eliminar l’extensió?</string>
--    <string name="remove_private_extension_message">Segur que voleu eliminar l’extensió «%s»?</string>
-     <string name="tracked_privately">En seguiment de manera privada</string>
-     <string name="export">Exporta</string>
-     <string name="library_exported">S’ha exportat la biblioteca</string>
-diff --git a/i18n/src/commonMain/moko-resources/ceb/strings.xml b/i18n/src/commonMain/moko-resources/ceb/strings.xml
-index b9e82b774..0ac70b81d 100644
---- a/i18n/src/commonMain/moko-resources/ceb/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/ceb/strings.xml
-@@ -44,7 +44,6 @@
-     <string name="label_help">Tabang</string>
-     <string name="label_warning">Pasidaan</string>
-     <string name="action_sort_latest_chapter">Pinakabag-o nga kapitulo</string>
--    <string name="action_filter_empty">Kuhaa ang filter</string>
-     <string name="action_sort_last_manga_update">Katapusan nga update sa manga</string>
-     <string name="all">Tanan</string>
-     <string name="information_no_recent">Walay bag-o nga mga update</string>
-@@ -101,7 +100,6 @@
-     <string name="action_install">Pag-instalar</string>
-     <string name="action_save">Tipigi</string>
-     <string name="action_reset">I-reset</string>
--    <string name="action_undo">I-undo</string>
-     <string name="action_close">Suod nga</string>
-     <string name="action_webview_back">Balik</string>
-     <string name="action_webview_refresh">I-refresh</string>
-@@ -132,7 +130,6 @@
-     <string name="relative_time_today">Karon</string>
-     <string name="pref_category_display">Pagpakita</string>
-     <string name="pref_library_columns">Mga butang kada laray</string>
--    <string name="portrait">Hulagway</string>
-     <string name="landscape">Landscape</string>
-     <string name="pref_category_library_update">Tibuok kalibutan nga update</string>
-     <string name="update_never">Off</string>
-@@ -156,7 +153,6 @@
-     <string name="action_show_errors">I-tap aron makita ang mga detalye</string>
-     <string name="action_asc">Pagsaka</string>
-     <string name="action_share">Ipaambit</string>
--    <string name="action_open_log">Bukas nga log</string>
-     <string name="action_restore">Iuli</string>
-     <string name="theme_light">Off</string>
-     <string name="pref_category_about">Mahitungod sa</string>
-@@ -323,18 +319,14 @@
-     <string name="tracking_info">Usa ka paagi nga pag-sync aron ma-update ang pag-uswag sa kapitulo sa mga serbisyo sa pagsubay. I-set up ang tracking para sa indibidwal nga manga entries gikan sa ilang tracking button.</string>
-     <string name="enhanced_services">Gipalambo nga mga serbisyo</string>
     

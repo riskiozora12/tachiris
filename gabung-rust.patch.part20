@@ -1,4 +1,70 @@
-� پوشه باید انتخاب شود</string>
+/string>
+     <string name="backup_in_progress">پشتیبان گیری هنوز در حال انجام است</string>
+     <string name="restore_duration">%1$02d دقیقه, %2$02d ثانیه</string>
+     <string name="restore_completed">بازیابی کامل شد</string>
+     <string name="backup_restore_missing_sources">منابع ناموجود:</string>
+-    <string name="invalid_backup_file_missing_manga">فایل پشتیبان حاوی هیچ ورودی کتابخانه نیست.</string>
+     <string name="invalid_backup_file">فایل پشتیبان نامعتبر است:</string>
+     <string name="backup_created">نسخه پشتیبان ایجاد شد</string>
+     <string name="action_edit_cover">ویرایش عکس روی جلد</string>
+@@ -366,7 +349,6 @@
+     <string name="action_sort_last_read">آخرین خوانده ‌شده</string>
+     <string name="action_sort_total">کل قسمت‌ها</string>
+     <string name="action_sort_alpha">الفبا</string>
+-    <string name="action_filter_empty">حذف فیلتر</string>
+     <string name="action_filter_unread">خوانده ‌نشده</string>
+     <string name="action_filter_bookmarked">بوک مارک شده</string>
+     <string name="action_filter">فیلتر</string>
+@@ -381,9 +363,7 @@
+     <string name="channel_progress">پیشرفت</string>
+     <string name="download_insufficient_space">به دلیل فضای کم دیسک امکان دانلود قسمت ها وجود ندارد</string>
+     <string name="loader_not_implemented_error">منبع یافت نشد</string>
+-    <string name="unknown_status">وضعیت ناشناخته</string>
+     <string name="unknown_author">نویسنده ناشناخته</string>
+-    <string name="no_pinned_sources">شما هیچ منبع پین‌شده‌ای ندارید</string>
+     <string name="action_global_search_query">«%1$s» در همه منابع جستجو شود</string>
+     <string name="whats_new">موارد جدید</string>
+     <string name="requires_app_restart">برای اعمال تغییرات، به راه اندازی مجدد برنامه نیاز است</string>
+@@ -415,7 +395,6 @@
+     <string name="pref_read_with_tapping_inverted">منطقه‌های لمس را معکوس کن</string>
+     <string name="chapter_settings_updated">تنظیمات پیش فرض چپتر به روز شد</string>
+     <string name="share_page_info">%1$s: %2$s, صفحه %3$d</string>
+-    <string name="myanimelist_relogin">لطفا دوباره به MAL وارد شوید</string>
+     <string name="chapter_settings">تنظیمات قسمت ها</string>
+     <string name="file_picker_error">هیچ نرم افزار انتخاب فایلی یافت نشد</string>
+     <string name="migration_help_guide">راهنمای تعویض منبع</string>
+@@ -554,9 +533,7 @@
+     <string name="label_downloaded">دانلود شد</string>
+     <string name="action_not_now">الان نه</string>
+     <string name="action_display_show_continue_reading_button">نمایش دکمه ادامه خواندن</string>
+-    <string name="split_tall_images_summary">بهبود کارکرد ابزار خواندن</string>
+     <string name="download_ahead_info">اگر قسمت فعلی و بعدی دانلود شده باشند، تنها برای ورودی‌های کتابخانه کار می‌کند.</string>
+-    <string name="missing_storage_permission">اجازه دسترسی به حافظه داده نشد</string>
+     <string name="backup_restore_content_full">ممکن است لازم باشد افزونه‌های احتمالیِ موجود نبودن را نصب کنید و پس از آن، برای استفاده از سرویس‌های ردیابی، به آن‌ها وارد شوید.</string>
+     <string name="tracking_guide">راهنمای ردیابی</string>
+     <string name="pref_skip_dupe_chapters">چپتر های تکراری را رد کن</string>
+@@ -581,7 +558,6 @@
+     <string name="action_sort_tracker_score">امتیاز رهگیز</string>
+     <string name="label_data_storage">داده های و ذخیره سازی</string>
+     <string name="action_ok">باشه</string>
+-    <string name="action_sort_next_updated">به روز رسانی مورد انتظار بعدی</string>
+     <string name="download_queue_size_warning">هشدار: حجم زیاد بارگیری ممکن است باعث اهسته تر شدن سرعت ویا مسدود کردن %s از منبع شود. برای اطلاعات بیشتر لمس کنید.</string>
+     <string name="skipped_reason_not_always_update">به دلیل این که این سری نیازی به به روز رسانی نداشت رد شد</string>
+     <string name="skipped_reason_not_caught_up">به دلیل وجود چپتر های خوانده نشده رد شد</string>
+@@ -612,16 +588,13 @@
+     <string name="ext_revoke_trust">لغو اعتماد افزونه های ناشناخته</string>
+     <string name="pref_page_rotate_invert">جهت چرخش صفحات گسترده را برعکس کن</string>
+     <string name="no_location_set">مکان ذخیره سازی تنظیم نشده است</string>
+-    <string name="split_tall_images">عکس های بلند را تقسیم کن</string>
+     <string name="track_activity_name">ورود به ناضر</string>
+     <string name="pref_hide_in_library_items">اجرای داخل کتاب خانه را مخفی کن</string>
+     <string name="pref_storage_location">محل زخیره سازی</string>
+     <string name="onboarding_action_finish">شروع کنید</string>
+-    <string name="onboarding_action_skip">پرش</string>
+     <string name="ext_permission_install_apps_warning">مجوز برای نصب افزونه ها لازم است. به اینجا ضربه بزنید تا اعطا کنید.</string>
+     <string name="pref_flash_page_summ">مقدار رد باقی مانده در نمایش گر های E-ink کاهش میابد</string>
+     <string name="onboarding_storage_action_select">انتخاب یک پوشه</string>
+-    <string name="onboarding_storage_selection_required">یک پوشه باید انتخاب شود</string>
      <string name="onboarding_storage_help_action">راهنمای زخیره سازی</string>
      <string name="onboarding_permission_install_apps">مجوز نصب برنامه ها</string>
      <string name="action_create">ایجاد کردن</string>
@@ -571,85 +637,4 @@ index e657653e5..29eac34cd 100644
      <string name="pref_incognito_mode_extension_summary">Pinapa-pause ang kasaysayan ng pagbabasa para sa extension</string>
 @@ -963,4 +919,34 @@
      <string name="update_check_skip_title">Laktawan ang %s?</string>
-     <string name="update_check_skip_message">Ang mga update ay karaniwang may kasamang mga bug fix at pagpapahusay sa seguridad. Hindi ka na muling ipapaalala tungkol sa bersyong ito, ngunit makakatanggap ka pa rin ng abiso kapag may lumabas na mas bagong bersyon.</string>
-     <string name="information_webview_crashed">Huminto sa paggana ang WebView at isinarado ang pahina</string>
-+    <string name="action_start_auto_scroll">Simulan ang auto scroll</string>
-+    <string name="action_auto_scroll_faster">Bilisan</string>
-+    <string name="action_auto_scroll_slower">Bagalan</string>
-+    <string name="pref_time_format">Pormat ng oras</string>
-+    <string name="follow_system">Sundan ang system</string>
-+    <string name="follow_language">Sundan ang wika</string>
-+    <string name="time_24_hours">24-oras</string>
-+    <string name="time_12_hours">12-oras</string>
-+    <string name="ext_confirm_uninstall">I-uninstall ang extension na ito?</string>
-+    <string name="pref_auto_scroll">Autoscroll</string>
-+    <string name="pref_auto_scroll_controls">Ipakita ang mga kontrol sa menu ng pagbabasa</string>
-+    <string name="pref_auto_scroll_controls_summary">Mag-scroll o maglipat ng mga pahina nang mag-isa, hanggang sa mahawakan mo ang screen</string>
-+    <string name="pref_crop_instead_of_zoom">I-crop sa halip na i-zoom</string>
-+    <string name="pref_fast_rendering_only">Di-paganahin ang mga tile</string>
-+    <string name="pref_hold_until_final">Ipakita ang lahat ng tile nang magkakasama</string>
-+    <string name="pref_read_with_volume_keys_summary">Maglipat ng pahina o mag-scroll gamit ang mga ito; sa long strip, pindutin at hawakan ang isa para patuloy na mag-scroll</string>
-+    <string name="pref_image_filters">Mga filter ng imahe</string>
-+    <string name="pref_tile_filters">Mga filter ng tile</string>
-+    <string name="pref_upscaler">Upscaler</string>
-+    <string name="pref_downscaler">Downscaler</string>
-+    <string name="action_choose_shader">Pumili ng shader</string>
-+    <string name="pref_disable_double_tap_gestures">Di-paganahin ang mga double tap gesture</string>
-+    <string name="action_add_shader">Idagdag ang shader</string>
-+    <string name="image_filter_invalid">Hindi maidagdag ang shader</string>
-+    <string name="shader_parameters">Mga parameter</string>
-+    <string name="shader_param_range">%1$s hanggang %2$s, default %3$s</string>
-+    <string name="shader_param_default">Default %1$s</string>
-+    <string name="pref_redact_sensitive_headers">Itago ang mga sensitibong header</string>
-+    <string name="pref_redact_sensitive_headers_summary">Itinatago ang ilang sensitibong value sa mga log. Panatilihing naka-on para sa iyong seguridad kapag nagbabahagi ng mga log sa iba.</string>
-+    <string name="no_app_found">Walang nakitang app para buksan ito</string>
- </resources>
-diff --git a/i18n/src/commonMain/moko-resources/fr/strings.xml b/i18n/src/commonMain/moko-resources/fr/strings.xml
-index fabc4ef08..6c96a9feb 100644
---- a/i18n/src/commonMain/moko-resources/fr/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/fr/strings.xml
-@@ -11,7 +11,6 @@
-     <string name="action_filter">Filtre</string>
-     <string name="action_filter_bookmarked">Favori</string>
-     <string name="action_filter_unread">Non lus</string>
--    <string name="action_filter_empty">Retirer le filtre</string>
-     <string name="action_sort_alpha">Alphabétiquement</string>
-     <string name="action_sort_last_read">Dernier lu</string>
-     <string name="action_search">Rechercher</string>
-@@ -56,7 +55,6 @@
-     <string name="pref_category_advanced">Avancé</string>
-     <string name="pref_category_about">À propos</string>
-     <string name="pref_library_columns">Éléments par ligne</string>
--    <string name="portrait">Portrait</string>
-     <string name="landscape">Paysage</string>
-     <string name="pref_library_update_interval">Mises à jour automatiques</string>
-     <string name="update_never">Désactivé</string>
-@@ -122,8 +120,6 @@
-     <string name="pref_clear_database_summary">Supprimer l\'historique des séries qui ne sont pas enregistrées dans votre bibliothèque</string>
-     <string name="clear_database_completed">Séries supprimées</string>
-     <string name="version">Version</string>
--    <string name="pref_enable_acra">Envoyer des rapports de plantage</string>
--    <string name="pref_acra_summary">Aident à corriger les bugs. Aucune donnée sensible ne sera envoyée</string>
-     <string name="login_title">Connexion à %1$s</string>
-     <string name="username">Nom d\'utilisateur</string>
-     <string name="password">Mot de passe</string>
-@@ -132,7 +128,6 @@
-     <string name="ongoing">En cours</string>
-     <string name="unknown">Inconnu</string>
-     <string name="licensed">Licencié</string>
--    <string name="remove_from_library">Retirer de la bibliothèque</string>
-     <string name="display_mode_chapter">Chapitre %1$s</string>
-     <string name="chapter_downloading_progress">En téléchargement (%1$d/%2$d)</string>
-     <string name="chapter_error">Erreur</string>
-@@ -163,12 +158,9 @@
-     <string name="no_next_chapter">Chapitre suivant non trouvé</string>
-     <string name="decode_image_error">L\'image n\'a pas pu être chargée</string>
-     <string name="confirm_set_image_as_cover">Voulez-vous mettre cette image comme couverture ?</string>
--    <string name="download_queue_error">Une erreur est survenue lors du téléchargement des chapitres. Vous pouvez réessayer dans la section téléchargements</string>
-     <string name="notification_new_chapters">Des nouveaux chapitres ont été trouvés</string>
-     <string name="notification_cover_update_failed">La mise à jour de la couverture a échoué</string>
-     <string name="notification_first_add_to_library">Veuillez ajouter cette série à votre bibliothèque avant de faire cela</string>
--    <string name="file_select_cover">Sélectionner l\'image de couverture</string>
--    <string name="file_select_backup">Sélectionner fichier de sauvegarde</string>
-     <string name="update_check_confirm">Télécharger</string>
-     <string name="update_check_no_new_updates">Aucune mise à jour disponible</
+     <string name="upda

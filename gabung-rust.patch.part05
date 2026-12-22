@@ -1,4 +1,132 @@
-nager(
+quiredNetworkType = NetworkType.CONNECTED,
++                requiresBatteryNotLow = true,
++            )
++            val request = PeriodicWorkRequestBuilder<ExtensionAutoUpdateWorker>(
++                12,
++                TimeUnit.HOURS,
++                1,
++                TimeUnit.HOURS,
++            )
++                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
++                .setConstraints(constraints)
++                .addTag(TAG)
++                .build()
++            context.workManager.enqueueUniquePeriodicWork(
++                TAG,
++                ExistingPeriodicWorkPolicy.UPDATE,
++                request,
++            )
++        }
++    }
++}
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt
+index 3c3966ec9..7dde053d8 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt
+@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.collectLatest
+ import kotlinx.coroutines.flow.distinctUntilChanged
+ import kotlinx.coroutines.flow.drop
+ import kotlinx.coroutines.flow.emptyFlow
++import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.flow.map
+ import kotlinx.coroutines.flow.merge
+ import kotlinx.coroutines.flow.onStart
+@@ -41,6 +42,7 @@ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.sync.Mutex
+ import kotlinx.coroutines.sync.withLock
+ import kotlinx.coroutines.withContext
++import kotlinx.coroutines.withTimeoutOrNull
+ import logcat.LogPriority
+ import mihon.core.metro.AppCoroutineScope
+ import mihon.domain.extension.interactor.UpdateExtensionStores
+@@ -50,6 +52,7 @@ import tachiyomi.core.common.util.system.logcat
+ import tachiyomi.domain.source.model.StubSource
+ import tachiyomi.i18n.MR
+ import java.util.Locale
++import kotlin.time.Duration.Companion.minutes
+ import java.util.concurrent.ConcurrentHashMap
+ 
+ /**
+@@ -110,6 +113,11 @@ class ExtensionManager(
+     val notLoadedExtensionsFlow = notLoadedExtensionMapFlow.mapExtensionsWhenInitialized()
+ 
+     init {
++        // SY -->
++        scope.launch(Dispatchers.IO) {
++            seedBuiltInStores()
++        }
++        // SY <--
+         scope.launch(Dispatchers.IO) {
+             loadExtensions()
+             ExtensionInstallReceiver(InstallationListener(), scope).register(context)
+@@ -119,6 +127,9 @@ class ExtensionManager(
+                 trustExtension.changes(),
+                 preferences.enabledContentWarnings.changes().distinctUntilChanged().drop(1).map {},
+                 preferences.applyContentWarningsToInstalled.changes().distinctUntilChanged().drop(1).map {},
++                // SY -->
++                preferences.disabledExtensionStores.changes().distinctUntilChanged().drop(1).map {},
++                // SY <--
+             )
+                 .collectLatest { loadExtensions() }
+         }
+@@ -239,7 +250,26 @@ class ExtensionManager(
+     /**
+      * Finds the available extensions in the stores and updates [availableExtensionListFlow].
+      */
+-    suspend fun findAvailableExtensions() {
++    // SY -->
++    @Volatile
++    private var lastCatalogFetchAt = 0L
++    // SY <--
++
++    suspend fun findAvailableExtensions(
++        // SY -->
++        force: Boolean = false,
++        // SY <--
++    ) {
++        // SY -->
++        // The catalog is megabytes of JSON/protobuf; refetching it on every
++        // tab visit burns CPU and data on low-end phones for no new result.
++        if (!force &&
++            availableExtensionListFlow.value.isNotEmpty() &&
++            System.currentTimeMillis() - lastCatalogFetchAt < CATALOG_FRESH_MS
++        ) {
++            return
++        }
++        // SY <--
+         val extensions: List<Extension.Available> = try {
+             fetchExtensions()
+         } catch (e: Exception) {
+@@ -249,6 +279,9 @@ class ExtensionManager(
+         }
+ 
+         setAvailableExtensions(extensions)
++        // SY -->
++        lastCatalogFetchAt = System.currentTimeMillis()
++        // SY <--
+     }
+ 
+     /**
+@@ -256,8 +289,17 @@ class ExtensionManager(
+      * installed extensions that have an update. Stays silent when the stores can't be reached.
+      */
+     suspend fun checkForUpdates() {
++        // SY -->
++        // Startup shouldn't pay a full catalog fetch every launch; the
++        // periodic auto-update worker covers the background cadence.
++        val now = System.currentTimeMillis()
++        if (now - preferences.lastExtensionUpdateCheck.get() < UPDATE_CHECK_INTERVAL_MS) {
++            return
++        }
++        preferences.lastExtensionUpdateCheck.set(now)
++        // SY <--
+         val extensions = try {
+-            updateExtensionStores()
++            updateExtensionStores(preferences.disabledExtensionStores.get())
+             fetchExtensions()
+         } catch (e: Exception) {
+             logcat(LogPriority.ERROR, e)
+@@ -278,8 +320,84 @@ class ExtensionManager(
      }
  
      private suspend fun fetchExtensions(): List<Extension.Available> {
@@ -37,7 +165,7 @@ nager(
 +        }
 +        if (allSeeded) {
 +            preferences.seededExtensionStores.set(true)
-+            findAvailableExtensions()
++            findAvailableExtensions(force = true)
 +        }
 +    }
 +
@@ -84,7 +212,7 @@ nager(
  
      private fun setAvailableExtensions(extensions: List<Extension.Available>) {
          enableAdditionalSubLanguages(extensions)
-@@ -383,6 +470,16 @@ class ExtensionManager(
+@@ -383,6 +501,16 @@ class ExtensionManager(
          trustExtension.trust(extension.pkgName, extension.versionCode, reason.signatureHash)
      }
  
@@ -101,7 +229,7 @@ nager(
      /**
       * Registers the given extension in this and the source managers.
       *
-@@ -505,4 +602,24 @@ class ExtensionManager(
+@@ -505,4 +633,26 @@ class ExtensionManager(
      private fun <T : Extension> StateFlow<Map<String, T>>.mapExtensionsWhenInitialized(): Flow<List<T>> {
          return onStart { initialized.await() }.map { it.values.toList() }
      }
@@ -109,6 +237,8 @@ nager(
 +    // SY -->
 +    companion object {
 +        private const val MAX_AUTO_UPDATES_PER_RUN = 25
++        private const val CATALOG_FRESH_MS = 15 * 60 * 1000L
++        private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
 +
 +        /** Built-in stores as index URL to enabled-by-default. Verified live 22 Dec 2026. */
 +        private val BUILT_IN_STORES = listOf(
@@ -451,7 +581,7 @@ index 92e9a3a18..fbb18304e 100644
      )
  }
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt
-index 3ef63645e..831319bc2 100644
+index 3ef63645e..b37e463d4 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt
 +++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt
 @@ -67,6 +67,13 @@ class ExtensionsViewModel(
@@ -504,7 +634,32 @@ index 3ef63645e..831319bc2 100644
              updates = updates,
              installer = installer,
              searchQuery = searchQuery,
-@@ -228,11 +246,22 @@ class ExtensionsViewModel(
+@@ -127,8 +145,10 @@ class ExtensionsViewModel(
+         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
+ 
+     init {
+-
+-        viewModelScope.launch(Dispatchers.IO) { findAvailableExtensions() }
++        // SY -->
++        // Cached catalog on tab open; pull-to-refresh forces a refetch
++        viewModelScope.launch(Dispatchers.IO) { extensionManager.findAvailableExtensions() }
++        // SY <--
+     }
+ 
+     fun searchQueryPredicate(query: String): (Extension) -> Boolean {
+@@ -215,7 +235,10 @@ class ExtensionsViewModel(
+         viewModelScope.launch(Dispatchers.IO) {
+             isRefreshing.update { true }
+ 
+-            extensionManager.findAvailableExtensions()
++            // SY -->
++            // Pull-to-refresh always refetches; tab init goes through the cache
++            extensionManager.findAvailableExtensions(force = true)
++            // SY <--
+ 
+             // Fake slower refresh so it doesn't seem like it's not doing anything
+             delay(1.seconds)
+@@ -228,11 +251,22 @@ class ExtensionsViewModel(
          extensionManager.trust(extension)
      }
  
@@ -878,109 +1033,4 @@ index 9da72b689..ea7230cc8 100755
  import mihon.core.navigation.rememberOverlaySheetSceneStrategy
 +import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
  import mihon.core.navigation.rememberTwoPaneSettingsSceneStrategy
- import mihon.data.cache.ChapterCache
- import mihon.domain.database.repository.DatabaseRepository
-@@ -357,13 +362,12 @@ class MainActivity : BaseActivity() {
-                             sceneStrategies = listOf(twoPaneStrategy, overlaySheetSceneStrategy),
-                             transitionSpec = { materialSharedAxisX(forward = true, slideDistance = slideDistance) },
-                             popTransitionSpec = { materialSharedAxisX(forward = false, slideDistance = slideDistance) },
--                            predictivePopTransitionSpec = {
--                                materialSharedAxisX(forward = false, slideDistance = slideDistance)
--                            },
-+                            predictivePopTransitionSpec = { predictiveBackPop() },
-                             entryDecorators = listOf(
-                                 rememberSaveableStateHolderNavEntryDecorator(),
-                                 rememberViewModelStoreNavEntryDecorator(),
-                                 resultEventBusNavEntryDecorator,
-+                                rememberPredictiveBackNavEntryDecorator(navigator),
-                             ),
-                             entryProvider = entryProvider {
-                                 appEntries()
-@@ -547,6 +551,9 @@ class MainActivity : BaseActivity() {
-         LaunchedEffect(Unit) {
-             try {
-                 extensionManager.checkForUpdates()
-+                // SY -->
-+                ExtensionAutoUpdateWorker.setupTask(this@MainActivity)
-+                // SY <--
-             } catch (e: Exception) {
-                 logcat(LogPriority.ERROR, e)
-             }
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/EditMangaDialog.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/EditMangaDialog.kt
-index bce455bc2..0a36ca634 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/EditMangaDialog.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/EditMangaDialog.kt
-@@ -133,7 +133,7 @@ fun EditMangaDialog(
-     )
-     val tags = remember { manga.genre.orEmpty().dropBlank().toMutableStateList() }
-     var statusIndex by remember {
--        mutableIntStateOf(if (manga.status != manga.ogStatus) manga.status.toStatusIndex() else 0)
-+        mutableIntStateOf(if (manga.status.code.toLong() != manga.ogStatus) manga.status.code.toLong().toStatusIndex() else 0)
-     }
- 
-     var showAddTagsDialog by remember { mutableStateOf(false) }
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreen.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreen.kt
-index a6c491ba4..a7619ea8f 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreen.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreen.kt
-@@ -35,6 +35,8 @@ import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
- import eu.kanade.presentation.manga.components.SetIntervalDialog
- import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
- import eu.kanade.presentation.more.settings.screen.openSettings
-+import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
-+import eu.kanade.presentation.util.hasLegacyStoragePermission
- import eu.kanade.tachiyomi.source.Source
- import eu.kanade.tachiyomi.source.isLocalOrStub
- import eu.kanade.tachiyomi.source.online.HttpSource
-@@ -321,6 +323,7 @@ fun MangaScreen(
-             onBookmarkedFilterChanged = viewModel::setBookmarkedFilter,
-             onSortModeChanged = viewModel::setSorting,
-             onDisplayModeChanged = viewModel::setDisplayMode,
-+            onChapterThumbnailChanged = viewModel::setChapterThumbnail,
-             onSetAsDefault = viewModel::setCurrentSettingsAsDefault,
-             onResetToDefault = viewModel::resetToDefaultSettings,
-             scanlatorFilterActive = successState.scanlatorFilterActive,
-@@ -337,12 +340,26 @@ fun MangaScreen(
-                     if (it == null) return@rememberLauncherForActivityResult
-                     vm.editCover(context, it)
-                 }
-+                val requestStoragePermission =
-+                    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-+                        if (granted) {
-+                            vm.saveCover(context)
-+                        } else {
-+                            context.toast(MR.strings.missing_storage_permission)
-+                        }
-+                    }
-                 MangaCoverDialog(
-                     manga = manga!!,
-                     snackbarHostState = vm.snackbarHostState,
-                     isCustomCover = remember(manga) { vm.hasCustomCover() },
-                     onShareClick = { vm.shareCover(context) },
--                    onSaveClick = { vm.saveCover(context) },
-+                    onSaveClick = {
-+                        if (context.hasLegacyStoragePermission()) {
-+                            vm.saveCover(context)
-+                        } else {
-+                            requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
-+                        }
-+                    },
-                     onEditClick = {
-                         when (it) {
-                             EditCoverAction.EDIT -> getContent.launchOrToast(context, "image/*")
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaViewModel.kt
-index c16e2049f..29c68ad8c 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaViewModel.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaViewModel.kt
-@@ -130,6 +130,7 @@ import tachiyomi.domain.manga.interactor.GetMergedMangaById
- import tachiyomi.domain.manga.interactor.SetMangaChapterFlags
- import tachiyomi.domain.manga.interactor.SetMangaUserInfo
- import tachiyomi.domain.manga.model.Manga
-+import tachiyomi.domain.manga.model.MangaStatus
- import tachiyomi.domain.manga.model.MangaRemoteUpdate
- import tachiyomi.domain.manga.model.MangaWithChapterCount
- import tachiyomi.domain.manga.model.MergedEntry
-@@ -525,8 +526,8 @@ class MangaViewModel(
-                 fetchAllFromSource(
-                     manga = manga,
-        
+ import mihon.data.cache

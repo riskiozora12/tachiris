@@ -1,4 +1,109 @@
-             manualFetch = false,
+.ChapterCache
+ import mihon.domain.database.repository.DatabaseRepository
+@@ -357,13 +362,12 @@ class MainActivity : BaseActivity() {
+                             sceneStrategies = listOf(twoPaneStrategy, overlaySheetSceneStrategy),
+                             transitionSpec = { materialSharedAxisX(forward = true, slideDistance = slideDistance) },
+                             popTransitionSpec = { materialSharedAxisX(forward = false, slideDistance = slideDistance) },
+-                            predictivePopTransitionSpec = {
+-                                materialSharedAxisX(forward = false, slideDistance = slideDistance)
+-                            },
++                            predictivePopTransitionSpec = { predictiveBackPop() },
+                             entryDecorators = listOf(
+                                 rememberSaveableStateHolderNavEntryDecorator(),
+                                 rememberViewModelStoreNavEntryDecorator(),
+                                 resultEventBusNavEntryDecorator,
++                                rememberPredictiveBackNavEntryDecorator(navigator),
+                             ),
+                             entryProvider = entryProvider {
+                                 appEntries()
+@@ -547,6 +551,9 @@ class MainActivity : BaseActivity() {
+         LaunchedEffect(Unit) {
+             try {
+                 extensionManager.checkForUpdates()
++                // SY -->
++                ExtensionAutoUpdateWorker.setupTask(this@MainActivity)
++                // SY <--
+             } catch (e: Exception) {
+                 logcat(LogPriority.ERROR, e)
+             }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/EditMangaDialog.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/EditMangaDialog.kt
+index bce455bc2..0a36ca634 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/EditMangaDialog.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/EditMangaDialog.kt
+@@ -133,7 +133,7 @@ fun EditMangaDialog(
+     )
+     val tags = remember { manga.genre.orEmpty().dropBlank().toMutableStateList() }
+     var statusIndex by remember {
+-        mutableIntStateOf(if (manga.status != manga.ogStatus) manga.status.toStatusIndex() else 0)
++        mutableIntStateOf(if (manga.status.code.toLong() != manga.ogStatus) manga.status.code.toLong().toStatusIndex() else 0)
+     }
+ 
+     var showAddTagsDialog by remember { mutableStateOf(false) }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreen.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreen.kt
+index a6c491ba4..a7619ea8f 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreen.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreen.kt
+@@ -35,6 +35,8 @@ import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
+ import eu.kanade.presentation.manga.components.SetIntervalDialog
+ import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
+ import eu.kanade.presentation.more.settings.screen.openSettings
++import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
++import eu.kanade.presentation.util.hasLegacyStoragePermission
+ import eu.kanade.tachiyomi.source.Source
+ import eu.kanade.tachiyomi.source.isLocalOrStub
+ import eu.kanade.tachiyomi.source.online.HttpSource
+@@ -321,6 +323,7 @@ fun MangaScreen(
+             onBookmarkedFilterChanged = viewModel::setBookmarkedFilter,
+             onSortModeChanged = viewModel::setSorting,
+             onDisplayModeChanged = viewModel::setDisplayMode,
++            onChapterThumbnailChanged = viewModel::setChapterThumbnail,
+             onSetAsDefault = viewModel::setCurrentSettingsAsDefault,
+             onResetToDefault = viewModel::resetToDefaultSettings,
+             scanlatorFilterActive = successState.scanlatorFilterActive,
+@@ -337,12 +340,26 @@ fun MangaScreen(
+                     if (it == null) return@rememberLauncherForActivityResult
+                     vm.editCover(context, it)
+                 }
++                val requestStoragePermission =
++                    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
++                        if (granted) {
++                            vm.saveCover(context)
++                        } else {
++                            context.toast(MR.strings.missing_storage_permission)
++                        }
++                    }
+                 MangaCoverDialog(
+                     manga = manga!!,
+                     snackbarHostState = vm.snackbarHostState,
+                     isCustomCover = remember(manga) { vm.hasCustomCover() },
+                     onShareClick = { vm.shareCover(context) },
+-                    onSaveClick = { vm.saveCover(context) },
++                    onSaveClick = {
++                        if (context.hasLegacyStoragePermission()) {
++                            vm.saveCover(context)
++                        } else {
++                            requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
++                        }
++                    },
+                     onEditClick = {
+                         when (it) {
+                             EditCoverAction.EDIT -> getContent.launchOrToast(context, "image/*")
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaViewModel.kt
+index c16e2049f..29c68ad8c 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaViewModel.kt
+@@ -130,6 +130,7 @@ import tachiyomi.domain.manga.interactor.GetMergedMangaById
+ import tachiyomi.domain.manga.interactor.SetMangaChapterFlags
+ import tachiyomi.domain.manga.interactor.SetMangaUserInfo
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.manga.model.MangaRemoteUpdate
+ import tachiyomi.domain.manga.model.MangaWithChapterCount
+ import tachiyomi.domain.manga.model.MergedEntry
+@@ -525,8 +526,8 @@ class MangaViewModel(
+                 fetchAllFromSource(
+                     manga = manga,
+                     manualFetch = false,
 -                    fetchDetails = needRefreshInfo,
 -                    fetchChapters = needRefreshChapter,
 +                    updateDetails = needRefreshInfo,
@@ -875,101 +980,4 @@ zGk2|Wm1-2uLn~)1Y^te!$qYpK2!X*)T+@T9D#ozylmH_%qVPhH;dj4nvmg%3Xlr?_
 zvVTq+^U2EvB+g6Arc2!`^8Ydc)x>0Lcvu~vO8K`r3R?q*!V3YVp#AxHahA!>ss*vU
 zgWn6@)FL@6t&fpR7>0-l0i)GSz}z!h9IyFVkr9bE=4^hvZUwCJ2{2hr2yGFsg#J#S
 zxOo~mhcU`0(FPehCaV!CV!|wuJHWX#(DDT&p1Y>O?wJiRbWA29VC$G){-Z$CzB%Z<
-zP@T$T=Okr9>ZD<Sx0Nc8csHdo*3x{o2eLeZj6f-+&)Op-P$6N(d)_zY7tn<K{TwTc
-zvy31HT%*y50oedfpaKN8K(DKP>!wvaI%k-zu&a`P*H9*?jQx6~O7{Khs`&Q`*-rvV
-zR5jKw+SiJWNW750>upzYR{qfoNBtx?3iFu@$3Gl}#mK*yT7XJ`E#BFxKfi#ccw(Bw
-zvjUGLn;2k%AT+=V5)%WgaQrBM1Xb10c%MgFB!(gJLbi5hQ)-q0#{G+UL96vK(s9CI
-z5)f_;%;8_@X+|`?kClucg#Gs+1B~|<?rX$)y|0ms8wL?cRkt~teN&6ZJ4<c$W`<i<
-z$O>mLs;Pqgm^HUIa2RPLzEgkEF&Lz(2fCGHbCPCgJZGq{dwGaX_GT|^3Cx^1k_g#;
-zK>PpU1H`yyN1NI87()Jmt|jVJS#xkib+wQ0@mOw3HK(wyl7AODgw_0eVgHjU$||l4
-z87BttUvh=?|FS0(XkkU)tEus-Qp#9Nh5r9j^J<g#(87fIl<}C~7-ep(Hs7;t556mF
-zlU=7`&94jq*y8;jEAk6yypX?-W39R8va$tKgs39+Z`fC6kTG?ZS`I<M#a>yy2MH7~
-zPIma7dyA#B_40DKmhsK$L@ST@4gi4emxj8h-*Xt8Vb;vyA`O)-P#*eAABS51Qdra&
-ziq??P?Y6@TSYpH}V72?6@0&h_*2pXzAlyt7qj@X>+^0+&1ihd@<AwZPta~kp!^#*a
-zX?!_%rF=pNAv$9oVevz}jsk((td8{3CMcnl(7!Sx9R_Z;cn{mw`~rsJi76AG@EBPG
-z6C2+^?|kOWDJ`1kc_DvFE$wGD3&_E=FPuDa8yvo;SUoKeLbgs(?y(GLRoXdP?X3qM
-zTl?mjYF5?&*eq4ozKr{eh}G&9vBNyGRJM-J0@e$O@4R>7HUROS8tfc-8HUPrj|hlL
-zJD`p6jm>GqFlHQOk0g~nVC{hv6Mk!cPbK#=qF(n6za*4T0I*&UlBQE9UPlKi{zO6W
-zDFE=NzA=VR>msRu%32Vo<K<9(0fX0H+T>ubSh(y#c#OKcZTsAbWoy#~GsaUY0dMTT
-zs6|qpW`~>k7RvP|3_^k>F}JH{b>=%?#*paq_s=D)e&R5UX~VrTis|G4P`IKB{==qX
-zgaba!F-7G2<S$mh8s(cbUE+Qr008@yvDX=(hZnoJ>~lt3zRvdDFFH8@CZz~aIFQtg
-z{}<Lk_xuo5-R+wXOfdie41j?hQ`Mz!%1Fa}VbMfq$VYBmxI6%$K=PD|+25AND=MnY
-z(c*aZ>4adw7}z<vV*j`0@p3DZrB=pEm@QA1Tb(R6KU$|C$4wdlFlj)7G3jdDbagt&
-UbqWALC1DCDDc^SY|3ymy00^i@00000
-
-literal 1286
-zcmV+h1^N0?Nk&Hg1ONb6MM6+kP&iES1ONapWB?!#haeVA<}clu!u-#_Kp=%1T%rbp
-zK}nJ%xsl|NJ8}#E|91fbkqLD7%q^n-6HtrC*ZbT8sV%$Da;Ykr(0HCT$>&Hs2G1Q3
-zJ)Or9Kg5^L-wr_jb?(J~fJ;qzx8U4wk<^ylizFVC4<|1Dlk==m-Vn;5VYosuIFCd2
-zicM)+@l&P^S+;UYTa{l3R`kDoI{M(x-do8*o^%=~+-+9l<a1M+&YIkfOyiE*qDIU>
-z<<gPeg;Ohc57|l`M3<1P0RY0ZDR|nA*nzx?>;V9Z#l&N8#R&9eWOD#qe-@shSgF8o
-zK+OP9o>UmhG~xl24an{Qc)g`!fndb|^c|=HfQ&l{w#{k+PIn*+02#kJj75!DfV>Br
-z08)QAD`YErpzp!q0AxKC*mtWA_)Vw*fNSK$LT|+k9Gj2@0KyC_P^{EJYKcK`_ObK@
-z><-Ii8nNNAq+v!@w+g|E@ezQ~&8TS=nw5$H5T_N@EfGM}h=&Q}u;Q`8sQ}rE!2}3u
-zq_Uv00O(fJplAeS*s$7(QU&l<ERQ_N0*KnMi&Y|70Te6xC!Hh{kc>EkQ6tF!$h7JY
-zGSBLO`QteHEz;ZQX#faT%(t9gumR=A^pMo<R1?R`0-#%|yVLp8!(G*(9)PRAnn}2#
-z2fP*Ajm+N_Xcq-z3IOCE!KC~c01hk0A5L#j5Pyg^05Vw*k_k(A05YtmTy@^fz&ss5
-zW<Z?XOXUn$!~}RX;&G9AdjRFs0gMg+X^sTzJL&;%#Q?zRJvzu~00?w|1cCh>ssKri
-z27u0o8K@*F0NR1Yw>SjwYQuuervq@O2q4Z?;TDGgZrIT4BRXJ^>;N$1B6p8N02CX`
-z1IQ#<BT$B{f!?Ef0KV@r0a20~auV%sO?^O301)~POh6*Z8G$t8n)HOM0sx_HFagBY
-zk^n#`YeXM$Mx0%lt5~sdeMa_xOMlEYbQ?JfvWF7@pZkJ>oevXoBsl?)cnq6?twn7}
-zw&YG{iAR6t_d+xyIgaQ~m!WjMQ?PqoaGouPi?h#7F9!A>Yc5Ak{&e=aDg6s%th?+b
-zoX!q!l(EOTXLow3)NM%4!@mW{x(~^j-AmxwP9$4+2N3#J<Vf!TV&94!{vAN5TT#<X
-z0Lfz`vc3g?JH|d7@)`gx_gy&TMdx^oEjZ*|03;q`9qXIK<7X&c*RZ@OaMpNn_URZ4
-z=-+hiNA#!5keeEfw_Wy{{plR53CkB;_7YBj>lP|sac<cGKsI3c5|TXu@cL{ni7z0#
-z0A3$4E|B&L1_0?<U6A^F&>rc6_9pj;-cI#JsE@LlC*6zuqr)tb=|#{d-K>!PO?{Vx
-zq<c|$qGp|B{SGdn`!h5%x2`_vX63|Wg>_>u^)C@Vt!D9p>fezb6*G55^{*I@f*Ix&
-z)xRL}vDnogWZ6#UqXGMHgTrsu_&6`Xyg^pC)4}I%MY=`Su#M;QhNbf!IS;=_FbHen
-z6O!6;ko`Iq_h*-S>=srzwPD|^VR`%lm31f|5V2!@-GM#p%Q|+guNtxq@{5LG<DhS8
-zf~}>$<G}V=_tS_MO5Lpq-s$R2J>b2r>Lxwn-I52%w#a#Wpv$8y`qKX=n%Q)pf@0JK
-w9~;%8;(Pskmhi>WAE?JiAGe0!vy=X+f)DreD&yOwlhlaMKR7)8fKjkN0C_`fH~;_u
-
-diff --git a/app/src/main/res/drawable-mdpi/splash_icon.webp b/app/src/main/res/drawable-mdpi/splash_icon.webp
-index 134a36565e6a134814adf7aa524b8d0cfcecae87..a116f6fec3cc7970b8e1464dc78ef1bd5541bb8c 100644
-GIT binary patch
-literal 2154
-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
-
-literal 930
-zcmV;T16}-5Nk&GR0{{S5MM6+kP&iDD0{{RoOaK@VhaeVA<}clu!u-#_Kp=%1T%rbp
+zP@T$T=Okr9>Z

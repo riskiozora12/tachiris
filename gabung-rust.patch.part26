@@ -1,4 +1,80 @@
-니까?</string>
+서 이전에 선택한 완료 날짜가 제거됩니다</string>
+     <string name="pref_invalidate_download_cache">다운로드 인덱스 다시 설정</string>
+@@ -658,7 +627,6 @@
+     <string name="action_not_now">나중에</string>
+     <string name="pref_library_update_show_tab_badge">업데이트 아이콘에 읽지 않은 수 표시</string>
+     <string name="information_no_manga_category">카테고리가 비어 있습니다</string>
+-    <string name="copied_to_clipboard_plain">클립보드에 복사됨</string>
+     <string name="enhanced_services_not_installed">사용 가능하지만 소스가 설치되지 않음: %s</string>
+     <string name="pref_skip_dupe_chapters">중복 회차 건너뛰기</string>
+     <string name="track_error">%1$s 오류: %2$s</string>
+@@ -666,7 +634,6 @@
+     <string name="action_copy_to_clipboard">클립보드에 복사</string>
+     <string name="pref_hide_in_library_items">이미 서재에 있는 항목 숨기기</string>
+     <string name="action_update_category">카테고리 업데이트</string>
+-    <string name="split_tall_images">긴 이미지 분할</string>
+     <string name="overlay_header">오버레이</string>
+     <string name="pref_page_rotate">화면에 맞게 넓은 페이지 회전</string>
+     <string name="pref_page_rotate_invert">회전된 넓은 페이지의 회전 방향</string>
+@@ -674,9 +641,7 @@
+     <string name="pref_chapter_swipe_start">왼쪽으로 스와이프하는 챕터</string>
+     <string name="pref_chapter_swipe_end">오른쪽으로 스와이프하는 챕터</string>
+     <string name="pref_double_tap_zoom">두 번 탭하여 줌</string>
+-    <string name="action_set_interval">간격 설정</string>
+     <string name="action_filter_interval_custom">사용자 설정 업데이트 빈도</string>
+-    <string name="intervals_header">간격</string>
+     <string name="delete_downloaded">다운로드 삭제</string>
+     <string name="has_results">결과가 있는 것만 보기</string>
+     <string name="track_delete_text">이렇게 하면 로컬에서 동기화가 제거됩니다.</string>
+@@ -686,16 +651,13 @@
+     <string name="track_delete_title">%s 동기화를 삭제 하시겠습니까?</string>
+     <string name="pref_update_only_in_release_period">다음 연재 기간 예측</string>
+     <string name="download_cache_invalidated">다운로드 인덱스 재생성</string>
+-    <string name="action_sort_next_updated">다음 업데이트 예정</string>
+     <string name="information_cloudflare_help">탭하여 Cloudflare에 관한 도움말 보기</string>
+     <string name="unlock_app_title">%s를 잠금해제</string>
+-    <string name="manga_display_modified_interval_title">항상 업데이트 하도록 설정</string>
+     <string name="syncing_library">서재를 동기화합니다</string>
+     <string name="create_backup_file_error">백업 파일을 생성할 수 없습니다</string>
+     <string name="library_sync_complete">서재가 동기화되었습니다</string>
+     <string name="action_move_to_bottom_all_for_series">이 시리즈를 맨 아래로 이동</string>
+     <string name="exception_offline">인터넷에 연결되지 않음</string>
+-    <string name="manga_display_interval_title">항상 평가하기</string>
+     <string name="track_activity_name">트래킹 서비스 로그인</string>
+     <string name="exception_http">HTTP %d, WebView의 웹 사이트를 확인해 주세요</string>
+     <string name="exception_unknown_host">%s에 연결할 수 없습니다</string>
+@@ -712,7 +674,6 @@
+     <string name="exclude_scanlators">스캔레이터 제외</string>
+     <string name="onboarding_action_next">다음</string>
+     <string name="onboarding_storage_action_select">폴더를 선택하기</string>
+-    <string name="onboarding_action_skip">건너뛰기</string>
+     <string name="onboarding_permission_ignore_battery_opts_description">시간이 많이 걸리는 서재 업데이트, 다운로드 및 백업 복원이 중단되지 않도록 합니다.</string>
+     <string name="pref_library_update_smart_update">스마트 업데이트</string>
+     <string name="onboarding_storage_help_info">이전 버전에서 업데이트하는데 무엇을 선택해야 할지 모르시나요? 자세한 내용은 저장공간 가이드를 참조하세요.</string>
+@@ -744,7 +705,6 @@
+     <string name="action_sort_tracker_score">트래커 점수</string>
+     <string name="pref_onboarding_guide">초보자 가이드</string>
+     <string name="onboarding_heading">환영합니다!</string>
+-    <string name="onboarding_storage_selection_required">폴더를 선택해야 합니다</string>
+     <string name="no_location_set">저장공간 위치를 설정하지 않았습니다</string>
+     <string name="pref_relative_format">상대적인 타임스탬프</string>
+     <string name="pref_relative_format_summary">\"%2$s\" 대신 \"%1$s\"를 사용</string>
+@@ -778,13 +738,9 @@
+     <string name="pref_mark_duplicate_read_chapter_read_existing">챕터를 읽은 후</string>
+     <string name="pref_mark_duplicate_read_chapter_read_new">새 챕터를 가져온 후</string>
+     <string name="pref_hide_missing_chapter_indicators">누락된 챕터 표시 숨기기</string>
+-    <string name="ext_remove">제거</string>
+-    <string name="ext_confirm_remove">확장 앱을 제거하시겠습니까?</string>
+-    <string name="remove_private_extension_message">정말로 \"%s\" 확장 앱을 제거하시겠습니까?</string>
+     <string name="pref_flash_duration">플래시 지속시간</string>
+     <string name="pref_flash_duration_summary">%1$s ms</string>
+     <string name="pref_flash_page_interval">플래시 간격</string>
+-    <string name="pref_display_profile">커스텀 디스플레이 프로필</string>
+     <string name="pref_webtoon_disable_zoom_out">줌아웃 비활성화</string>
+     <string name="storage_failed_to_create_download_directory">다운로드 경로 생성 실패</string>
+     <string name="storage_failed_to_create_directory">경로 생성 실패: %s</string>
+@@ -963,4 +919,34 @@
+     <string name="update_check_skip_title">%s를 건너뛰시겠습니까?</string>
      <string name="update_check_skip_message">업데이트에는 보통 버그 수정과 보안 개선 사항이 포함됩니다. 이 버전에 대한 알림은 더 이상 받지 않지만, 새 버전이 출시되면 알림을 받게 됩니다.</string>
      <string name="information_webview_crashed">WebView가 정지되어 페이지가 닫혔습니다</string>
 +    <string name="action_start_auto_scroll">자동 스크롤 시작</string>
@@ -589,97 +665,4 @@ index d1177e8df..ac6bd2207 100644
      <string name="restoring_backup">Pemulihan sandaran sedang dijalankan</string>
      <string name="creating_backup">Dalam proses membuat sandaran</string>
      <string name="pref_clear_chapter_cache">Hapus cache bab</string>
-@@ -151,8 +144,6 @@
-     <string name="pref_clear_database_summary">Hapus sejarah entri yang tidak disimpan di dalam pustaka</string>
-     <string name="clear_database_completed">Entri dihapuskan</string>
-     <string name="version">Versi</string>
--    <string name="pref_enable_acra">Hantar laporan kerosakan</string>
--    <string name="pref_acra_summary">Bantu membaiki aplikasi. Tiada data sensitif dihantar</string>
-     <string name="login_title">Log masuk ke %1$s</string>
-     <string name="username">Nama pengguna</string>
-     <string name="password">Kata laluan</string>
-@@ -160,7 +151,6 @@
-     <string name="login_success">Log masuk berjaya</string>
-     <string name="unknown_error">Ralat tidak diketahui</string>
-     <string name="updating_category">mengemaskinikan kategori</string>
--    <string name="no_more_results">Tiada lagi hasil</string>
-     <string name="local_source">Sumber lokal</string>
-     <string name="other_source">Lain</string>
-     <string name="action_global_search_hint">Carian keseluruhan…</string>
-@@ -169,7 +159,6 @@
-     <string name="ongoing">Berterusan</string>
-     <string name="unknown">Tidak diketahui</string>
-     <string name="licensed">Berlesen</string>
--    <string name="remove_from_library">Keluarkan daripada pustaka</string>
-     <string name="delete_downloads_for_manga">Padam bab-bab yang dimuat turun?</string>
-     <string name="display_mode_chapter">Bab %1$s</string>
-     <string name="chapter_downloading_progress">Memuat turun (%1$d/%2$d)</string>
-@@ -192,7 +181,6 @@
-     <string name="title">Tajuk</string>
-     <string name="status">Status</string>
-     <string name="error_category_exists">Kategori dengan nama ini sudah wujud!</string>
--    <string name="snack_categories_deleted">Kategori dipadam</string>
-     <string name="dialog_with_checkbox_remove_description">Tarikh bacaan bab ini akan dipadam. Adakah anda pasti?</string>
-     <string name="dialog_with_checkbox_reset">Set semula semua bab bagi entri ini</string>
-     <string name="snack_add_to_library">Tambah ke pustaka?</string>
-@@ -205,12 +193,9 @@
-     <string name="no_next_chapter">Bab seterusnya tidak dijumpai</string>
-     <string name="decode_image_error">Imej tidak dapat dimuatkan</string>
-     <string name="confirm_set_image_as_cover">Guna imej ini sebagai muka hadapan?</string>
--    <string name="download_queue_error">Tidak dapat memuat turun bab. Anda boleh mencuba semula di bahagian muat turun</string>
-     <string name="notification_new_chapters">Bab baharu dijumpai</string>
-     <string name="notification_cover_update_failed">Gagal untuk kemas kini muka hadapan</string>
-     <string name="notification_first_add_to_library">Sila tambahkan entri ke pustaka sebelum melakukan ini</string>
--    <string name="file_select_cover">Pilih imej muka hadapan</string>
--    <string name="file_select_backup">Pilih fail sandaran</string>
-     <string name="update_check_confirm">Muat turun</string>
-     <string name="update_check_no_new_updates">Tiada versi baharu tersedia</string>
-     <string name="update_check_notification_update_available">Versi baharu tersedia!</string>
-@@ -247,8 +232,6 @@
-     <string name="double_tap_anim_speed_0">Tiada animasi</string>
-     <string name="double_tap_anim_speed_normal">Biasa</string>
-     <string name="double_tap_anim_speed_fast">Laju</string>
--    <string name="manga_added_library">Ditambah ke pustaka</string>
--    <string name="manga_removed_library">Dibuang dari pustaka</string>
-     <string name="copied_to_clipboard">Disalin ke papan keratan: \n%1$s</string>
-     <string name="source_not_installed">Sumber tidak dipasang: %1$s</string>
-     <string name="repeating">Membaca semula</string>
-@@ -362,7 +345,6 @@
-     <string name="sort_by_upload_date">Mengikut tarikh muat naik</string>
-     <string name="label_data">Data</string>
-     <string name="backup_restore_missing_sources">Tiada sumber:</string>
--    <string name="invalid_backup_file_missing_manga">Sandaran tidak mengandungi apa-apa entri pustaka.</string>
-     <string name="invalid_backup_file">Fail sandaran tidak sah:</string>
-     <string name="pref_library_update_refresh_metadata_summary">Semak muka hadapan dan butiran baharu semasa mengemaskini pustaka</string>
-     <string name="pref_library_update_refresh_metadata">Segar semula metadata secara automatik</string>
-@@ -385,7 +367,6 @@
-     <string name="tapping_inverted_horizontal">Mod kanan kiri</string>
-     <string name="tapping_inverted_none">Tidak aktif</string>
-     <string name="pref_read_with_tapping_inverted">Songsangkan zon ketik</string>
--    <string name="unknown_status">Status tidak diketahui</string>
-     <string name="unknown_author">Pengarang tidak diketahui</string>
-     <string name="whats_new">Apa yang terbaharu</string>
-     <string name="action_sort_date_added">Tarikh ditambah</string>
-@@ -393,7 +374,6 @@
-     <string name="action_global_search_query">Cari untuk \"%1$s\" menggunakan carian keseluruhan</string>
-     <string name="pref_category_reading_mode">Mod membaca</string>
-     <string name="pref_category_theme">Tema</string>
--    <string name="no_pinned_sources">Tiada sumber yang disematkan</string>
-     <string name="channel_progress">Kemajuan</string>
-     <string name="channel_complete">Selesai</string>
-     <string name="channel_errors">Ralat</string>
-@@ -419,7 +399,6 @@
-     <string name="spen_previous_page">Muka surat terdahulu</string>
-     <string name="migration_help_guide">Panduan memindahkan sumber</string>
-     <string name="file_picker_error">Tiada aplikasi memilih fail</string>
--    <string name="myanimelist_relogin">Sila log masuk ke MAL sekali lagi</string>
-     <string name="pref_viewer_nav">Zon ketik</string>
-     <string name="edge_nav">Sisi</string>
-     <string name="kindlish_nav">Serupa Kindle</string>
-@@ -467,7 +446,6 @@
-     <string name="automatic_background">Auto</string>
-     <string name="cancel_all_for_series">Batalkan semua untuk siri ini</string>
-     <string name="error_no_match">Tiada padanan dijumpai</string>
--    <string name="source_unsupported">Sumber tidak disokong</string>
-     <string name="unread">Belum dibaca</string>
-     <string name="date">
+@@ -151,8

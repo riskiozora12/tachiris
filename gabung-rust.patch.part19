@@ -1,4 +1,84 @@
-itrojn. Vi povas reprovi en la sekcio de elŝutoj</string>
+servejo</string>
+     <string name="action_update_category">Ĝisdatigi kategorion</string>
+     <string name="onboarding_action_next">Sekve</string>
+-    <string name="onboarding_storage_selection_required">Dosierujo devas esti elektita</string>
+     <string name="pref_appearance_summary">Etoso, formo de dato k tempo</string>
+     <string name="pref_security_summary">Apa ŝloso, sekura ekrano</string>
+     <string name="unlock_app_title">Malŝlosi %s</string>
+@@ -537,7 +514,6 @@
+     <string name="action_bar_up_description">Rulumi supren</string>
+     <string name="action_sort_count">Elementoj entute</string>
+     <string name="action_sort_last_manga_update">Lasta kontrolo de ĝisdatigoj</string>
+-    <string name="action_sort_next_updated">Sekva atendata ĝisdatigo</string>
+     <string name="action_sort_tracker_score">Sekvila takso</string>
+     <string name="action_display_cover_only_grid">Nur-kovrila krado</string>
+     <string name="internal_error">InternalError: Kontrolu prikolapsajn protokolojn por pliaj informoj</string>
+@@ -552,9 +528,6 @@
+     <string name="update_72hour">Ĉiun 3-an tagon</string>
+     <string name="pref_update_only_started">Preterpasi nekomencitajn elementojn</string>
+     <string name="pref_chapter_swipe_end">Ĉapitro je ŝovumo dekstren</string>
+-    <string name="ext_remove">Forigi</string>
+-    <string name="ext_confirm_remove">Ĉu forigi etendaĵon?</string>
+-    <string name="remove_private_extension_message">Ĉu vi vere volas forigi etendaĵon \"%s\"?</string>
+     <string name="label_completed_titles">Finitaj elementoj</string>
+     <string name="pref_update_only_in_release_period">Prognozi daton de sekva eldono</string>
+     <string name="connected_to_wifi">Nur per vifio</string>
+@@ -594,7 +567,6 @@
+     <string name="filter_mode_lighten">Heligi</string>
+     <string name="pref_skip_dupe_chapters">Preterpasi duoblaĵojn de ĉapitroj</string>
+     <string name="pref_read_with_tapping_inverted">Inversigi tuŝetzonojn</string>
+-    <string name="pref_display_profile">Propra montrada profilo</string>
+     <string name="pref_create_folder_per_manga">Konservi paĝojn al apartaj dosierujoj</string>
+     <string name="pref_image_scale_type">Skala speco</string>
+     <string name="pref_read_with_long_tap">Montri agojn post longa tuŝeto</string>
+@@ -622,7 +594,6 @@
+     <string name="pref_download_new_unread_chapters_only">Ne elŝuti duoblaĵojn de legitaj ĉapitroj</string>
+     <string name="pref_always_show_chapter_transition">Ĉiam montri ĉapitrajn transpaŝojn</string>
+     <string name="pref_landscape_zoom">Aŭtomate zomi larĝajn bildojn</string>
+-    <string name="split_tall_images">Dividi altajn bildojn</string>
+     <string name="enhanced_services_not_installed">Disponebla sed fonto ne estas instalita: %s</string>
+     <string name="fifth_to_last">La 5-a laste legita ĉapitro</string>
+     <string name="pref_auto_update_manga_sync">Ĝisdatigi progreson post lego</string>
+@@ -631,7 +602,6 @@
+     <string name="pref_zoom_start">Komenca zoma pozicio</string>
+     <string name="third_to_last">La 3-a laste legita ĉapitro</string>
+     <string name="download_ahead">Elŝuti antaŭe</string>
+-    <string name="split_tall_images_summary">Plibonigas legilan rendimenton</string>
+     <string name="pref_webtoon_disable_zoom_out">Malebligi malzomon</string>
+     <string name="library_sync_complete">Biblioteka sinkronigo finita</string>
+     <string name="non_library_settings">Ĉiuj legitaj elementoj</string>
+@@ -645,17 +615,14 @@
+     <string name="pref_reset_user_agent_string">Restarigi defaŭltan ĉenon por \"user agent\"</string>
+     <string name="private_settings">Inkluzivi konfidencajn agordojn (ekz. ensalutajn ĵetonojn de sekvilo)</string>
+     <string name="pref_storage_usage">Konserveja uzo</string>
+-    <string name="error_user_agent_string_blank">Ĉeno por \"user agent\" ne povas malpleni</string>
+     <string name="error_user_agent_string_invalid">Nevalida ĉeno por \"user agent\"</string>
+     <string name="empty_backup_error">Neniu biblioteka elemento por savkopii</string>
+     <string name="backup_info">Vi konservu kopiojn de savkopioj ankaŭ en aliaj lokoj. Savkopioj povas enhavi konfidencajn datumojn inkluzive konservitajn pasvortojn; atentu se vi konigos ilin.</string>
+     <string name="invalid_backup_file_unknown">Savkopia dosiero estas difektita</string>
+     <string name="action_create">Krei</string>
+     <string name="invalid_backup_file_json">JSON-savkopio ne subtenata</string>
+-    <string name="missing_storage_permission">Konservejaj permesoj ne donitaj</string>
+     <string name="pref_hide_in_library_items">Kaŝi elementojn jam en biblioteko</string>
+     <string name="pref_storage_location_info">Uzata por aŭtomataj savkopioj, ĉapitraj elŝutoj kaj lokaj fontoj.</string>
+-    <string name="pref_create_backup_summ">Povas esti uzita por restaŭri aktualan bibliotekon</string>
+     <string name="create_backup_file_error">Ne eblis krei savkopian dosieron</string>
+     <string name="restore_miui_warning">Savkopiado/restaŭro ne funkcios ĝuste se MIUI-optimumigo estas malŝaltita.</string>
+     <string name="last_auto_backup_info">Lasta aŭtomata ĝisdatigo: %s</string>
+@@ -683,8 +650,6 @@
+     <string name="pref_debug_info">Infrormoj por sencimigo</string>
+     <string name="pref_verbose_logging">Malkonciza protokolado</string>
+     <string name="privacy_policy">Privateca politiko</string>
+-    <string name="pref_acra_summary">Helpas ripari cimojn. Neniuj konfidencaj datumoj estos sendotaj</string>
+-    <string name="fdroid_warning">Eldonoj ĉe F-Droid ne estas oficiale subtenataj.\nTuŝetu por ekscii pli.</string>
+     <string name="label_auto">Aŭtomate</string>
+     <string name="action_notes">Notoj</string>
+     <string name="action_edit_notes">Redakti notojn</string>
+@@ -698,9 +663,7 @@
+     <string name="storage_failed_to_create_directory">Fiaskis krei dosierujon: %s</string>
+     <string name="possible_duplicates_title">Eblaj duoblaĵoj</string>
+     <string name="decode_image_error">La bildo ne eblis esti ŝargita</string>
+-    <string name="download_queue_error">Ne eblis elŝuti ĉapitrojn. Vi povas reprovi en la sekcio de elŝutoj</string>
      <string name="download_insufficient_space">Ne eblis elŝuti ĉapitrojn pro malgranda konserveja spaco</string>
 -    <string name="download_notifier_split_page_path_not_found">Ne eblis trovi dosiervojon de paĝo %d</string>
      <string name="exception_unknown_host">Ne eblis atingi %s</string>
@@ -575,70 +655,4 @@ index 6d826fe19..4aae62eec 100644
      <string name="restore_in_progress">بازیابی هنوز در حال انجام است</string>
      <string name="creating_backup_error">پشتیبان گیری ناموفق بود</string>
      <string name="creating_backup">درحال ایجاد نسخه پشتیبان</string>
--    <string name="backup_choice">چه چیزی را می خواهید پشتیبان گیری کنید ؟</string>
-     <string name="backup_in_progress">پشتیبان گیری هنوز در حال انجام است</string>
-     <string name="restore_duration">%1$02d دقیقه, %2$02d ثانیه</string>
-     <string name="restore_completed">بازیابی کامل شد</string>
-     <string name="backup_restore_missing_sources">منابع ناموجود:</string>
--    <string name="invalid_backup_file_missing_manga">فایل پشتیبان حاوی هیچ ورودی کتابخانه نیست.</string>
-     <string name="invalid_backup_file">فایل پشتیبان نامعتبر است:</string>
-     <string name="backup_created">نسخه پشتیبان ایجاد شد</string>
-     <string name="action_edit_cover">ویرایش عکس روی جلد</string>
-@@ -366,7 +349,6 @@
-     <string name="action_sort_last_read">آخرین خوانده ‌شده</string>
-     <string name="action_sort_total">کل قسمت‌ها</string>
-     <string name="action_sort_alpha">الفبا</string>
--    <string name="action_filter_empty">حذف فیلتر</string>
-     <string name="action_filter_unread">خوانده ‌نشده</string>
-     <string name="action_filter_bookmarked">بوک مارک شده</string>
-     <string name="action_filter">فیلتر</string>
-@@ -381,9 +363,7 @@
-     <string name="channel_progress">پیشرفت</string>
-     <string name="download_insufficient_space">به دلیل فضای کم دیسک امکان دانلود قسمت ها وجود ندارد</string>
-     <string name="loader_not_implemented_error">منبع یافت نشد</string>
--    <string name="unknown_status">وضعیت ناشناخته</string>
-     <string name="unknown_author">نویسنده ناشناخته</string>
--    <string name="no_pinned_sources">شما هیچ منبع پین‌شده‌ای ندارید</string>
-     <string name="action_global_search_query">«%1$s» در همه منابع جستجو شود</string>
-     <string name="whats_new">موارد جدید</string>
-     <string name="requires_app_restart">برای اعمال تغییرات، به راه اندازی مجدد برنامه نیاز است</string>
-@@ -415,7 +395,6 @@
-     <string name="pref_read_with_tapping_inverted">منطقه‌های لمس را معکوس کن</string>
-     <string name="chapter_settings_updated">تنظیمات پیش فرض چپتر به روز شد</string>
-     <string name="share_page_info">%1$s: %2$s, صفحه %3$d</string>
--    <string name="myanimelist_relogin">لطفا دوباره به MAL وارد شوید</string>
-     <string name="chapter_settings">تنظیمات قسمت ها</string>
-     <string name="file_picker_error">هیچ نرم افزار انتخاب فایلی یافت نشد</string>
-     <string name="migration_help_guide">راهنمای تعویض منبع</string>
-@@ -554,9 +533,7 @@
-     <string name="label_downloaded">دانلود شد</string>
-     <string name="action_not_now">الان نه</string>
-     <string name="action_display_show_continue_reading_button">نمایش دکمه ادامه خواندن</string>
--    <string name="split_tall_images_summary">بهبود کارکرد ابزار خواندن</string>
-     <string name="download_ahead_info">اگر قسمت فعلی و بعدی دانلود شده باشند، تنها برای ورودی‌های کتابخانه کار می‌کند.</string>
--    <string name="missing_storage_permission">اجازه دسترسی به حافظه داده نشد</string>
-     <string name="backup_restore_content_full">ممکن است لازم باشد افزونه‌های احتمالیِ موجود نبودن را نصب کنید و پس از آن، برای استفاده از سرویس‌های ردیابی، به آن‌ها وارد شوید.</string>
-     <string name="tracking_guide">راهنمای ردیابی</string>
-     <string name="pref_skip_dupe_chapters">چپتر های تکراری را رد کن</string>
-@@ -581,7 +558,6 @@
-     <string name="action_sort_tracker_score">امتیاز رهگیز</string>
-     <string name="label_data_storage">داده های و ذخیره سازی</string>
-     <string name="action_ok">باشه</string>
--    <string name="action_sort_next_updated">به روز رسانی مورد انتظار بعدی</string>
-     <string name="download_queue_size_warning">هشدار: حجم زیاد بارگیری ممکن است باعث اهسته تر شدن سرعت ویا مسدود کردن %s از منبع شود. برای اطلاعات بیشتر لمس کنید.</string>
-     <string name="skipped_reason_not_always_update">به دلیل این که این سری نیازی به به روز رسانی نداشت رد شد</string>
-     <string name="skipped_reason_not_caught_up">به دلیل وجود چپتر های خوانده نشده رد شد</string>
-@@ -612,16 +588,13 @@
-     <string name="ext_revoke_trust">لغو اعتماد افزونه های ناشناخته</string>
-     <string name="pref_page_rotate_invert">جهت چرخش صفحات گسترده را برعکس کن</string>
-     <string name="no_location_set">مکان ذخیره سازی تنظیم نشده است</string>
--    <string name="split_tall_images">عکس های بلند را تقسیم کن</string>
-     <string name="track_activity_name">ورود به ناضر</string>
-     <string name="pref_hide_in_library_items">اجرای داخل کتاب خانه را مخفی کن</string>
-     <string name="pref_storage_location">محل زخیره سازی</string>
-     <string name="onboarding_action_finish">شروع کنید</string>
--    <string name="onboarding_action_skip">پرش</string>
-     <string name="ext_permission_install_apps_warning">مجوز برای نصب افزونه ها لازم است. به اینجا ضربه بزنید تا اعطا کنید.</string>
-     <string name="pref_flash_page_summ">مقدار رد باقی مانده در نمایش گر های E-ink کاهش میابد</string>
-     <string name="onboarding_storage_action_select">انتخاب یک پوشه</string>
--    <string name="onboarding_storage_selection_required">ی�
+-    <string name="backup_choice">چه چیزی را می خواهید پشتیبان گیری کنید ؟<

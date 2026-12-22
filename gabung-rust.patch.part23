@@ -1,4 +1,84 @@
-er_update">Aktualizirati praćenja na poglavlje %d?</string>
+ownload_ahead">Preuzmi unaprijed</string>
+     <string name="multi_lang">Višejezičnost</string>
+-    <string name="missing_storage_permission">Dozvole za spremište nisu odobrena</string>
+     <string name="theme_tidalwave">Tsunami</string>
+     <string name="invalid_location">Nevažeće mjesto: %s</string>
+     <string name="pref_advanced_summary">Zapisnici iznenadnog gašenja aplikacije, optimizacije baterije</string>
+@@ -605,10 +578,8 @@
+     <string name="error_user_agent_string_invalid">Nevažeći niz korisničkog agenta</string>
+     <string name="pref_invalidate_download_cache_summary">Prisili aplikaciju da ponovno provjeri preuzeta poglavlja</string>
+     <string name="pref_user_agent_string">Standardni niz korisničkog agenta</string>
+-    <string name="error_user_agent_string_blank">Niz korisničkog agenta ne može biti prazan</string>
+     <string name="pref_invalidate_download_cache">Ponovo indeksiraj preuzimanja</string>
+     <string name="pref_reset_viewer_flags">Obnovi postavke čitača serija</string>
+-    <string name="cant_open_last_read_chapter">Nije moguće otvoriti zadnje čitano poglavlje</string>
+     <string name="custom_cover">Prilagođena naslovnica</string>
+     <string name="description_placeholder">Nema opisa</string>
+     <string name="label_titles_section">Unosi</string>
+@@ -646,7 +617,6 @@
+     <string name="crash_screen_title">Ups!</string>
+     <string name="not_installed">Nije instalirano</string>
+     <string name="updates_last_update_info_just_now">Upravo sada</string>
+-    <string name="fdroid_warning">F-Droid verzije nisu službeno podržane. \nDodirnite da biste saznali više.</string>
+     <string name="download_notifier_cache_renewal">Provjeravanje preuzimanja</string>
+     <string name="update_check_open">Otvori na GitHubu</string>
+     <string name="skipped_reason_not_always_update">Preskočeno jer serija ne zahtijeva aktualiziranja</string>
+@@ -654,11 +624,9 @@
+     <string name="remove_manga">Uklonit ćeš „%s” iz svoje biblioteke</string>
+     <string name="appwidget_unavailable_locked">Widget nije dostupan kada je zaključavanje aplikacije aktivirano</string>
+     <string name="information_no_entries_found">Nije pronađen nijedan unos u ovoj kategoriji</string>
+-    <string name="download_notifier_split_page_path_not_found">Nije moguće pronaći putanju datoteke stranice %d</string>
+     <string name="action_not_now">Ne sada</string>
+     <string name="pref_library_update_show_tab_badge">Prikaži broj nepročitanih na ikoni aktualiziranja</string>
+     <string name="information_no_manga_category">Kategorija je prazna</string>
+-    <string name="copied_to_clipboard_plain">Kopirano u međuspremnik</string>
+     <string name="enhanced_services_not_installed">Dostupne, ali izvor nije instaliran: %s</string>
+     <string name="pref_skip_dupe_chapters">Preskoči dupla poglavlja</string>
+     <string name="track_error">%1$s greška: %2$s</string>
+@@ -666,7 +634,6 @@
+     <string name="pref_hide_in_library_items">Sakrij unose koji se već nalaze u biblioteci</string>
+     <string name="action_copy_to_clipboard">Kopiraj u međuspremnik</string>
+     <string name="action_update_category">Aktualiziraj katogoriju</string>
+-    <string name="split_tall_images">Rastavi visoke slike</string>
+     <string name="overlay_header">Oznake</string>
+     <string name="pref_page_rotate">Prilagodi prikaz širokih stranica okretanjem</string>
+     <string name="pref_page_rotate_invert">Preokreni položaj širokih stranica</string>
+@@ -674,14 +641,9 @@
+     <string name="pref_chapter_swipe_start">Poglavlje pri povlačenju ulijevo</string>
+     <string name="pref_double_tap_zoom">Dodirni dvaput za zumiranje</string>
+     <string name="pref_chapter_swipe_end">Poglavlje pri povlačenju udesno</string>
+-    <string name="action_set_interval">Postavi interval</string>
+     <string name="action_filter_interval_custom">Prilagođeni interval aktualiziranja</string>
+-    <string name="manga_display_interval_title">Procijeni svakih</string>
+-    <string name="action_sort_next_updated">Sljedeće očekivano aktualiziranje</string>
+-    <string name="manga_display_modified_interval_title">Postavi aktualiziranje svakih</string>
+     <string name="action_ok">U redu</string>
+     <string name="pref_update_only_in_release_period">Predvidi vrijeme sljedećeg izdanja</string>
+-    <string name="intervals_header">Intervali</string>
+     <string name="track_delete_title">Ukloniti praćenje %s?</string>
+     <string name="skipped_reason_not_in_release_period">Preskočeno, jer se danas nije očekivalo izdanje</string>
+     <string name="track_delete_text">Ovo će ukloniti lokalno praćenje.</string>
+@@ -726,10 +688,8 @@
+     <string name="action_bar_up_description">Navigiraj prema gore</string>
+     <string name="onboarding_storage_action_select">Odaberi mapu</string>
+     <string name="onboarding_action_finish">Započni</string>
+-    <string name="onboarding_storage_selection_required">Moraš odabrati jednu mapu</string>
+     <string name="onboarding_permission_notifications">Dozvola za obavijesti</string>
+     <string name="onboarding_permission_install_apps">Dozvola za instaliranje aplikacija</string>
+-    <string name="onboarding_action_skip">Preskoči</string>
+     <string name="onboarding_action_next">Dalje</string>
+     <string name="onboarding_permission_install_apps_description">Za instaliranje izvornih proširenja.</string>
+     <string name="onboarding_permission_notifications_description">Primaj obavijesti o aktualiziranju biblioteke i više.</string>
+@@ -756,7 +716,6 @@
+     <string name="manga_interval_expected_update_soon">Uskoro</string>
+     <string name="available_disk_space_info">Dostupno: %1$s / Ukupno: %2$s</string>
+     <string name="pref_webtoon_disable_zoom_out">Deaktiviraj smanjivanje zumiranja</string>
+-    <string name="pref_display_profile">Prilagođeni profil prikaza</string>
+     <string name="label_upcoming">Predstojeći</string>
+     <string name="action_add_anyway">Svejedno dodaj</string>
+     <string name="upcoming_calendar_prev">Prethodni mjesec</string>
+@@ -788,9 +747,6 @@
+     <string name="confirm_tracker_update">Aktualizirati praćenja na poglavlje %d?</string>
      <string name="trackers_updated_summary">Praćenja aktualizirana na poglavlje %d</string>
      <string name="pref_security">Sigurnost</string>
 -    <string name="ext_remove">Ukloni</string>
@@ -612,89 +692,4 @@ index 417db66e6..6292200c3 100644
 @@ -364,7 +347,6 @@
      <string name="tabs_header">Schede</string>
      <string name="label_data">Dati</string>
-     <string name="backup_restore_missing_sources">Fonti mancanti:</string>
--    <string name="invalid_backup_file_missing_manga">Il backup non contiene alcuna voce di libreria.</string>
-     <string name="invalid_backup_file">File di backup invalido:</string>
-     <string name="pref_library_update_refresh_metadata_summary">Controlla nuove copertine e descrizioni durante l\'aggiornamento della libreria</string>
-     <string name="pref_library_update_refresh_metadata">Ricarica metadati automaticamente</string>
-@@ -379,7 +361,6 @@
-     <string name="tapping_inverted_none">Nessuno</string>
-     <string name="pref_read_with_tapping_inverted">Inverti le zone di tocco</string>
-     <string name="loader_not_implemented_error">Fonte non trovata</string>
--    <string name="unknown_status">Stato sconosciuto</string>
-     <string name="unknown_author">Autore sconosciuto</string>
-     <string name="whats_new">Le novità</string>
-     <string name="requires_app_restart">Richiesto riavvio dell\'app per applicare le modifiche</string>
-@@ -396,7 +377,6 @@
-     <string name="channel_progress">Progresso</string>
-     <string name="channel_errors">Errori</string>
-     <string name="channel_complete">Completo</string>
--    <string name="no_pinned_sources">Non hai fonti fissate</string>
-     <string name="pref_remove_bookmarked_chapters">Consenti eliminazione capitoli con segnalibro</string>
-     <string name="pref_category_delete_chapters">Elimina capitoli</string>
-     <string name="backup_restore_missing_trackers">Tracker non collegati:</string>
-@@ -418,7 +398,6 @@
-     <string name="spen_next_page">Pagina successiva</string>
-     <string name="spen_previous_page">Pagina precedente</string>
-     <string name="migration_help_guide">Guida alla migrazione delle fonti</string>
--    <string name="myanimelist_relogin">Per favore accedi di nuovo a MAL</string>
-     <string name="file_picker_error">Nessuna app per la selezione dei file trovata</string>
-     <string name="pref_viewer_nav">Zone di tocco</string>
-     <string name="edge_nav">Bordo</string>
-@@ -469,7 +448,6 @@
-     <string name="error_no_match">Nessun risultato trovato</string>
-     <string name="local_filter_order_by">Ordina per</string>
-     <string name="chapter_not_found">Capitolo non trovato</string>
--    <string name="source_unsupported">Fonte non supportata</string>
-     <string name="date">Data</string>
-     <string name="off">Disattivo</string>
-     <string name="error_sharing_cover">Errore nella condivisione della copertina</string>
-@@ -514,7 +492,6 @@
-     <string name="getting_started_guide">Guida introduttiva</string>
-     <string name="pref_tablet_ui_mode">Interfaccia tablet</string>
-     <string name="pref_remove_exclude_categories">Categorie escluse</string>
--    <string name="help_translate">Aiuta a tradurre</string>
-     <string name="ext_app_info">Informazioni app</string>
-     <string name="ext_installer_shizuku_unavailable_dialog">Installa e avvia Shizuku per usarlo come installatore delle estensioni.</string>
-     <string name="ext_installer_shizuku_stopped">Shizuku non è in esecuzione</string>
-@@ -551,7 +528,6 @@
-     <string name="skipped_reason_completed">Saltato perché la serie è completa</string>
-     <string name="skipped_reason_not_caught_up">Saltato perché ci sono capitoli non letti</string>
-     <string name="skipped_reason_not_started">Saltato perché non ci sono capitoli letti</string>
--    <string name="learn_more">Tocca per approfondire</string>
-     <string name="rotation_reverse_portrait">Verticale inverso</string>
-     <string name="action_move_to_top_all_for_series">Sposta la serie in cima</string>
-     <string name="disabled_nav">Disattivato</string>
-@@ -565,9 +541,6 @@
-     <string name="source_empty_screen">Nessuna fonte trovata</string>
-     <string name="action_sort_unread_count">Conteggio non letti</string>
-     <string name="action_sort_last_manga_update">Ultimo aggiornamento</string>
--    <string name="split_tall_images_summary">Migliora le prestazioni del lettore</string>
--    <string name="download_notifier_split_page_not_found">Pagina %d non trovata durante la divisione</string>
--    <string name="download_notifier_split_page_path_not_found">Impossibile trovare il percorso della pagina %d</string>
-     <string name="pref_reset_viewer_flags_summary">Reimposta la modalità di lettura e l\'orientamento per tutte le serie</string>
-     <string name="pref_reset_viewer_flags">Reimposta le opzioni del lettore per ogni serie</string>
-     <string name="pref_reset_viewer_flags_success">Ripristinate tutte le opzioni del lettore</string>
-@@ -582,7 +555,6 @@
-     <string name="unfinished_list">Non Completati</string>
-     <string name="network_not_metered">Solo su rete non a consumo</string>
-     <string name="custom_cover">Copertina personalizzata</string>
--    <string name="cant_open_last_read_chapter">Impossibile aprire l\'ultimo capitolo letto</string>
-     <string name="not_installed">Non installato</string>
-     <string name="pref_app_language">Lingua dell\'applicazione</string>
-     <string name="description_placeholder">Nessuna descrizione</string>
-@@ -596,7 +568,6 @@
-     <string name="appwidget_unavailable_locked">Widget non disponibile quando il blocco app è attivo</string>
-     <string name="appwidget_updates_description">Vedi le voci aggiornate di recente</string>
-     <string name="update_already_running">È già in corso un aggiornamento</string>
--    <string name="error_user_agent_string_blank">La sringa «user agent» non può essere vuota</string>
-     <string name="theme_tidalwave">Maremoto</string>
-     <string name="download_ahead">Scarica i prossimi</string>
-     <string name="auto_download_while_reading">Download automatico durante la lettura</string>
-@@ -606,7 +577,6 @@
-     <string name="updates_last_update_info">Ultimo aggiornamento libreria: %s</string>
-     <string name="remove_manga">Stai per rimuovere «%s» dalla tua libreria</string>
-     <string name="popular">Popolare</string>
--    <string name="missing_storage_permission">Autorizzazioni per l\'archiviazione non concesse</string>
-     <string name="skipped_reason_not_always_update">Saltato perché la serie non richiede aggiornamenti</string>
-     
+     <string name="backup_restore_missing_sources">Fonti mancanti:<

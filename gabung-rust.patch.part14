@@ -1,4 +1,134 @@
-xt_store_enabled">Enabled</string>
+listed from the most to the least recent.
+      */
+     private fun assertNumbers(mangaTitle: String, vararg expected: Pair<String, ChapterNumbering>) {
+-        val chapters = expected.map { (name, _) -> Chapter.create().copy(name = name, chapterNumber = -1.0) }
++        val chapters = expected.map { (name, _) -> Chapter.create().copy(name = name, number = Chapter.NAN) }
+         ChapterRecognition.parseChapterNumbers(mangaTitle, chapters) shouldBe expected.map { it.second }
+     }
+ }
+diff --git a/domain/src/test/java/tachiyomi/domain/chapter/service/MissingChaptersTest.kt b/domain/src/test/java/tachiyomi/domain/chapter/service/MissingChaptersTest.kt
+index 3435cc866..cafc77434 100644
+--- a/domain/src/test/java/tachiyomi/domain/chapter/service/MissingChaptersTest.kt
++++ b/domain/src/test/java/tachiyomi/domain/chapter/service/MissingChaptersTest.kt
+@@ -52,6 +52,6 @@ class MissingChaptersTest {
+     }
+ 
+     private fun chapter(number: Double) = Chapter.create().copy(
+-        chapterNumber = number,
++        number = ChapterRecognition.fromDouble(number),
+     )
+ }
+diff --git a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
+index fc3f66889..073d0c7a6 100644
+--- a/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
++++ b/gradle/build-logic/src/main/kotlin/mihon/gradle/configurations/Kotlin.kt
+@@ -4,20 +4,23 @@ import com.gradleup.tapmoc.configureJavaCompatibility
+ import mihon.gradle.extensions.mihonx
+ import org.gradle.api.Project
+ import org.gradle.kotlin.dsl.configure
++import org.gradle.kotlin.dsl.withType
+ import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
+ import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
+-import org.jetbrains.kotlin.gradle.dsl.KotlinCommonCompilerOptions
++import org.jetbrains.kotlin.gradle.tasks.KotlinCompileCommon
+ 
+ fun Project.configureKotlin() {
+     configureJavaCompatibility(mihonx.versions.java.get().toInt())
+-}
+-
+-@Suppress("Unused")
+-private fun Project.kotlin(block: KotlinBaseExtension.() -> Unit) {
+-    extensions.configure(block)
+-}
+-
+-@Suppress("Unused")
+-private fun KotlinBaseExtension.compilerOptions(block: KotlinCommonCompilerOptions.() -> Unit) {
+-    if (this is HasConfigurableKotlinCompilerOptions<*>) compilerOptions(block)
++    // Mihon sets returnValueCheckerMode=Full here; SY's Kotlin 2.4.21 gradle
++    // plugin has no such API yet, so pass the compiler flag directly.
++    tasks.withType<KotlinCompileCommon>().configureEach {
++        compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=full")
++    }
++    extensions.configure<KotlinBaseExtension> {
++        if (this is HasConfigurableKotlinCompilerOptions<*>) {
++            compilerOptions {
++                freeCompilerArgs.add("-Xreturn-value-checker=full")
++            }
++        }
++    }
+ }
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index 22c0b5d59..e817c799b 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -8,7 +8,7 @@ androidx-appCompat = "1.8.0"
+ androidx-baselineProfile = "1.5.0"
+ androidx-benchmark = "1.5.0"
+ androidx-biometric = "1.2.0-alpha05"
+-androidx-compose-bom = "2026.11.01"
++androidx-compose-bom = "2026.12.00"
+ androidx-constraintLayout = "2.2.2"
+ androidx-core = "1.19.1"
+ androidx-coreSplashScreen = "1.2.0"
+@@ -31,14 +31,14 @@ androidx-work = "2.12.0"
+ apollo = "5.2.0"
+ apollo-adapters = "0.8.0"
+ archive = "1.1.7"
+-coil = "3.6.3"
++coil = "3.7.0"
+ composeGrid = "2.9.0"
+ composeMaterialMotion = "2.0.1"
+ composeRichEditor = "1.2.1"
+ composeWebview = "0.33.6"
+ conscrypt = "2.10.0"
+ directionalViewPager = "1.0.0"
+-firebase-bom = "35.2.0"
++firebase-bom = "35.3.0"
+ firebase-crashlytics = "3.0.8"
+ google-services = "4.6.0"
+ image-decoder = "18"
+@@ -56,8 +56,8 @@ logcat = "0.4"
+ markdown = "0.46.0"
+ material = "1.14.0"
+ materialKolor = "5.0.1"
+-metro = "1.6.0"
+-mockk = "1.14.12"
++metro = "1.6.1"
++mockk = "1.14.13"
+ moko-resources = "0.26.4"
+ okhttp = "5.5.1"
+ okio = "3.18.2"
+@@ -190,6 +190,7 @@ sqldelight-androidxPaging = { module = "app.cash.sqldelight:androidx-paging3-ext
+ sqldelight-async = { module = "app.cash.sqldelight:async-extensions", version.ref = "sqldelight" }
+ sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
+ sqldelight-sqliteDialect338 = { module = "app.cash.sqldelight:sqlite-3-38-dialect", version.ref = "sqldelight" }
++sqldelight-sqliteJsonModule = { module = "app.cash.sqldelight:sqlite-json-module", version.ref = "sqldelight" }
+ stringSimilarity = { module = "com.aallam.similarity:string-similarity-kotlin", version.ref = "stringSimilarity" }
+ subsamplingScaleImageView = { module = "com.github.mihonapp:subsampling-scale-image-view", version.ref = "subsamplingScaleImageView" }
+ swipe = { module = "me.saket.swipe:swipe", version.ref = "swipe" }
+diff --git a/gradle/wrapper/gradle-wrapper.properties b/gradle/wrapper/gradle-wrapper.properties
+index 71bf16a99..88babecb1 100644
+--- a/gradle/wrapper/gradle-wrapper.properties
++++ b/gradle/wrapper/gradle-wrapper.properties
+@@ -1,6 +1,6 @@
+ distributionBase=GRADLE_USER_HOME
+ distributionPath=wrapper/dists
+-distributionUrl=https\://services.gradle.org/distributions/gradle-9.9.3-bin.zip
++distributionUrl=https\://services.gradle.org/distributions/gradle-9.9.4-bin.zip
+ networkTimeout=10000
+ retries=0
+ retryBackOffMs=500
+diff --git a/i18n-sy/src/commonMain/moko-resources/base/strings.xml b/i18n-sy/src/commonMain/moko-resources/base/strings.xml
+index db95da9d0..3cf142e1c 100644
+--- a/i18n-sy/src/commonMain/moko-resources/base/strings.xml
++++ b/i18n-sy/src/commonMain/moko-resources/base/strings.xml
+@@ -440,6 +440,11 @@ When this option is disabled, the gestures still work the same way, but those in
+ 
+     <!-- Extension section -->
+     <string name="ext_redundant">Redundant</string>
++    <string name="ext_trust_all">Trust all</string>
++    <string name="ext_trust_all_confirmation">Trust all %d untrusted extensions? They will be loaded right away. Only do this for extensions from a store you trust.</string>
++    <string name="ext_store_enabled">Enabled</string>
 +    <string name="ext_auto_update">Auto-update extensions</string>
 +    <string name="ext_auto_update_summary">Check enabled stores in the background and install newer extension versions without asking</string>
      <string name="redundant_extension_message">This extension is redundant and will not be used inside this version of Tachiyomi.</string>
@@ -496,53 +626,4 @@ index aac426b90..ea7841c4f 100644
      <string name="track_started_reading_date">আৰম্ভ তাৰিখ</string>
      <string name="track_finished_reading_date">শেষ তাৰিখ</string>
      <string name="track_type">প্ৰকাৰ</string>
--    <string name="myanimelist_relogin">MAL ত পুনৰ লগইন কৰক অনুগ্ৰহ কৰি</string>
--    <string name="source_unsupported">উৎস সমৰ্থিত নহয়</string>
-     <string name="error_no_match">কোনো মিল পোৱা নগ\'ল</string>
-     <string name="track_error">%1$s ত্ৰুটি: %2$s</string>
-     <string name="track_remove_date_conf_title">তাৰিখ আঁতৰাওক নেকি?</string>
-@@ -675,7 +641,6 @@
-     <string name="loader_not_implemented_error">উৎস পোৱা নগ\'ল</string>
-     <string name="updating_library">পুথিভঁৰাল আপডেট কৰি আছে</string>
-     <string name="update_already_running">এটা আপডেট ইতিমধ্যে চলি আছে</string>
--    <string name="cant_open_last_read_chapter">শেষ পঢ়া অধ্যায় খোলিবলৈ অক্ষম</string>
-     <string name="updates_last_update_info">পুথিভঁৰাল শেষ আপডেট: %s</string>
-     <string name="updates_last_update_info_just_now">এতিয়াই</string>
-     <string name="relative_time_span_never">কেতিয়াও নহয়</string>
-@@ -715,7 +680,6 @@
-     <string name="hour_short">%dঘ</string>
-     <string name="minute_short">%dমি</string>
-     <string name="seconds_short">%dছে</string>
--    <string name="download_queue_error">অধ্যায় ডাউনলোড কৰিব পৰা নগ\'ল। আপুনি ডাউনলোড অংশত পুনৰ চেষ্টা কৰিব পাৰে</string>
-     <string name="download_insufficient_space">সংৰক্ষণ স্থান কম হোৱাৰ বাবে অধ্যায় ডাউনলোড কৰিব পৰা নগ\'ল</string>
-     <string name="download_queue_size_warning">সতৰ্কবাণী: বৃহৎ বাল্ক ডাউনলোডে উৎসসমূহ লেহুৱা আৰু/অথবা %s ব্লক কৰিব পাৰে। অধিক জানিবলৈ টাপ কৰক।</string>
-     <string name="notification_updating_progress">পুথিভঁৰাল আপডেট কৰি আছে… (%s)</string>
-@@ -724,7 +688,6 @@
-     <string name="notification_chapters_single">অধ্যায় %1$s</string>
-     <string name="notification_chapters_single_and_more">অধ্যায় %1$s আৰু %2$d অধিক</string>
-     <string name="notification_chapters_multiple">অধ্যায়সমূহ %1$s</string>
--    <string name="learn_more">অধিক জানিবলৈ টাপ কৰক</string>
-     <string name="notification_cover_update_failed">কভাৰ আপডেট কৰিবলৈ বিফল</string>
-     <string name="notification_first_add_to_library">এইটো কৰাৰ আগতে অনুগ্ৰহ কৰি প্ৰৱিষ্টিটো আপোনাৰ পুথিভঁৰাললৈ যোগ কৰক</string>
-     <string name="library_errors_help">পুথিভঁৰাল আপডেট ত্ৰুটি কেনেকৈ সমাধান কৰিব তাৰ সহায়ৰ বাবে, %1$s চাওক</string>
-@@ -733,8 +696,6 @@
-     <string name="skipped_reason_completed">শৃংখলা সম্পূৰ্ণ হোৱাৰ বাবে স্কিপ কৰা হৈছে</string>
-     <string name="skipped_reason_not_always_update">শৃংখলাই আপডেটৰ প্ৰয়োজন নকৰাৰ বাবে স্কিপ কৰা হৈছে</string>
-     <string name="skipped_reason_not_in_release_period">আজি কোনো মুক্তি আশা কৰা নোহোৱাৰ বাবে স্কিপ কৰা হৈছে</string>
--    <string name="file_select_cover">কভাৰ ছবি বাছনি কৰক</string>
--    <string name="file_select_backup">বেকআপ ফাইল বাছনি কৰক</string>
-     <string name="file_picker_error">কোনো ফাইল পিকাৰ এপ পোৱা নগ\'ল</string>
-     <string name="file_picker_uri_permission_unsupported">স্থায়ী ফোল্ডাৰ প্ৰৱেশ লাভ কৰিবলৈ বিফল। এপটো অনপেক্ষিতভাৱে আচৰণ কৰিব পাৰে।</string>
-     <string name="file_null_uri_error">কোনো ফাইল বাছনি কৰা হোৱা নাই</string>
-@@ -762,8 +723,6 @@
-     <string name="download_notifier_text_only_wifi">কোনো Wi-Fi সংযোগ উপলব্ধ নহয়</string>
-     <string name="download_notifier_no_network">কোনো নেটৱৰ্ক সংযোগ উপলব্ধ নহয়</string>
-     <string name="download_notifier_download_paused">ডাউনলোড বিৰাম দিয়া হৈছে</string>
--    <string name="download_notifier_split_page_not_found">বিভক্ত কৰোঁতে পৃষ্ঠা %d পোৱা নগ\'ল</string>
--    <string name="download_notifier_split_page_path_not_found">পৃষ্ঠা %d ৰ ফাইল পথ পোৱা নগ\'ল</string>
-     <string name="download_notifier_cache_renewal">ডাউনলোড পৰীক্ষা কৰি আছে</string>
-     <string name="channel_common">সাধাৰণ</string>
-     <string name="channel_progress">অগ্ৰগতি</string>
-@@ -786,9 +745,6 @@
-     <string name="firebase_summary">ক্ৰেশ লগ আৰু এনালাইটিক্স পঠিয়ালে আমাক সমস্যা চিনাক্ত আৰু সমাধান কৰাত, কাৰ্য্যক্ষমতা উন্নত কৰাত, আৰু ভৱিষ্যতৰ আপডেট আপোনাৰ প্ৰয়োজনৰ সৈতে অধিক প্ৰাসংগিক কৰাত সহায় কৰে</string>
-     <string name="onboarding_permission_crashlytics_description">বিকাশকৰ্�
+-    <string name="myanimelist_relogin">MAL ত প�

@@ -1,4 +1,65 @@
-ystemDefault()
+-340,8 +340,9 @@ class LibraryUpdateNotifier(
+                     )
+                 } else {
+                     // "Chapter 2.5 and 10 more"
+-                    context.stringResource(
+-                        MR.strings.notification_chapters_single_and_more,
++                    context.pluralStringResource(
++                        MR.plurals.notification_chapters_single_and_more,
++                        remaining,
+                         displayableChapterNumbers.first(),
+                         remaining,
+                     )
+@@ -390,7 +391,7 @@ class LibraryUpdateNotifier(
+     }
+ 
+     companion object {
+-        const val HELP_WARNING_URL = "https://mihon.app/docs/faq/library#why-am-i-warned-about-large-bulk-updates-and-downloads"
++        const val HELP_WARNING_URL = "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug"
+     }
+ }
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateWorker.kt b/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateWorker.kt
+index eda811c3f..e9c42591c 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateWorker.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/library/LibraryUpdateWorker.kt
+@@ -30,7 +30,6 @@ import eu.kanade.tachiyomi.data.notification.Notifications
+ import eu.kanade.tachiyomi.data.sync.SyncDataJob
+ import eu.kanade.tachiyomi.data.track.TrackStatus
+ import eu.kanade.tachiyomi.data.track.TrackerManager
+-import eu.kanade.tachiyomi.source.model.SManga
+ import eu.kanade.tachiyomi.source.model.UpdateStrategy
+ import eu.kanade.tachiyomi.util.storage.getUriCompat
+ import eu.kanade.tachiyomi.util.system.createFileInCacheDir
+@@ -90,6 +89,7 @@ import tachiyomi.domain.manga.interactor.GetManga
+ import tachiyomi.domain.manga.interactor.GetMergedMangaForDownloading
+ import tachiyomi.domain.manga.interactor.NetworkToLocalManga
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.manga.model.MangaUpdate
+ import tachiyomi.domain.manga.repository.MangaRepository
+ import tachiyomi.domain.source.model.SourceNotInstalledException
+@@ -287,7 +287,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
+                 LibraryGroup.BY_STATUS -> {
+                     val statusExtra = groupExtra?.toLongOrNull() ?: -1
+                     libraryManga.filter {
+-                        it.manga.status == statusExtra
++                        it.manga.status.code.toLong() == statusExtra
+                     }
+                 }
+ 
+@@ -318,7 +318,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
+                         false
+                     }
+ 
+-                    MANGA_NON_COMPLETED in restrictions && it.manga.status.toInt() == SManga.COMPLETED -> {
++                    MANGA_NON_COMPLETED in restrictions && it.manga.status == MangaStatus.Completed -> {
+                         skippedUpdates.add(it.manga to context.stringResource(MR.strings.skipped_reason_completed))
+                         false
+                     }
+@@ -376,6 +376,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
+         val hasDownloads = AtomicBoolean(false)
+         val timeZone = TimeZone.currentSystemDefault()
          val fetchWindow = fetchInterval.getWindow(Clock.System.now().toLocalDateTime(timeZone).date, timeZone)
 +        val updateDetails = libraryPreferences.autoUpdateMetadata.get()
          // SY -->
@@ -1015,84 +1076,4 @@ index 000000000..2dc5ace13
 +                return
 +            }
 +            val constraints = Constraints(
-+                requiredNetworkType = NetworkType.CONNECTED,
-+                requiresBatteryNotLow = true,
-+            )
-+            val request = PeriodicWorkRequestBuilder<ExtensionAutoUpdateWorker>(
-+                12,
-+                TimeUnit.HOURS,
-+                1,
-+                TimeUnit.HOURS,
-+            )
-+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
-+                .setConstraints(constraints)
-+                .addTag(TAG)
-+                .build()
-+            context.workManager.enqueueUniquePeriodicWork(
-+                TAG,
-+                ExistingPeriodicWorkPolicy.UPDATE,
-+                request,
-+            )
-+        }
-+    }
-+}
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt
-index 3c3966ec9..59fb4bf8c 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/extension/ExtensionManager.kt
-@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.collectLatest
- import kotlinx.coroutines.flow.distinctUntilChanged
- import kotlinx.coroutines.flow.drop
- import kotlinx.coroutines.flow.emptyFlow
-+import kotlinx.coroutines.flow.first
- import kotlinx.coroutines.flow.map
- import kotlinx.coroutines.flow.merge
- import kotlinx.coroutines.flow.onStart
-@@ -41,6 +42,7 @@ import kotlinx.coroutines.launch
- import kotlinx.coroutines.sync.Mutex
- import kotlinx.coroutines.sync.withLock
- import kotlinx.coroutines.withContext
-+import kotlinx.coroutines.withTimeoutOrNull
- import logcat.LogPriority
- import mihon.core.metro.AppCoroutineScope
- import mihon.domain.extension.interactor.UpdateExtensionStores
-@@ -50,6 +52,7 @@ import tachiyomi.core.common.util.system.logcat
- import tachiyomi.domain.source.model.StubSource
- import tachiyomi.i18n.MR
- import java.util.Locale
-+import kotlin.time.Duration.Companion.minutes
- import java.util.concurrent.ConcurrentHashMap
- 
- /**
-@@ -110,6 +113,11 @@ class ExtensionManager(
-     val notLoadedExtensionsFlow = notLoadedExtensionMapFlow.mapExtensionsWhenInitialized()
- 
-     init {
-+        // SY -->
-+        scope.launch(Dispatchers.IO) {
-+            seedBuiltInStores()
-+        }
-+        // SY <--
-         scope.launch(Dispatchers.IO) {
-             loadExtensions()
-             ExtensionInstallReceiver(InstallationListener(), scope).register(context)
-@@ -119,6 +127,9 @@ class ExtensionManager(
-                 trustExtension.changes(),
-                 preferences.enabledContentWarnings.changes().distinctUntilChanged().drop(1).map {},
-                 preferences.applyContentWarningsToInstalled.changes().distinctUntilChanged().drop(1).map {},
-+                // SY -->
-+                preferences.disabledExtensionStores.changes().distinctUntilChanged().drop(1).map {},
-+                // SY <--
-             )
-                 .collectLatest { loadExtensions() }
-         }
-@@ -257,7 +268,7 @@ class ExtensionManager(
-      */
-     suspend fun checkForUpdates() {
-         val extensions = try {
--            updateExtensionStores()
-+            updateExtensionStores(preferences.disabledExtensionStores.get())
-             fetchExtensions()
-         } catch (e: Exception) {
-             logcat(LogPriority.ERROR, e)
-@@ -278,8 +289,84 @@ class ExtensionMa
++                re
