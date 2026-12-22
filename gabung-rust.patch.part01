@@ -1,0 +1,1988 @@
+diff --git a/.github/workflows/build-gabung-rust.yml b/.github/workflows/build-gabung-rust.yml
+new file mode 100644
+index 000000000..4fa2dafe2
+--- /dev/null
++++ b/.github/workflows/build-gabung-rust.yml
+@@ -0,0 +1,85 @@
++# Workflow build fork gabungan TachiyomiSY+Mihon+Rust (debug).
++# Ditaruh di .github/workflows/build-gabung-rust.yml pada branch gabung-rust.
++# Jalan saat push ke branch itu atau manual dari tab Actions.
++# APK diupload sebagai artifact DAN asset release tag gabung-rust-debug
++# (supaya bisa diunduh tanpa token; repo fork publik).
++name: Build gabung-rust (debug)
++
++on:
++  workflow_dispatch:
++  push:
++    branches: [gabung-rust]
++
++permissions:
++  contents: write
++
++concurrency:
++  group: ${{ github.workflow }}-${{ github.ref }}
++  cancel-in-progress: true
++
++jobs:
++  build:
++    name: Build app
++    runs-on: ubuntu-latest
++    steps:
++      - name: Clone repo
++        uses: actions/checkout@v7
++
++      - name: Set up JDK 25
++        uses: actions/setup-java@v6
++        with:
++          java-version: 25
++          distribution: temurin
++
++      - name: Set up Android SDK 37.2
++        uses: android-actions/setup-android@v3
++        with:
++          packages: >-
++            platforms;android-37.2
++            build-tools;37.0.0
++            platform-tools
++            ndk;28.0.13004108
++
++      - name: Set up Rust + target arm64
++        uses: dtolnay/rust-toolchain@stable
++        with:
++          targets: aarch64-linux-android
++
++      - name: Build .so Rust arm64
++        env:
++          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.0.13004108
++        run: |
++          set -euo pipefail
++          NDK_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
++          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK_BIN/aarch64-linux-android26-clang"
++          export CC_aarch64_linux_android="$NDK_BIN/aarch64-linux-android26-clang"
++          export AR_aarch64_linux_android="$NDK_BIN/llvm-ar"
++          cargo build --release --target aarch64-linux-android \
++            --manifest-path rust/metadatautil/Cargo.toml
++          mkdir -p app/src/main/jniLibs/arm64-v8a
++          cp target/aarch64-linux-android/release/libmetadatautil_rs.so \
++            app/src/main/jniLibs/arm64-v8a/
++          ls -l app/src/main/jniLibs/arm64-v8a/
++
++      - name: Set up gradle
++        uses: gradle/actions/setup-gradle@v5
++
++      - name: Build app (debug)
++        run: ./gradlew assembleDebug --max-workers=2
++
++      - name: Upload APK artifact
++        uses: actions/upload-artifact@v7
++        with:
++          name: TachiyomiSY-Rust-debug-${{ github.sha }}
++          path: app/build/outputs/apk/debug/app-debug.apk
++
++      - name: Publish APK as release asset
++        env:
++          GH_TOKEN: ${{ github.token }}
++        run: |
++          set -euo pipefail
++          cp app/build/outputs/apk/debug/app-debug.apk TachiyomiSY-Rust-debug.apk
++          gh release delete gabung-rust-debug --yes --cleanup-tag || true
++          gh release create gabung-rust-debug TachiyomiSY-Rust-debug.apk \
++            --title "TachiyomiSY Rust debug (${GITHUB_SHA::7})" \
++            --notes "Build debug branch gabung-rust, commit $GITHUB_SHA. applicationId berbeda dari TachiyomiSY terpasang, aman install berdampingan."
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 187085214..b673934a9 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -33,7 +33,10 @@ android {
+     namespace = "eu.kanade.tachiyomi"
+ 
+     defaultConfig {
+-        applicationId = "eu.kanade.tachiyomi.sy"
++        // SY -->
++        // Distinct id so this build installs beside the regular TachiyomiSY
++        applicationId = "eu.kanade.tachiyomi.sy.rust"
++        // SY <--
+ 
+         versionCode = 86
+         versionName = "1.13.2"
+diff --git a/app/src/main/graphql/mihon/graphql/shikimori/shikimori.graphqls b/app/src/main/graphql/mihon/graphql/shikimori/shikimori.graphqls
+index 17713f5a9..4263b810b 100644
+--- a/app/src/main/graphql/mihon/graphql/shikimori/shikimori.graphqls
++++ b/app/src/main/graphql/mihon/graphql/shikimori/shikimori.graphqls
+@@ -652,6 +652,11 @@ enum ExternalLinkKindEnum {
+   """
+   ivi
+ 
++  """
++  DEEP
++  """
++  deep
++
+   """
+   KinoPoisk HD
+   """
+diff --git a/app/src/main/java/eu/kanade/domain/chapter/interactor/GetAvailableScanlators.kt b/app/src/main/java/eu/kanade/domain/chapter/interactor/GetAvailableScanlators.kt
+index aa005758f..68d57b1d0 100644
+--- a/app/src/main/java/eu/kanade/domain/chapter/interactor/GetAvailableScanlators.kt
++++ b/app/src/main/java/eu/kanade/domain/chapter/interactor/GetAvailableScanlators.kt
+@@ -10,18 +10,13 @@ class GetAvailableScanlators(
+     private val repository: ChapterRepository,
+ ) {
+ 
+-    private fun List<String>.cleanupAvailableScanlators(): Set<String> {
+-        return mapNotNull { it.ifBlank { null } }.toSet()
+-    }
+-
+     suspend fun await(mangaId: Long): Set<String> {
+-        return repository.getScanlatorsByMangaId(mangaId)
+-            .cleanupAvailableScanlators()
++        return repository.getScanlatorsByMangaId(mangaId).toSet()
+     }
+ 
+     fun subscribe(mangaId: Long): Flow<Set<String>> {
+         return repository.getScanlatorsByMangaIdAsFlow(mangaId)
+-            .map { it.cleanupAvailableScanlators() }
++            .map { it.toSet() }
+     }
+ 
+     // SY -->
+diff --git a/app/src/main/java/eu/kanade/domain/chapter/interactor/SyncChaptersWithSource.kt b/app/src/main/java/eu/kanade/domain/chapter/interactor/SyncChaptersWithSource.kt
+index d42670090..d1a633a5a 100644
+--- a/app/src/main/java/eu/kanade/domain/chapter/interactor/SyncChaptersWithSource.kt
++++ b/app/src/main/java/eu/kanade/domain/chapter/interactor/SyncChaptersWithSource.kt
+@@ -80,7 +80,11 @@ class SyncChaptersWithSource(
+                 Chapter.create()
+                     .copyFromSChapter(sChapter)
+                     .copy(name = with(ChapterSanitizer) { sChapter.name.sanitize(manga.title) })
+-                    .copy(mangaId = manga.id, sourceOrder = i.toLong())
++                    .copy(
++                        mangaId = manga.id,
++                        sourceOrder = i.toLong(),
++                        language = sChapter.language?.ifEmpty { null }?.lowercase() ?: manga.language,
++                    )
+             }
+ 
+         val dbChapters = chapterRepository.getChapterByMangaId(manga.id)
+@@ -110,7 +114,11 @@ class SyncChaptersWithSource(
+         // Recognize chapter numbers, from the whole list since names alone don't always tell.
+         val recognizedChapters = preparedChapters
+             .zip(ChapterRecognition.parseChapterNumbers(manga.title, preparedChapters)) { chapter, numbering ->
+-                chapter.copy(chapterNumber = numbering.chapter?.let(ChapterRecognition::toDouble) ?: -1.0)
++                // Only "nan" is recognized; a null number or volume stays unnumbered
++                chapter.copy(
++                    volume = chapter.volume?.let { numbering.volume },
++                    number = chapter.number?.let { numbering.chapter },
++                )
+             }
+ 
+         for (chapter in recognizedChapters) {
+@@ -145,8 +153,15 @@ class SyncChaptersWithSource(
+                         ChapterRemoteUpdate(
+                             id = dbChapter.id,
+                             name = chapter.name,
+-                            chapterNumber = chapter.chapterNumber,
+-                            scanlator = chapter.scanlator,
++                            volume = chapter.volume,
++                            number = chapter.number,
++                            scanlators = chapter.scanlators,
++                            language = chapter.language,
++                            contentAccess = chapter.contentAccess,
++                            note = chapter.note,
++                            thumbnail = chapter.thumbnail,
++                            stats = chapter.stats,
++                            hasMusic = chapter.hasMusic,
+                             sourceOrder = chapter.sourceOrder,
+                             dateUpload = chapter.dateUpload,
+                             memo = chapter.memo,
+@@ -298,11 +313,12 @@ class SyncChaptersWithSource(
+         }
+         // SY <--
+         val excludedScanlators = getExcludedScanlators.await(manga.id).toHashSet()
++        fun Chapter.isExcluded() = scanlators.isNotEmpty() && scanlators.all { it in excludedScanlators }
+ 
+         // A first fetch lists the back catalogue, and chapters coming back under a deleted number were out already
+         val foundRelease = dbChapters.isNotEmpty() &&
+-            /* SY --> */ newChapters /* SY <-- */.any { chapter ->
+-                chapter.scanlator !in excludedScanlators &&
++            /* SY --> */ chaptersToAdd /* SY <-- */.any { chapter ->
++                !chapter.isExcluded() &&
+                     !(chapter.isRecognizedNumber && chapter.chapterNumber in deletedChapterNumbers)
+             }
+ 
+@@ -310,6 +326,6 @@ class SyncChaptersWithSource(
+         // Note that last_update actually represents last time the chapter list changed at all
+         updateManga.awaitUpdateFetchIntervalAndLastUpdate(manga, timeZone, now, fetchWindow, foundRelease)
+ 
+-        return added.filterNot { it.url in changedOrDuplicateReadUrls || it.scanlator in excludedScanlators }
++        return added.filterNot { it.url in changedOrDuplicateReadUrls || it.isExcluded() }
+     }
+ }
+diff --git a/app/src/main/java/eu/kanade/domain/chapter/model/Chapter.kt b/app/src/main/java/eu/kanade/domain/chapter/model/Chapter.kt
+index bc903189c..ba9a32871 100644
+--- a/app/src/main/java/eu/kanade/domain/chapter/model/Chapter.kt
++++ b/app/src/main/java/eu/kanade/domain/chapter/model/Chapter.kt
+@@ -4,14 +4,25 @@ import eu.kanade.tachiyomi.source.model.SChapter
+ import mihon.core.common.extensions.toEpochMillisOrZero
+ import mihon.core.common.extensions.toInstantOrNull
+ import tachiyomi.domain.chapter.model.Chapter
++import tachiyomi.domain.chapter.model.ChapterStats
++import tachiyomi.domain.chapter.model.ChapterThumbnail
++import tachiyomi.domain.chapter.model.ContentAccess
++import kotlin.time.Instant
+ 
+ fun Chapter.toSChapter(): SChapter {
+     return SChapter.create().also {
+         it.url = url
+         it.name = name
+         it.date_upload = dateUpload.toEpochMillisOrZero()
+-        it.chapter_number = chapterNumber.toFloat()
+-        it.scanlator = scanlator
++        it.volume = volume
++        it.number = number
++        it.scanlators = scanlators
++        it.language = language
++        it.contentAccess = contentAccess.toSChapter()
++        it.note = note
++        it.thumbnail = thumbnail?.toSChapter()
++        it.stats = SChapter.Stats(stats.views, stats.likes)
++        it.hasMusic = hasMusic
+         it.memo = memo
+     }
+ }
+@@ -21,8 +32,37 @@ fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
+         name = sChapter.name,
+         url = sChapter.url,
+         dateUpload = sChapter.date_upload.toInstantOrNull(),
+-        chapterNumber = sChapter.chapter_number.toDouble(),
+-        scanlator = sChapter.scanlator?.ifBlank { null }?.trim(),
++        volume = sChapter.volume,
++        number = sChapter.number,
++        scanlators = sChapter.scanlators.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
++        language = sChapter.language,
++        contentAccess = sChapter.contentAccess.toDomain(),
++        note = sChapter.note,
++        thumbnail = sChapter.thumbnail?.let { ChapterThumbnail.of(it.url, it.aspectRatio) },
++        stats = ChapterStats(
++            views = sChapter.stats.views?.takeIf { it >= 0 },
++            likes = sChapter.stats.likes?.takeIf { it >= 0 },
++        ),
++        hasMusic = sChapter.hasMusic,
+         memo = sChapter.memo,
+     )
+ }
++
++private fun ChapterThumbnail.toSChapter(): SChapter.Thumbnail = SChapter.Thumbnail(url, aspectRatio)
++
++private fun SChapter.ContentAccess.toDomain(): ContentAccess = when (this) {
++    SChapter.ContentAccess.Open -> ContentAccess.Open
++    SChapter.ContentAccess.Unlocked -> ContentAccess.Unlocked
++    SChapter.ContentAccess.Locked -> ContentAccess.Locked
++    // Stored in milliseconds, so a finer time would read back as a change on every sync
++    is SChapter.ContentAccess.Scheduled -> ContentAccess.Scheduled(
++        Instant.fromEpochMilliseconds(unlockAt.toEpochMilliseconds()),
++    )
++}
++
++private fun ContentAccess.toSChapter(): SChapter.ContentAccess = when (this) {
++    ContentAccess.Open -> SChapter.ContentAccess.Open
++    ContentAccess.Unlocked -> SChapter.ContentAccess.Unlocked
++    ContentAccess.Locked -> SChapter.ContentAccess.Locked
++    is ContentAccess.Scheduled -> SChapter.ContentAccess.Scheduled(unlockAt)
++}
+diff --git a/app/src/main/java/eu/kanade/domain/manga/model/Manga.kt b/app/src/main/java/eu/kanade/domain/manga/model/Manga.kt
+index ae9624536..67f5d6da8 100644
+--- a/app/src/main/java/eu/kanade/domain/manga/model/Manga.kt
++++ b/app/src/main/java/eu/kanade/domain/manga/model/Manga.kt
+@@ -7,9 +7,13 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+ import kotlinx.datetime.TimeZone
+ import kotlinx.datetime.number
+ import kotlinx.datetime.toLocalDateTime
++import mihon.domain.manga.model.toDomain
++import mihon.domain.manga.model.toSManga
++import tachiyomi.domain.manga.model.MangaStats
+ import tachiyomi.core.common.preference.TriState
+ import tachiyomi.core.metadata.comicinfo.ComicInfo
+ import tachiyomi.core.metadata.comicinfo.ComicInfoPublishingStatus
++import tachiyomi.core.metadata.comicinfo.toComicInfoManga
+ import tachiyomi.domain.chapter.model.Chapter
+ import tachiyomi.domain.manga.model.Manga
+ 
+@@ -42,10 +46,21 @@ fun Manga.toSManga(): SManga = SManga.create().also {
+     it.artist = ogArtist
+     it.author = ogAuthor
+     it.description = ogDescription
+-    it.genre = ogGenre.orEmpty().joinToString()
++    it.genres = ogGenre.orEmpty()
+     it.status = ogStatus.toInt()
+     // SY <--
++    it.altTitles = altTitles
+     it.thumbnail_url = thumbnailUrl
++    it.banner = banner
++    it.language = language
++    it.contentRating = contentRating?.toSManga()
++    it.rating = rating?.toSManga()
++    it.originalLanguage = originalLanguage
++    it.externalLinks = externalLinks.toSManga()
++    it.extraInfo = extraInfo.toSManga()
++    it.trackers = trackers.toSManga()
++    it.stats = stats.toSManga()
++    it.readingMode = preferredReadingMode?.toSManga()
+     it.initialized = initialized
+     it.memo = memo
+ }
+@@ -56,11 +71,7 @@ fun Manga.copyFrom(other: SManga): Manga {
+     val artist = other.artist ?: ogArtist
+     val thumbnailUrl = other.thumbnail_url ?: ogThumbnailUrl
+     val description = other.description ?: ogDescription
+-    val genres = if (other.genre != null) {
+-        other.getGenres()
+-    } else {
+-        ogGenre
+-    }
++    val genres = other.getGenres() ?: ogGenre
+     return this.copy(
+         ogAuthor = author,
+         ogArtist = artist,
+@@ -68,6 +79,17 @@ fun Manga.copyFrom(other: SManga): Manga {
+         ogDescription = description,
+         ogGenre = genres,
+         ogStatus = other.status.toLong(),
++        altTitles = other.altTitles.ifEmpty { altTitles },
++        banner = other.banner ?: banner,
++        language = other.language?.ifEmpty { null }?.lowercase() ?: language,
++        originalLanguage = other.originalLanguage?.ifEmpty { null }?.lowercase() ?: originalLanguage,
++        contentRating = other.contentRating?.toDomain() ?: contentRating,
++        rating = other.rating?.toDomain() ?: rating,
++        preferredReadingMode = other.readingMode?.toDomain() ?: preferredReadingMode,
++        externalLinks = other.externalLinks.toDomain().ifEmpty { externalLinks },
++        extraInfo = other.extraInfo.toDomain().ifEmpty { extraInfo },
++        trackers = other.trackers.toDomain().ifEmpty { trackers },
++        stats = other.stats.toDomain().takeIf { it != MangaStats() } ?: stats,
+         updateStrategy = other.update_strategy,
+         initialized = other.initialized && initialized,
+         memo = other.memo,
+@@ -109,21 +131,18 @@ fun getComicInfo(
+     return ComicInfo(
+         title = ComicInfo.Title(chapter.name),
+         series = ComicInfo.Series(manga.title),
+-        number = chapter.chapterNumber.takeIf { it >= 0 }?.let {
+-            if ((it.rem(1) == 0.0)) {
+-                ComicInfo.Number(it.toInt().toString())
+-            } else {
+-                ComicInfo.Number(it.toString())
+-            }
+-        },
++        number = chapter.number?.takeIf { chapter.isRecognizedNumber }?.let { ComicInfo.Number(it) },
++        volume = chapter.volume?.takeIf { it.toIntOrNull() != null }?.let { ComicInfo.Volume(it) },
+         web = ComicInfo.Web(urls.joinToString(" ")),
++        languageISO = chapter.language?.let { ComicInfo.LanguageISO(it) },
++        manga = manga.preferredReadingMode?.toSManga()?.toComicInfoManga(),
+         summary = manga.description?.let { ComicInfo.Summary(it) },
+         writer = manga.author?.let { ComicInfo.Writer(it) },
+         penciller = manga.artist?.let { ComicInfo.Penciller(it) },
+-        translator = chapter.scanlator?.let { ComicInfo.Translator(it) },
++        translator = chapter.scanlators.joinToString().ifEmpty { null }?.let { ComicInfo.Translator(it) },
+         genre = manga.genre?.let { ComicInfo.Genre(it.joinToString()) },
+         publishingStatus = ComicInfo.PublishingStatusTachiyomi(
+-            ComicInfoPublishingStatus.toComicInfoValue(manga.status),
++            ComicInfoPublishingStatus.toComicInfoValue(manga.status.code.toLong()),
+         ),
+         categories = categories?.let { ComicInfo.CategoriesTachiyomi(it.joinToString()) },
+         source = ComicInfo.SourceMihon(sourceName),
+diff --git a/app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt b/app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt
+index b7b20e371..4adc3cbe7 100644
+--- a/app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt
++++ b/app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt
+@@ -13,6 +13,7 @@ import tachiyomi.core.common.preference.getEnum
+ import tachiyomi.core.common.preference.getEnumSet
+ import tachiyomi.core.common.preference.getLongArray
+ import tachiyomi.domain.library.model.LibraryDisplayMode
++import tachiyomi.domain.manga.model.ContentRating
+ 
+ @Inject
+ @SingleIn(AppScope::class)
+@@ -48,6 +49,12 @@ class SourcePreferences(
+         setOf(ContentWarning.SAFE, ContentWarning.MIXED, ContentWarning.NSFW),
+     )
+ 
++    val maxContentRating: Preference<ContentRating> = preferenceStore.getEnum(
++        "max_content_rating",
++        // Mature may contain sexual content, which hiding NSFW extensions asks to keep out
++        if (ContentWarning.NSFW in enabledContentWarnings.get()) ContentRating.Adults else ContentRating.Teen,
++    )
++
+     val applyContentWarningsToInstalled: Preference<Boolean> = preferenceStore.getBoolean(
+         "apply_content_warnings_to_installed",
+         true,
+diff --git a/app/src/main/java/eu/kanade/domain/track/service/TrackPreferences.kt b/app/src/main/java/eu/kanade/domain/track/service/TrackPreferences.kt
+index c22316d1a..d168d3c0e 100644
+--- a/app/src/main/java/eu/kanade/domain/track/service/TrackPreferences.kt
++++ b/app/src/main/java/eu/kanade/domain/track/service/TrackPreferences.kt
+@@ -50,6 +50,10 @@ class TrackPreferences(
+ 
+     val kitsuScoreType: Preference<String> = preferenceStore.getString("kitsu_score_type", Kitsu.RATING_ADVANCED)
+ 
++    val mangabakaDefaultStatus: Preference<String> = preferenceStore.getString(
++        "mangabaka_default_status",
++        MangaBaka.PREF_PTR,
++    )
+     val mangabakaScoreType: Preference<String> = preferenceStore.getString("mangabaka_score_type", MangaBaka.STEP_1)
+ 
+     val autoUpdateTrack: Preference<Boolean> = preferenceStore.getBoolean("pref_auto_update_manga_sync_key", true)
+diff --git a/app/src/main/java/eu/kanade/presentation/browse/ExtensionDetailsScreen.kt b/app/src/main/java/eu/kanade/presentation/browse/ExtensionDetailsScreen.kt
+index 6aaf782e5..90b8eb701 100644
+--- a/app/src/main/java/eu/kanade/presentation/browse/ExtensionDetailsScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/browse/ExtensionDetailsScreen.kt
+@@ -59,6 +59,7 @@ import eu.kanade.tachiyomi.util.system.startActivityOrToast
+ import mihon.icons.materialsymbols.MaterialSymbols
+ import mihon.icons.materialsymbols.rounded.Eyeglasses2
+ import mihon.icons.materialsymbols.rounded.Settings
++import tachiyomi.domain.source.model.legacyLang
+ import tachiyomi.i18n.MR
+ import tachiyomi.i18n.sy.SYMR
+ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+@@ -437,7 +438,7 @@ private fun SourceSwitchPreference(
+         title = if (source.labelAsName) {
+             source.source.displayName
+         } else {
+-            LocaleHelper.getSourceDisplayName(source.source.lang, context)
++            LocaleHelper.getSourceDisplayName(source.source.legacyLang, context)
+         },
+         widget = {
+             Row(
+diff --git a/app/src/main/java/eu/kanade/presentation/browse/ExtensionsScreen.kt b/app/src/main/java/eu/kanade/presentation/browse/ExtensionsScreen.kt
+index ff24c47db..5f62585be 100644
+--- a/app/src/main/java/eu/kanade/presentation/browse/ExtensionsScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/browse/ExtensionsScreen.kt
+@@ -45,6 +45,7 @@ import eu.kanade.presentation.components.WarningBanner
+ import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
+ import eu.kanade.tachiyomi.extension.model.Extension
+ import eu.kanade.tachiyomi.extension.model.InstallStep
++import eu.kanade.tachiyomi.extension.util.ExtensionLoader
+ import eu.kanade.tachiyomi.ui.browse.extension.ExtensionUiModel
+ import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsViewModel
+ import eu.kanade.tachiyomi.util.system.LocaleHelper
+@@ -494,6 +495,9 @@ private fun ExtensionItemActions(
+ 
+         val action = when {
+             installStep == InstallStep.Error -> MaterialSymbols.Rounded.Refresh to MR.strings.action_retry
++            extension is Extension.Available && extension.libVersion !in ExtensionLoader.SUPPORTED_LIB_VERSIONS -> {
++                MaterialSymbols.Rounded.Info to MR.strings.ext_unsupported
++            }
+             extension is Extension.Available -> MaterialSymbols.Rounded.Download to MR.strings.ext_install
+             extension is Extension.Installed && extension.hasUpdate -> {
+                 MaterialSymbols.Rounded.Download to MR.strings.ext_update
+@@ -646,6 +650,26 @@ private fun ExtensionTrustDialog(
+     )
+ }
+ 
++@Composable
++fun UnsupportedExtensionDialog(
++    onDismissRequest: () -> Unit,
++) {
++    AlertDialog(
++        title = {
++            Text(text = stringResource(MR.strings.ext_unsupported))
++        },
++        text = {
++            Text(text = stringResource(MR.strings.ext_unsupported_install_message))
++        },
++        confirmButton = {
++            TextButton(onClick = onDismissRequest) {
++                Text(text = stringResource(MR.strings.action_ok))
++            }
++        },
++        onDismissRequest = onDismissRequest,
++    )
++}
++
+ /**
+  * Confirms uninstalling a privately installed extension, laid out like the system package installer's prompt.
+  */
+diff --git a/app/src/main/java/eu/kanade/presentation/browse/GlobalSearchScreen.kt b/app/src/main/java/eu/kanade/presentation/browse/GlobalSearchScreen.kt
+index 9703c9f3b..9da1616e8 100644
+--- a/app/src/main/java/eu/kanade/presentation/browse/GlobalSearchScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/browse/GlobalSearchScreen.kt
+@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchViewModel
+ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
+ import eu.kanade.tachiyomi.util.system.LocaleHelper
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.source.model.legacyLang
+ import tachiyomi.presentation.core.components.material.Scaffold
+ 
+ @Composable
+@@ -87,7 +88,7 @@ internal fun GlobalSearchContent(
+                     title = fromSourceId?.let {
+                         "▶ ${source.name}".takeIf { source.id == fromSourceId }
+                     } ?: source.name,
+-                    subtitle = LocaleHelper.getLocalizedDisplayName(source.lang),
++                    subtitle = LocaleHelper.getLocalizedDisplayName(source.legacyLang),
+                     onClick = { onClickSource(source) },
+                     modifier = Modifier.animateItem(),
+                 ) {
+diff --git a/app/src/main/java/eu/kanade/presentation/category/components/CategoryDialogs.kt b/app/src/main/java/eu/kanade/presentation/category/components/CategoryDialogs.kt
+index 59b779190..a71b66a28 100644
+--- a/app/src/main/java/eu/kanade/presentation/category/components/CategoryDialogs.kt
++++ b/app/src/main/java/eu/kanade/presentation/category/components/CategoryDialogs.kt
+@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.text.input.TextFieldLineLimits
++import androidx.compose.foundation.text.input.rememberTextFieldState
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material3.AlertDialog
+ import androidx.compose.material3.Checkbox
+@@ -45,7 +47,8 @@ fun CategoryCreateDialog(
+     alreadyExistsError: StringResource = MR.strings.error_category_exists,
+     // SY <--
+ ) {
+-    var name by remember { mutableStateOf("") }
++    val nameState = rememberTextFieldState()
++    val name = nameState.text.toString()
+ 
+     val focusRequester = remember { FocusRequester() }
+     val nameAlreadyExists = remember(name) { categories.contains(name) }
+@@ -82,8 +85,7 @@ fun CategoryCreateDialog(
+                 OutlinedTextField(
+                     modifier = Modifier
+                         .focusRequester(focusRequester),
+-                    value = name,
+-                    onValueChange = { name = it },
++                    state = nameState,
+                     label = {
+                         Text(text = stringResource(MR.strings.name))
+                     },
+@@ -98,7 +100,7 @@ fun CategoryCreateDialog(
+                         Text(text = stringResource(msgRes))
+                     },
+                     isError = name.isNotEmpty() && nameAlreadyExists,
+-                    singleLine = true,
++                    lineLimits = TextFieldLineLimits.SingleLine,
+                 )
+                 // SY -->
+             }
+@@ -118,8 +120,9 @@ fun CategoryRenameDialog(
+     categories: List<String>,
+     category: String,
+ ) {
+-    var name by remember { mutableStateOf(category) }
+-    var valueHasChanged by remember { mutableStateOf(false) }
++    val nameState = rememberTextFieldState(category)
++    val name = nameState.text.toString()
++    val valueHasChanged = name != category
+ 
+     val focusRequester = remember { FocusRequester() }
+     val nameAlreadyExists = remember(name) { categories.contains(name) }
+@@ -148,11 +151,7 @@ fun CategoryRenameDialog(
+         text = {
+             OutlinedTextField(
+                 modifier = Modifier.focusRequester(focusRequester),
+-                value = name,
+-                onValueChange = {
+-                    valueHasChanged = name != it
+-                    name = it
+-                },
++                state = nameState,
+                 label = { Text(text = stringResource(MR.strings.name)) },
+                 supportingText = {
+                     val msgRes = if (valueHasChanged && nameAlreadyExists) {
+@@ -163,7 +162,7 @@ fun CategoryRenameDialog(
+                     Text(text = stringResource(msgRes))
+                 },
+                 isError = valueHasChanged && nameAlreadyExists,
+-                singleLine = true,
++                lineLimits = TextFieldLineLimits.SingleLine,
+             )
+         },
+     )
+diff --git a/app/src/main/java/eu/kanade/presentation/components/AdaptiveSheet.kt b/app/src/main/java/eu/kanade/presentation/components/AdaptiveSheet.kt
+index f2ca361dc..80419bc3d 100644
+--- a/app/src/main/java/eu/kanade/presentation/components/AdaptiveSheet.kt
++++ b/app/src/main/java/eu/kanade/presentation/components/AdaptiveSheet.kt
+@@ -2,8 +2,6 @@ package eu.kanade.presentation.components
+ 
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
+-import androidx.compose.ui.window.Dialog
+-import androidx.compose.ui.window.DialogProperties
+ import mihon.presentation.core.util.isTabletUi
+ import tachiyomi.presentation.core.components.AdaptiveSheet as AdaptiveSheetImpl
+ 
+@@ -20,24 +18,12 @@ fun AdaptiveSheet(
+     enableImplicitDismiss: Boolean = true,
+     content: @Composable () -> Unit,
+ ) {
+-    val isTabletUi = isTabletUi()
+-
+-    Dialog(
++    AdaptiveSheetImpl(
++        isTabletUi = isTabletUi(),
++        enableImplicitDismiss = enableImplicitDismiss,
+         onDismissRequest = onDismissRequest,
+-        properties = dialogProperties,
++        modifier = modifier,
+     ) {
+-        AdaptiveSheetImpl(
+-            isTabletUi = isTabletUi,
+-            enableImplicitDismiss = enableImplicitDismiss,
+-            onDismissRequest = onDismissRequest,
+-            modifier = modifier,
+-        ) {
+-            content()
+-        }
++        content()
+     }
+ }
+-
+-private val dialogProperties = DialogProperties(
+-    usePlatformDefaultWidth = false,
+-    decorFitsSystemWindows = true,
+-)
+diff --git a/app/src/main/java/eu/kanade/presentation/components/AppBar.kt b/app/src/main/java/eu/kanade/presentation/components/AppBar.kt
+index 1de650944..65d5b61d7 100644
+--- a/app/src/main/java/eu/kanade/presentation/components/AppBar.kt
++++ b/app/src/main/java/eu/kanade/presentation/components/AppBar.kt
+@@ -44,7 +44,9 @@ import androidx.compose.ui.focus.focusRequester
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.SolidColor
+ import androidx.compose.ui.graphics.vector.ImageVector
++import androidx.compose.ui.input.InputMode
+ import androidx.compose.ui.platform.LocalFocusManager
++import androidx.compose.ui.platform.LocalInputModeManager
+ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.input.ImeAction
+@@ -306,6 +308,7 @@ fun SearchToolbar(
+ 
+             val keyboardController = LocalSoftwareKeyboardController.current
+             val focusManager = LocalFocusManager.current
++            val inputModeManager = LocalInputModeManager.current
+ 
+             val searchAndClearFocus: () -> Unit = f@{
+                 val query = searchFieldState.text.toString()
+@@ -313,7 +316,9 @@ fun SearchToolbar(
+                 onSearch(query)
+                 focusManager.clearFocus()
+                 keyboardController?.hide()
+-                focusManager.moveFocus(FocusDirection.Next)
++                if (inputModeManager.inputMode == InputMode.Keyboard) {
++                    focusManager.moveFocus(FocusDirection.Next)
++                }
+             }
+ 
+             BasicTextField(
+diff --git a/app/src/main/java/eu/kanade/presentation/manga/ChapterSettingsDialog.kt b/app/src/main/java/eu/kanade/presentation/manga/ChapterSettingsDialog.kt
+index 383beb556..7fdbb5e73 100644
+--- a/app/src/main/java/eu/kanade/presentation/manga/ChapterSettingsDialog.kt
++++ b/app/src/main/java/eu/kanade/presentation/manga/ChapterSettingsDialog.kt
+@@ -32,6 +32,7 @@ import mihon.icons.materialsymbols.rounded.Group
+ import tachiyomi.core.common.preference.TriState
+ import tachiyomi.domain.manga.model.Manga
+ import tachiyomi.i18n.MR
++import tachiyomi.presentation.core.components.CheckboxItem
+ import tachiyomi.presentation.core.components.LabeledCheckbox
+ import tachiyomi.presentation.core.components.RadioItem
+ import tachiyomi.presentation.core.components.SortItem
+@@ -51,6 +52,7 @@ fun ChapterSettingsDialog(
+     onScanlatorFilterClicked: (() -> Unit),
+     onSortModeChanged: (Long) -> Unit,
+     onDisplayModeChanged: (Long) -> Unit,
++    onChapterThumbnailChanged: (Boolean) -> Unit,
+     onSetAsDefault: (applyToExistingManga: Boolean) -> Unit,
+     onResetToDefault: () -> Unit,
+ ) {
+@@ -116,6 +118,8 @@ fun ChapterSettingsDialog(
+                     DisplayPage(
+                         displayMode = manga?.displayMode ?: 0,
+                         onItemSelected = onDisplayModeChanged,
++                        showChapterThumbnail = manga?.showChapterThumbnail == true,
++                        onChapterThumbnailChanged = onChapterThumbnailChanged,
+                     )
+                 }
+             }
+@@ -208,6 +212,8 @@ private fun ColumnScope.SortPage(
+ private fun ColumnScope.DisplayPage(
+     displayMode: Long,
+     onItemSelected: (Long) -> Unit,
++    showChapterThumbnail: Boolean,
++    onChapterThumbnailChanged: (Boolean) -> Unit,
+ ) {
+     listOf(
+         MR.strings.show_title to Manga.CHAPTER_DISPLAY_NAME,
+@@ -219,6 +225,12 @@ private fun ColumnScope.DisplayPage(
+             onClick = { onItemSelected(mode) },
+         )
+     }
++
++    CheckboxItem(
++        label = stringResource(MR.strings.show_chapter_thumbnail),
++        checked = showChapterThumbnail,
++        onClick = { onChapterThumbnailChanged(!showChapterThumbnail) },
++    )
+ }
+ 
+ @Composable
+diff --git a/app/src/main/java/eu/kanade/presentation/manga/DuplicateMangaDialog.kt b/app/src/main/java/eu/kanade/presentation/manga/DuplicateMangaDialog.kt
+index bdfaa05bd..dcb0d2d49 100644
+--- a/app/src/main/java/eu/kanade/presentation/manga/DuplicateMangaDialog.kt
++++ b/app/src/main/java/eu/kanade/presentation/manga/DuplicateMangaDialog.kt
+@@ -52,7 +52,6 @@ import eu.kanade.presentation.manga.components.MangaCover
+ import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
+ import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+ import eu.kanade.tachiyomi.source.Source
+-import eu.kanade.tachiyomi.source.model.SManga
+ import mihon.app.di.appGraph
+ import mihon.icons.materialsymbols.MaterialSymbols
+ import mihon.icons.materialsymbols.rounded.Add
+@@ -61,12 +60,15 @@ import mihon.icons.materialsymbols.rounded.Block
+ import mihon.icons.materialsymbols.rounded.Check
+ import mihon.icons.materialsymbols.rounded.Close
+ import mihon.icons.materialsymbols.rounded.DoneAll
++import mihon.icons.materialsymbols.rounded.HourglassEmpty
+ import mihon.icons.materialsymbols.rounded.Person
+ import mihon.icons.materialsymbols.rounded.Schedule
++import mihon.icons.materialsymbols.rounded.UpdateDisabled
+ import mihon.icons.materialsymbols.roundedfilled.Brush
+ import mihon.icons.materialsymbols.roundedfilled.Pause
+ import mihon.icons.materialsymbols.roundedfilled.Warning
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.manga.model.MangaWithChapterCount
+ import tachiyomi.domain.source.model.StubSource
+ import tachiyomi.i18n.MR
+@@ -245,21 +247,25 @@ private fun DuplicateMangaListItem(
+ 
+         MangaDetailRow(
+             text = when (manga.status) {
+-                SManga.ONGOING.toLong() -> stringResource(MR.strings.ongoing)
+-                SManga.COMPLETED.toLong() -> stringResource(MR.strings.completed)
+-                SManga.LICENSED.toLong() -> stringResource(MR.strings.licensed)
+-                SManga.PUBLISHING_FINISHED.toLong() -> stringResource(MR.strings.publishing_finished)
+-                SManga.CANCELLED.toLong() -> stringResource(MR.strings.cancelled)
+-                SManga.ON_HIATUS.toLong() -> stringResource(MR.strings.on_hiatus)
++                MangaStatus.Ongoing -> stringResource(MR.strings.ongoing)
++                MangaStatus.Completed -> stringResource(MR.strings.completed)
++                MangaStatus.Licensed -> stringResource(MR.strings.licensed)
++                MangaStatus.PublishingFinished -> stringResource(MR.strings.publishing_finished)
++                MangaStatus.Cancelled -> stringResource(MR.strings.cancelled)
++                MangaStatus.OnHiatus -> stringResource(MR.strings.on_hiatus)
++                MangaStatus.Dropped -> stringResource(MR.strings.dropped)
++                MangaStatus.Upcoming -> stringResource(MR.strings.upcoming)
+                 else -> stringResource(MR.strings.unknown)
+             },
+             iconImageVector = when (manga.status) {
+-                SManga.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
+-                SManga.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
+-                SManga.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
+-                SManga.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Check
+-                SManga.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
+-                SManga.ON_HIATUS.toLong() -> MaterialSymbols.RoundedFilled.Pause
++                MangaStatus.Ongoing -> MaterialSymbols.Rounded.Schedule
++                MangaStatus.Completed -> MaterialSymbols.Rounded.DoneAll
++                MangaStatus.Licensed -> MaterialSymbols.Rounded.AttachMoney
++                MangaStatus.PublishingFinished -> MaterialSymbols.Rounded.Check
++                MangaStatus.Cancelled -> MaterialSymbols.Rounded.Close
++                MangaStatus.OnHiatus -> MaterialSymbols.RoundedFilled.Pause
++                MangaStatus.Dropped -> MaterialSymbols.Rounded.UpdateDisabled
++                MangaStatus.Upcoming -> MaterialSymbols.Rounded.HourglassEmpty
+                 else -> MaterialSymbols.Rounded.Block
+             },
+         )
+diff --git a/app/src/main/java/eu/kanade/presentation/manga/MangaScreen.kt b/app/src/main/java/eu/kanade/presentation/manga/MangaScreen.kt
+index b3c1340f8..c10b39291 100644
+--- a/app/src/main/java/eu/kanade/presentation/manga/MangaScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/manga/MangaScreen.kt
+@@ -62,6 +62,7 @@ import eu.kanade.presentation.manga.components.PagePreviewItems
+ import eu.kanade.presentation.manga.components.PagePreviews
+ import eu.kanade.presentation.manga.components.SearchMetadataChips
+ import eu.kanade.presentation.util.formatChapterNumber
++import eu.kanade.tachiyomi.data.coil.ChapterThumbnailImage
+ import eu.kanade.tachiyomi.data.download.model.Download
+ import eu.kanade.tachiyomi.source.Source
+ import eu.kanade.tachiyomi.source.online.MetadataSource
+@@ -97,6 +98,7 @@ import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+ import tachiyomi.domain.chapter.model.Chapter
+ import tachiyomi.domain.library.service.LibraryPreferences
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.asMangaCover
+ import tachiyomi.domain.source.model.StubSource
+ import tachiyomi.i18n.MR
+ import tachiyomi.presentation.core.components.TwoPanelBox
+@@ -586,6 +588,7 @@ private fun MangaScreenSmallImpl(
+                         downloadProgressProvider = downloadProgressProvider,
+                         onChapterSelected = onChapterSelected,
+                         onChapterSwipe = onChapterSwipe,
++                        thumbnailRatio = state.chapterThumbnailRatio,
+                     )
+                 }
+             }
+@@ -875,6 +878,7 @@ fun MangaScreenLargeImpl(
+                                 downloadProgressProvider = downloadProgressProvider,
+                                 onChapterSelected = onChapterSelected,
+                                 onChapterSwipe = onChapterSwipe,
++                                thumbnailRatio = state.chapterThumbnailRatio,
+                             )
+                         }
+                     }
+@@ -943,6 +947,7 @@ private fun LazyListScope.sharedChapterItems(
+     downloadProgressProvider: (chapterId: Long) -> Int,
+     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
+     onChapterSwipe: (ChapterList.Item, LibraryPreferences.ChapterSwipeAction) -> Unit,
++    thumbnailRatio: Float,
+ ) {
+     items(
+         items = chapters,
+@@ -997,6 +1002,14 @@ private fun LazyListScope.sharedChapterItems(
+                     // SY -->
+                     sourceName = item.sourceName,
+                     // SY <--
++                    thumbnail = if (manga.showChapterThumbnail) {
++                        item.chapter.thumbnail
++                            ?.let { ChapterThumbnailImage(manga.source, it.url) }
++                            ?: manga.asMangaCover()
++                    } else {
++                        null
++                    },
++                    thumbnailRatio = thumbnailRatio,
+                     read = item.chapter.read,
+                     bookmark = item.chapter.bookmark,
+                     selected = item.selected,
+diff --git a/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt b/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt
+index ba78b27ff..a827015db 100644
+--- a/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt
++++ b/app/src/main/java/eu/kanade/presentation/manga/components/MangaChapterListItem.kt
+@@ -4,6 +4,7 @@ import androidx.compose.foundation.combinedClickable
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.aspectRatio
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.sizeIn
+@@ -20,12 +21,16 @@ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.draw.clipToBounds
+ import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.painter.ColorPainter
+ import androidx.compose.ui.graphics.vector.ImageVector
++import androidx.compose.ui.layout.ContentScale
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
++import coil3.compose.AsyncImage
+ import eu.kanade.tachiyomi.data.download.model.Download
+ import me.saket.swipe.SwipeableActionsBox
+ import mihon.icons.materialsymbols.MaterialSymbols
+@@ -54,6 +59,8 @@ fun MangaChapterListItem(
+     // SY -->
+     sourceName: String?,
+     // SY <--
++    thumbnail: Any?,
++    thumbnailRatio: Float,
+     read: Boolean,
+     bookmark: Boolean,
+     selected: Boolean,
+@@ -99,10 +106,32 @@ fun MangaChapterListItem(
+                     onClick = onClick,
+                     onLongClick = onLongClick,
+                 )
+-                .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
++                .padding(
++                    start = 16.dp,
++                    top = if (thumbnail != null) 4.dp else 12.dp,
++                    end = 8.dp,
++                    bottom = if (thumbnail != null) 4.dp else 12.dp,
++                ),
+         ) {
++            if (thumbnail != null) {
++                AsyncImage(
++                    model = thumbnail,
++                    placeholder = ColorPainter(Color(0x1F888888)),
++                    contentDescription = null,
++                    contentScale = ContentScale.Crop,
++                    modifier = Modifier
++                        .align(Alignment.CenterVertically)
++                        .padding(end = 12.dp)
++                        .height(60.dp)
++                        .aspectRatio(thumbnailRatio)
++                        .clip(MaterialTheme.shapes.extraSmall),
++                )
++            }
++
+             Column(
+-                modifier = Modifier.weight(1f),
++                modifier = Modifier
++                    .weight(1f)
++                    .align(Alignment.CenterVertically),
+                 verticalArrangement = Arrangement.spacedBy(6.dp),
+             ) {
+                 Row(
+diff --git a/app/src/main/java/eu/kanade/presentation/manga/components/MangaInfoHeader.kt b/app/src/main/java/eu/kanade/presentation/manga/components/MangaInfoHeader.kt
+index 6d2370528..3fef317ce 100644
+--- a/app/src/main/java/eu/kanade/presentation/manga/components/MangaInfoHeader.kt
++++ b/app/src/main/java/eu/kanade/presentation/manga/components/MangaInfoHeader.kt
+@@ -71,7 +71,6 @@ import com.mikepenz.markdown.utils.getUnescapedTextInNode
+ import eu.kanade.presentation.components.DropdownMenu
+ import eu.kanade.tachiyomi.R
+ import eu.kanade.tachiyomi.source.Source
+-import eu.kanade.tachiyomi.source.model.SManga
+ import eu.kanade.tachiyomi.util.system.copyToClipboard
+ import kotlinx.datetime.TimeZone
+ import kotlinx.datetime.daysUntil
+@@ -88,6 +87,7 @@ import mihon.icons.materialsymbols.rounded.Person
+ import mihon.icons.materialsymbols.rounded.Public
+ import mihon.icons.materialsymbols.rounded.Schedule
+ import mihon.icons.materialsymbols.rounded.Sync
++import mihon.icons.materialsymbols.rounded.UpdateDisabled
+ import mihon.icons.materialsymbols.roundedfilled.Brush
+ import mihon.icons.materialsymbols.roundedfilled.Favorite
+ import mihon.icons.materialsymbols.roundedfilled.Pause
+@@ -98,6 +98,8 @@ import org.intellij.markdown.MarkdownElementTypes
+ import org.intellij.markdown.MarkdownTokenTypes
+ import org.intellij.markdown.ast.findChildOfType
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.MangaStatus
++import tachiyomi.domain.source.model.legacyLang
+ import tachiyomi.i18n.MR
+ import tachiyomi.i18n.sy.SYMR
+ import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
+@@ -486,7 +488,7 @@ private fun ColumnScope.MangaContentInfo(
+     title: String,
+     author: String?,
+     artist: String?,
+-    status: Long,
++    status: MangaStatus,
+     source: Source,
+     sourceName: String,
+     isStubSource: Boolean,
+@@ -575,12 +577,14 @@ private fun ColumnScope.MangaContentInfo(
+     ) {
+         Icon(
+             imageVector = when (status) {
+-                SManga.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
+-                SManga.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
+-                SManga.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
+-                SManga.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Check
+-                SManga.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
+-                SManga.ON_HIATUS.toLong() -> MaterialSymbols.RoundedFilled.Pause
++                MangaStatus.Ongoing -> MaterialSymbols.Rounded.Schedule
++                MangaStatus.Completed -> MaterialSymbols.Rounded.DoneAll
++                MangaStatus.Licensed -> MaterialSymbols.Rounded.AttachMoney
++                MangaStatus.PublishingFinished -> MaterialSymbols.Rounded.Check
++                MangaStatus.Cancelled -> MaterialSymbols.Rounded.Close
++                MangaStatus.OnHiatus -> MaterialSymbols.RoundedFilled.Pause
++                MangaStatus.Dropped -> MaterialSymbols.Rounded.UpdateDisabled
++                MangaStatus.Upcoming -> MaterialSymbols.Rounded.HourglassEmpty
+                 else -> MaterialSymbols.Rounded.Block
+             },
+             contentDescription = null,
+@@ -591,12 +595,14 @@ private fun ColumnScope.MangaContentInfo(
+         ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+             Text(
+                 text = when (status) {
+-                    SManga.ONGOING.toLong() -> stringResource(MR.strings.ongoing)
+-                    SManga.COMPLETED.toLong() -> stringResource(MR.strings.completed)
+-                    SManga.LICENSED.toLong() -> stringResource(MR.strings.licensed)
+-                    SManga.PUBLISHING_FINISHED.toLong() -> stringResource(MR.strings.publishing_finished)
+-                    SManga.CANCELLED.toLong() -> stringResource(MR.strings.cancelled)
+-                    SManga.ON_HIATUS.toLong() -> stringResource(MR.strings.on_hiatus)
++                    MangaStatus.Ongoing -> stringResource(MR.strings.ongoing)
++                    MangaStatus.Completed -> stringResource(MR.strings.completed)
++                    MangaStatus.Licensed -> stringResource(MR.strings.licensed)
++                    MangaStatus.PublishingFinished -> stringResource(MR.strings.publishing_finished)
++                    MangaStatus.Cancelled -> stringResource(MR.strings.cancelled)
++                    MangaStatus.OnHiatus -> stringResource(MR.strings.on_hiatus)
++                    MangaStatus.Dropped -> stringResource(MR.strings.dropped)
++                    MangaStatus.Upcoming -> stringResource(MR.strings.upcoming)
+                     else -> stringResource(MR.strings.unknown)
+                 },
+                 overflow = TextOverflow.Ellipsis,
+@@ -625,7 +631,7 @@ private fun ColumnScope.MangaContentInfo(
+     }
+ }
+ 
+-private fun Source.query(): String = """src:"$name" lang:$lang""".takeIf { name.isNotBlank() } ?: "srcid:$id"
++private fun Source.query(): String = """src:"$name" lang:$legacyLang""".takeIf { name.isNotBlank() } ?: "srcid:$id"
+ 
+ @Composable
+ private fun descriptionAnnotator(loadImages: Boolean, linkStyle: SpanStyle) = remember(loadImages, linkStyle) {
+diff --git a/app/src/main/java/eu/kanade/presentation/manga/components/MangaNotesDisplay.kt b/app/src/main/java/eu/kanade/presentation/manga/components/MangaNotesDisplay.kt
+index a7b93fbed..81e65e170 100644
+--- a/app/src/main/java/eu/kanade/presentation/manga/components/MangaNotesDisplay.kt
++++ b/app/src/main/java/eu/kanade/presentation/manga/components/MangaNotesDisplay.kt
+@@ -13,11 +13,13 @@ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.alpha
++import com.mohamedrejeb.richeditor.annotation.ExperimentalRichTextApi
+ import com.mohamedrejeb.richeditor.model.rememberRichTextState
+ import com.mohamedrejeb.richeditor.ui.material3.RichText
+ 
+ private val FADE_TIME = tween<Float>(500)
+ 
++@OptIn(ExperimentalRichTextApi::class)
+ @Composable
+ fun MangaNotesDisplay(
+     content: String,
+diff --git a/app/src/main/java/eu/kanade/presentation/manga/components/ScanlatorFilterDialog.kt b/app/src/main/java/eu/kanade/presentation/manga/components/ScanlatorFilterDialog.kt
+index 5a7e30b6d..3c0d0388b 100644
+--- a/app/src/main/java/eu/kanade/presentation/manga/components/ScanlatorFilterDialog.kt
++++ b/app/src/main/java/eu/kanade/presentation/manga/components/ScanlatorFilterDialog.kt
+@@ -2,6 +2,7 @@ package eu.kanade.presentation.manga.components
+ 
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.FlowRow
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+@@ -22,6 +23,7 @@ import androidx.compose.runtime.toMutableStateList
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
++import androidx.compose.ui.text.font.FontStyle
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.window.DialogProperties
+ import mihon.icons.materialsymbols.MaterialSymbols
+@@ -39,8 +41,12 @@ fun ScanlatorFilterDialog(
+     onDismissRequest: () -> Unit,
+     onConfirm: (Set<String>) -> Unit,
+ ) {
+-    val sortedAvailableScanlators = remember(availableScanlators) {
+-        availableScanlators.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it })
++    // An exclusion no chapter names on its own, like a joint credit stored whole before chapters listed their
++    // scanlators, still filters chapters, so it is listed too
++    val sortedAvailableScanlators = remember(availableScanlators, excludedScanlators) {
++        (availableScanlators + excludedScanlators).sortedWith(
++            compareBy<String> { it.isEmpty() }.thenComparing(String.CASE_INSENSITIVE_ORDER),
++        )
+     }
+     val mutableExcludedScanlators = remember(excludedScanlators) { excludedScanlators.toMutableStateList() }
+     AlertDialog(
+@@ -85,11 +91,26 @@ fun ScanlatorFilterDialog(
+                                     },
+                                     contentDescription = null,
+                                 )
+-                                Text(
+-                                    text = scanlator,
+-                                    style = MaterialTheme.typography.bodyMedium,
+-                                    modifier = Modifier.padding(start = 24.dp),
+-                                )
++                                if (scanlator.isEmpty()) {
++                                    Column(modifier = Modifier.padding(start = 24.dp)) {
++                                        Text(
++                                            text = stringResource(MR.strings.unknown),
++                                            style = MaterialTheme.typography.bodyMedium,
++                                            fontStyle = FontStyle.Italic,
++                                        )
++                                        Text(
++                                            text = stringResource(MR.strings.scanlator_unknown_summary),
++                                            style = MaterialTheme.typography.bodySmall,
++                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
++                                        )
++                                    }
++                                } else {
++                                    Text(
++                                        text = scanlator,
++                                        style = MaterialTheme.typography.bodyMedium,
++                                        modifier = Modifier.padding(start = 24.dp),
++                                    )
++                                }
+                             }
+                         }
+                     }
+diff --git a/app/src/main/java/eu/kanade/presentation/more/onboarding/ThemeStep.kt b/app/src/main/java/eu/kanade/presentation/more/onboarding/ThemeStep.kt
+index 55d507ed1..8f70dd306 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/onboarding/ThemeStep.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/onboarding/ThemeStep.kt
+@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.platform.LocalContext
+-import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
+ import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
+ import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
+ import mihon.app.di.appGraph
+@@ -31,10 +30,7 @@ internal class ThemeStep : OnboardingStep {
+         Column {
+             AppThemeModePreferenceWidget(
+                 value = themeMode,
+-                onItemClick = {
+-                    themeModePref.set(it)
+-                    setAppCompatDelegateThemeMode(it)
+-                },
++                onItemClick = { themeModePref.set(it) },
+             )
+ 
+             AppThemePreferenceWidget(
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAdvancedScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAdvancedScreen.kt
+index f67fb04de..327d68292 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAdvancedScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAdvancedScreen.kt
+@@ -30,7 +30,6 @@ import eu.kanade.presentation.more.settings.Preference
+ import eu.kanade.tachiyomi.BuildConfig
+ import eu.kanade.tachiyomi.R
+ import eu.kanade.tachiyomi.data.download.DownloadManager
+-import eu.kanade.tachiyomi.data.library.MetadataUpdateWorker
+ import eu.kanade.tachiyomi.network.NetworkPreferences
+ import eu.kanade.tachiyomi.network.PREF_DOH_360
+ import eu.kanade.tachiyomi.network.PREF_DOH_ADGUARD
+@@ -333,10 +332,6 @@ data object SettingsAdvancedScreen : SearchableSettings {
+         return Preference.PreferenceGroup(
+             title = stringResource(MR.strings.label_library),
+             preferenceItems = listOf(
+-                Preference.PreferenceItem.TextPreference(
+-                    title = stringResource(MR.strings.pref_refresh_library_covers),
+-                    onClick = { scope.launch { MetadataUpdateWorker.startNow(context.workManager) } },
+-                ),
+                 Preference.PreferenceItem.TextPreference(
+                     title = stringResource(MR.strings.pref_reset_viewer_flags),
+                     subtitle = stringResource(MR.strings.pref_reset_viewer_flags_summary),
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAppearanceScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAppearanceScreen.kt
+index 14e0fcebb..670fed90a 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAppearanceScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAppearanceScreen.kt
+@@ -1,6 +1,5 @@
+ package eu.kanade.presentation.more.settings.screen
+ 
+-import android.app.Activity
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.ReadOnlyComposable
+@@ -8,12 +7,10 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.platform.LocalLocale
+-import androidx.core.app.ActivityCompat
+ import eu.kanade.domain.ui.UiPreferences
+ import eu.kanade.domain.ui.model.TabletUiMode
+ import eu.kanade.domain.ui.model.ThemeMode
+ import eu.kanade.domain.ui.model.TimeFormat
+-import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
+ import eu.kanade.presentation.more.settings.Preference
+ import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
+ import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
+@@ -59,8 +56,6 @@ data object SettingsAppearanceScreen : SearchableSettings {
+     private fun getThemeGroup(
+         uiPreferences: UiPreferences,
+     ): Preference.PreferenceGroup {
+-        val context = LocalContext.current
+-
+         val themeModePref = uiPreferences.themeMode
+         val themeMode by themeModePref.collectAsState()
+ 
+@@ -79,10 +74,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
+                     Column {
+                         AppThemeModePreferenceWidget(
+                             value = themeMode,
+-                            onItemClick = {
+-                                themeModePref.set(it)
+-                                setAppCompatDelegateThemeMode(it)
+-                            },
++                            onItemClick = { themeModePref.set(it) },
+                         )
+ 
+                         AppThemePreferenceWidget(
+@@ -96,10 +88,6 @@ data object SettingsAppearanceScreen : SearchableSettings {
+                     preference = amoledPref,
+                     title = stringResource(MR.strings.pref_dark_theme_pure_black),
+                     visible = themeMode != ThemeMode.LIGHT,
+-                    onValueChanged = {
+-                        (context as? Activity)?.let { ActivityCompat.recreate(it) }
+-                        true
+-                    },
+                 ),
+             ),
+         )
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsBrowseScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsBrowseScreen.kt
+index 70aefb4dd..9c1be11c2 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsBrowseScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsBrowseScreen.kt
+@@ -19,6 +19,7 @@ import mihon.core.navigation.SavedSearchesRoute
+ import mihon.core.navigation.SourceCategoryRoute
+ import mihon.domain.extension.model.ContentWarning
+ import tachiyomi.core.common.i18n.stringResource
++import tachiyomi.domain.manga.model.ContentRating
+ import tachiyomi.i18n.MR
+ import tachiyomi.i18n.sy.SYMR
+ import tachiyomi.presentation.core.i18n.pluralStringResource
+@@ -151,6 +152,25 @@ data object SettingsBrowseScreen : SearchableSettings {
+                             }
+                         },
+                     ),
++                    Preference.PreferenceItem.ListPreference(
++                        preference = sourcePreferences.maxContentRating,
++                        entries = mapOf(
++                            ContentRating.Everyone to stringResource(MR.strings.content_rating_everyone),
++                            ContentRating.Teen to stringResource(MR.strings.content_rating_teen),
++                            ContentRating.Mature to stringResource(MR.strings.content_rating_mature),
++                            ContentRating.Adults to stringResource(MR.strings.content_rating_adults),
++                        ),
++                        title = stringResource(MR.strings.pref_max_content_rating),
++                        onValueChanged = { newValue ->
++                            if (newValue > sourcePreferences.maxContentRating.get()) {
++                                (context as FragmentActivity).authenticate(
++                                    title = context.stringResource(MR.strings.pref_max_content_rating),
++                                )
++                            } else {
++                                true
++                            }
++                        },
++                    ),
+                     Preference.PreferenceItem.SwitchPreference(
+                         preference = sourcePreferences.applyContentWarningsToInstalled,
+                         title = stringResource(MR.strings.pref_apply_content_warnings_to_installed),
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDataScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDataScreen.kt
+index 39b054042..72172b5ac 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDataScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDataScreen.kt
+@@ -77,6 +77,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
+ import mihon.icons.materialsymbols.automirroredrounded.Help
+ import mihon.icons.sy.materialsymbols.SYMaterialSymbols
+ import mihon.icons.sy.materialsymbols.rounded.QrCodeScanner
++import tachiyomi.core.common.i18n.pluralStringResource
+ import tachiyomi.core.common.i18n.stringResource
+ import tachiyomi.core.common.storage.displayablePath
+ import tachiyomi.core.common.util.system.logcat
+@@ -335,7 +336,9 @@ data object SettingsDataScreen : SearchableSettings {
+                         /* SY --> */ context.appGraph.appScope.launch(Dispatchers.Main) /* SY <-- */ {
+                             try {
+                                 val deletedFiles = chapterCache.clear()
+-                                context.toast(context.stringResource(MR.strings.cache_deleted, deletedFiles))
++                                context.toast(
++                                    context.pluralStringResource(MR.plurals.cache_deleted, deletedFiles, deletedFiles),
++                                )
+                                 cacheReadableSizeSema++
+                             } catch (e: Exception) {
+                                 if (e is CancellationException) throw e
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsSearchScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsSearchScreen.kt
+index 33857b2bf..2fab68aa8 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsSearchScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsSearchScreen.kt
+@@ -37,12 +37,10 @@ import androidx.compose.ui.focus.FocusRequester
+ import androidx.compose.ui.focus.focusRequester
+ import androidx.compose.ui.graphics.SolidColor
+ import androidx.compose.ui.platform.LocalFocusManager
+-import androidx.compose.ui.platform.LocalLayoutDirection
+ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.input.ImeAction
+ import androidx.compose.ui.text.style.TextOverflow
+-import androidx.compose.ui.unit.LayoutDirection
+ import androidx.compose.ui.unit.dp
+ import androidx.navigation3.runtime.NavKey
+ import eu.kanade.presentation.components.UpIcon
+@@ -157,13 +155,11 @@ private fun SearchResult(
+     contentPadding: PaddingValues = PaddingValues(),
+     onItemClick: (SearchResultItem) -> Unit,
+ ) {
+-    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+-
+     val index = getIndex()
+     // The query is read here rather than in composition, so typing doesn't rebuild the index on every key
+     val result by produceState<List<SearchResultItem>?>(initialValue = null, index) {
+         snapshotFlow(searchKey).collectLatest { searchKey ->
+-            value = if (searchKey.isEmpty()) null else search(index, searchKey, isLtr)
++            value = if (searchKey.isEmpty()) null else search(index, searchKey)
+         }
+     }
+ 
+@@ -212,7 +208,7 @@ private fun SearchResult(
+     }
+ }
+ 
+-private fun search(index: List<SettingsData>, searchKey: String, isLtr: Boolean): List<SearchResultItem> {
++private fun search(index: List<SettingsData>, searchKey: String): List<SearchResultItem> {
+     return index.asSequence()
+         .flatMap { settingsData ->
+             fun result(title: String, categoryTitle: String?) = SearchResultItem(
+@@ -221,7 +217,6 @@ private fun search(index: List<SettingsData>, searchKey: String, isLtr: Boolean)
+                 breadcrumbs = getLocalizedBreadcrumb(
+                     path = settingsData.title,
+                     node = categoryTitle,
+-                    isLtr = isLtr,
+                 ),
+                 highlightKey = title,
+             )
+@@ -275,17 +270,11 @@ private fun getIndex() = settingScreens
+         )
+     }
+ 
+-private fun getLocalizedBreadcrumb(path: String, node: String?, isLtr: Boolean): String {
++private fun getLocalizedBreadcrumb(path: String, node: String?): String {
+     return if (node == null) {
+         path
+     } else {
+-        if (isLtr) {
+-            // This locale reads left to right.
+-            "$path > $node"
+-        } else {
+-            // This locale reads right to left.
+-            "$node < $path"
+-        }
++        "$path > $node"
+     }
+ }
+ 
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/advanced/ClearDatabaseScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/advanced/ClearDatabaseScreen.kt
+index fb2a00265..ea0eb57e6 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/advanced/ClearDatabaseScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/advanced/ClearDatabaseScreen.kt
+@@ -61,6 +61,7 @@ import tachiyomi.i18n.MR
+ import tachiyomi.presentation.core.components.LazyColumnWithAction
+ import tachiyomi.presentation.core.components.material.Scaffold
+ import tachiyomi.presentation.core.components.material.padding
++import tachiyomi.presentation.core.i18n.pluralStringResource
+ import tachiyomi.presentation.core.i18n.stringResource
+ import tachiyomi.presentation.core.screens.EmptyScreen
+ import tachiyomi.presentation.core.screens.LoadingScreen
+@@ -213,7 +214,7 @@ private fun ClearDatabaseItem(
+                 text = source.visualName,
+                 style = MaterialTheme.typography.bodyMedium,
+             )
+-            Text(text = stringResource(MR.strings.clear_database_source_item_count, count))
++            Text(text = pluralStringResource(MR.plurals.clear_database_source_item_count, count.toInt(), count))
+         }
+         Checkbox(
+             checked = isSelected,
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt b/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
+index 28bd59815..bef85b86c 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
+@@ -1,6 +1,5 @@
+ package eu.kanade.presentation.more.settings.widget
+ 
+-import android.app.Activity
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.border
+ import androidx.compose.foundation.clickable
+@@ -32,10 +31,8 @@ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.alpha
+ import androidx.compose.ui.draw.clip
+-import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.unit.dp
+-import androidx.core.app.ActivityCompat
+ import eu.kanade.domain.ui.model.AppTheme
+ import eu.kanade.presentation.manga.components.MangaCover
+ import eu.kanade.presentation.theme.TachiyomiTheme
+@@ -71,7 +68,6 @@ private fun AppThemesList(
+     amoled: Boolean,
+     onItemClick: (AppTheme) -> Unit,
+ ) {
+-    val context = LocalContext.current
+     val appThemes = remember {
+         AppTheme.entries
+             .filterNot { it.titleRes == null || (it == AppTheme.MONET && !DeviceUtil.isDynamicColorAvailable) }
+@@ -95,10 +91,7 @@ private fun AppThemesList(
+                 ) {
+                     AppThemePreviewItem(
+                         selected = currentTheme == appTheme,
+-                        onClick = {
+-                            onItemClick(appTheme)
+-                            (context as? Activity)?.let { ActivityCompat.recreate(it) }
+-                        },
++                        onClick = { onItemClick(appTheme) },
+                     )
+                 }
+ 
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/widget/EditTextPreferenceWidget.kt b/app/src/main/java/eu/kanade/presentation/more/settings/widget/EditTextPreferenceWidget.kt
+index 21e568d4f..279887e88 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/widget/EditTextPreferenceWidget.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/widget/EditTextPreferenceWidget.kt
+@@ -1,6 +1,9 @@
+ package eu.kanade.presentation.more.settings.widget
+ 
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.text.input.TextFieldLineLimits
++import androidx.compose.foundation.text.input.clearText
++import androidx.compose.foundation.text.input.rememberTextFieldState
+ import androidx.compose.material3.AlertDialog
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.IconButton
+@@ -12,11 +15,9 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+-import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.vector.ImageVector
+-import androidx.compose.ui.text.input.TextFieldValue
+ import androidx.compose.ui.window.DialogProperties
+ import kotlinx.coroutines.launch
+ import mihon.icons.materialsymbols.MaterialSymbols
+@@ -51,27 +52,25 @@ fun EditTextPreferenceWidget(
+     if (isDialogShown) {
+         val scope = rememberCoroutineScope()
+         val onDismissRequest = { isDialogShown = false }
+-        var textFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+-            mutableStateOf(TextFieldValue(value))
+-        }
++        val textFieldState = rememberTextFieldState(value)
++        val text = textFieldState.text.toString()
+         AlertDialog(
+             onDismissRequest = onDismissRequest,
+             title = { Text(text = title) },
+             text = {
+                 OutlinedTextField(
+-                    value = textFieldValue,
+-                    onValueChange = { textFieldValue = it },
++                    state = textFieldState,
+                     trailingIcon = {
+-                        if (textFieldValue.text.isBlank()) {
++                        if (text.isBlank()) {
+                             Icon(imageVector = MaterialSymbols.RoundedFilled.Error, contentDescription = null)
+                         } else {
+-                            IconButton(onClick = { textFieldValue = TextFieldValue("") }) {
++                            IconButton(onClick = { textFieldState.clearText() }) {
+                                 Icon(imageVector = MaterialSymbols.RoundedFilled.Cancel, contentDescription = null)
+                             }
+                         }
+                     },
+-                    isError = textFieldValue.text.isBlank(),
+-                    singleLine = true,
++                    isError = text.isBlank(),
++                    lineLimits = TextFieldLineLimits.SingleLine,
+                     modifier = Modifier.fillMaxWidth(),
+                 )
+             },
+@@ -80,10 +79,10 @@ fun EditTextPreferenceWidget(
+             ),
+             confirmButton = {
+                 TextButton(
+-                    enabled = textFieldValue.text != value && textFieldValue.text.isNotBlank(),
++                    enabled = text != value && text.isNotBlank(),
+                     onClick = {
+                         scope.launch {
+-                            if (onConfirm(textFieldValue.text)) {
++                            if (onConfirm(text)) {
+                                 onDismissRequest()
+                             }
+                         }
+diff --git a/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt b/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
+index abf158d94..ff4b6a99d 100644
+--- a/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
++++ b/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
+@@ -249,7 +249,7 @@ private fun ChapterText(
+             ),
+         )
+ 
+-        scanlator?.let {
++        scanlator?.takeIf { it.isNotEmpty() }?.let {
+             Text(
+                 text = it,
+                 modifier = Modifier
+@@ -273,23 +273,23 @@ private val CardColor: CardColors
+ private val VerticalSpacerSize = 24.dp
+ private const val DOWNLOADED_ICON_ID = "downloaded"
+ 
+-private fun previewChapter(name: String, scanlator: String, chapterNumber: Double) = Chapter.create().copy(
++private fun previewChapter(name: String, scanlator: String, number: String) = Chapter.create().copy(
+     id = 0L,
+     mangaId = 0L,
+     url = "",
+     name = name,
+-    scanlator = scanlator,
+-    chapterNumber = chapterNumber,
++    scanlators = listOf(scanlator),
++    number = number,
+ )
+ private val FakeChapter = previewChapter(
+     name = "Vol.1, Ch.1 - Fake Chapter Title",
+     scanlator = "Scanlator Name",
+-    chapterNumber = 1.0,
++    number = "1",
+ )
+ private val FakeGapChapter = previewChapter(
+     name = "Vol.5, Ch.44 - Fake Gap Chapter Title",
+     scanlator = "Scanlator Name",
+-    chapterNumber = 44.0,
++    number = "44",
+ )
+ private val FakeChapterLongTitle = previewChapter(
+     name = "Vol.1, Ch.0 - The Mundane Musings of a Metafictional Manga: A Chapter About a Chapter, Featuring" +
+@@ -298,7 +298,7 @@ private val FakeChapterLongTitle = previewChapter(
+         "Fictional Realities and Reality-Bending Fiction, Where the Fourth Wall is Always in Danger of Being Broken " +
+         "and the Line Between Author and Character is Forever Blurred.",
+     scanlator = "Long Long Funny Scanlator Sniper Group Name Reborn",
+-    chapterNumber = 1.0,
++    number = "1",
+ )
+ 
+ @PreviewLightDark
+diff --git a/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt b/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt
+index 16cff64c7..99832cd6b 100644
+--- a/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt
++++ b/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt
+@@ -17,10 +17,14 @@ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.WindowInsets
++import androidx.compose.foundation.layout.WindowInsetsSides
++import androidx.compose.foundation.layout.displayCutout
+ import androidx.compose.foundation.layout.fillMaxHeight
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.navigationBars
++import androidx.compose.foundation.layout.only
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.union
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.layout.windowInsetsPadding
+ import androidx.compose.material3.MaterialTheme
+@@ -39,6 +43,7 @@ import eu.kanade.presentation.reader.components.ChapterNavigator
+ import eu.kanade.presentation.reader.components.ChapterNavigatorType
+ import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
+ import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
++import mihon.presentation.core.util.isTabletUi
+ import tachiyomi.presentation.core.components.material.padding
+ 
+ private val readerBarsSlideAnimationSpec = tween<IntOffset>(200)
+@@ -103,6 +108,7 @@ fun ReaderAppBars(
+     val backgroundColor = MaterialTheme.colorScheme
+         .surfaceColorAtElevation(3.dp)
+         .copy(alpha = if (isSystemInDarkTheme()) 0.9f else 0.95f)
++    val navigatorInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
+ 
+     Column(modifier = Modifier.fillMaxHeight()) {
+         AnimatedVisibility(
+@@ -147,7 +153,12 @@ fun ReaderAppBars(
+             CompositionLocalProvider(
+                 LocalLayoutDirection provides if (sliderOnLeft) LayoutDirection.Ltr else LayoutDirection.Rtl,
+             ) {
+-                Row(modifier = Modifier.weight(1f)) {
++                Row(
++                    modifier = Modifier
++                        .weight(1f)
++                        .fillMaxWidth()
++                        .windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Horizontal)),
++                ) {
+                     AnimatedVisibility(
+                         visible = visible,
+                         enter = slideInHorizontally(readerBarsSlideAnimationSpec) { if (sliderOnLeft) -it else it } +
+@@ -195,6 +206,7 @@ fun ReaderAppBars(
+                                 onFaster = onAutoScrollFaster,
+                                 onStart = onStartAutoScroll,
+                                 onSlower = onAutoScrollSlower,
++                                modifier = Modifier.padding(bottom = if (isTabletUi()) 24.dp else 8.dp),
+                             )
+                         }
+                     }
+@@ -215,11 +227,14 @@ fun ReaderAppBars(
+                         onFaster = onAutoScrollFaster,
+                         onStart = onStartAutoScroll,
+                         onSlower = onAutoScrollSlower,
+-                        modifier = Modifier.align(AbsoluteAlignment.Right),
++                        modifier = Modifier
++                            .align(AbsoluteAlignment.Right)
++                            .windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Right)),
+                     )
+                 }
+                 if (chapterNavigatorType.isHorizontal()) {
+                     ChapterNavigator(
++                        modifier = Modifier.windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Horizontal)),
+                         type = chapterNavigatorType,
+                         onNextChapter = onNextChapter,
+                         enabledNext = enabledNext,
+diff --git a/app/src/main/java/eu/kanade/presentation/util/Permissions.kt b/app/src/main/java/eu/kanade/presentation/util/Permissions.kt
+index 80c2f90b9..f2c1db216 100644
+--- a/app/src/main/java/eu/kanade/presentation/util/Permissions.kt
++++ b/app/src/main/java/eu/kanade/presentation/util/Permissions.kt
+@@ -1,5 +1,9 @@
+ package eu.kanade.presentation.util
+ 
++import android.Manifest
++import android.content.Context
++import android.content.pm.PackageManager
++import android.os.Build
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.getValue
+@@ -7,10 +11,13 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.platform.LocalContext
++import androidx.core.content.ContextCompat
+ import androidx.lifecycle.DefaultLifecycleObserver
+ import androidx.lifecycle.LifecycleOwner
+ import androidx.lifecycle.compose.LocalLifecycleOwner
+ 
++const val LEGACY_STORAGE_PERMISSION = Manifest.permission.WRITE_EXTERNAL_STORAGE
++
+ @Composable
+ fun rememberRequestPackageInstallsPermissionState(initialValue: Boolean = false): Boolean {
+     val context = LocalContext.current
+@@ -32,3 +39,8 @@ fun rememberRequestPackageInstallsPermissionState(initialValue: Boolean = false)
+ 
+     return installGranted
+ }
++
++fun Context.hasLegacyStoragePermission(): Boolean {
++    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
++        ContextCompat.checkSelfPermission(this, LEGACY_STORAGE_PERMISSION) == PackageManager.PERMISSION_GRANTED
++}
+diff --git a/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt b/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt
+index 70ae77c39..7621da2dd 100644
+--- a/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt
++++ b/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt
+@@ -151,7 +151,7 @@ fun WebViewScreenContent(
+                 if (url.startsWith("intent://")) return true
+ 
+                 // Only send source headers to the source itself
+-                if (request.url.host != headersHost) return false
++                if (!request.url.host.equals(headersHost, ignoreCase = true)) return false
+ 
+                 // Only open valid web urls
+                 if (url.startsWith("http") || url.startsWith("https")) {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/App.kt b/app/src/main/java/eu/kanade/tachiyomi/App.kt
+index 3c34d7c8f..f7ea9a89c 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/App.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/App.kt
+@@ -18,6 +18,7 @@ import androidx.work.Configuration
+ import androidx.work.WorkManager
+ import coil3.ImageLoader
+ import coil3.SingletonImageLoader
++import coil3.key.Keyer
+ import coil3.memory.MemoryCache
+ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+ import coil3.request.allowRgb565
+@@ -42,6 +43,7 @@ import eu.kanade.tachiyomi.crash.GlobalExceptionHandler
+ import eu.kanade.tachiyomi.data.cache.CoverCache
+ import eu.kanade.tachiyomi.data.cache.PagePreviewCache
+ import eu.kanade.tachiyomi.data.coil.BufferedSourceFetcher
++import eu.kanade.tachiyomi.data.coil.ChapterThumbnailImage
+ import eu.kanade.tachiyomi.data.coil.CoverRequestInterceptor
+ import eu.kanade.tachiyomi.data.coil.ExtensionIconFetcher
+ import eu.kanade.tachiyomi.data.coil.ImageDecoder
+@@ -291,6 +293,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+                 add(BufferedSourceFetcher.Factory())
+                 add(MangaCoverFetcher.MangaCoverFactory(callFactoryLazy, coverCache, sourceManager))
+                 add(MangaCoverFetcher.MangaFactory(callFactoryLazy, coverCache, sourceManager))
++                add(MangaCoverFetcher.ChapterThumbnailFactory(callFactoryLazy, sourceManager))
+                 add(ExtensionIconFetcher.ExtensionFactory(context))
+                 add(ExtensionIconFetcher.SourceFactory(context, extensionManager))
+                 // SY -->
+@@ -299,6 +302,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+                 // Keyer
+                 add(MangaCoverKeyer(coverCache))
+                 add(MangaKeyer(coverCache))
++                add(Keyer<ChapterThumbnailImage> { data, _ -> data.url })
+                 add(InstalledExtensionIconKeyer())
+                 add(InstalledSourceIconKeyer())
+                 // SY -->
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt b/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt
+index 1a6d3db63..786667970 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt
+@@ -1,6 +1,12 @@
+ package eu.kanade.tachiyomi
+ 
++import android.app.Application
++import eu.kanade.tachiyomi.source.model.SManga
++import mihon.app.di.appGraph
++import mihon.domain.manga.model.toSManga
+ import tachiyomi.core.common.util.system.ImageUtil
++import uy.kohesive.injekt.Injekt
++import uy.kohesive.injekt.api.get
+ 
+ /**
+  * Used by extensions.
+@@ -30,4 +36,12 @@ object AppInfo {
+      * @since extension-lib 1.5
+      */
+     fun getSupportedImageMimeTypes(): List<String> = ImageUtil.ImageType.entries.map { it.mime }
++
++    /**
++     * Highest [SManga.ContentRating] the user allows in the app.
++     *
++     * @since tachiyomix 1.7
++     */
++    fun getMaxContentRating(): SManga.ContentRating =
++        Injekt.get<Application>().appGraph.sourcePreferences.maxContentRating.get().toSManga()
+ }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/BackupNotifier.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/BackupNotifier.kt
+index 11809e7a5..da6df0436 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/BackupNotifier.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/BackupNotifier.kt
+@@ -90,6 +90,7 @@ class BackupNotifier(
+     }
+ 
+     /* SY --> */ @Synchronized /* SY <-- */
++    @IgnorableReturnValue
+     fun showRestoreProgress(
+         content: String = "",
+         progress: Int = 0,
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/BackupCreator.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/BackupCreator.kt
+index e8e439d94..864404da9 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/BackupCreator.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/BackupCreator.kt
+@@ -212,10 +212,11 @@ class BackupCreator(
+ 
+     companion object {
+         private const val MAX_AUTO_BACKUPS: Int = 4
+-        private val FILENAME_REGEX = """${BuildConfig.APPLICATION_ID}_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}.tachibk""".toRegex()
++        private val FILENAME_REGEX =
++            """${BuildConfig.APPLICATION_ID}_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(-\d{2})?\.tachibk""".toRegex()
+ 
+         fun getFilename(): String {
+-            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.ENGLISH).format(Date())
++            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ENGLISH).format(Date())
+             return "${BuildConfig.APPLICATION_ID}_$date.tachibk"
+         }
+     }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/MangaBackupCreator.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/MangaBackupCreator.kt
+index fe69dcbe4..3ed02e5d4 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/MangaBackupCreator.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/MangaBackupCreator.kt
+@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.data.backup.create.creators
+ 
+ import dev.zacsweers.metro.Inject
+ import eu.kanade.tachiyomi.data.backup.create.BackupOptions
++import eu.kanade.tachiyomi.data.backup.models.BackupExternalLink
++import eu.kanade.tachiyomi.data.backup.models.BackupExtraInfo
+ import eu.kanade.tachiyomi.data.backup.models.BackupHistory
+ import eu.kanade.tachiyomi.data.backup.models.BackupManga
+ import eu.kanade.tachiyomi.data.backup.models.BackupMergeSettings
+@@ -154,6 +156,20 @@ private fun Manga.toBackupManga(/* SY --> */includeCustomInfo: Boolean/* SY <--
+         initialized = this.initialized,
+         memo = this.memo.toByteArray(),
+         nextUpdate = this.nextUpdate.toEpochMillisOrZero(),
++        altTitles = this.altTitles,
++        banner = this.banner,
++        language = this.language,
++        contentRating = this.contentRating?.code,
++        score = rating?.score,
++        votes = rating?.votes,
++        originalLanguage = originalLanguage,
++        externalLinks = externalLinks.map { BackupExternalLink(it.label, it.url, it.language) },
++        extraInfo = extraInfo.map { BackupExtraInfo(it.label, it.value) },
++        trackers = trackers.mapKeys { it.key.key },
++        views = stats.views,
++        likes = stats.likes,
++        followers = stats.followers,
++        readingMode = this.preferredReadingMode?.code,
+         // SY -->
+     ).also { backupManga ->
+         if (includeCustomInfo) {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/SourcesBackupCreator.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/SourcesBackupCreator.kt
+index e4ac3ae1b..a85a12f31 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/SourcesBackupCreator.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/SourcesBackupCreator.kt
+@@ -19,4 +19,5 @@ private fun Source.toBackupSource() =
+     BackupSource(
+         name = this.name,
+         sourceId = this.id,
++        language = this.language,
+     )
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt
+index 61b43332c..f6f610e5b 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt
+@@ -9,6 +9,10 @@ import mihon.core.common.extensions.toEpochMillisOrZero
+ import mihon.core.common.extensions.toInstantOrNull
+ import mihon.core.common.extensions.toJsonObject
+ import tachiyomi.domain.chapter.model.Chapter
++import tachiyomi.domain.chapter.model.ChapterStats
++import tachiyomi.domain.chapter.model.ChapterThumbnail
++import tachiyomi.domain.chapter.model.ContentAccess
++import tachiyomi.domain.chapter.service.ChapterRecognition
+ import kotlin.time.Instant
+ 
+ @Serializable
+@@ -36,13 +40,42 @@ class BackupChapter(
+     @ProtoNumber(12) var version: Long = 0,
+     // SY <--
+     @ProtoNumber(13) var memo: ByteArray = JsonObjectEmptyBytes,
++    @ProtoNumber(14) var volume: String? = null,
++    @ProtoNumber(15) var number: String? = null,
++    @ProtoNumber(16) var scanlators: List<String> = emptyList(),
++    @ProtoNumber(17) var language: String? = null,
++    @ProtoNumber(18) var contentAccess: Int = 0,
++    @ProtoNumber(19) var note: String? = null,
++    @ProtoNumber(20) var unlockAt: Long? = null,
++    @ProtoNumber(21) var thumbnailUrl: String? = null,
++    @ProtoNumber(22) var thumbnailAspectRatio: Double = 1.0,
++    @ProtoNumber(23) var views: Long? = null,
++    @ProtoNumber(24) var likes: Long? = null,
++    @ProtoNumber(25) var hasMusic: Boolean = false,
+ ) {
+     fun toChapterImpl(): Chapter {
+         return Chapter.create().copy(
+             url = this@BackupChapter.url,
+             name = this@BackupChapter.name,
+-            chapterNumber = this@BackupChapter.chapterNumber.toDouble(),
+-            scanlator = this@BackupChapter.scanlator,
++            volume = this@BackupChapter.volume?.takeIf(Chapter.numberPattern::matches),
++            number = this@BackupChapter.number?.takeIf(Chapter.numberPattern::matches)
++                ?: ChapterRecognition.fromDouble(this@BackupChapter.chapterNumber.toDouble()),
++            scanlators = this@BackupChapter.scanlators.ifEmpty { listOfNotNull(this@BackupChapter.scanlator) }
++                .map { it.trim() }
++                .filter { it.isNotEmpty() }
++                .distinct(),
++            language = this@BackupChapter.language,
++            contentAccess = ContentAccess.of(
++                this@BackupChapter.contentAccess,
++                this@BackupChapter.unlockAt?.let(Instant::fromEpochMilliseconds),
++            ),
++            note = this@BackupChapter.note,
++            thumbnail = ChapterThumbnail.of(this@BackupChapter.thumbnailUrl, this@BackupChapter.thumbnailAspectRatio),
++            stats = ChapterStats(
++                views = this@BackupChapter.views?.takeIf { it >= 0 },
++                likes = this@BackupChapter.likes?.takeIf { it >= 0 },
++            ),
++            hasMusic = this@BackupChapter.hasMusic,
+             read = this@BackupChapter.read,
+             bookmark = this@BackupChapter.bookmark,
+             // Only untrusted source of this value, and a truncating narrow can land negative
+@@ -64,6 +97,18 @@ fun Chapter.toBackupChapter() = BackupChapter(
+     name = name,
+     chapterNumber = chapterNumber.toFloat(),
+     scanlator = scanlator,
++    volume = volume,
++    number = number,
++    scanlators = scanlators,
++    language = language,
++    contentAccess = contentAccess.code,
++    unlockAt = (contentAccess as? ContentAccess.Scheduled)?.unlockAt?.toEpochMilliseconds(),
++    note = note,
++    thumbnailUrl = thumbnail?.url,
++    thumbnailAspectRatio = thumbnail?.aspectRatio ?: 1.0,
++    views = stats.views,
++    likes = stats.likes,
++    hasMusic = hasMusic,
+     read = read,
+     bookmark = bookmark,
+     lastPageRead = lastPageRead.toLong(),
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExternalLink.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExternalLink.kt
+new file mode 100644
+index 000000000..774242b5a
+--- /dev/null
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExternalLink.kt
+@@ -0,0 +1,11 @@
++package eu.kanade.tachiyomi.data.backup.models
++
++import kotlinx.serialization.Serializable
++import kotlinx.serialization.protobuf.ProtoNumber
++
++@Serializable
++class BackupExternalLink(
++    @ProtoNumber(1) var label: String,
++    @ProtoNumber(2) var url: String,
++    @ProtoNumber(3) var language: String? = null,
++)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExtraInfo.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExtraInfo.kt
+new file mode 100644
+index 000000000..70a2f061e
+--- /dev/null
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExtraInfo.kt
+@@ -0,0 +1,10 @@
++package eu.kanade.tachiyomi.data.backup.models
++
++import kotlinx.serialization.Serializable
++import kotlinx.serialization.protobuf.ProtoNumber
++
++@Serializable
++class BackupExtraInfo(
++    @ProtoNumber(1) var label: String,
++    @ProtoNumber(2) var value: String,
++)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupManga.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupManga.kt
+index 59a452a43..7abfc816e 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupManga.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupManga.kt
+@@ -7,7 +7,15 @@ import kotlinx.serialization.protobuf.ProtoNumber
+ import mihon.core.common.extensions.JsonObjectEmptyBytes
+ import mihon.core.common.extensions.toInstantOrNull
+ import mihon.core.common.extensions.toJsonObject
++import tachiyomi.domain.manga.model.ContentRating
++import tachiyomi.domain.manga.model.ExternalLink
++import tachiyomi.domain.manga.model.ExtraInfo
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.MangaRating
++import tachiyomi.domain.manga.model.MangaStats
++import tachiyomi.domain.manga.model.MangaStatus
++import tachiyomi.domain.manga.model.MangaTracker
++import tachiyomi.domain.manga.model.PreferredReadingMode
+ 
+ @Suppress("DEPRECATION")
+ @Serializable
+@@ -57,6 +65,20 @@ class BackupManga(
+     @ProtoNumber(111) var initialized: Boolean = false,
+     @ProtoNumber(112) var memo: ByteArray = JsonObjectEmptyBytes,
+     @ProtoNumber(113) var nextUpdate: Long = 0,
++    @ProtoNumber(114) var altTitles: List<String> = emptyList(),
++    @ProtoNumber(115) var banner: String? = null,
++    @ProtoNumber(116) var language: String? = null,
++    @ProtoNumber(117) var contentRating: Int? = null,
++    @ProtoNumber(118) var score: Int? = null,
++    @ProtoNumber(119) var readingMode: Int? = null,
++    @ProtoNumber(120) var votes: Int? = null,
++    @ProtoNumber(121) var originalLanguage: String? = null,
++    @ProtoNumber(122) var externalLinks: List<BackupExternalLink> = emptyList(),
++    @ProtoNumber(123) var trackers: Map<String, String> = emptyMap(),
++    @ProtoNumber(124) var views: Long? = null,
++    @ProtoNumber(125) var likes: Long? = null,
++    @ProtoNumber(126) var followers: Long? = null,
++    @ProtoNumber(127) var extraInfo: List<BackupExtraInfo> = emptyList(),
+ 
+     // SY -->
+     // SY specific values
+@@ -88,6 +110,27 @@ class BackupManga(
+             ogGenre = this@BackupManga.genre,
+             ogStatus = this@BackupManga.status.toLong(),
+             // SY <--
++            altTitles = this@BackupManga.altTitles,
++            banner = this@BackupManga.banner,
++            language = this@BackupManga.language,
++            contentRating = this@BackupManga.contentRating?.let(ContentRating::fromCode),
++            rating = this@BackupManga.score?.let {
++                MangaRating(it.coerceIn(0, 100), this@BackupManga.votes?.takeIf { votes -> votes >= 0 })
++            },
++            preferredReadingMode = this@BackupManga.readingMode?.let(PreferredReadingMode::fromCode),
++            originalLanguage = this@BackupManga.originalLanguage?.lowercase(),
++            externalLinks = this@BackupManga.externalLinks.map {
++                ExternalLink(it.label, it.url, it.language?.lowercase())
++            },
++            extraInfo = this@BackupManga.extraInfo.map { ExtraInfo(it.label, it.value) },
++            trackers = this@BackupManga.trackers
++                .mapNotNull { (key, id) -> MangaTracker.fromKey(key)?.let { it to id } }
++                .toMap(),
++            stats = MangaStats(
++                views = this@BackupManga.views?.takeIf { it >= 0 },
++                likes = this@BackupManga.likes?.takeIf { it >= 0 },
++                followers = this@BackupManga.followers?.takeIf { it >= 0 },
++            ),
+             source = this@BackupManga.source,
+             // For libraries older than dateAdded, the favorite timestamp is the only record of when
+             // an entry was added. It was written by a trigger in seconds, unlike dateAdded.
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt
+index 1e2e236a6..448a86366 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt
+@@ -11,4 +11,5 @@ data class BackupSource(
+     @EncodeDefault
+     @ProtoNumber(2) var sourceId: Long = 0,
+     // SY <--
++    @ProtoNumber(3) var language: String = "",
+ )
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt
+index 887ac49f0..327256e2c 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt
+@@ -207,7 +207,7 @@ class BackupRestorer(
+             .filter {
+                 sourceManager.get(it.sourceId) == null && stubSourceRepository.getStubSource(it.sourceId) == null
+             }
+-            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, lang = "", name = it.name) }
++            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, language = it.language, name = it.name) }
+     }
+ 
+     private fun CoroutineScope.restoreCategories(backupCategories: List<BackupCategory>) = launch {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt
+index cd0171369..4fa380bc9 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt
