@@ -1,3 +1,22 @@
+ import sh.calvin.reorderable.ReorderableLazyListState
+ import sh.calvin.reorderable.rememberReorderableLazyListState
+ import tachiyomi.domain.source.model.Source
++import tachiyomi.domain.source.model.legacyLang
+ import tachiyomi.domain.source.service.SourceManager
+ import tachiyomi.i18n.MR
+ import tachiyomi.presentation.core.components.FastScrollLazyColumn
+@@ -360,11 +361,11 @@ class MigrationConfigViewModel(
+             // SY -->
+             .filterNot { it.id == MERGED_SOURCE_ID }
+             // SY <--
+-            .filter { it.lang in languages }
++            .filter { it.legacyLang in languages }
+             .map {
+                 val source = Source(
+                     id = it.id,
+-                    lang = it.lang,
++                    lang = it.legacyLang,
+                     name = it.name,
                      supportsLatest = false,
                      isStub = false,
 diff --git a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt
@@ -754,17 +773,3 @@ index 9055a1974..9a72a9977 100644
 +    android:viewportWidth="1024" android:viewportHeight="1024">
 +  <group android:scaleX="0.92" android:scaleY="0.92" android:translateX="40.96" android:translateY="40.96">
 +    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M175,290 L500,290 L500,390 L405,390 L405,700 L337,755 L270,700 L270,390 L175,390 Z"/>
-+    <path android:fillColor="#EAECF0" android:fillType="evenOdd" android:pathData="M540,290 L725,290 A127.5,127.5 0 0 1 725,545 L640,545 L640,700 L590,755 L540,700 Z M640,385 L695,385 A65,32.5 0 0 1 695,450 L640,450 Z"/>
-+    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M630,505 L740,505 L860,770 L725,770 Z"/>
-+    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M492,640 L532,640 L532,775 L512,742 L492,775 Z"/>
-+  </group>
- </vector>
-diff --git a/app/src/main/res/drawable/ic_tachi_monochrome_launcher.xml b/app/src/main/res/drawable/ic_tachi_monochrome_launcher.xml
-index 732b8e963..61b13ec6c 100644
---- a/app/src/main/res/drawable/ic_tachi_monochrome_launcher.xml
-+++ b/app/src/main/res/drawable/ic_tachi_monochrome_launcher.xml
-@@ -1,24 +1,11 @@
-+<?xml version="1.0" encoding="utf-8"?>
- <vector xmlns:android="http://schemas.android.com/apk/res/android"
--    android:width="108dp"
--    android:height="108dp"
