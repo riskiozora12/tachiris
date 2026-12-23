@@ -2,6 +2,17 @@
 
 TachiRis is a lightweight manga reader for Android, built with a Rust core for the heavy image work. It is made to stay fast and smooth on modest hardware while keeping a full feature set.
 
+## Why TachiRis
+
+- **Measured speed where it matters** — the library query runs 2.11× faster in our own testing, and library updates use half the network requests (565 instead of 1,120 per 560 titles in a verified simulation). Figures are from our tests and simulation, not device benchmarks.
+- **Instant Resume** — reopen the app straight at the last page you read. It can be switched off, and safe fallbacks handle corrupted state.
+- **Low-RAM reading** — a lightweight reader mode with bounded image decoding and prefetch, plus adaptive preload that pauses downloads while you read.
+- **Rust image core** — the heavy image work (double-page splitting, rotation, merging, long-strip handling) runs in native Rust with strict memory budgets and safe fallbacks.
+- **Extensions stay yours** — extensions are installed as regular system apps, never hidden inside the reader, so removing the reader never removes them. Trust-all and automatic extension updates are built in.
+- **No trackers** — no analytics or tracking libraries.
+- **Self-updating** — the app checks for its own updates from this repository's releases.
+- **104 interface languages** and separate **64-bit and 32-bit APKs**, so older devices are not left behind.
+
 ## Download
 
 Get the latest APK from the [Releases](https://github.com/riskiozora12/tachiris/releases) page:
