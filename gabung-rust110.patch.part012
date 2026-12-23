@@ -1,4 +1,8 @@
-="webview_data_deleted">داده‌های نمای وب پاک شد</string>
+>
+     <string name="pref_reset_viewer_flags_summary">حالت مطالعه و جهت‌گیری تمام سری‌ها را بازنشانی می‌کند</string>
+     <string name="manga_interval_custom_amount">بسامد به‌روزرسانی سفارشی:</string>
+-    <string name="copied_to_clipboard_plain">در بریده‌دان رونوشت شد</string>
+     <string name="webview_data_deleted">داده‌های نمای وب پاک شد</string>
      <string name="migrationListScreen.noMatchFoundText">هیچ جایگزینی یافت نشد</string>
 -    <string name="pref_display_profile">نمایه نمایش سفارشی</string>
      <string name="chapter_not_found">چپتر یافت نشد</string>
@@ -1354,9 +1358,4 @@ index 2e014dc9d87a1c17d952445c06ce1808fa879ed1..6a03ba4f696952e85b746487add419ae
 -    <string name="pref_acra_summary">किसी भी बग को ठीक करने में मदद करता है कोई संवेदनशील डेटा नहीं भेजा जाएगा</string>
      <string name="login_title">%1$s के लिए लॉगिन</string>
      <string name="username">उपयोगकर्ता नाम</string>
-     <string name="password">पासवर्ड</string>
-@@ -161,7 +152,6 @@
-     <string name="login_success">लॉग इन किया गया</string>
-     <string name="unknown_error">अज्ञात त्रुटि</string>
-     <string name="updating_category">श्रेणी अपडेट कर रहा है</string>
--    <string name="no_more_results">कोई और परिणाम नह
+     <string name="password">पासव

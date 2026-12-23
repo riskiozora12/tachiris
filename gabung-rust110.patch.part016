@@ -1,4 +1,10 @@
-verted">Tikken omkeren</string>
+</string>
+     <string name="pref_show_reading_mode_summary">Laat huidige modus kort zien als lezer geopend wordt</string>
+     <string name="pref_show_reading_mode">Toon leesmodus</string>
+@@ -385,7 +367,6 @@
+     <string name="tapping_inverted_horizontal">Horizontaal</string>
+     <string name="tapping_inverted_none">Niet omkeren</string>
+     <string name="pref_read_with_tapping_inverted">Tikken omkeren</string>
 -    <string name="unknown_status">Onbekende status</string>
      <string name="unknown_author">Onbekende auteur</string>
      <string name="download_insufficient_space">Kon hoofdstukken niet downloaden omdat er te weinig opslagruimte is</string>
@@ -1381,10 +1387,4 @@ index 92b2521eff32fb837648bdc37d26176ae023e29b..e1e5a45e5fc7d334fcc2aff180a63b15
      <string name="pref_category_reading_mode">Режим чтения</string>
      <string name="pref_category_theme">Тема</string>
      <string name="action_sort_date_added">Последнее добавление серии</string>
--    <string name="no_pinned_sources">У вас нет закреплённых источников</string>
-     <string name="channel_complete">Завершено</string>
-     <string name="channel_progress">Прогресс</string>
-     <string name="channel_errors">Ошибки</string>
-@@ -419,7 +399,6 @@
-     <string name="spen_previous_page">Предыдущая страница</string>
-     <string name="migration_help_guide">Руководство по пе�
+-    <string name="no_pinned_sources">У вас нет закреплённых исто

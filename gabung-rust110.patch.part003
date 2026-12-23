@@ -1,4 +1,5 @@
-ve(context: Context, intent: Intent) {
+astReceiver() {
+         override fun onReceive(context: Context, intent: Intent) {
 +            val reportedSessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
 +            if (reportedSessionId != -1 && reportedSessionId != activeSession?.second) return
              val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
@@ -2064,6 +2065,4 @@ index 264e62ce907b548ea13695eee0b63b3fd640e87e..faf9dc530c1495fe47daef477018a2fe
 +    }
 +    // SY <--
 +
-     enum class Stage {
-         Available,
-   
+  

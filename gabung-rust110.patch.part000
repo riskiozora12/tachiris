@@ -90,7 +90,7 @@ index 0000000000000000000000000000000000000000..4fa2dafe280cf9140d7bfe5572dbf71c
 +            --title "TachiyomiSY Rust debug (${GITHUB_SHA::7})" \
 +            --notes "Build debug branch gabung-rust, commit $GITHUB_SHA. applicationId berbeda dari TachiyomiSY terpasang, aman install berdampingan."
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index 187085214c91a447c62ccac5348b2dae7d29fb48..d601743c104dfaf5ca1d995fe5869a8c33b9f87f 100644
+index 187085214c91a447c62ccac5348b2dae7d29fb48..eadd49dd30543b1c6ece3b3dcd60b3a822b0a69d 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
 @@ -22,21 +22,24 @@ plugins {
@@ -165,15 +165,16 @@ index 187085214c91a447c62ccac5348b2dae7d29fb48..d601743c104dfaf5ca1d995fe5869a8c
          }
      }
  
-@@ -187,6 +201,7 @@ dependencies {
+@@ -187,6 +201,8 @@ dependencies {
      implementation(projects.sourceApi)
      implementation(projects.sourceLocal)
      implementation(projects.data)
 +    implementation(libs.sqldelight.async)
++    implementation(libs.sqldelight.runtime)
      implementation(projects.domain)
      implementation(projects.presentationCore)
      implementation(projects.presentationWidget)
-@@ -310,10 +325,10 @@ dependencies {
+@@ -310,10 +326,10 @@ dependencies {
      testImplementation(libs.kotlinx.coroutines.test)
  
      // SY -->
@@ -188,7 +189,7 @@ index 187085214c91a447c62ccac5348b2dae7d29fb48..d601743c104dfaf5ca1d995fe5869a8c
  
      // Better logging (EH)
      implementation(sylibs.xlog)
-@@ -447,3 +462,20 @@ androidComponents {
+@@ -447,3 +463,20 @@ androidComponents {
          it.packaging.resources.excludes.add("META-INF/*.version")
      }
  }
@@ -2119,7 +2120,4 @@ index f67fb04de23fa779f07440293f9a5af14bd734c6..83c02425aff2e364abaf53ad9e6dee21
 +                mangaRemoved,
 +                removalsTrimmed,
 +            )
-+        }
-+
-+        if (showConfirmation) {
-+ 
++  

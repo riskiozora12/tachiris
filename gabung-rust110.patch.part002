@@ -1,4 +1,5 @@
-ze < 2 || info[0] <= 0) return null
+ndle) ?: return null
++            if (info.size < 2 || info[0] <= 0) return null
 +            val count = info[0]
 +            val width = info[1]
 +            val strips = ArrayList<Bitmap>(count)
@@ -2150,5 +2151,4 @@ index 5b8322b13eeed49ef29529ecd5f89f2c8f6d6ab8..c21fe2a573295f62dd2aa3f49c472422
 +++ b/app/src/main/java/eu/kanade/tachiyomi/extension/installer/PackageInstallerInstaller.kt
 @@ -32,6 +32,8 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
  
-     private val packageActionReceiver = object : BroadcastReceiver() {
-         override fun onRecei
+     private val packageActionReceiver = object : Broadc

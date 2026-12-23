@@ -1,4 +1,7 @@
-           AlertDialog(
+      }
++
++        if (showConfirmation) {
++            AlertDialog(
 +                onDismissRequest = { showConfirmation = false },
 +                title = { Text(text = stringResource(MR.strings.db_maintenance_confirm_title)) },
 +                text = { Text(text = stringResource(MR.strings.db_maintenance_confirm_text)) },
@@ -2024,5 +2027,4 @@ index cf9497581b15a981ae9ed6f692ee8347c1e5f499..9e7087ccb9c1ffe5636c2f93d4a5fb34
 +        } ?: return null
 +        if (handle == 0L) return null
 +        try {
-+            val info = TachirisRsNative.n_stripInfo(handle) ?: return null
-+            if (info.si
++            val info = TachirisRsNative.n_stripInfo(ha

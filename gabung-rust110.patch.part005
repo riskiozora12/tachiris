@@ -1,4 +1,5 @@
-:viewportHeight="1024">
+dp"
++    android:viewportWidth="1024" android:viewportHeight="1024">
 +  <group android:scaleX="0.72" android:scaleY="0.72" android:translateX="143.36" android:translateY="143.36">
 +    <path android:fillColor="#000000" android:fillType="evenOdd" android:pathData="M175,290 L500,290 L500,390 L405,390 L405,700 L337,755 L270,700 L270,390 L175,390 Z"/>
 +    <path android:fillColor="#000000" android:fillType="evenOdd" android:pathData="M540,290 L725,290 A127.5,127.5 0 0 1 725,545 L640,545 L640,700 L590,755 L540,700 Z M640,385 L695,385 A65,32.5 0 0 1 695,450 L640,450 Z"/>
@@ -1559,5 +1560,4 @@ zA_gzLDR|~pL0w2=0z-Ik(R`OYHl!~%s&#82EAShEUh-c=UQ>mb24n`{-jxQH72bBO
 zrU84>aN?0J$9}}4x38kDfNI$~^~6ACfmBV9R)8ACaUl|e`_~w>cS1B0-o<uYxmo$5
 zc}|J9{v8*}%Si(-<3BNxlVVo+C+R`4A|k}-w_@UX(hb_YRq(`mBUCrYGNl!m|4EmR
 z9PF1zR9;S0>H9`t8|+;pxX!<?yk^%BwgVY^_**G5C_>0$wtH3@QsF|h_Zb_S8sNOo
-z_~j9m=LRWtU++IQf{Wv>LJkg8UbAZi4@lKPTMAlJ@;>-DRag8rI4;EE@VDm-w!BMd
-z6`~;h{+=|Pd6LVt13dZ%E3Q03wdOH
+z_~j9m=LRWtU++IQf{Wv>LJkg8UbAZi4@lKPTMAlJ@;>-DRag8rI

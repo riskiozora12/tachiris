@@ -1,4 +1,4 @@
-
+l || ending?.isActive == true) return@collect
 +            ending = launch {
 +                // The state only says that the gesture ended, but a finished one has popped the back stack by now
 +                if (navigator.current != motion.startRoute) {
@@ -2106,4 +2106,4 @@ index 764173813cdc82ef575a3ef98762bcffd2c7707e..8aea7a29029041ea600ee477a3b0b6f6
  WHERE M.user_favorite_at IS NOT NULL
 @@ -173,6 +220,8 @@ getUpcomingManga:
  SELECT
-     id, source_id, remote_url, remote_title, remot
+     i

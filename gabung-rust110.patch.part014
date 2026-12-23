@@ -1,4 +1,10 @@
-�います！</string>
+？</string>
+     <string name="copied_to_clipboard">次をクリップボードにコピーしました: \n%1$s</string>
+     <string name="display_mode_chapter">第 %1$s 章</string>
+@@ -216,7 +203,6 @@
+     <string name="track_status">ステータス</string>
+     <string name="track_type">タイプ</string>
+     <string name="error_category_exists">この名前が既に存在しています！</string>
 -    <string name="snack_categories_deleted">カテゴリーが削除されました</string>
      <string name="dialog_with_checkbox_remove_description">この章の読書日時を削除してもよろしいですか？</string>
      <string name="dialog_with_checkbox_reset">この項目の章をすべてリセット</string>
@@ -1242,11 +1248,4 @@ index a10cf56851d42fc5ce4412215e8adb0d14917b12..feac7b5f37cde8b996ccde4243b9a3a8
 -    <string name="remove_from_library">Pašalinti iš bibliotekos</string>
      <string name="local_source">Vietinis šaltinis</string>
      <string name="action_global_search_query">Ieškokite \"%1$s\" visame pasaulyje</string>
--    <string name="no_pinned_sources">Neturite prisegtų šaltinių</string>
-     <string name="local_invalid_format">Netinkamas skyriaus formatas</string>
-     <string name="other_source">Kita</string>
-     <string name="licensed">Licencijuotas</string>
-     <string name="delete_downloads_for_manga">Ištrinti atsisiųstus skyrius?</string>
-     <string name="unknown">Nežinoma</string>
-     <string name="unknown_author">Nežinomas autorius</string>
--   
+-    <string name="no_pinned_sources">Neturite prisegtų šaltinių</st

@@ -1,4 +1,17 @@
-n rotate_view(view: &FrameView, quarter_turns: i32) -> Result<Vec<u8>, String> {
+x0 + sx, y));
++        }
++    }
++    encode_jpeg(&out)
++}
++
++/// `ImageUtil.rotateImage(imageSource, degrees)` for the ±90° the reader uses
++/// (any quarter turn works). Rotation is an exact pixel remap.
++pub fn rotate_quarter(data: &[u8], quarter_turns: i32) -> Result<Vec<u8>, String> {
++    let frame = decode_jpeg(data)?;
++    rotate_view(&frame.view(), quarter_turns)
++}
++
++pub fn rotate_view(view: &FrameView, quarter_turns: i32) -> Result<Vec<u8>, String> {
 +    let turns = quarter_turns.rem_euclid(4) as u32;
 +    let mut out = match turns {
 +        0 => return encode_jpeg(&Frame::try_from_view(view)?),
@@ -2498,14 +2511,4 @@ index 0000000000000000000000000000000000000000..c852fdb7e3a8a24c37ee7e5b9f088eee
 +            }
 +            write(out, items);
 +        } else {
-+            out.append("{\"$object\":");
-+            quote(out, v.getClass().getName());
-+            out.append('}');
-+        }
-+    }
-+
-+    /** An error message as JSON text can hold it: a lone surrogate becomes U+FFFD. */
-+    public static String message(String s) {
-+        StringBuilder sb = new StringBuilder();
-+        for (int i = 0; i < s.length(); i++) {
-+            char c = s.charA
++            o

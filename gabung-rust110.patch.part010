@@ -1,4 +1,10 @@
-/string>
+ources/bn/strings.xml
++++ b/i18n/src/commonMain/moko-resources/bn/strings.xml
+@@ -16,7 +16,6 @@
+     <string name="action_filter">বিশোধন</string>
+     <string name="action_filter_bookmarked">বুকমার্ককৃত</string>
+     <string name="action_filter_unread">অপঠিত</string>
+-    <string name="action_filter_empty">ফিল্টার সরান</string>
      <string name="action_sort_alpha">বর্ণানুক্রমে</string>
      <string name="action_sort_total">মোট অধ্যায়</string>
      <string name="action_sort_last_read">সর্বশেষ পঠিত</string>
@@ -1280,9 +1286,4 @@ index f6f01415dfdf329065e8a21cd063768df3989d74..cce8eda06133c5e5df5040a9da4f6041
      <string name="pref_page_rotate">Breite Seiten drehen, damit sie passen</string>
      <string name="pref_page_rotate_invert">Ausrichtung gedrehter breiter Seiten spiegeln</string>
 @@ -674,14 +641,9 @@
-     <string name="pref_chapter_swipe_end">Kapitel beim Streichen nach rechts</string>
-     <string name="pref_chapter_swipe_start">Kapitel beim Streichen nach links</string>
-     <string name="pref_double_tap_zoom">Zum Zoomen doppeltippen</string>
--    <string name="intervals_header">Intervalle</string>
-     <string name="action_filter_interval_custom">Benutzerdefiniertes Aktualisierungsintervall</string>
--    <string name="action_set_interval
+     <string name="pref_chapter_swipe_end">Kapitel beim Strei

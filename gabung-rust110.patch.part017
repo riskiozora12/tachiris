@@ -1,4 +1,10 @@
-�еносу источников</string>
+чников</string>
+     <string name="channel_complete">Завершено</string>
+     <string name="channel_progress">Прогресс</string>
+     <string name="channel_errors">Ошибки</string>
+@@ -419,7 +399,6 @@
+     <string name="spen_previous_page">Предыдущая страница</string>
+     <string name="migration_help_guide">Руководство по переносу источников</string>
      <string name="file_picker_error">Приложение для выбора файлов не найдено</string>
 -    <string name="myanimelist_relogin">Пожалуйста, авторизуйтесь в MyAnimeList снова</string>
      <string name="pref_viewer_nav">Зоны касания</string>
@@ -1217,9 +1223,4 @@ index dcbe06ad26713ac9a0a38a1ab75957641231cd56..e48a79a2c7f40d810664d8b4e3c92773
      <string name="action_move_to_top_all_for_series">Помакни наслов на врх</string>
 -    <string name="learn_more">Додирните да сазнате више</string>
      <string name="library_errors_help">За помоћ о томе како да поправите грешке у ажурирању колекције, погледајте %1$s</string>
-     <string name="skipped_reason_not_started">Прескочено јер ниједно поглавље није прочитано</string>
-     <string name="action_display_cover_only_grid">Мрежа насловница</string>
-@@ -569,7 +545,6 @@
-     <string name="pref_browse_summary">Извори, додаци, глобална претрага</string>
-     <string name="pref_backup_summary">Ручне и аутоматске резервне копије</string>
-    
+     <string name="skipped_reason_not_started">Прескочено јер ниједно погл

@@ -1,4 +1,4 @@
-e_author, remote_artist, remote_description,
+d, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
      remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
 +    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
 +    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
@@ -2044,7 +2044,7 @@ index fc3f66889b83b025f03c30552f1abf3df22af9eb..073d0c7a667b7f690de7d5ff3d72cd4a
 +    }
  }
 diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
-index 22c0b5d59102029b6c1fbdcded29988824a2ec0d..e817c799b236a8cc528193a5f0c439ae4cd52319 100644
+index 22c0b5d59102029b6c1fbdcded29988824a2ec0d..4c0fe324a50b4c2a87148ef2a9d774345c7ec3a7 100644
 --- a/gradle/libs.versions.toml
 +++ b/gradle/libs.versions.toml
 @@ -8,7 +8,7 @@ androidx-appCompat = "1.8.0"
@@ -2084,8 +2084,11 @@ index 22c0b5d59102029b6c1fbdcded29988824a2ec0d..e817c799b236a8cc528193a5f0c439ae
  moko-resources = "0.26.4"
  okhttp = "5.5.1"
  okio = "3.18.2"
-@@ -190,6 +190,7 @@ sqldelight-androidxPaging = { module = "app.cash.sqldelight:androidx-paging3-ext
+@@ -188,8 +188,10 @@ spotless-gradle = { module = "com.diffplug.spotless:spotless-plugin-gradle", ver
+ sqldelight-androidxDriver = { module = "com.eygraber:sqldelight-androidx-driver", version.ref = "sqldelight-androidx-driver" }
+ sqldelight-androidxPaging = { module = "app.cash.sqldelight:androidx-paging3-extensions", version.ref = "sqldelight" }
  sqldelight-async = { module = "app.cash.sqldelight:async-extensions", version.ref = "sqldelight" }
++sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sqldelight" }
  sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
  sqldelight-sqliteDialect338 = { module = "app.cash.sqldelight:sqlite-3-38-dialect", version.ref = "sqldelight" }
 +sqldelight-sqliteJsonModule = { module = "app.cash.sqldelight:sqlite-json-module", version.ref = "sqldelight" }
@@ -2195,11 +2198,4 @@ index f6eb519b3e6fe7699abb2a926acd6e7a30d028da..c71b862c5bbd7844a330defb7aec9844
      <string name="restore_completed">እነበረበት መልስ ተጠናቅቋል</string>
      <string name="backup_restore_missing_trackers">መከታተያዎች አልገቡም:</string>
      <string name="backup_restore_missing_sources">የጠፋ ምንጮች:</string>
--    <string name="invalid_backup_file_missing_manga">ምትኬ ማንኛውንም ማንጋ አልያዘም ፡፡</string>
- </resources>
-diff --git a/i18n/src/commonMain/moko-resources/ar/strings.xml b/i18n/src/commonMain/moko-resources/ar/strings.xml
-index 97a734e1a381a869748e10189c6ae3c6c13e5c1a..88c16eec9b6a18d8ae32b30b6e20ba161ef91666 100644
---- a/i18n/src/commonMain/moko-resources/ar/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/ar/strings.xml
-@@ -16,7 +16,6 @@
-     <string 
+-    <string name="invalid_backup_file_missing_manga">ምትኬ ማንኛውንም ማንጋ አልያዘ�

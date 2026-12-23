@@ -1,4 +1,14 @@
-t(i);
+ut.append("{\"$object\":");
++            quote(out, v.getClass().getName());
++            out.append('}');
++        }
++    }
++
++    /** An error message as JSON text can hold it: a lone surrogate becomes U+FFFD. */
++    public static String message(String s) {
++        StringBuilder sb = new StringBuilder();
++        for (int i = 0; i < s.length(); i++) {
++            char c = s.charAt(i);
 +            if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
 +                sb.append(c).append(s.charAt(++i));
 +            } else {

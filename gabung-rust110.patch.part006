@@ -1,4 +1,5 @@
-(z(Oj3K&FM>KyI3+r$>g2A)vP(e)(;iS;x5S
+4;EE@VDm-w!BMd
+z6`~;h{+=|Pd6LVt13dZ%E3Q03wdOH(z(Oj3K&FM>KyI3+r$>g2A)vP(e)(;iS;x5S
 z>CN_#o(uI!c=}b7`Ii^hb?`hX^xJp9!)pyLoaeH$JDjwr5VAbtz$tL{Y?o`7n#5BT
 zH8x-X1HhC1b5{wuiR}F!P%o6YVUvPNumGwd!hq$g3~VRdUfMLEZvei0ic5174B8dr
 zQ#;6}yo?<85(E@L8Nr9q;{ip*cEB!U3;;6ljmKftiw3X$U62f^Gy?qch<=#<evf}S
@@ -1718,4 +1719,4 @@ index 0000000000000000000000000000000000000000..b3ad13ae9239efeea9225ef1ceff3857
 +                motion.progress = gesture.latestEvent.progress
 +                return@collect
 +            }
-+            if (motion.event == null || ending?.isActive == true) return@collect
++            if (motion.event == nul

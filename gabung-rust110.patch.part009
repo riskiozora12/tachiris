@@ -1,4 +1,11 @@
-name="action_filter">فرز بحسب</string>
+�� ፡፡</string>
+ </resources>
+diff --git a/i18n/src/commonMain/moko-resources/ar/strings.xml b/i18n/src/commonMain/moko-resources/ar/strings.xml
+index 97a734e1a381a869748e10189c6ae3c6c13e5c1a..88c16eec9b6a18d8ae32b30b6e20ba161ef91666 100644
+--- a/i18n/src/commonMain/moko-resources/ar/strings.xml
++++ b/i18n/src/commonMain/moko-resources/ar/strings.xml
+@@ -16,7 +16,6 @@
+     <string name="action_filter">فرز بحسب</string>
      <string name="action_filter_bookmarked">المحفوظة</string>
      <string name="action_filter_unread">غير مقروءة</string>
 -    <string name="action_filter_empty">إزالة الفرز</string>
@@ -1126,10 +1133,4 @@ index aaff56d1cf49cd2758128c53193420e5f48dcc00..6b8024561278b10a9a0d6e5acba2be35
      <string name="information_required_plain">*задължително</string>
 diff --git a/i18n/src/commonMain/moko-resources/bn/strings.xml b/i18n/src/commonMain/moko-resources/bn/strings.xml
 index 1f5fba5cee9ed59c9168e1904615706db24351d2..2055e960ab12871b49a8f26b37b885ef020fb233 100644
---- a/i18n/src/commonMain/moko-resources/bn/strings.xml
-+++ b/i18n/src/commonMain/moko-resources/bn/strings.xml
-@@ -16,7 +16,6 @@
-     <string name="action_filter">বিশোধন</string>
-     <string name="action_filter_bookmarked">বুকমার্ককৃত</string>
-     <string name="action_filter_unread">অপঠিত</string>
--    <string name="action_filter_empty">ফিল্টার সরান<
+--- a/i18n/src/commonMain/moko-res

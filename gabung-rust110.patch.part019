@@ -1,4 +1,9 @@
-boarding_action_skip">Atla</string>
+hberine göz atmanızı tavsiye ederiz.</string>
+     <string name="onboarding_action_finish">Başlayın</string>
+-    <string name="onboarding_storage_selection_required">Bir klasör seçilmelidir</string>
+     <string name="onboarding_heading">Hoş geldiniz!</string>
+     <string name="onboarding_guides_returning_user">%s\'u yeniden mi yüklüyorsunuz?</string>
+-    <string name="onboarding_action_skip">Atla</string>
      <string name="onboarding_action_next">Sonraki</string>
      <string name="onboarding_description">Hadi bazı şeyleri ayarlayalım. Bunları daha sonra ayarlardan da değiştirebilirsiniz.</string>
      <string name="no_location_set">Depolama konumu ayarlanmadı</string>
@@ -1525,11 +1530,4 @@ index 6496ee78c9a97aec3eb4f766b45e3ca60ba1baf3..808f72ee5b2c280edbd5cf70cce91e25
  }
  
  @Composable
--fun TextItem(label: String, value: String, onChange: (String) -> Unit) {
-+fun TextItem(label: String, initialValue: String, onChange: (String) -> Unit) {
-+    val state = rememberTextFieldState(initialValue)
-+    val currentOnChange by rememberUpdatedState(onChange)
-+    LaunchedEffect(state) {
-+        snapshotFlow { state.text.toString() }
-+            .drop(1)
-+            .collect { cur
+-fun Te

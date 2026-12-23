@@ -1,4 +1,9 @@
-ीं है</string>
+र्ड</string>
+@@ -161,7 +152,6 @@
+     <string name="login_success">लॉग इन किया गया</string>
+     <string name="unknown_error">अज्ञात त्रुटि</string>
+     <string name="updating_category">श्रेणी अपडेट कर रहा है</string>
+-    <string name="no_more_results">कोई और परिणाम नहीं है</string>
      <string name="local_source">स्थानीय स्रोत</string>
      <string name="other_source">अन्य</string>
      <string name="action_global_search_hint">वैश्विक खोज …</string>
@@ -1304,10 +1309,4 @@ index a68c83fbb482515cae30d1cc91a3a8bb829215d8..e907577adc0a1652432465b8b6daafd5
 -    <string name="remove_from_library">ライブラリから削除</string>
 -    <string name="manga_added_library">ライブラリに追加しました</string>
 -    <string name="manga_removed_library">ライブラリから削除しました</string>
-     <string name="delete_downloads_for_manga">ダウンロードした章を削除してもよろしいですか？</string>
-     <string name="copied_to_clipboard">次をクリップボードにコピーしました: \n%1$s</string>
-     <string name="display_mode_chapter">第 %1$s 章</string>
-@@ -216,7 +203,6 @@
-     <string name="track_status">ステータス</string>
-     <string name="track_type">タイプ</string>
-     <string name="error_category_exists">この名前が既に存在し�
+     <string name="delete_downloads_for_manga">ダウンロードした章を削除してもよろしいですか

@@ -1,4 +1,9 @@
-">Intervall einstellen</string>
+chen nach rechts</string>
+     <string name="pref_chapter_swipe_start">Kapitel beim Streichen nach links</string>
+     <string name="pref_double_tap_zoom">Zum Zoomen doppeltippen</string>
+-    <string name="intervals_header">Intervalle</string>
+     <string name="action_filter_interval_custom">Benutzerdefiniertes Aktualisierungsintervall</string>
+-    <string name="action_set_interval">Intervall einstellen</string>
 -    <string name="action_sort_next_updated">Nächste erwartete Aktualisierung</string>
      <string name="pref_update_only_in_release_period">Nächsten Veröffentlichungszeitpunkt vorhersagen</string>
      <string name="skipped_reason_not_in_release_period">Übersprungen, da heute keine Veröffentlichung erwartet wurde</string>
@@ -1254,8 +1259,4 @@ index 6d826fe1949a396f81d965d2ba7cf37ae41f8b5b..4aae62eec3af4350a89eae823ba00722
      <string name="transition_animation_flip_left">ورق زدن (چپ)</string>
      <string name="pref_download_concurrent_pages_summary">تعداد صفحات بارگیری‌شده همزمان از هر منبع</string>
 @@ -766,12 +731,9 @@
-     <string name="label_total_chapters">مجموع</string>
-     <string name="pref_reset_viewer_flags_summary">حالت مطالعه و جهت‌گیری تمام سری‌ها را بازنشانی می‌کند</string>
-     <string name="manga_interval_custom_amount">بسامد به‌روزرسانی سفارشی:</string>
--    <string name="copied_to_clipboard_plain">در بریده‌دان رونوشت شد</string>
-     <string name
+     <string name="label_total_chapters">مجموع</string
