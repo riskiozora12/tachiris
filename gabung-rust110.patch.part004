@@ -1,0 +1,1767 @@
+ontracts
+ import androidx.activity.viewModels
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.focusable
+@@ -87,6 +89,8 @@ import eu.kanade.presentation.reader.ReadingModeSelectDialog
+ import eu.kanade.presentation.reader.appbars.ReaderAppBars
+ import eu.kanade.presentation.reader.components.ChapterNavigatorType
+ import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
++import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
++import eu.kanade.presentation.util.hasLegacyStoragePermission
+ import eu.kanade.tachiyomi.R
+ import eu.kanade.tachiyomi.data.download.DownloadManager
+ import eu.kanade.tachiyomi.data.notification.NotificationReceiver
+@@ -265,6 +269,17 @@ class ReaderActivity : BaseActivity() {
+             val colorOverlay by readerPreferences.colorFilterValue.collectAsState()
+             val colorOverlayMode by readerPreferences.colorFilterMode.collectAsState()
+             val brightness by settingsViewModel.brightness.collectAsState()
++            var pageToSave by remember { mutableStateOf<ReaderPage?>(null) }
++            val requestStoragePermission =
++                rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
++                    val page = pageToSave ?: return@rememberLauncherForActivityResult
++                    pageToSave = null
++                    if (granted) {
++                        viewModel.saveImage(page)
++                    } else {
++                        toast(MR.strings.missing_storage_permission)
++                    }
++                }
+             val navigation = settingsViewModel.navigation.collectAsState().value
+ 
+             val backgroundColor = remember(general.theme) { Color(baseContext.readerBackgroundColor(general.theme)) }
+@@ -371,7 +386,7 @@ class ReaderActivity : BaseActivity() {
+             }
+ 
+             val onDismissRequest = viewModel::closeDialog
+-            when (state.dialog) {
++            when (val dialog = state.dialog) {
+                 is ReaderViewModel.Dialog.Settings -> {
+                     ReaderSettingsDialog(
+                         onDismissRequest = onDismissRequest,
+@@ -407,7 +422,19 @@ class ReaderActivity : BaseActivity() {
+                         onDismissRequest = onDismissRequest,
+                         onSetAsCover = viewModel::setAsCover,
+                         onShare = viewModel::shareImage,
+-                        onSave = viewModel::saveImage,
++                        onSave = { useExtraPage ->
++                            // SY -->
++                            val page = if (useExtraPage) dialog.extraPage else dialog.page
++                            // SY <--
++                            if (page != null) {
++                                if (hasLegacyStoragePermission()) {
++                                    viewModel.saveImage(page)
++                                } else {
++                                    pageToSave = page
++                                    requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
++                                }
++                            }
++                        },
+                         // SY -->
+                         onShareCombined = { viewModel.shareImages(viewer, it) },
+                         onSaveCombined = { viewModel.saveImages(viewer) },
+@@ -606,6 +633,12 @@ class ReaderActivity : BaseActivity() {
+ 
+     override fun onPause() {
+         viewModel.saveHistory()
++        // SY -->
++        // Item 5: refresh the Instant Resume snapshot on every pause (reader closed,
++        // backgrounded, or the process is about to be killed). Skipped internally for
++        // incognito sessions, which must leave no trace.
++        viewModel.snapshotInstantResume()
++        // SY <--
+         isAutoScrolling = false
+         super.onPause()
+     }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt
+index f7e63db100192036f386f7201246d2336eccd0ff..35a600f3432c4dc1a505bbee0a3a8904bd7b0638 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderViewModel.kt
+@@ -24,6 +24,7 @@ import eu.kanade.domain.manga.interactor.SetMangaViewerFlags
+ import eu.kanade.domain.manga.interactor.UpdateManga
+ import eu.kanade.domain.manga.model.readerOrientation
+ import eu.kanade.domain.manga.model.readingMode
++import eu.kanade.domain.resume.InstantResumePreferences
+ import eu.kanade.domain.source.interactor.GetIncognitoState
+ import eu.kanade.domain.source.service.SourcePreferences
+ import eu.kanade.domain.sync.SyncPreferences
+@@ -164,6 +165,8 @@ class ReaderViewModel(
+     private val setReadStatus: SetReadStatus,
+     private val sourcePreferences: SourcePreferences,
+     private val cbzCrypto: CbzCrypto,
++    // Item 5: Instant Resume — writes the ID-only snapshot when the reader pauses/closes.
++    private val instantResumePreferences: InstantResumePreferences,
+     // SY <--
+ ) : ViewModel() {
+ 
+@@ -800,7 +803,7 @@ class ReaderViewModel(
+      */
+     private fun updateChapterProgress(
+         readerChapter: ReaderChapter,
+-        page: Page/* SY --> */,
++        page: ReaderPage/* SY --> */,
+         hasExtraPage: Boolean, /* SY <-- */
+     ) {
+         val pageIndex = page.index
+@@ -934,6 +937,24 @@ class ReaderViewModel(
+         appScope.launch(Dispatchers.Main.immediate) { updateHistory() }
+     }
+ 
++    // SY -->
++    /**
++     * Item 5: records the Instant Resume snapshot for this session. Called by the activity
++     * whenever the reader pauses or closes — the same moments [saveHistory] runs — so a
++     * process killed in the background still leaves a usable snapshot behind.
++     *
++     * Never writes for incognito sessions: a private session neither updates nor erases
++     * the previous (non-incognito) snapshot, so reading privately leaves no trace here.
++     */
++    fun snapshotInstantResume() {
++        if (incognitoMode) return
++        val manga = manga ?: return
++        val chapter = getCurrentChapter()?.chapter ?: return
++        val page = chapterPageIndex.takeIf { it >= 0 }
++        instantResumePreferences.write(mangaId, chapter.id, manga.source, page)
++    }
++    // SY <--
++
+     /**
+      * Saves the chapter last read history if incognito mode isn't on.
+      */
+@@ -1193,15 +1214,19 @@ class ReaderViewModel(
+      * Saves the image of the selected page on the pictures directory and notifies the UI of the result.
+      * There's also a notification to allow sharing the image somewhere else or deleting it.
+      */
++    // SY -->
+     fun saveImage(useExtraPage: Boolean) {
+-        // SY -->
+         val page = if (useExtraPage) {
+             (state.value.dialog as? Dialog.PageActions)?.extraPage
+         } else {
+             (state.value.dialog as? Dialog.PageActions)?.page
+-        }
+-        // SY <--
+-        if (page?.status != Page.State.Ready) return
++        } ?: return
++        saveImage(page)
++    }
++    // SY <--
++
++    fun saveImage(page: ReaderPage) {
++        if (page.status != Page.State.Ready) return
+         val manga = manga ?: return
+ 
+         val notifier = SaveImageNotifier(context)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
+index 99296bdabdd35f049d64ac90b0fbe36c78ed373c..66b451269761f770c305c6dd50939d810d96306d 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/DownloadPageLoader.kt
+@@ -1,7 +1,6 @@
+ package eu.kanade.tachiyomi.ui.reader.loader
+ 
+ import android.content.Context
+-import android.net.Uri
+ import com.hippo.unifile.UniFile
+ import eu.kanade.tachiyomi.data.download.DownloadManager
+ import eu.kanade.tachiyomi.data.download.DownloadProvider
+@@ -61,11 +60,9 @@ internal class DownloadPageLoader(
+     }
+ 
+     private suspend fun getPagesFromDirectory(): List<ReaderPage> {
+-        val pages = downloadManager.buildPageList(source, manga, chapter.chapter)
+-        return pages.map { page ->
+-            ReaderPage(page.index, page.url, page.imageUrl) {
+-                context.contentResolver.openInputStream(page.uri ?: Uri.EMPTY)!!
+-            }.apply {
++        val files = downloadManager.getPageFiles(source, manga, chapter.chapter)
++        return files.mapIndexed { index, file ->
++            ReaderPage(index) { file.openInputStream() }.apply {
+                 status = Page.State.Ready
+             }
+         }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
+index c3a3d2f93d4bc59d1ab827968290bba7230648e5..8748f50522814ed5448670935bed69eca6b01972 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/loader/HttpPageLoader.kt
+@@ -68,7 +68,7 @@ internal class HttpPageLoader(
+             ?: source.getPageList(chapter.chapter.toSChapter())
+         return pages.mapIndexed { index, page ->
+             // Don't trust sources and use our own indexing
+-            ReaderPage(index, page.url, page.imageUrl)
++            ReaderPage(index, page.url, page.imageUrl, page.musicKey)
+         }
+             .also {
+                 // Nothing loads ahead until the chapter is read, so a preloaded one only loads what the viewer asks
+@@ -164,7 +164,7 @@ internal class HttpPageLoader(
+             appScope.launch(Dispatchers.IO) {
+                 try {
+                     // Convert to pages without reader information
+-                    val pagesToSave = pages.map { Page(it.index, it.url, it.imageUrl) }
++                    val pagesToSave = pages.map { Page(it.index, it.url, it.imageUrl, it.musicKey) }
+                     chapterCache.putPageList(chapter.chapter, pagesToSave)
+                 } catch (e: Throwable) {
+                     if (e is CancellationException) {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
+index 53b6ea114187ece933ccdddaf443d50b0819e7a2..e80bcd57915481e59bddde0ec636f3f0bb09f8a5 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/DownloadStream.kt
+@@ -8,6 +8,8 @@ import java.io.InputStream
+  * closed, it stops keeping them; [append] never throws, so the download itself carries on.
+  */
+ class DownloadStream {
++    // wait() and notify() are only on java.lang.Object
++    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
+     private val lock = Object()
+     private var data = ByteArray(1 shl 16)
+     private var size = 0
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
+index 40bb702f142bf800231f77001710d8bdbdf0de45..69a318cd2a0325bbe058bf89a8f1f9afbf688637 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/InsertPage.kt
+@@ -1,6 +1,6 @@
+ package eu.kanade.tachiyomi.ui.reader.model
+ 
+-class InsertPage(val parent: ReaderPage) : ReaderPage(parent.index, parent.url, parent.imageUrl) {
++class InsertPage(val parent: ReaderPage) : ReaderPage(parent.index, parent.url, parent.imageUrl, parent.musicKey) {
+ 
+     override var chapter: ReaderChapter = parent.chapter
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
+index 879e0d67826f73b238917c9087a341df2331761e..7ab3e371d60516a7c273f47a13c149e0709289b3 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/model/ReaderPage.kt
+@@ -4,9 +4,11 @@ import eu.kanade.tachiyomi.source.model.Page
+ import java.io.InputStream
+ 
+ open class ReaderPage(
+-    index: Int,
++    @Suppress("OVERRIDE_DEPRECATION")
++    override val index: Int,
+     url: String = "",
+     imageUrl: String? = null,
++    musicKey: String? = null,
+     // SY -->
+     /** Value to check if this page is used to as if it was too wide */
+     var shiftedPage: Boolean = false,
+@@ -14,8 +16,10 @@ open class ReaderPage(
+     var isolatedPage: Boolean = false,
+     // SY <--
+     var stream: (() -> InputStream)? = null,
++) : Page(url, imageUrl, musicKey)/* SY --> */, ReaderItem/* SY <-- */ {
+ 
+-) : Page(index, url, imageUrl, null)/* SY --> */, ReaderItem/* SY <-- */ {
++    val number: Int
++        get() = index + 1
+ 
+     open lateinit var chapter: ReaderChapter
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/setting/ReaderPreferences.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/setting/ReaderPreferences.kt
+index 751cdf1817f5bab9cdd20a031e0550dee56d3fb8..28385f07330f56b6468b2035b11f8c3999aba2ba 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/setting/ReaderPreferences.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/setting/ReaderPreferences.kt
+@@ -113,6 +113,15 @@ class ReaderPreferences(
+ 
+     val folderPerManga: Preference<Boolean> = preferenceStore.getBoolean("create_folder_per_manga", false)
+ 
++    // SY -->
++    // Item 5: Instant Resume — re-open the reader at the last position on a plain cold
++    // start. Everything about the decision (deep links win, fallbacks, snapshot safety)
++    // is handled in MainActivity; this is just the switch, so it behaves like any other
++    // user setting (kept across .tachibk restores as one boolean; old backups restore
++    // to the default when the key is absent).
++    val instantResume: Preference<Boolean> = preferenceStore.getBoolean("pref_instant_resume", true)
++    // SY <--
++
+     val skipRead: Preference<Boolean> = preferenceStore.getBoolean("skip_read", false)
+ 
+     val skipFiltered: Preference<Boolean> = preferenceStore.getBoolean("skip_filtered", true)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
+index 898f98a45e580e30bdd15b09ba261218966a8f46..f6a10a113204115ec3b192e75c55a5181e678da0 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewer.kt
+@@ -128,6 +128,8 @@ open class WebGpuViewer(
+     private val animationDispatcher = Dispatchers.Default.limitedParallelism(2)
+ 
+     // Guards pageCache, decodeQueue, deferredCleanup and chapterPreloadsInFlight.
++    // wait() and notify() are only on java.lang.Object
++    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
+     private val lock = Object()
+ 
+     /** Without it the worker parks in [lock].wait() after [destroy], keeping the activity alive. */
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
+index 5305fe308d094ef14dc1fe7886dd762a60a2d0dd..fa72d849f586738abefc8c4a8a98c92837303a9c 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/viewer/webgpu/WebGpuViewerSettings.kt
+@@ -35,8 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+-import androidx.compose.ui.platform.LocalConfiguration
+ import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.platform.LocalWindowInfo
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.text.input.KeyboardType
+@@ -98,11 +98,11 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
+     val isPaged = resolved.type is ReadingMode.ViewerType.Pager
+ 
+     val dualPageView by viewModel.preferences.dualPageView.collectAsState()
+-    val configuration = LocalConfiguration.current
++    val windowSize = LocalWindowInfo.current.containerSize
+     val isDual = isPaged && when (dualPageView) {
+         ReaderPreferences.DualPageView.NEVER -> false
+         ReaderPreferences.DualPageView.ALWAYS -> true
+-        ReaderPreferences.DualPageView.WIDE -> configuration.screenWidthDp > configuration.screenHeightDp
++        ReaderPreferences.DualPageView.WIDE -> windowSize.width > windowSize.height
+     }
+     val isSingle = isPaged && !isDual
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
+index da8bd0fea05e07db54b26d93f4c77a84c86533d0..fc4f8de85bd8e1d45f381c70e93fb137f09caf17 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/stats/StatsViewModel.kt
+@@ -14,7 +14,6 @@ import eu.kanade.presentation.more.stats.StatsScreenState
+ import eu.kanade.presentation.more.stats.data.StatsData
+ import eu.kanade.tachiyomi.data.download.DownloadManager
+ import eu.kanade.tachiyomi.data.track.TrackerManager
+-import eu.kanade.tachiyomi.source.model.SManga
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.StateFlow
+@@ -31,6 +30,7 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_C
+ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_READ
+ import tachiyomi.domain.manga.interactor.GetLibraryManga
+ import tachiyomi.domain.manga.interactor.GetReadMangaNotInLibraryView
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.track.interactor.GetTracksPerManga
+ import tachiyomi.domain.track.model.Track
+ import tachiyomi.source.local.isLocal
+@@ -81,7 +81,7 @@ class StatsViewModel(
+             val overviewStatData = StatsData.Overview(
+                 libraryMangaCount = distinctLibraryManga.size,
+                 completedMangaCount = distinctLibraryManga.count {
+-                    it.manga.status.toInt() == SManga.COMPLETED && it.unreadCount == 0L
++                    it.manga.status == MangaStatus.Completed && it.unreadCount == 0L
+                 },
+                 totalReadDuration = getTotalReadDuration.await(),
+             )
+@@ -130,7 +130,7 @@ class StatsViewModel(
+             included && !excluded
+         }
+             .fastCountNot {
+-                (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status.toInt() == SManga.COMPLETED) ||
++                (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status == MangaStatus.Completed) ||
+                     (MANGA_HAS_UNREAD in updateRestrictions && it.unreadCount != 0L) ||
+                     (MANGA_NON_READ in updateRestrictions && it.totalChapters > 0 && !it.hasStarted)
+             }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/util/system/PeriodicScheduleGuard.kt b/app/src/main/java/eu/kanade/tachiyomi/util/system/PeriodicScheduleGuard.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..08d2ffcdcdcc087ad0b3a6b882165dd8a9af7462
+--- /dev/null
++++ b/app/src/main/java/eu/kanade/tachiyomi/util/system/PeriodicScheduleGuard.kt
+@@ -0,0 +1,32 @@
++package eu.kanade.tachiyomi.util.system
++
++import tachiyomi.core.common.preference.Preference
++import tachiyomi.core.common.preference.PreferenceStore
++
++/**
++ * Item 3/S4: kill-switch against per-launch WorkManager churn.
++ *
++ * A periodic schedule only reaches WorkManager when its signature (interval, flex window,
++ * constraints, enabled flag — anything that changes the PeriodicWorkRequest) differs from the
++ * signature that was last actually enqueued for that unique name. WorkManager persists its own
++ * database across launches, so an unchanged schedule does not need to be touched again.
++ *
++ * The last signature is kept in an app-state preference: not user-visible in settings, never
++ * part of .tachibk backups, and wiped together with WorkManager's database by "Clear data" —
++ * which makes the very next guarded call re-enqueue and self-heal. If the process is killed
++ * between enqueue and mark, the next launch simply re-enqueues the identical request, which is
++ * idempotent under ExistingPeriodicWorkPolicy.UPDATE.
++ */
++object PeriodicScheduleGuard {
++
++    fun signaturePref(store: PreferenceStore, uniqueName: String): Preference<String> =
++        store.getString(Preference.appStateKey("wm_last_schedule_$uniqueName"), "")
++
++    /** true when the schedule must reach WorkManager: first run, changed schedule, or forced. */
++    fun shouldEnqueue(lastSignature: Preference<String>, signature: String, force: Boolean = false): Boolean =
++        force || lastSignature.get() != signature
++
++    fun markEnqueued(lastSignature: Preference<String>, signature: String) {
++        lastSignature.set(signature)
++    }
++}
+diff --git a/app/src/main/java/exh/GalleryAdder.kt b/app/src/main/java/exh/GalleryAdder.kt
+index fe5e597673be3a8893315d407b2a481158f5b3c7..1c1d9437c0234fbd73269293b3655782108a58a2 100755
+--- a/app/src/main/java/exh/GalleryAdder.kt
++++ b/app/src/main/java/exh/GalleryAdder.kt
+@@ -167,8 +167,8 @@ class GalleryAdder(
+             manga = retry(retry) {
+                 updateMangaFromRemote(
+                     manga,
+-                    fetchDetails = true,
+-                    fetchChapters = true,
++                    updateDetails = true,
++                    updateChapters = true,
+                     manualFetch = false,
+                     throttleFunc = throttleFunc,
+                 ).getOrThrow().manga
+diff --git a/app/src/main/java/exh/debug/DebugFunctions.kt b/app/src/main/java/exh/debug/DebugFunctions.kt
+index 55a5a508c020c172764e12e555d863cb8460ac33..773f480c76c55c53474606169a3b3968ea07e0b9 100644
+--- a/app/src/main/java/exh/debug/DebugFunctions.kt
++++ b/app/src/main/java/exh/debug/DebugFunctions.kt
+@@ -108,8 +108,8 @@ class DebugFunctions(
+                         else -> return@forEach
+                     },
+                     manga,
+-                    fetchDetails = true,
+-                    fetchChapters = false,
++                    updateDetails = true,
++                    updateChapters = false,
+                 )
+             }
+         }
+@@ -198,7 +198,8 @@ class DebugFunctions(
+     }
+ 
+     fun rescheduleEhentaiBackgroundUpdater() {
+-        EHentaiUpdateWorker.scheduleBackground(context)
++        // Manual debug action: always enqueue, bypass the Item 3/S4 schedule-change guard.
++        EHentaiUpdateWorker.scheduleBackground(context, force = true)
+     }
+ 
+     fun listScheduledJobs() = context.jobScheduler.allPendingJobs.joinToString(",\n") { j ->
+diff --git a/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt b/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
+index d2591481db57a67cca2298be99211d4ff42a85c5..ae7d77dc1c11806b1ec18d519cd80e89d28d1eac 100644
+--- a/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
++++ b/app/src/main/java/exh/eh/EHentaiUpdateHelper.kt
+@@ -17,6 +17,8 @@ import tachiyomi.domain.category.interactor.SetMangaCategories
+ import tachiyomi.domain.chapter.interactor.GetChapterByUrl
+ import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
+ import tachiyomi.domain.chapter.model.Chapter
++import tachiyomi.domain.chapter.model.ContentAccess
++import tachiyomi.domain.chapter.model.ChapterStats
+ import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
+ import tachiyomi.domain.chapter.repository.ChapterRepository
+ import tachiyomi.domain.history.interactor.GetHistory
+@@ -253,8 +255,15 @@ class EHentaiUpdateHelper(
+                         },
+                         dateFetch = chapter.dateFetch,
+                         dateUpload = chapter.dateUpload,
+-                        chapterNumber = -1.0,
+-                        scanlator = null,
++                        volume = null,
++                        number = null,
++                        scanlators = emptyList(),
++                        language = null,
++                        contentAccess = ContentAccess.Open,
++                        note = null,
++                        thumbnail = null,
++                        stats = ChapterStats(),
++                        hasMusic = false,
+                         sourceOrder = -1,
+                         lastModifiedAt = 0,
+                         version = 0,
+@@ -277,7 +286,7 @@ class EHentaiUpdateHelper(
+                 -1L -> newChapters.add(
+                     chapter.copy(
+                         name = name,
+-                        chapterNumber = chapterNumber,
++                        number = chapterNumber.toString(),
+                         sourceOrder = sourceOrder,
+                     ),
+                 )
+@@ -285,8 +294,15 @@ class EHentaiUpdateHelper(
+                     ChapterRemoteUpdate(
+                         id = chapter.id,
+                         name = name,
+-                        scanlator = chapter.scanlator,
+-                        chapterNumber = chapterNumber,
++                        volume = chapter.volume,
++                        number = chapterNumber.toString(),
++                        scanlators = chapter.scanlators,
++                        language = chapter.language,
++                        contentAccess = chapter.contentAccess,
++                        note = chapter.note,
++                        thumbnail = chapter.thumbnail,
++                        stats = chapter.stats,
++                        hasMusic = chapter.hasMusic,
+                         dateUpload = chapter.dateUpload,
+                         sourceOrder = sourceOrder,
+                         memo = chapter.memo,
+diff --git a/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt b/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
+index 35dd4a9663f754a2b0a53cd9306de12c7a9905eb..34b71aa5ec2fdb2da263a1018a1a3275ad9f0bce 100644
+--- a/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
++++ b/app/src/main/java/exh/eh/EHentaiUpdateWorker.kt
+@@ -19,6 +19,7 @@ import eu.kanade.domain.chapter.interactor.SyncChaptersWithSource
+ import eu.kanade.tachiyomi.data.library.LibraryUpdateNotifier
+ import eu.kanade.tachiyomi.data.notification.Notifications
+ import eu.kanade.tachiyomi.source.online.all.EHentai
++import eu.kanade.tachiyomi.util.system.PeriodicScheduleGuard
+ import eu.kanade.tachiyomi.util.system.isConnectedToWifi
+ import eu.kanade.tachiyomi.util.system.setForegroundSafely
+ import eu.kanade.tachiyomi.util.system.workManager
+@@ -260,8 +261,8 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
+             val result = updateMangaFromRemote(
+                 source,
+                 manga,
+-                fetchDetails = true,
+-                fetchChapters = true,
++                updateDetails = true,
++                updateChapters = true,
+                 manualFetch = false,
+             ).getOrThrow()
+             return result.newChapters to getChaptersByMangaId.await(manga.id)
+@@ -298,15 +299,40 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
+             )
+         }
+ 
+-        fun scheduleBackground(context: Context, prefInterval: Int? = null, prefRestrictions: Set<String>? = null) {
++        fun scheduleBackground(
++            context: Context,
++            prefInterval: Int? = null,
++            prefRestrictions: Set<String>? = null,
++            force: Boolean = false,
++        ) {
+             val exhPreferences = context.appGraph.exhPreferences
+             val interval = prefInterval ?: exhPreferences.exhAutoUpdateFrequency.get()
++            // Item 3/S4: only touch WorkManager when the schedule actually changed. The network
++            // type and the battery gate are both derived from the same restriction list, so the
++            // signature fully captures the resulting PeriodicWorkRequest.
++            val lastSchedule = PeriodicScheduleGuard.signaturePref(context.appGraph.preferenceStore, TAG)
++            val restrictions = prefRestrictions ?: exhPreferences.exhAutoUpdateRequirements.get()
++            val signature = if (interval > 0) "$interval|${restrictions.sorted().joinToString(",")}" else ""
++            if (!PeriodicScheduleGuard.shouldEnqueue(lastSchedule, signature, force)) return
++
+             if (interval > 0) {
+-                val restrictions = prefRestrictions ?: exhPreferences.exhAutoUpdateRequirements.get()
+                 val acRestriction = DEVICE_CHARGING in restrictions
+ 
+                 val constraints = Constraints.Builder()
+-                    .setRequiredNetworkType(NetworkType.CONNECTED)
++                    // SY -->
++                    // Honor the wifi restriction at the WorkManager level: CONNECTED alone let
++                    // this worker wake up and run over metered networks (the in-worker wifi
++                    // check fired only after the process was already up). Users who explicitly
++                    // clear the wifi restriction in Settings → E-Hentai get CONNECTED back.
++                    .setRequiredNetworkType(
++                        if (DEVICE_ONLY_ON_WIFI in restrictions) NetworkType.UNMETERED else NetworkType.CONNECTED,
++                    )
++                    // Battery gate follows the same switch: the potato-phone defaults
++                    // (wifi-only) keep it on, and clearing the whole restriction list restores
++                    // the exact pre-change behavior (any network, no battery gate) for users
++                    // who really rely on this worker.
++                    .setRequiresBatteryNotLow(restrictions.isNotEmpty())
++                    // SY <--
+                     .setRequiresCharging(acRestriction)
+                     .build()
+ 
+@@ -321,9 +347,11 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
+                     .build()
+ 
+                 context.workManager.enqueueUniquePeriodicWork(TAG, ExistingPeriodicWorkPolicy.UPDATE, request)
++                PeriodicScheduleGuard.markEnqueued(lastSchedule, signature)
+                 logger.d("Successfully scheduled background update job!")
+             } else {
+                 cancelBackground(context)
++                PeriodicScheduleGuard.markEnqueued(lastSchedule, "")
+             }
+         }
+ 
+diff --git a/app/src/main/java/exh/log/CrashlyticsPrinter.kt b/app/src/main/java/exh/log/CrashlyticsPrinter.kt
+deleted file mode 100644
+index f2d88c915380efb9d27541a2d84b43ed54a84f18..0000000000000000000000000000000000000000
+--- a/app/src/main/java/exh/log/CrashlyticsPrinter.kt
++++ /dev/null
+@@ -1,29 +0,0 @@
+-package exh.log
+-
+-import com.elvishew.xlog.printer.Printer
+-import com.google.firebase.Firebase
+-import com.google.firebase.crashlytics.crashlytics
+-import eu.kanade.tachiyomi.BuildConfig
+-
+-/**
+- * SY-specific file
+- */
+-class CrashlyticsPrinter(private val logLevel: Int) : Printer {
+-    /**
+-     * Print log in new line.
+-     *
+-     * @param logLevel the level of log
+-     * @param tag the tag of log
+-     * @param msg the msg of log
+-     */
+-    override fun println(logLevel: Int, tag: String?, msg: String?) {
+-        if (logLevel >= this.logLevel) {
+-            try {
+-                Firebase.crashlytics.log("$logLevel/$tag: $msg")
+-            } catch (t: Throwable) {
+-                // Crash in debug if shit like this happens
+-                if (BuildConfig.DEBUG) throw t
+-            }
+-        }
+-    }
+-}
+diff --git a/app/src/main/java/exh/smartsearch/SmartLibrarySearchEngine.kt b/app/src/main/java/exh/smartsearch/SmartLibrarySearchEngine.kt
+index 1201bc30c6bc45b60c82923ad21cc6e4a7f2d287..e5036006e1efc2a73b168cdec45e99b201f57c0e 100644
+--- a/app/src/main/java/exh/smartsearch/SmartLibrarySearchEngine.kt
++++ b/app/src/main/java/exh/smartsearch/SmartLibrarySearchEngine.kt
+@@ -1,6 +1,8 @@
+ package exh.smartsearch
+ 
+ import mihon.feature.migration.list.search.BaseSmartSearchEngine
++import rustanything.TachirisRsNative
++import tachiyomi.core.common.util.system.RustNative
+ import tachiyomi.domain.library.model.LibraryManga
+ 
+ /**
+@@ -10,13 +12,39 @@ class SmartLibrarySearchEngine(
+     extraSearchParams: String? = null,
+ ) : BaseSmartSearchEngine<LibraryManga>(extraSearchParams, 0.7) {
+ 
++    private val noExtraSearchParams = extraSearchParams == null
++
+     override fun getTitle(result: LibraryManga) = result.manga.ogTitle
+ 
+-    suspend fun smartSearch(library: List<LibraryManga>, title: String): LibraryManga? =
+-        deepSearch(
++    suspend fun smartSearch(library: List<LibraryManga>, title: String): LibraryManga? {
++        // SY -->
++        if (noExtraSearchParams) {
++            smartSearchNative(library, title)?.let { return it }
++        }
++        // SY <--
++        return deepSearch(
+             { query ->
+                 library.filter { it.manga.ogTitle.contains(query, true) }
+             },
+             title,
+         )
++    }
++
++    // SY -->
++    /**
++     * The whole smart search in one Rust call (rust/tachiris): title cleaning, the query
++     * variants, the library filter and the normalized Levenshtein ranking, so the
++     * per-candidate work never runs in Kotlin. Falls back to [deepSearch] when the
++     * library is unavailable or the call fails.
++     */
++    private fun smartSearchNative(library: List<LibraryManga>, title: String): LibraryManga? {
++        val titles = Array(library.size) { i -> library[i].manga.ogTitle }
++        val index = RustNative.bridge { slot ->
++            val idx = TachirisRsNative.n_smartLibrarySearch(title, titles, 0.7, slot)
++            if (idx == -2) error("smart search failed")
++            idx
++        } ?: return null
++        return if (index >= 0) library.getOrNull(index) else null
++    }
++    // SY <--
+ }
+diff --git a/app/src/main/java/mihon/app/di/AppGraph.kt b/app/src/main/java/mihon/app/di/AppGraph.kt
+old mode 100644
+new mode 100755
+index 3c5dd4161357b645beb12c0c0c5fa82fe83e190f..9961e906d8e59852307954e1ae3e0f19f7be982d
+--- a/app/src/main/java/mihon/app/di/AppGraph.kt
++++ b/app/src/main/java/mihon/app/di/AppGraph.kt
+@@ -8,6 +8,7 @@ import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
+ import dev.zacsweers.metrox.viewmodel.ViewModelGraph
+ import eu.kanade.domain.base.BasePreferences
+ import eu.kanade.domain.extension.interactor.TrustExtension
++import eu.kanade.domain.maintenance.MaintenancePreferences
+ import eu.kanade.domain.source.service.SourcePreferences
+ import eu.kanade.domain.sync.SyncPreferences
+ import eu.kanade.domain.track.interactor.AddTracks
+@@ -25,12 +26,14 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
+ import eu.kanade.tachiyomi.data.download.DownloadManager
+ import eu.kanade.tachiyomi.data.download.DownloadWorker
+ import eu.kanade.tachiyomi.data.library.LibraryUpdateWorker
+-import eu.kanade.tachiyomi.data.library.MetadataUpdateWorker
++import eu.kanade.tachiyomi.data.maintenance.DatabaseMaintenance
++import eu.kanade.tachiyomi.data.maintenance.DatabaseMaintenanceWorker
+ import eu.kanade.tachiyomi.data.notification.NotificationReceiver
+ import eu.kanade.tachiyomi.data.sync.SyncDataJob
+ import eu.kanade.tachiyomi.data.sync.service.GoogleDriveService
+ import eu.kanade.tachiyomi.data.track.TrackerManager
+ import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
++import eu.kanade.tachiyomi.data.updater.TachiRisUpdateChecker
+ import eu.kanade.tachiyomi.extension.ExtensionManager
+ import eu.kanade.tachiyomi.extension.util.ExtensionInstallActivity
+ import eu.kanade.tachiyomi.network.JavaScriptEngine
+@@ -92,7 +95,6 @@ interface AppGraph : ViewModelGraph {
+     fun inject(readerActivity: ReaderActivity)
+     fun inject(baseOAuthLoginActivity: BaseOAuthLoginActivity)
+     fun inject(libraryUpdateWorker: LibraryUpdateWorker)
+-    fun inject(metadataUpdateWorker: MetadataUpdateWorker)
+     fun inject(backupRestoreWorker: BackupRestoreWorker)
+     fun inject(backupCreateWorker: BackupCreateWorker)
+     fun inject(delayedTrackingUpdateWorker: DelayedTrackingUpdateWorker)
+@@ -104,6 +106,7 @@ interface AppGraph : ViewModelGraph {
+     // SY -->
+     fun inject(syncDataJob: SyncDataJob)
+     fun inject(eHentaiUpdateWorker: EHentaiUpdateWorker)
++    fun inject(databaseMaintenanceWorker: DatabaseMaintenanceWorker)
+     fun inject(ehLoginActivity: EhLoginActivity)
+     fun inject(interceptActivity: InterceptActivity)
+     fun inject(googleDriveLoginActivity: GoogleDriveLoginActivity)
+@@ -134,6 +137,8 @@ interface AppGraph : ViewModelGraph {
+     // SY -->
+     val debugFunctions: DebugFunctions
+     val syncPreferences: SyncPreferences
++    val maintenancePreferences: MaintenancePreferences
++    val databaseMaintenance: DatabaseMaintenance
+     val exhPreferences: ExhPreferences
+     val delegateSourcePreferences: DelegateSourcePreferences
+     val ehConfigurator: EHConfigurator
+@@ -153,6 +158,9 @@ interface AppGraph : ViewModelGraph {
+     val downloadManager: DownloadManager
+ 
+     val updateChecker: AppUpdateChecker
++    // SY -->
++    val tachirisUpdateChecker: TachiRisUpdateChecker
++    // SY <--
+ 
+     val trustExtension: TrustExtension
+     val extensionStoreRepository: ExtensionStoreRepository
+diff --git a/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt b/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt
+index ca80625cae2bbe0a77532281b9f7a3a3249be705..de10e51f3e4d7aee2c15f926adc27bd7227de61a 100644
+--- a/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt
++++ b/app/src/main/java/mihon/core/designsystem/utils/WindowSize.kt
+@@ -2,21 +2,19 @@ package mihon.core.designsystem.utils
+ 
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.ReadOnlyComposable
+-import androidx.compose.ui.platform.LocalConfiguration
++import androidx.compose.ui.platform.LocalWindowInfo
+ import androidx.compose.ui.unit.dp
+ 
+ @Composable
+ @ReadOnlyComposable
+ fun isMediumWidthWindow(): Boolean {
+-    val configuration = LocalConfiguration.current
+-    return configuration.screenWidthDp > MediumWidthWindowSize.value
++    return LocalWindowInfo.current.containerDpSize.width > MediumWidthWindowSize
+ }
+ 
+ @Composable
+ @ReadOnlyComposable
+ fun isExpandedWidthWindow(): Boolean {
+-    val configuration = LocalConfiguration.current
+-    return configuration.screenWidthDp > ExpandedWidthWindowSize.value
++    return LocalWindowInfo.current.containerDpSize.width > ExpandedWidthWindowSize
+ }
+ 
+ val MediumWidthWindowSize = 600.dp
+diff --git a/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt b/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt
+index 1d6b18b3b60206f9987bec431cbc07643acdc04c..4f26efc987f0c443d2617e3e916a99f30e44f1d8 100644
+--- a/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt
++++ b/app/src/main/java/mihon/domain/migration/usecases/MigrateMangaUseCase.kt
+@@ -73,9 +73,9 @@ class MigrateMangaUseCase(
+         val flags = sourcePreferences.migrationFlags.get()
+ 
+         try {
+-            updateMangaFromRemote(
++            val _ = updateMangaFromRemote(
+                 target,
+-                fetchChapters = true,
++                updateChapters = true,
+                 // SY -->
+                 throttleFunc = throttleFunc,
+                 // SY <--
+diff --git a/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt b/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt
+index d8156c13111c1c37fd57d780b0c40af9f85daa9b..a67f63b3717e0d25f457be52888241c807c15b7b 100644
+--- a/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt
++++ b/app/src/main/java/mihon/domain/source/interactor/UpdateMangaFromRemote.kt
+@@ -12,8 +12,11 @@ import eu.kanade.tachiyomi.source.model.SManga
+ import eu.kanade.tachiyomi.source.online.all.EHentai
+ import eu.kanade.tachiyomi.source.online.all.MergedSource
+ import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.async
++import kotlinx.coroutines.coroutineScope
+ import kotlinx.coroutines.withContext
+ import logcat.LogPriority
++import mihon.domain.manga.model.toDomain
+ import mihon.domain.source.models.RemoteMangaUpdate
+ import tachiyomi.core.common.util.system.logcat
+ import tachiyomi.domain.chapter.model.Chapter
+@@ -21,6 +24,7 @@ import tachiyomi.domain.chapter.repository.ChapterRepository
+ import tachiyomi.domain.library.service.LibraryPreferences
+ import tachiyomi.domain.manga.model.Manga
+ import tachiyomi.domain.manga.model.MangaRemoteUpdate
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.manga.repository.MangaRepository
+ import tachiyomi.domain.source.service.SourceManager
+ import tachiyomi.source.local.isLocal
+@@ -39,8 +43,8 @@ class UpdateMangaFromRemote(
+ ) {
+     suspend operator fun invoke(
+         manga: Manga,
+-        fetchDetails: Boolean = false,
+-        fetchChapters: Boolean = false,
++        updateDetails: Boolean = false,
++        updateChapters: Boolean = false,
+         manualFetch: Boolean = false,
+         fetchWindow: ClosedRange<Instant>? = null,
+         // SY -->
+@@ -51,9 +55,10 @@ class UpdateMangaFromRemote(
+         return invoke(
+             source = source,
+             manga = manga,
+-            fetchDetails = fetchDetails,
+-            fetchChapters = fetchChapters,
++            updateDetails = updateDetails,
++            updateChapters = updateChapters,
+             manualFetch = manualFetch,
++            fetchWindow = fetchWindow,
+             // SY -->
+             throttleFunc = throttleFunc,
+             // SY <--
+@@ -63,8 +68,8 @@ class UpdateMangaFromRemote(
+     suspend operator fun invoke(
+         source: Source,
+         manga: Manga,
+-        fetchDetails: Boolean = false,
+-        fetchChapters: Boolean = false,
++        updateDetails: Boolean = false,
++        updateChapters: Boolean = false,
+         manualFetch: Boolean = false,
+         fetchWindow: ClosedRange<Instant>? = null,
+         // SY -->
+@@ -75,12 +80,19 @@ class UpdateMangaFromRemote(
+             val chapters = chapterRepository.getChapterByMangaId(manga.id)
+                 .sortedBy { it.sourceOrder }
+             // SY -->
++            // fetchDetails used to be hardcoded to true, so every automatic update fetched
++            // two pages per manga (details + chapter list) even when the caller asked for
++            // chapters only (autoUpdateMetadata is off by default) and the details result
++            // was effectively discarded. The flag now reaches the source as requested and
++            // nothing is written for the unrequested side (see the coroutineScope below);
++            // a manual refresh (manualFetch) always implies details.
++            val fetchDetails = updateDetails || manualFetch
+             val update = if (source is EHentai) {
+                 source.getMangaUpdate(
+                     manga = manga.toSManga(),
+                     chapters = chapters.map(Chapter::toSChapter),
+                     fetchDetails = fetchDetails,
+-                    fetchChapters = fetchChapters,
++                    fetchChapters = updateChapters,
+                     throttleFunc = throttleFunc,
+                 )
+             } else {
+@@ -88,24 +100,42 @@ class UpdateMangaFromRemote(
+                     manga = manga.toSManga(),
+                     chapters = chapters.map(Chapter::toSChapter),
+                     fetchDetails = fetchDetails,
+-                    fetchChapters = fetchChapters,
++                    fetchChapters = updateChapters,
+                 )
+             }
+             // SY <--
+-            awaitUpdateFromSource(manga, update.manga, manualFetch)
+-            // SY -->
+-            val newChapters = if (source is MergedSource) {
+-                source.fetchChaptersAndSync(manga, downloadChapters = manualFetch)
+-            } else {
+-                syncChaptersWithSource.await(
+-                    rawSourceChapters = update.chapters,
+-                    manga = manga,
+-                    source = source,
+-                    manualFetch = manualFetch,
+-                    fetchWindow = fetchWindow,
+-                )
++            val newChapters = coroutineScope {
++                val sourceChapters = async { update.chapters() }
++                // SY -->
++                // Only a details fetch that was actually requested writes the manga row.
++                // When the caller asked for chapters only (autoUpdateMetadata is off by
++                // default) the row is left completely alone. Writing the unrequested
++                // side back was not neutral either: it rewrote the stale input and, worse,
++                // flipped `initialized` to true on manga that were never actually fetched,
++                // so their details screen would never load them.
++                val language = if (fetchDetails) {
++                    val remoteManga = update.manga()
++                    val lang = (remoteManga.language?.takeIf { it.isNotEmpty() } ?: source.language).lowercase()
++                    awaitUpdateFromSource(manga, remoteManga, lang, manualFetch)
++                    lang
++                } else {
++                    (manga.language?.takeIf { it.isNotEmpty() } ?: source.language).lowercase()
++                }
++                if (source is MergedSource) {
++                    source.fetchChaptersAndSync(manga.copy(language = language), downloadChapters = manualFetch)
++                } else {
++                    // SY <--
++                    syncChaptersWithSource.await(
++                        rawSourceChapters = sourceChapters.await(),
++                        manga = manga.copy(language = language),
++                        source = source,
++                        manualFetch = manualFetch,
++                        fetchWindow = fetchWindow,
++                    )
++                    // SY -->
++                }
++                // SY <--
+             }
+-            // SY <--
+             val updatedManga = mangaRepository.getMangaById(manga.id)
+ 
+             Result.success(RemoteMangaUpdate(manga = updatedManga, newChapters = newChapters))
+@@ -118,13 +148,10 @@ class UpdateMangaFromRemote(
+     private suspend fun awaitUpdateFromSource(
+         localManga: Manga,
+         remoteManga: SManga,
++        language: String,
+         manualFetch: Boolean,
+     ): Boolean {
+-        val remoteTitle = try {
+-            remoteManga.title
+-        } catch (_: UninitializedPropertyAccessException) {
+-            ""
+-        }
++        val remoteTitle = remoteManga.title
+ 
+         // if the manga isn't a favorite (or 'update titles' preference is enabled), set its title from source and update in db
+         val title =
+@@ -159,9 +186,20 @@ class UpdateMangaFromRemote(
+                 author = remoteManga.author,
+                 artist = remoteManga.artist,
+                 description = remoteManga.description,
+-                genre = remoteManga.getGenres(),
++                genre = remoteManga.genres.ifEmpty { null },
+                 thumbnailUrl = thumbnailUrl,
+-                status = remoteManga.status.toLong(),
++                altTitles = remoteManga.altTitles,
++                banner = remoteManga.banner?.takeIf { it.isNotEmpty() },
++                language = language,
++                contentRating = remoteManga.contentRating?.toDomain(),
++                rating = remoteManga.rating?.toDomain(),
++                preferredReadingMode = remoteManga.readingMode?.toDomain(),
++                originalLanguage = remoteManga.originalLanguage?.ifEmpty { null }?.lowercase(),
++                externalLinks = remoteManga.externalLinks.toDomain(),
++                extraInfo = remoteManga.extraInfo.toDomain(),
++                trackers = remoteManga.trackers.toDomain(),
++                stats = remoteManga.stats.toDomain(),
++                status = MangaStatus.fromCode(remoteManga.status),
+                 updateStrategy = remoteManga.update_strategy,
+                 initialized = true,
+                 memo = remoteManga.memo,
+diff --git a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt
+index 2ef03a6622e592a7811d92dbc3cfde88b3e07ced..27de850f18309abc14c2a7d22579af07d04f235c 100644
+--- a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt
++++ b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreen.kt
+@@ -64,6 +64,7 @@ import sh.calvin.reorderable.ReorderableItem
+ import sh.calvin.reorderable.ReorderableLazyListState
+ import sh.calvin.reorderable.rememberReorderableLazyListState
+ import tachiyomi.domain.source.model.Source
++import tachiyomi.domain.source.model.legacyLang
+ import tachiyomi.domain.source.service.SourceManager
+ import tachiyomi.i18n.MR
+ import tachiyomi.presentation.core.components.FastScrollLazyColumn
+@@ -360,11 +361,11 @@ class MigrationConfigViewModel(
+             // SY -->
+             .filterNot { it.id == MERGED_SOURCE_ID }
+             // SY <--
+-            .filter { it.lang in languages }
++            .filter { it.legacyLang in languages }
+             .map {
+                 val source = Source(
+                     id = it.id,
+-                    lang = it.lang,
++                    lang = it.legacyLang,
+                     name = it.name,
+                     supportsLatest = false,
+                     isStub = false,
+diff --git a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt
+index c7aaaa7a9f2f5d8ba01ac43b1fb1718a3c6a2a70..6e8f1aff248786bc7222f157eecefe0f51d66595 100644
+--- a/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt
++++ b/app/src/main/java/mihon/feature/migration/config/MigrationConfigScreenSheet.kt
+@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.text.input.TextFieldLineLimits
++import androidx.compose.foundation.text.input.rememberTextFieldState
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material3.FilterChip
+ import androidx.compose.material3.HorizontalDivider
+@@ -21,9 +23,6 @@ import androidx.compose.material3.Switch
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+-import androidx.compose.runtime.mutableStateOf
+-import androidx.compose.runtime.saveable.rememberSaveable
+-import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.util.fastForEach
+@@ -52,7 +51,7 @@ fun MigrationConfigScreenSheet(
+     onDismissRequest: () -> Unit,
+     onStartMigration: (extraSearchQuery: String?) -> Unit,
+ ) {
+-    var extraSearchQuery by rememberSaveable { mutableStateOf("") }
++    val extraSearchQueryState = rememberTextFieldState()
+     val migrationFlags by preferences.migrationFlags.collectAsState()
+     AdaptiveSheet(onDismissRequest = onDismissRequest) {
+         Column(modifier = Modifier.fillMaxWidth()) {
+@@ -123,13 +122,12 @@ fun MigrationConfigScreenSheet(
+                 )
+                 MigrationSheetDividerItem()
+                 OutlinedTextField(
+-                    value = extraSearchQuery,
+-                    onValueChange = { extraSearchQuery = it },
++                    state = extraSearchQueryState,
+                     label = { Text(stringResource(MR.strings.migrationConfigScreen_additionalSearchQueryLabel)) },
+                     supportingText = {
+                         Text(stringResource(MR.strings.migrationConfigScreen_additionalSearchQuerySupportingText))
+                     },
+-                    singleLine = true,
++                    lineLimits = TextFieldLineLimits.SingleLine,
+                     modifier = Modifier
+                         .fillMaxWidth()
+                         .padding(
+@@ -163,7 +161,7 @@ fun MigrationConfigScreenSheet(
+             HorizontalDivider()
+             Button(
+                 onClick = {
+-                    val cleanedExtraSearchQuery = extraSearchQuery.trim().ifBlank { null }
++                    val cleanedExtraSearchQuery = extraSearchQueryState.text.toString().trim().ifBlank { null }
+                     onStartMigration(cleanedExtraSearchQuery)
+                 },
+                 modifier = Modifier
+diff --git a/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt b/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt
+index 9ba4ec769eaa833e2c49db29d11a4578dbe88754..a17f8e0674d477480d4db9c1f6337054cbc87693 100644
+--- a/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt
++++ b/app/src/main/java/mihon/feature/migration/list/MigrationListViewModel.kt
+@@ -172,7 +172,7 @@ class MigrationListViewModel(
+ 
+             if (result != null && result.first.thumbnailUrl == null) {
+                 try {
+-                    updateMangaFromRemote(result.first, fetchDetails = true, manualFetch = true).getOrThrow().manga
++                    val _ = updateMangaFromRemote(result.first, updateDetails = true, manualFetch = true).getOrThrow()
+                 } catch (e: CancellationException) {
+                     throw e
+                 } catch (_: Exception) {
+@@ -211,9 +211,9 @@ class MigrationListViewModel(
+ 
+             val localManga = networkToLocalManga(searchResult)
+             try {
+-                updateMangaFromRemote(
++                val _ = updateMangaFromRemote(
+                     localManga,
+-                    fetchChapters = true,
++                    updateChapters = true,
+                     // SY -->
+                     throttleFunc = throttleManager::throttle,
+                     // SY <--
+@@ -255,7 +255,7 @@ class MigrationListViewModel(
+                     updateMangaFromRemote(
+                         source = source,
+                         manga = manga,
+-                        fetchChapters = true,
++                        updateChapters = true,
+                         // SY -->
+                         throttleFunc = throttleManager::throttle,
+                         // SY <--
+diff --git a/app/src/main/jniLibs/.gitignore b/app/src/main/jniLibs/.gitignore
+new file mode 100644
+index 0000000000000000000000000000000000000000..140f8cf80f2c88e66c141b1c4074b92b29fde4e6
+--- /dev/null
++++ b/app/src/main/jniLibs/.gitignore
+@@ -0,0 +1 @@
++*.so
+diff --git a/app/src/main/res/drawable-hdpi/splash_icon.webp b/app/src/main/res/drawable-hdpi/splash_icon.webp
+index b64dc3361816b5fae221b8fb42aded1690f685cc..d06abbb48d62d4dd42c88f5dd6691872adb64f62 100644
+GIT binary patch
+literal 2766
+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
+UbqWALC1DCDDc^SY|3ymy00^i@00000
+
+literal 1286
+zcmV+h1^N0?Nk&Hg1ONb6MM6+kP&iES1ONapWB?!#haeVA<}clu!u-#_Kp=%1T%rbp
+zK}nJ%xsl|NJ8}#E|91fbkqLD7%q^n-6HtrC*ZbT8sV%$Da;Ykr(0HCT$>&Hs2G1Q3
+zJ)Or9Kg5^L-wr_jb?(J~fJ;qzx8U4wk<^ylizFVC4<|1Dlk==m-Vn;5VYosuIFCd2
+zicM)+@l&P^S+;UYTa{l3R`kDoI{M(x-do8*o^%=~+-+9l<a1M+&YIkfOyiE*qDIU>
+z<<gPeg;Ohc57|l`M3<1P0RY0ZDR|nA*nzx?>;V9Z#l&N8#R&9eWOD#qe-@shSgF8o
+zK+OP9o>UmhG~xl24an{Qc)g`!fndb|^c|=HfQ&l{w#{k+PIn*+02#kJj75!DfV>Br
+z08)QAD`YErpzp!q0AxKC*mtWA_)Vw*fNSK$LT|+k9Gj2@0KyC_P^{EJYKcK`_ObK@
+z><-Ii8nNNAq+v!@w+g|E@ezQ~&8TS=nw5$H5T_N@EfGM}h=&Q}u;Q`8sQ}rE!2}3u
+zq_Uv00O(fJplAeS*s$7(QU&l<ERQ_N0*KnMi&Y|70Te6xC!Hh{kc>EkQ6tF!$h7JY
+zGSBLO`QteHEz;ZQX#faT%(t9gumR=A^pMo<R1?R`0-#%|yVLp8!(G*(9)PRAnn}2#
+z2fP*Ajm+N_Xcq-z3IOCE!KC~c01hk0A5L#j5Pyg^05Vw*k_k(A05YtmTy@^fz&ss5
+zW<Z?XOXUn$!~}RX;&G9AdjRFs0gMg+X^sTzJL&;%#Q?zRJvzu~00?w|1cCh>ssKri
+z27u0o8K@*F0NR1Yw>SjwYQuuervq@O2q4Z?;TDGgZrIT4BRXJ^>;N$1B6p8N02CX`
+z1IQ#<BT$B{f!?Ef0KV@r0a20~auV%sO?^O301)~POh6*Z8G$t8n)HOM0sx_HFagBY
+zk^n#`YeXM$Mx0%lt5~sdeMa_xOMlEYbQ?JfvWF7@pZkJ>oevXoBsl?)cnq6?twn7}
+zw&YG{iAR6t_d+xyIgaQ~m!WjMQ?PqoaGouPi?h#7F9!A>Yc5Ak{&e=aDg6s%th?+b
+zoX!q!l(EOTXLow3)NM%4!@mW{x(~^j-AmxwP9$4+2N3#J<Vf!TV&94!{vAN5TT#<X
+z0Lfz`vc3g?JH|d7@)`gx_gy&TMdx^oEjZ*|03;q`9qXIK<7X&c*RZ@OaMpNn_URZ4
+z=-+hiNA#!5keeEfw_Wy{{plR53CkB;_7YBj>lP|sac<cGKsI3c5|TXu@cL{ni7z0#
+z0A3$4E|B&L1_0?<U6A^F&>rc6_9pj;-cI#JsE@LlC*6zuqr)tb=|#{d-K>!PO?{Vx
+zq<c|$qGp|B{SGdn`!h5%x2`_vX63|Wg>_>u^)C@Vt!D9p>fezb6*G55^{*I@f*Ix&
+z)xRL}vDnogWZ6#UqXGMHgTrsu_&6`Xyg^pC)4}I%MY=`Su#M;QhNbf!IS;=_FbHen
+z6O!6;ko`Iq_h*-S>=srzwPD|^VR`%lm31f|5V2!@-GM#p%Q|+guNtxq@{5LG<DhS8
+zf~}>$<G}V=_tS_MO5Lpq-s$R2J>b2r>Lxwn-I52%w#a#Wpv$8y`qKX=n%Q)pf@0JK
+w9~;%8;(Pskmhi>WAE?JiAGe0!vy=X+f)DreD&yOwlhlaMKR7)8fKjkN0C_`fH~;_u
+
+diff --git a/app/src/main/res/drawable-mdpi/splash_icon.webp b/app/src/main/res/drawable-mdpi/splash_icon.webp
+index 134a36565e6a134814adf7aa524b8d0cfcecae87..a116f6fec3cc7970b8e1464dc78ef1bd5541bb8c 100644
+GIT binary patch
+literal 2154
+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
+
+literal 930
+zcmV;T16}-5Nk&GR0{{S5MM6+kP&iDD0{{RoOaK@VhaeVA<}clu!u-#_Kp=%1T%rbp
+zK{=8nN0Q``7>D!EZdGSw<sA4%^nU_ez(1$=nC#jA14wF%9)TpaCHI$Nog`TRRKBko
+z<uCX=_`U>y=-YFaaFt6<xf$?`JI|i|6%y;@e#iSTkW~3D(X8^rsfqQ?#nQ)XFD3XL
+zr?!mW#l`^1U1=WKzjc}icBgGYlxJ5KK&H)a1se<UAySI~Sq%mI)kcSTiqs6av9-h?
+zY8&w9$mxK*6JU)tW|R-83Gn)(!#->(m>-Z0@cN>1z^REH?h_7yj7P@FVq--4gv$e2
+zIdFE`mSB-O#u#U)36SOw1sf}z$GgO)HnIntuQmp3OIkLvofEaqJwVC<rbF2w+E@&L
+zpSE>K8!&8id!-7RiTOw(9h}<6Rv@Qfm{?DAasb7~ydjHZg?rNtPO&M;2uz#GugYh@
+zcxe)wzA>9TNva^&*nb4R4y4B%1CXLG#S|Xwz_2mC%{O{1l0#+%FdizV{K5pMwk40k
+zpB3c+Pv`mwnL}VMZ|V_ktN=WJD;&uQ)CTz80uKJ53X+Whm>Y~}Bmq&u>G*?FkZco$
+zyA6S40BSlGesK!?vaoSmfkk$}uVb>oDUfQhMii3W`B6_{Zcqc@#}@;#NLKMHo~k=!
+z0pQy?21qF$fIsH;xB>u4^OQP#-uK860KlcLCkDQE7II~WXDGv>?gCU3$yozlL+-kf
+zaih!w&rzep)91Dx19v(-^VCs-0Dwzvxl7>n*z2rOaJ8SGJbRLhAoVMfJ>CO^`5C#2
+zTmz)_8L9amAoS13F82T~&#yTBMF3px-%$Nk&sgUNRCgNyiDjJPl)JPi!87ExPO#lY
+zlC$L?03fkU6T@|{t7i`Yu36UKcxq1q__@dQXP!Mk=H5J%E+IW+ZqXf)aZLdHUOp1n
+zO(<LANTuB5w)Dtgya{uMN62<n*$QVU|19O7h5o?$OH*v)*x16!L6ZF%;jSKO4>q}^
+zY>gx7h0|Rjx>b(I8#Uk1x$Tdjy^$+@*0{ZJ*8L(^ao=!19YWh6xoY%xsGJhrdd)Xv
+z9FMkg!NiC4KJ{OqU6=4}Gt|#2zOH-YtA_8B-cxX+8<%LrrAdGEFNVXlQuL*qTM<`F
+znqTyU`+c3q{_g*#d|=8SLR3o^{AoY;3jVtE4UPB*EI*dVKVsC!5d1^>MK=6%N>8{G
+E0Dc6-r2qf`
+
+diff --git a/app/src/main/res/drawable-xhdpi/splash_icon.webp b/app/src/main/res/drawable-xhdpi/splash_icon.webp
+index 10e7a194150ce76a8b2e3e9b1806b944c295f000..24f87caa5b681fbff616e701592b40b71050943a 100644
+GIT binary patch
+literal 3308
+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
+
+literal 1652
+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
+
+diff --git a/app/src/main/res/drawable-xxhdpi/splash_icon.webp b/app/src/main/res/drawable-xxhdpi/splash_icon.webp
+index 88cc5378e06bf3f07d12b49bf9bf149b844c6b9b..09d67a1897bf87f34f9bce8c97e431721c304d38 100644
+GIT binary patch
+literal 4408
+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
+
+literal 2362
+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
+
+diff --git a/app/src/main/res/drawable-xxxhdpi/splash_icon.webp b/app/src/main/res/drawable-xxxhdpi/splash_icon.webp
+index 643f5d0d77e76d474c1f2f286fd37ccb5cf42303..2a69b74f6e817a9d0e6e544beb33e72050646c50 100644
+GIT binary patch
+literal 5762
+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
+Az5oCK
+
+literal 3470
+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
+
+diff --git a/app/src/main/res/drawable/ic_launcher_foreground.xml b/app/src/main/res/drawable/ic_launcher_foreground.xml
+index 74bfa709834b1cd53767ee458b993ae70536d364..bc9f125db38c981f420aeefda20b150fd937a503 100755
+--- a/app/src/main/res/drawable/ic_launcher_foreground.xml
++++ b/app/src/main/res/drawable/ic_launcher_foreground.xml
+@@ -1,29 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="108dp"
+-    android:height="108dp"
+-    android:viewportWidth="108.0"
+-    android:viewportHeight="108.0">
+-  <group android:scaleX="0.07776"
+-      android:scaleY="0.07776"
+-      android:translateX="15.12"
+-      android:translateY="15.12">
+-    <path
+-        android:pathData="M474.4,272.2c115.3,-1.4 144.2,48.2 185.2,74.7c21.6,8.3 17.7,16.3 26.2,28.7c2.5,3.5 5.5,5 9.5,7.5c30.3,18.2 -10.8,39.6 -28.2,40.3c7.1,-4.6 13.2,-5.9 17.7,-12.4c-0.3,0 -0.6,0 -0.9,0c0,-0.3 0,-0.6 0,-0.9c-14.6,-4 -13.3,8.8 -29.2,6.2c3.5,-0.4 12.6,-5.8 12.4,-13.3c-11.9,-7.2 -31.6,-15.2 -46.9,-14.2c-0.1,0.4 -0.1,0.4 -0.2,0.8c36.3,24.2 25.7,57.3 47.1,63.8c-11.6,-0.5 -5.9,2.1 0,7.1c-14.6,-3 -16.1,-19.2 -23,-33.6c-7.8,-12.9 -15.4,-28.5 -23.9,-29.2c-2,9.2 2,56.4 14.7,46.6c-10,12.3 4.4,7.2 11,4.7c-23.9,19 -35.1,13.8 -42.8,-13.8c-6.2,-13.4 -14.6,-34.2 -19.5,-46.6c-2.8,-7.1 -7.5,-13.3 -13.6,-17.9c-41.8,-31.2 -72.8,-33.3 -116.9,-26.1c-11.1,-21.4 -27.5,-40.4 -38.9,-61.9C435,277.7 452,272.4 474.4,272.2z"
+-        android:fillColor="#2E84BF"/>
+-    <path
+-        android:pathData="M313.4,366C395.3,524.3 482,472.7 607.1,532.8c109.3,67.9 83.8,212.8 -30.1,257.7c0,-28.3 0,-56.6 0,-84.9c46.4,-45.1 20.7,-112.1 -37.1,-125c-68.8,-15 -145.6,-29.5 -191.7,-62.5C298,480.3 286.6,416.8 313.4,366z"
+-        android:fillColor="#2E84BF"/>
+-    <path
+-        android:pathData="M424.8,720.6c0.1,25.4 1.9,53.9 -0.9,77.8c-94.2,-25.7 -162.5,-103.3 -124.7,-192.8c0,4.7 0,9.4 0,14.2C307.8,680 359.3,712.6 424.8,720.6z"
+-        android:fillColor="#2E84BF"/>
+-    <path
+-        android:pathData="M247,228l138.9,37.1L500,444.7l47.8,-72.5c34.5,14.5 37,85.5 55.7,96.4l-23,34.5C477,474.9 387.8,469.9 351.3,394.7C317.9,341.3 247.1,228.1 247,228z"
+-        android:fillColor="#CE2828"/>
+-    <path
+-        android:pathData="M602.6,285.5c16.2,9.6 33.1,19.8 46.5,32.8c7.5,7.2 14.9,12.3 25.3,18.3c3.9,2.2 4.7,2.1 7.8,4.7L753,228l-137.1,37.1L602.6,285.5z"
+-        android:fillColor="#CE2828"/>
+-    <path
+-        android:pathData="M500.9,871l61.9,-50.4l0.9,-212.3c0,0 -4.5,-11.4 -85.2,-25.5c-17.1,-3 -29.7,-7.2 -29.8,-7.2l-12.3,-3.6l1.8,248.5L500.9,871z"
+-        android:fillColor="#CE2828"/>
++    android:width="108dp" android:height="108dp"
++    android:viewportWidth="1024" android:viewportHeight="1024">
++  <group android:scaleX="0.72" android:scaleY="0.72" android:translateX="143.36" android:translateY="143.36">
++    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M175,290 L500,290 L500,390 L405,390 L405,700 L337,755 L270,700 L270,390 L175,390 Z"/>
++    <path android:fillColor="#EAECF0" android:fillType="evenOdd" android:pathData="M540,290 L725,290 A127.5,127.5 0 0 1 725,545 L640,545 L640,700 L590,755 L540,700 Z M640,385 L695,385 A65,32.5 0 0 1 695,450 L640,450 Z"/>
++    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M630,505 L740,505 L860,770 L725,770 Z"/>
++    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M492,640 L532,640 L532,775 L512,742 L492,775 Z"/>
+   </group>
+ </vector>
+diff --git a/app/src/main/res/drawable/ic_mihon.xml b/app/src/main/res/drawable/ic_mihon.xml
+index 9055a1974b3b5d3d743f040304c4f65848223357..9a72a99779788eb8c8287bb8686446abf5e0ca53 100644
+--- a/app/src/main/res/drawable/ic_mihon.xml
++++ b/app/src/main/res/drawable/ic_mihon.xml
+@@ -1,24 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="48dp"
+-    android:height="48dp"
+-    android:viewportWidth="256"
+-    android:viewportHeight="256">
+-    <path
+-        android:fillColor="@android:color/white"
+-        android:pathData="M118.8,28.6c41.3,-0.5 51.7,17.3 66.4,26.8c7.7,3 6.3,5.8 9.4,10.3c0.9,1.3 2,1.8 3.4,2.7c10.9,6.5 -3.9,14.2 -10.1,14.4c2.5,-1.7 4.7,-2.1 6.3,-4.4c-0.1,0 -0.2,0 -0.3,0c0,-0.1 0,-0.2 0,-0.3c-5.2,-1.4 -4.8,3.2 -10.5,2.2c1.3,-0.1 4.5,-2.1 4.4,-4.8c-4.3,-2.6 -11.3,-5.4 -16.8,-5.1c0,0.1 0,0.1 -0.1,0.3c13,8.7 9.2,20.5 16.9,22.9c-4.2,-0.2 -2.1,0.8 0,2.5c-5.2,-1.1 -5.8,-6.9 -8.2,-12c-2.8,-4.6 -5.5,-10.2 -8.6,-10.5c-0.7,3.3 0.7,20.2 5.3,16.7c-3.6,4.4 1.6,2.6 3.9,1.7c-8.6,6.8 -12.6,4.9 -15.3,-4.9c-2.2,-4.8 -5.2,-12.3 -7,-16.7c-1,-2.5 -2.7,-4.8 -4.9,-6.4c-15,-11.2 -26.1,-11.9 -41.9,-9.4c-4,-7.7 -9.9,-14.5 -13.9,-22.2C104.7,30.6 110.8,28.7 118.8,28.6z" />
+-    <path
+-        android:fillColor="@android:color/white"
+-        android:pathData="M61.1,62.2c29.4,56.7 60.4,38.2 105.3,59.8c39.2,24.3 30,76.3 -10.8,92.4c0,-10.1 0,-20.3 0,-30.4c16.6,-16.2 7.4,-40.2 -13.3,-44.8c-24.7,-5.4 -52.2,-10.6 -68.7,-22.4C55.6,103.2 51.5,80.4 61.1,62.2z" />
+-    <path
+-        android:fillColor="@android:color/white"
+-        android:pathData="M101.1,189.3c0,9.1 0.7,19.3 -0.3,27.9C67,208 42.5,180.2 56,148.1c0,1.7 0,3.4 0,5.1C59.1,174.8 77.6,186.5 101.1,189.3z" />
+-    <path
+-        android:fillColor="@android:color/white"
+-        android:pathData="M37.3,12.8l49.8,13.3L128,90.4l17.1,-26c12.4,5.2 13.3,30.6 20,34.6l-8.2,12.4c-37.1,-10.1 -69.1,-11.9 -82.1,-38.8C62.7,53.4 37.4,12.8 37.3,12.8z" />
+-    <path
+-        android:fillColor="@android:color/white"
+-        android:pathData="M164.8,33.4c5.8,3.4 11.9,7.1 16.7,11.8c2.7,2.6 5.3,4.4 9.1,6.6c1.4,0.8 1.7,0.8 2.8,1.7l25.4,-40.6l-49.1,13.3L164.8,33.4z" />
+-    <path
+-        android:fillColor="@android:color/white"
+-        android:pathData="M128.3,243.2l22.2,-18.1l0.3,-76.1c0,0 -1.6,-4.1 -30.5,-9.1c-6.1,-1.1 -10.6,-2.6 -10.7,-2.6l-4.4,-1.3l0.6,89.1L128.3,243.2z" />
++    android:width="108dp" android:height="108dp"
++    android:viewportWidth="1024" android:viewportHeight="1024">
++  <group android:scaleX="0.92" android:scaleY="0.92" android:translateX="40.96" android:translateY="40.96">
++    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M175,290 L500,290 L500,390 L405,390 L405,700 L337,755 L270,700 L270,390 L175,390 Z"/>
++    <path android:fillColor="#EAECF0" android:fillType="evenOdd" android:pathData="M540,290 L725,290 A127.5,127.5 0 0 1 725,545 L640,545 L640,700 L590,755 L540,700 Z M640,385 L695,385 A65,32.5 0 0 1 695,450 L640,450 Z"/>
++    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M630,505 L740,505 L860,770 L725,770 Z"/>
++    <path android:fillColor="#F0B90B" android:fillType="evenOdd" android:pathData="M492,640 L532,640 L532,775 L512,742 L492,775 Z"/>
++  </group>
+ </vector>
+diff --git a/app/src/main/res/drawable/ic_tachi_monochrome_launcher.xml b/app/src/main/res/drawable/ic_tachi_monochrome_launcher.xml
+index 732b8e963ee58dae52809302833df999da752e4c..61b13ec6c530475b4730c54bf3fd246ee426a418 100644
+--- a/app/src/main/res/drawable/ic_tachi_monochrome_launcher.xml
++++ b/app/src/main/res/drawable/ic_tachi_monochrome_launcher.xml
+@@ -1,24 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="108dp"
+-    android:height="108dp"
+-    android:viewportWidth="108"
+-    android:viewportHeight="108">
+-  <path
+-      android:pathData="M52.2,35c7.9,-0.1 9.9,3.3 12.7,5.1c1.5,0.6 1.2,1.1 1.8,2c0.2,0.2 0.4,0.3 0.7,0.5c2.1,1.2 -0.7,2.7 -1.9,2.8c0.5,-0.3 0.9,-0.4 1.2,-0.8c0,0 0,0 -0.1,0c0,0 0,0 0,-0.1c-1,-0.3 -0.9,0.6 -2,0.4c0.2,0 0.9,-0.4 0.8,-0.9c-0.8,-0.5 -2.2,-1 -3.2,-1c0,0 0,0 0,0.1c2.5,1.7 1.8,3.9 3.2,4.4c-0.8,0 -0.4,0.1 0,0.5c-1,-0.2 -1.1,-1.3 -1.6,-2.3c-0.5,-0.9 -1.1,-2 -1.6,-2c-0.1,0.6 0.1,3.9 1,3.2c-0.7,0.8 0.3,0.5 0.8,0.3c-1.6,1.3 -2.4,0.9 -2.9,-0.9c-0.4,-0.9 -1,-2.3 -1.3,-3.2c-0.2,-0.5 -0.5,-0.9 -0.9,-1.2c-2.9,-2.1 -5,-2.3 -8,-1.8c-0.8,-1.5 -1.9,-2.8 -2.7,-4.2C49.6,35.4 50.7,35 52.2,35z"
+-      android:fillColor="#000000"/>
+-  <path
+-      android:pathData="M41.2,41.4c5.6,10.8 11.5,7.3 20.1,11.4c7.5,4.6 5.7,14.6 -2.1,17.6c0,-1.9 0,-3.9 0,-5.8c3.2,-3.1 1.4,-7.7 -2.5,-8.6c-4.7,-1 -10,-2 -13.1,-4.3C40.2,49.3 39.4,44.9 41.2,41.4z"
+-      android:fillColor="#000000"/>
+-  <path
+-      android:pathData="M48.9,65.7c0,1.7 0.1,3.7 -0.1,5.3c-6.4,-1.8 -11.1,-7.1 -8.5,-13.2c0,0.3 0,0.6 0,1C40.8,62.9 44.4,65.2 48.9,65.7z"
+-      android:fillColor="#000000"/>
+-  <path
+-      android:pathData="M36.7,32l9.5,2.5L54,46.8l3.3,-5c2.4,1 2.5,5.9 3.8,6.6l-1.6,2.4c-7.1,-1.9 -13.2,-2.3 -15.7,-7.4C41.5,39.8 36.7,32 36.7,32z"
+-      android:fillColor="#000000"/>
+-  <path
+-      android:pathData="M61,35.9c1.1,0.7 2.3,1.4 3.2,2.2c0.5,0.5 1,0.8 1.7,1.3c0.3,0.2 0.3,0.1 0.5,0.3l4.8,-7.8l-9.4,2.5L61,35.9z"
+-      android:fillColor="#000000"/>
+-  <path
+-      android:pathData="M54.1,76l4.2,-3.4L58.4,58c0,0 -0.3,-0.8 -5.8,-1.7c-1.2,-0.2 -2,-0.5 -2,-0.5l-0.8,-0.2l0.1,17L54.1,76z"
+-      android:fillColor="#000000"/>
++    android:width="108dp" android:height="108dp"
++    android:viewportWidth="1024" android:viewportHeight="1024">
++  <group android:scaleX="0.72" android:scaleY="0.72" android:translateX="143.36" android:translateY="143.36">
++    <path android:fillColor="#000000" android:fillType="evenOdd" android:pathData="M175,290 L500,290 L500,390 L405,390 L405,700 L337,755 L270,700 L270,390 L175,390 Z"/>
++    <path android:fillColor="#000000" android:fillType="evenOdd" android:pathData="M540,290 L725,290 A127.5,127.5 0 0 1 725,545 L640,545 L640,700 L590,755 L540,700 Z M640,385 L695,385 A65,32.5 0 0 1 695,450 L640,450 Z"/>
++    <path android:fillColor="#000000" android:fillType="evenOdd" android:pathData="M630,505 L740,505 L860,770 L725,770 Z"/>
++    <path android:fillColor="#000000" android:fillType="evenOdd" an

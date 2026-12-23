@@ -1,0 +1,2071 @@
+ }
++                        activeSession?.let { (_, sessionId) ->
++                            val _ = runCatching { packageInstaller.abandonSession(sessionId) }
++                        }
+                         continueQueue(InstallStep.Error)
+                         return
+                     }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/installer/ShizukuInstaller.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/installer/ShizukuInstaller.kt
+index 7d01b26c3ac12ec2ff957f166b8d4cbe61d2b6ff..f82e89ec8cb5674ac852d969eaa15c2e9da3cde5 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/extension/installer/ShizukuInstaller.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/extension/installer/ShizukuInstaller.kt
+@@ -14,6 +14,8 @@ import android.os.IBinder
+ import androidx.core.content.ContextCompat
+ import eu.kanade.tachiyomi.BuildConfig
+ import eu.kanade.tachiyomi.extension.model.InstallStep
++import eu.kanade.tachiyomi.extension.util.ExtensionInstallActivity
++import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
+ import eu.kanade.tachiyomi.util.system.toast
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+@@ -80,7 +82,9 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
+ 
+     private val shizukuDeadListener = Shizuku.OnBinderDeadListener {
+         logcat { "Shizuku was killed prematurely" }
+-        service.stopSelf()
++        // SY -->
++        fallbackToSystemInstaller()
++        // SY <--
+     }
+ 
+     private val shizukuPermissionListener = object : Shizuku.OnRequestPermissionResultListener {
+@@ -90,7 +94,10 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
+                     checkQueue()
+                     Shizuku.bindUserService(shizukuArgs, connection)
+                 } else {
+-                    service.stopSelf()
++                    // SY -->
++                    // Permission denied: use the system installer prompt
++                    fallbackToSystemInstaller()
++                    // SY <--
+                 }
+                 Shizuku.removeRequestPermissionResultListener(this)
+             }
+@@ -102,7 +109,9 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
+         if (!Shizuku.pingBinder()) {
+             logcat(LogPriority.ERROR) { "Shizuku is not ready to use" }
+             service.toast(MR.strings.ext_installer_shizuku_stopped)
+-            service.stopSelf()
++            // SY -->
++            fallbackToSystemInstaller()
++            // SY <--
+             return
+         }
+ 
+@@ -116,6 +125,34 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
+ 
+     override var ready = false
+ 
++    // SY -->
++    /**
++     * Shizuku is unavailable or permission was denied: hand queued entries
++     * to the system installer (with its Android prompt) instead of failing.
++     * Extensions still end up system-installed either way.
++     */
++    private fun fallbackToSystemInstaller() {
++        val entries = drainEntries()
++        if (entries.isEmpty()) {
++            service.stopSelf()
++            return
++        }
++        logcat(LogPriority.WARN) { "Falling back to system installer for ${entries.size} extension(s)" }
++        for (entry in entries) {
++            val intent = Intent(service, ExtensionInstallActivity::class.java)
++                .setDataAndType(entry.uri, ExtensionInstaller.APK_MIME)
++                .putExtra(ExtensionInstaller.EXTRA_DOWNLOAD_ID, entry.downloadId)
++                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
++            try {
++                service.startActivity(intent)
++            } catch (e: Exception) {
++                logcat(LogPriority.ERROR, e) { "System installer fallback failed" }
++            }
++        }
++        service.stopSelf()
++    }
++    // SY <--
++
+     override fun processEntry(entry: Entry) {
+         super.processEntry(entry)
+         scope.launch {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionInstaller.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionInstaller.kt
+index 3ff2f762502a01cd0a653f11c04781ee6d5e5993..c380c955b4810ef22d3845dd1b78b57ef43e520c 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionInstaller.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionInstaller.kt
+@@ -13,7 +13,9 @@ import eu.kanade.tachiyomi.extension.model.InstallStep
+ import eu.kanade.tachiyomi.network.NetworkHelper
+ import eu.kanade.tachiyomi.network.await
+ import eu.kanade.tachiyomi.util.storage.getUriCompat
++import eu.kanade.tachiyomi.util.system.hasMiuiPackageInstaller
+ import eu.kanade.tachiyomi.util.system.isPackageInstalled
++import eu.kanade.tachiyomi.util.system.isShizukuInstalled
+ import eu.kanade.tachiyomi.util.system.startActivityOrToast
+ import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.CoroutineScope
+@@ -29,6 +31,7 @@ import logcat.LogPriority
+ import mihon.core.metro.AppCoroutineScope
+ import okhttp3.OkHttpClient
+ import okhttp3.Request
++import rikka.shizuku.Shizuku
+ import tachiyomi.core.common.util.system.logcat
+ import java.io.File
+ import java.util.concurrent.ConcurrentHashMap
+@@ -52,6 +55,26 @@ class ExtensionInstaller(
+ 
+     private val httpClient: OkHttpClient by lazy { networkHelper.client }
+ 
++    // SY -->
++    fun installerMode(): BasePreferences.ExtensionInstaller = extensionInstaller.get()
++
++    /** Shizuku can install silently as a system app only while its binder
++     *  is alive and permission was granted. */
++    fun isShizukuReady(): Boolean = try {
++        context.isShizukuInstalled && Shizuku.pingBinder() &&
++            Shizuku.checkSelfPermission() == android.content.pm.PackageManager.PERMISSION_GRANTED
++    } catch (e: Exception) {
++        logcat(LogPriority.INFO, e) { "Shizuku readiness check failed" }
++        false
++    }
++
++    private fun isShizukuAlive(): Boolean = try {
++        context.isShizukuInstalled && Shizuku.pingBinder()
++    } catch (e: Exception) {
++        false
++    }
++    // SY <--
++
+     /**
+      * Adds the given extension to the downloads queue and returns an observable containing its
+      * step in the installation process.
+@@ -134,7 +157,26 @@ class ExtensionInstaller(
+             return
+         }
+ 
+-        when (val installer = extensionInstaller.get()) {
++        // SY -->
++        // Shizuku chosen but not running: fall back to the system installer
++        // with its prompt instead of failing. If Shizuku is alive but
++        // permission is missing, its own permission request runs first and
++        // a denial falls back inside ShizukuInstaller.
++        val chosen = extensionInstaller.get()
++        val installer = if (
++            chosen == BasePreferences.ExtensionInstaller.SHIZUKU && !isShizukuAlive()
++        ) {
++            logcat(LogPriority.WARN) { "Shizuku not available, using system installer" }
++            if (context.hasMiuiPackageInstaller) {
++                BasePreferences.ExtensionInstaller.LEGACY
++            } else {
++                BasePreferences.ExtensionInstaller.PACKAGEINSTALLER
++            }
++        } else {
++            chosen
++        }
++        // SY <--
++        when (installer) {
+             BasePreferences.ExtensionInstaller.LEGACY -> {
+                 val intent = Intent(context, ExtensionInstallActivity::class.java)
+                     .setDataAndType(tempFile.getUriCompat(context), APK_MIME)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionLoader.kt b/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionLoader.kt
+index bae59273fd7a180da10fc5c71728d6c9782679c7..2f220d84e2e2e6eb3e72eec29ce7d86dcc75a8e8 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionLoader.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/extension/util/ExtensionLoader.kt
+@@ -24,6 +24,7 @@ import mihon.data.dalvik.DelegateLastClassLoaderCompat
+ import mihon.domain.extension.model.ContentWarning
+ import mihon.domain.extension.model.ExtensionStore
+ import tachiyomi.core.common.util.system.logcat
++import tachiyomi.domain.source.model.legacyLang
+ import java.io.File
+ import java.io.IOException
+ 
+@@ -46,13 +47,12 @@ internal object ExtensionLoader {
+     private const val EXTENSION_FEATURE = "tachiyomi.extension"
+     private const val METADATA_SOURCE_CLASS = "tachiyomi.extension.class"
+     private const val METADATA_SOURCE_FACTORY = "tachiyomi.extension.factory"
+-    private const val METADATA_NSFW = "tachiyomi.extension.nsfw"
+ 
+     private const val METADATA_NAME = "tachiyomix.name"
+     private const val METADATA_EXTENSION_LIB = "tachiyomix.extensionLib"
+     private const val METADATA_CONTENT_WARNING = "tachiyomix.contentWarning"
+ 
+-    private val SUPPORTED_LIB_VERSIONS = listOf(1.4, 1.6)
++    val SUPPORTED_LIB_VERSIONS = listOf(1.6)
+ 
+     @Suppress("DEPRECATION")
+     private val PACKAGE_FLAGS = PackageManager.GET_CONFIGURATIONS or
+@@ -118,7 +118,12 @@ internal object ExtensionLoader {
+     ): List<Extension.Installed> {
+         val trustExtension = context.appGraph.trustExtension
+         val sourcePreferences = context.appGraph.sourcePreferences
++        // SY -->
++        // A switched-off store doesn't vouch for extension signatures either
++        val disabledStores = sourcePreferences.disabledExtensionStores.get()
+         val stores = context.appGraph.extensionStoreRepository.getAllAsFlow().first()
++            .filterNot { it.indexUrl in disabledStores }
++        // SY <--
+         val enabledContentWarnings = sourcePreferences.enabledContentWarnings.get()
+         val applyContentWarningsToInstalled = sourcePreferences.applyContentWarningsToInstalled.get()
+ 
+@@ -302,29 +307,19 @@ internal object ExtensionLoader {
+         applyContentWarningsToInstalled: Boolean,
+         alreadyLoaded: Extension.Loaded? = null,
+     ): Extension.Installed {
+-        val pkgManager = context.packageManager
+         val pkgInfo = extensionInfo.packageInfo
+         val appInfo = pkgInfo.applicationInfo
+         val metaData = appInfo?.metaData
+         val pkgName = pkgInfo.packageName
+ 
+-        val extName = metaData?.getString(METADATA_NAME)
+-            ?: appInfo?.let { pkgManager.getApplicationLabel(it).toString().substringAfter("Tachiyomi: ") }
+-            ?: pkgName
++        val extName = metaData?.getString(METADATA_NAME) ?: pkgName
+         val versionName = pkgInfo.versionName
+         val versionCode = PackageInfoCompat.getLongVersionCode(pkgInfo)
+         val signatures = getSignatures(pkgInfo).orEmpty()
+         val store = stores.firstOrNull { it.signingKey in signatures }
+-        val contentWarning = when {
+-            metaData == null -> ContentWarning.SAFE
+-            metaData.containsKey(METADATA_CONTENT_WARNING) -> {
+-                when (metaData.getInt(METADATA_CONTENT_WARNING)) {
+-                    1 -> ContentWarning.MIXED
+-                    2 -> ContentWarning.NSFW
+-                    else -> ContentWarning.SAFE
+-                }
+-            }
+-            metaData.getInt(METADATA_NSFW) == 1 -> ContentWarning.NSFW
++        val contentWarning = when (metaData?.getInt(METADATA_CONTENT_WARNING)) {
++            1 -> ContentWarning.MIXED
++            2 -> ContentWarning.NSFW
+             else -> ContentWarning.SAFE
+         }
+ 
+@@ -359,7 +354,6 @@ internal object ExtensionLoader {
+             .takeUnless { it == 0.0f }
+             ?.toString()
+             ?.toDouble()
+-            ?: versionName.substringBeforeLast('.').toDoubleOrNull()
+         if (libVersion == null || libVersion !in SUPPORTED_LIB_VERSIONS) {
+             logcat(LogPriority.WARN) {
+                 "Lib version is $libVersion, while only version(s) ${SUPPORTED_LIB_VERSIONS.joinToString()} are supported"
+@@ -428,7 +422,7 @@ internal object ExtensionLoader {
+                 }
+             }
+ 
+-        val langs = sources.map { it.lang }.toSet()
++        val langs = sources.map { it.legacyLang }.toSet()
+         val lang = when (langs.size) {
+             0 -> ""
+             1 -> langs.first()
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/source/AndroidSourceManager.kt b/app/src/main/java/eu/kanade/tachiyomi/source/AndroidSourceManager.kt
+index 18778d868345f7343b6ace0ab0a7916552d32ae0..c65d7baa34774c39fbccf8337a14376b72c00ba1 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/source/AndroidSourceManager.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/source/AndroidSourceManager.kt
+@@ -223,7 +223,7 @@ class AndroidSourceManager(
+         scope.launch {
+             val dbSource = sourceRepository.getStubSource(source.id)
+             if (dbSource == source) return@launch
+-            sourceRepository.upsertStubSource(source.id, source.lang, source.name)
++            sourceRepository.upsertStubSource(source.id, source.language, source.name)
+             if (dbSource != null) {
+                 downloadManager.value.renameSource(dbSource, source)
+             }
+@@ -238,7 +238,7 @@ class AndroidSourceManager(
+             registerStubSource(it)
+             return it
+         }
+-        return StubSource(id = id, lang = "", name = "")
++        return StubSource(id = id, language = "", name = "")
+     }
+ 
+     // SY -->
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/source/SourceExtensions.kt b/app/src/main/java/eu/kanade/tachiyomi/source/SourceExtensions.kt
+index 75c0ae94726a44a90883ee92f8976e91e8cdb22a..81db31fc0da37c635355811aec25f35d23d0e766 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/source/SourceExtensions.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/source/SourceExtensions.kt
+@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.source
+ import eu.kanade.domain.source.service.SourcePreferences
+ import eu.kanade.tachiyomi.source.online.HttpSource
+ import tachiyomi.domain.source.model.StubSource
++import tachiyomi.domain.source.model.legacyLang
+ import tachiyomi.source.local.isLocal
+ 
+ fun Source.getNameForMangaInfo(
+@@ -14,7 +15,7 @@ fun Source.getNameForMangaInfo(
+     val enabledLanguages = preferences.enabledLanguages.get()
+         .filterNot { it in listOf("all", "other") }
+     val hasOneActiveLanguages = enabledLanguages.size == 1
+-    val isInEnabledLanguages = lang in enabledLanguages
++    val isInEnabledLanguages = legacyLang in enabledLanguages
+     return when {
+         // SY -->
+         !mergeSources.isNullOrEmpty() -> getMergedSourcesString(
+@@ -58,4 +59,4 @@ fun Source.isLocalOrStub(): Boolean = isLocal() || this is StubSource
+  * no such [toString], and the default one changes on every launch, which would move its downloads.
+  */
+ val Source.displayName: String
+-    get() = if (this is HttpSource || isLocalOrStub()) toString() else "$name (${lang.uppercase()})"
++    get() = if (this is HttpSource || isLocalOrStub()) toString() else "$name (${legacyLang.uppercase()})"
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/source/online/all/MangaDex.kt b/app/src/main/java/eu/kanade/tachiyomi/source/online/all/MangaDex.kt
+index 0bbbc6f2c3cf1e5c9bf2c60236f0c7925dca25df..a4f431d5a2ba6bb4bea42ed901247ec3d6e8d527 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/source/online/all/MangaDex.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/source/online/all/MangaDex.kt
+@@ -100,7 +100,7 @@ class MangaDex(
+ 
+     override val headers: Headers = delegate.headers.newBuilder()
+         .removeAll("User-Agent")
+-        .add("User-Agent", "TachiyomiSY v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
++        .add("User-Agent", "TachiRis v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
+         .build()
+ 
+     private val loginHelper = MangaDexLoginHelper(network.client, trackPreferences, mdList, mdList.interceptor, headers)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/source/online/all/MergedSource.kt b/app/src/main/java/eu/kanade/tachiyomi/source/online/all/MergedSource.kt
+index 35acd24169af0049935a576b3dc101e13addabf3..cb412046bbab809f61295e702492276956fa0ea3 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/source/online/all/MergedSource.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/source/online/all/MergedSource.kt
+@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.source.model.SManga
+ import eu.kanade.tachiyomi.source.model.SMangaUpdate
+ import eu.kanade.tachiyomi.source.model.copy
+ import eu.kanade.tachiyomi.source.online.HttpSource
++import exh.source.LIBRARY_UPDATE_EXCLUDED_SOURCES
+ import exh.source.MERGED_SOURCE_ID
+ import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.Dispatchers
+@@ -106,8 +107,13 @@ class MergedSource(
+         fetchDetails: Boolean,
+         fetchChapters: Boolean,
+     ): SMangaUpdate {
++        // SY -->
++        // The merged details are assembled from the child rows in the database (no
++        // network), but assembling them still costs several queries per merge. When the
++        // caller did not request details, return the input unchanged like the contract
++        // allows and let the chapters path do the work.
+         return SMangaUpdate(
+-            getMangaDetails(manga),
++            if (fetchDetails) getMangaDetails(manga) else manga,
+             emptyList(),
+         )
+     }
+@@ -155,11 +161,21 @@ class MergedSource(
+                             try {
+                                 val (source, loadedManga, _) = entry.load()
+                                 if (loadedManga != null && entry.fetchChapterUpdates) {
++                                    // SY -->
++                                    // Metadata-driven sources (the E-Hentai family: their
++                                    // tags and rating live in the details page) keep their
++                                    // details refresh here. Skipping it for them would
++                                    // silently freeze the metadata search of merged entries,
++                                    // which the old always-fetch-details behavior
++                                    // maintained; for every other source the chapters-only
++                                    // fetch is enough and saves one request per child.
++                                    val wantsDetails = source.id in LIBRARY_UPDATE_EXCLUDED_SOURCES
++                                    // SY <--
+                                     val results = updateMangaFromRemote(
+                                         source,
+                                         loadedManga,
+-                                        fetchDetails = false,
+-                                        fetchChapters = true,
++                                        updateDetails = wantsDetails,
++                                        updateChapters = true,
+                                     ).getOrThrow().newChapters
+ 
+                                     if (downloadChapters && entry.downloadChapters) {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/source/online/english/HentaiNexus.kt b/app/src/main/java/eu/kanade/tachiyomi/source/online/english/HentaiNexus.kt
+index 71a10d5e1164520777b4d55059994161760c39f5..8a1d2fa595e6c5a37c813d0fc4f970b698ca7d07 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/source/online/english/HentaiNexus.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/source/online/english/HentaiNexus.kt
+@@ -74,7 +74,7 @@ class HentaiNexus(
+     ): SMangaUpdate {
+         val newChapters = if (fetchChapters) {
+             super<DelegatedHttpSource>.getMangaUpdate(manga, chapters, fetchDetails = false, fetchChapters = true)
+-                .chapters
++                .chapters()
+         } else {
+             chapters
+         }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/source/online/english/NineHentai.kt b/app/src/main/java/eu/kanade/tachiyomi/source/online/english/NineHentai.kt
+index 6ad4e7ff0aa672f3a0154fff4eb069d8c24f3f6c..519cf139122bb2ff89426e52d06534e3ea9ab850 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/source/online/english/NineHentai.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/source/online/english/NineHentai.kt
+@@ -98,7 +98,7 @@ class NineHentai(
+     ): SMangaUpdate {
+         val newChapters = if (fetchChapters) {
+             super<DelegatedHttpSource>.getMangaUpdate(manga, chapters, fetchDetails = false, fetchChapters = true)
+-                .chapters
++                .chapters()
+         } else {
+             chapters
+         }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/base/activity/BaseActivity.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/base/activity/BaseActivity.kt
+index c97fd7bbbf7c6f4eee1b4cc8922f9e967e998a2c..678b547447a3d81307a9250c54a8c25906fddbda 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/base/activity/BaseActivity.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/base/activity/BaseActivity.kt
+@@ -3,11 +3,19 @@ package eu.kanade.tachiyomi.ui.base.activity
+ import android.content.Context
+ import android.os.Bundle
+ import androidx.appcompat.app.AppCompatActivity
++import androidx.core.app.ActivityCompat
++import androidx.lifecycle.lifecycleScope
++import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
+ import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
+ import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegateImpl
+ import eu.kanade.tachiyomi.ui.base.delegate.ThemingDelegate
+ import eu.kanade.tachiyomi.ui.base.delegate.ThemingDelegateImpl
+ import eu.kanade.tachiyomi.util.system.prepareTabletUiContext
++import kotlinx.coroutines.flow.combine
++import kotlinx.coroutines.flow.distinctUntilChanged
++import kotlinx.coroutines.flow.drop
++import kotlinx.coroutines.flow.launchIn
++import kotlinx.coroutines.flow.onEach
+ import mihon.app.di.appGraph
+ 
+ open class BaseActivity :
+@@ -23,5 +31,15 @@ open class BaseActivity :
+     override fun onCreate(savedInstanceState: Bundle?) {
+         applyAppTheme(this)
+         super.onCreate(savedInstanceState)
++
++        val uiPreferences = appGraph.uiPreferences
++        uiPreferences.themeMode.changes()
++            .onEach(::setAppCompatDelegateThemeMode)
++            .launchIn(lifecycleScope)
++        combine(uiPreferences.appTheme.changes(), uiPreferences.themeDarkAmoled.changes(), ::Pair)
++            .distinctUntilChanged()
++            .drop(1)
++            .onEach { ActivityCompat.recreate(this) }
++            .launchIn(lifecycleScope)
+     }
+ }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsTab.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsTab.kt
+index 92e9a3a18c867767b73356ccd280237de4f3051c..fbb18304e4007487be36d6e13ac8fe3e461ce2b9 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsTab.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsTab.kt
+@@ -10,9 +10,11 @@ import androidx.compose.ui.platform.LocalContext
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import eu.kanade.presentation.browse.ExtensionScreen
+ import eu.kanade.presentation.browse.PrivateExtensionUninstallDialog
++import eu.kanade.presentation.browse.UnsupportedExtensionDialog
+ import eu.kanade.presentation.components.AppBar
+ import eu.kanade.presentation.components.TabContent
+ import eu.kanade.tachiyomi.extension.model.Extension
++import eu.kanade.tachiyomi.extension.util.ExtensionLoader
+ import eu.kanade.tachiyomi.util.system.isPackageInstalled
+ import mihon.core.navigation.ExtensionDetailsRoute
+ import mihon.core.navigation.ExtensionFilterRoute
+@@ -31,6 +33,14 @@ fun extensionsTab(
+ 
+     val updatesCount by extensionsViewModel.updatesCount.collectAsStateWithLifecycle()
+     var privateExtensionToUninstall by remember { mutableStateOf<Extension.Installed?>(null) }
++    var showUnsupportedDialog by remember { mutableStateOf(false) }
++    val installExtension = { extension: Extension.Available ->
++        if (extension.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS) {
++            extensionsViewModel.installExtension(extension)
++        } else {
++            showUnsupportedDialog = true
++        }
++    }
+ 
+     return TabContent(
+         titleRes = MR.strings.label_extensions,
+@@ -59,7 +69,7 @@ fun extensionsTab(
+                 searchQuery = state.searchQuery,
+                 onLongClickItem = { extension ->
+                     when (extension) {
+-                        is Extension.Available -> extensionsViewModel.installExtension(extension)
++                        is Extension.Available -> installExtension(extension)
+                         is Extension.Installed -> {
+                             if (context.isPackageInstalled(extension.pkgName)) {
+                                 extensionsViewModel.uninstallExtension(extension)
+@@ -82,9 +92,12 @@ fun extensionsTab(
+                         )
+                     }
+                 },
+-                onInstallExtension = extensionsViewModel::installExtension,
++                onInstallExtension = installExtension,
+                 onOpenExtension = { navigator.push(ExtensionDetailsRoute(it.pkgName)) },
+                 onTrustExtension = { extensionsViewModel.trustExtension(it) },
++                // SY -->
++                onTrustAllExtensions = extensionsViewModel::trustAllExtensions,
++                // SY <--
+                 onUninstallExtension = { extensionsViewModel.uninstallExtension(it) },
+                 onUpdateExtension = extensionsViewModel::updateExtension,
+                 onRefresh = extensionsViewModel::findAvailableExtensions,
+@@ -101,6 +114,12 @@ fun extensionsTab(
+                     },
+                 )
+             }
++
++            if (showUnsupportedDialog) {
++                UnsupportedExtensionDialog(
++                    onDismissRequest = { showUnsupportedDialog = false },
++                )
++            }
+         },
+     )
+ }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt
+index 3ef63645e4085845b2c9c1a12f46ad53e3cdb81b..b8ae8c7a2ac608963ac98ed891fd53db335a68c7 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/ExtensionsViewModel.kt
+@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
+ import kotlinx.coroutines.flow.StateFlow
+ import kotlinx.coroutines.flow.WhileSubscribed
+ import kotlinx.coroutines.flow.collect
++import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.flow.combine
+ import kotlinx.coroutines.flow.debounce
+ import kotlinx.coroutines.flow.flowOn
+@@ -35,9 +36,12 @@ import kotlinx.coroutines.flow.onEach
+ import kotlinx.coroutines.flow.stateIn
+ import kotlinx.coroutines.flow.takeWhile
+ import kotlinx.coroutines.flow.update
++import kotlinx.coroutines.Job
+ import kotlinx.coroutines.launch
++import kotlinx.coroutines.withTimeoutOrNull
+ import tachiyomi.i18n.MR
+ import kotlin.time.Duration
++import kotlin.time.Duration.Companion.minutes
+ import kotlin.time.Duration.Companion.seconds
+ 
+ @Inject
+@@ -67,6 +71,13 @@ class ExtensionsViewModel(
+         ExtensionUiModel.Item(it, map[it.pkgName] ?: InstallStep.Idle)
+     }
+ 
++    // SY -->
++    private data class ItemsResult(
++        val groups: ItemGroups,
++        val untrustedCount: Int,
++    )
++    // SY <--
++
+     @Suppress("LocalVariableName")
+     private val items = combine(
+         searchQuery
+@@ -76,7 +87,7 @@ class ExtensionsViewModel(
+         currentDownloads,
+         getExtensions.subscribe(),
+     ) { predicate, downloads, (_updates, _loaded, _available, _notLoaded) ->
+-        buildMap {
++        val groups = buildMap {
+             val updates = _updates.filter(predicate).map(extensionMapper(downloads))
+             if (updates.isNotEmpty()) {
+                 put(ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending), updates)
+@@ -104,6 +115,14 @@ class ExtensionsViewModel(
+                 putAll(languagesWithExtensions)
+             }
+         }
++        // SY -->
++        ItemsResult(
++            groups = groups,
++            untrustedCount = _notLoaded.count {
++                it.reason is Extension.NotLoaded.Reason.Untrusted
++            },
++        )
++        // SY <--
+     }
+         .flowOn(Dispatchers.Default)
+         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
+@@ -118,7 +137,10 @@ class ExtensionsViewModel(
+         State(
+             isLoading = items == null,
+             isRefreshing = isRefreshing,
+-            items = items.orEmpty(),
++            items = items?.groups.orEmpty(),
++            // SY -->
++            untrustedCount = items?.untrustedCount ?: 0,
++            // SY <--
+             updates = updates,
+             installer = installer,
+             searchQuery = searchQuery,
+@@ -127,8 +149,10 @@ class ExtensionsViewModel(
+         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
+ 
+     init {
+-
+-        viewModelScope.launch(Dispatchers.IO) { findAvailableExtensions() }
++        // SY -->
++        // Cached catalog on tab open; pull-to-refresh forces a refetch
++        viewModelScope.launch(Dispatchers.IO) { extensionManager.findAvailableExtensions() }
++        // SY <--
+     }
+ 
+     fun searchQueryPredicate(query: String): (Extension) -> Boolean {
+@@ -165,14 +189,33 @@ class ExtensionsViewModel(
+         searchQuery.update { query }
+     }
+ 
++    // SY -->
++    private var updateAllJob: Job? = null
++    // SY <--
++
+     fun updateAllExtensions() {
+-        viewModelScope.launch(Dispatchers.IO) {
+-            state.value.items.values.flatten()
++        // SY -->
++        // One at a time through the system installer: each extension gets
++        // its own Android prompt, and prompts must not pile up or cancel
++        // each other. Extensions stay system-installed, so they are not
++        // lost when the app is deleted.
++        if (updateAllJob?.isActive == true) return
++        updateAllJob = viewModelScope.launch(Dispatchers.IO) {
++            val updates = state.value.items.values.flatten()
+                 .map { it.extension }
+                 .filterIsInstance<Extension.Installed>()
+                 .filter { it.hasUpdate }
+-                .forEach(::updateExtension)
++                .distinctBy { it.pkgName }
++            for (extension in updates) {
++                withTimeoutOrNull(5.minutes) {
++                    extensionManager.updateExtension(extension)
++                        .onEach { addDownloadState(extension, it) }
++                        .first { it == InstallStep.Installed || it == InstallStep.Error || it == InstallStep.Idle }
++                }
++                removeDownloadState(extension)
++            }
+         }
++        // SY <--
+     }
+ 
+     fun installExtension(extension: Extension.Available) {
+@@ -215,7 +258,10 @@ class ExtensionsViewModel(
+         viewModelScope.launch(Dispatchers.IO) {
+             isRefreshing.update { true }
+ 
+-            extensionManager.findAvailableExtensions()
++            // SY -->
++            // Pull-to-refresh always refetches; tab init goes through the cache
++            extensionManager.findAvailableExtensions(force = true)
++            // SY <--
+ 
+             // Fake slower refresh so it doesn't seem like it's not doing anything
+             delay(1.seconds)
+@@ -228,11 +274,22 @@ class ExtensionsViewModel(
+         extensionManager.trust(extension)
+     }
+ 
++    // SY -->
++    fun trustAllExtensions() {
++        viewModelScope.launch(Dispatchers.IO) {
++            extensionManager.trustAllUntrusted()
++        }
++    }
++    // SY <--
++
+     @Immutable
+     data class State(
+         val isLoading: Boolean = true,
+         val isRefreshing: Boolean = false,
+         val items: ItemGroups = mutableMapOf(),
++        // SY -->
++        val untrustedCount: Int = 0,
++        // SY <--
+         val updates: Int = 0,
+         val installer: BasePreferences.ExtensionInstaller? = null,
+         val searchQuery: String? = null,
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/details/ExtensionDetailsViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/details/ExtensionDetailsViewModel.kt
+index f416b059ef5f087f551e7c5243237016d08cd50d..1aaa72a78eb59e82906f8f182017492aab1f18c3 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/details/ExtensionDetailsViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/extension/details/ExtensionDetailsViewModel.kt
+@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.stateIn
+ import logcat.LogPriority
+ import okhttp3.HttpUrl.Companion.toHttpUrl
+ import tachiyomi.core.common.util.system.logcat
++import tachiyomi.domain.source.model.legacyLang
+ import kotlin.time.Duration.Companion.seconds
+ 
+ @AssistedInject
+@@ -81,7 +82,7 @@ class ExtensionDetailsViewModel(
+                         { !it.enabled },
+                         { item ->
+                             item.source.name.takeIf { item.labelAsName }
+-                                ?: LocaleHelper.getSourceDisplayName(item.source.lang, context).lowercase()
++                                ?: LocaleHelper.getSourceDisplayName(item.source.legacyLang, context).lowercase()
+                         },
+                     ),
+                 )
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/feed/FeedTab.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/feed/FeedTab.kt
+index 2ff22b22f7894a5f31887d4da40035df85ba8b91..9218089ce20437489c4407c343d75ea73ebc9bb5 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/feed/FeedTab.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/feed/FeedTab.kt
+@@ -104,7 +104,8 @@ fun feedTab(viewModel: FeedViewModel): TabContent {
+                         onClickManga = { manga ->
+                             navigator.push(MangaRoute(manga.id, true))
+                         },
+-                        onRefresh = viewModel::init,
++                        // Pull-to-refresh must bypass the stale gate: the user asked for fresh data
++                        onRefresh = viewModel::forceRefresh,
+                         getMangaState = { manga -> viewModel.getManga(initialManga = manga) },
+                     )
+                 }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/feed/FeedViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/feed/FeedViewModel.kt
+index 59680995424234a5c44e6351753ede4d2c45994a..dcb5ea6c462009e18cbd65ab4a82f24f1b5eec6b 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/feed/FeedViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/feed/FeedViewModel.kt
+@@ -52,6 +52,7 @@ import tachiyomi.domain.source.model.SavedSearch
+ import tachiyomi.domain.source.service.SourceManager
+ import xyz.nulldev.ts.api.http.serializer.FilterSerializer
+ import java.util.concurrent.Executors
++import kotlin.time.Duration.Companion.minutes
+ import kotlin.time.Duration.Companion.seconds
+ import androidx.compose.runtime.State as ComposeState
+ import tachiyomi.domain.manga.model.Manga as DomainManga
+@@ -83,6 +84,19 @@ open class FeedViewModel(
+ 
+     private val mutableState = MutableStateFlow(State())
+ 
++    /**
++     * When the feed data was last (re)fetched. Used to decide whether the feed is stale
++     * whenever the Browse tab is selected again, so switching tabs no longer refires
++     * every feed's HTTP request regardless of how fresh the data is.
++     */
++    private var lastFetchStartedAt = 0L
++
++    /**
++     * Feed data older than this is considered stale when the Browse tab is opened.
++     * Pull-to-refresh always bypasses this gate.
++     */
++    private val STALE_AFTER = 15.minutes
++
+     // Keeps the feed while it's hidden, but holds back database updates until it's shown again
+     val state: StateFlow<State> = mutableState
+         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
+@@ -116,7 +130,25 @@ open class FeedViewModel(
+             .launchIn(viewModelScope + subscriberGate)
+     }
+ 
++    /**
++     * Called when the Browse tab is selected (FeedRefreshEvent).
++     *
++     * Previously this unconditionally cleared all results and refetched every feed's
++     * first page, so each tab visit cost one HTTP request per feed plus the matching
++     * DB writes, even seconds after the previous fetch. Now it only does that when the
++     * data is older than [STALE_AFTER] and no fetch is already in flight.
++     */
+     fun init() {
++        val stale = System.currentTimeMillis() - lastFetchStartedAt >= STALE_AFTER.inWholeMilliseconds
++        val busy = state.isLoadingItems
++        if (!stale || busy) return
++        forceRefresh()
++    }
++
++    /**
++     * Unconditional refetch, used by pull-to-refresh.
++     */
++    fun forceRefresh() {
+         viewModelScope.launch(Dispatchers.IO) {
+             val newItems = mutableState.value.items?.map { it.copy(results = null) } ?: return@launch
+             mutableState.update { state ->
+@@ -251,6 +283,7 @@ open class FeedViewModel(
+      * Initiates get manga per feed.
+      */
+     private fun getFeed(feedSavedSearch: List<FeedItemUI>) {
++        lastFetchStartedAt = System.currentTimeMillis()
+         viewModelScope.launch {
+             feedSavedSearch.map { itemUI ->
+                 async {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/migration/sources/MigrateSourceTab.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/migration/sources/MigrateSourceTab.kt
+index 7863e5d3cbd26844b19fca2a112bd52c48e27609..dacd5d97497bc7d8851229bb1a68f07c40228c4a 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/migration/sources/MigrateSourceTab.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/migration/sources/MigrateSourceTab.kt
+@@ -40,7 +40,7 @@ fun migrateSourceTab(): TabContent {
+                 title = stringResource(MR.strings.migration_help_guide),
+                 icon = MaterialSymbols.AutoMirroredRounded.Help,
+                 onClick = {
+-                    uriHandler.openUri("https://mihon.app/docs/guides/source-migration")
++                    uriHandler.openUri("https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug")
+                 },
+             ),
+         ),
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/browse/SourceFilterDialog.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/browse/SourceFilterDialog.kt
+index 3f0dc8a0f6fc5f6f3e9e0b156c9b17b9991a164b..42ff0b29d4fd348c49d1513beefa2be8d1b890f3 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/browse/SourceFilterDialog.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/browse/SourceFilterDialog.kt
+@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.material3.TextButton
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.key
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.unit.dp
+ import eu.kanade.presentation.components.AdaptiveSheet
+@@ -169,12 +170,14 @@ private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit/* SY --> */, star
+             }
+         }
+         is Filter.Text -> {
+-            TextItem(
+-                label = filter.name,
+-                value = filter.state,
+-            ) {
+-                filter.state = it
+-                onUpdate()
++            key(filter) {
++                TextItem(
++                    label = filter.name,
++                    initialValue = filter.state,
++                ) {
++                    filter.state = it
++                    onUpdate()
++                }
+             }
+         }
+         is Filter.Select<*> -> {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt
+index 6a94a359c498b202b38570430d6b4e20535df869..7cde51823a5c2d16e812743b73d273aa15b97a3c 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedScreen.kt
+@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
+ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+ import eu.kanade.presentation.browse.SourceFeedOrderScreen
+ import eu.kanade.presentation.browse.SourceFeedScreen
++import eu.kanade.presentation.browse.components.SavedSearchCreateDialog
+ import eu.kanade.presentation.browse.components.SavedSearchDeleteDialog
+ import eu.kanade.presentation.browse.components.SavedSearchRenameDialog
+ import eu.kanade.presentation.browse.components.SavedSearchUpdateDialog
+@@ -136,7 +137,7 @@ fun SourceFeedScreen(sourceId: Long) {
+             SourceFilterDialog(
+                 onDismissRequest = onDismissRequest,
+                 filters = state.filters,
+-                onReset = {},
++                onReset = viewModel::resetFilters,
+                 onFilter = {
+                     viewModel.onFilter { query, filters ->
+                         onBrowseClick(
+@@ -149,7 +150,7 @@ fun SourceFeedScreen(sourceId: Long) {
+                 },
+                 onUpdate = viewModel::setFilters,
+                 startExpanded = viewModel.startExpanded,
+-                onSave = {},
++                onSave = viewModel::onSaveSearch,
+                 savedSearches = state.savedSearches,
+                 onSavedSearch = { search ->
+                     viewModel.onSavedSearch(
+@@ -199,6 +200,19 @@ fun SourceFeedScreen(sourceId: Long) {
+                 },
+             )
+         }
++        // SY -->
++        is SourceFeedViewModel.Dialog.CreateSavedSearch -> {
++            SavedSearchCreateDialog(
++                onDismissRequest = onDismissRequest,
++                currentSavedSearches = dialog.currentSavedSearches,
++                saveSearch = { name ->
++                    viewModel.saveSearch(name) {
++                        context.toast(it)
++                    }
++                },
++            )
++        }
++        // SY <--
+         null -> Unit
+     }
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
+index ad61f814ce41a984794ea76659b81a450e2898dd..09911ca10c99273f166db544530cbd3ba5631b0c 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/feed/SourceFeedViewModel.kt
+@@ -143,6 +143,43 @@ open class SourceFeedViewModel(
+         mutableState.update { it.copy(filters = filters) }
+     }
+ 
++    // SY -->
++    /** Reloads the filter list from the source, e.g. after the extension
++     *  asked the user to tap Reset to load its filters. */
++    fun resetFilters() {
++        val source = mutableState.value.source ?: return
++        viewModelScope.launch(Dispatchers.IO) {
++            setFilters(source.getFilterList())
++        }
++    }
++
++    fun onSaveSearch() {
++        val names = mutableState.value.savedSearches.map { it.name }
++        mutableState.update { it.copy(dialog = Dialog.CreateSavedSearch(names)) }
++    }
++
++    fun saveSearch(name: String, onToast: (StringResource) -> Unit) {
++        appScope.launch {
++            val query = mutableState.value.searchQuery?.takeIf { it.isNotBlank() }?.trim()
++            val filtersJson = try {
++                SavedSearchFilters.serialize(mutableState.value.filters)
++            } catch (_: Exception) {
++                withContext(Dispatchers.Main) {
++                    onToast(SYMR.strings.save_search_invalid)
++                }
++                return@launch
++            }
++            upsertSavedSearch.await(
++                source = sourceId,
++                name = name,
++                query = query,
++                filtersJson = filtersJson,
++            )
++            dismissDialog()
++        }
++    }
++    // SY <--
++
+     private suspend fun hasTooManyFeeds(): Boolean {
+         return countFeedSavedSearchBySourceId.await(sourceId) > 10
+     }
+@@ -400,6 +437,9 @@ open class SourceFeedViewModel(
+ 
+     sealed class Dialog {
+         data object Filter : Dialog()
++        // SY -->
++        data class CreateSavedSearch(val currentSavedSearches: List<String>) : Dialog()
++        // SY <--
+         data class DeleteFeed(val feed: FeedSavedSearch) : Dialog()
+         data class AddFeed(val feedId: Long, val name: String) : Dialog()
+         data class RenameSavedSearch(val id: Long, val name: String) : Dialog()
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt
+index 46580bffdc3198b58418ba6ec73bdaab920ea346..55246c269db9acab3d1d429f6e5a2e415ddc08da 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/source/globalsearch/SearchViewModel.kt
+@@ -26,6 +26,7 @@ import tachiyomi.domain.manga.interactor.GetManga
+ import tachiyomi.domain.manga.interactor.NetworkToLocalManga
+ import tachiyomi.domain.manga.model.Manga
+ import tachiyomi.domain.source.model.SourceCategory
++import tachiyomi.domain.source.model.legacyLang
+ import tachiyomi.domain.source.repository.SourceCategoryRepository
+ import tachiyomi.domain.source.service.SourceManager
+ import tachiyomi.source.local.isLocal
+@@ -72,7 +73,7 @@ abstract class SearchViewModel(
+         compareBy<Source>(
+             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
+             { "${it.id}" !in pinnedSources },
+-            { "${it.name.lowercase()} (${it.lang})" },
++            { "${it.name.lowercase()} (${it.legacyLang})" },
+         )
+     }
+ 
+@@ -104,11 +105,11 @@ abstract class SearchViewModel(
+ 
+     open suspend fun getEnabledSources(): List<Source> {
+         return sourceManager./* SY --> */getVisibleSources()/* SY <-- */
+-            .filter { (it.lang in enabledLanguages || it.isLocal()) && "${it.id}" !in disabledSources }
++            .filter { (it.legacyLang in enabledLanguages || it.isLocal()) && "${it.id}" !in disabledSources }
+             .sortedWith(
+                 compareBy(
+                     { "${it.id}" !in pinnedSources },
+-                    { "${it.name.lowercase()} (${it.lang})" },
++                    { "${it.name.lowercase()} (${it.legacyLang})" },
+                 ),
+             )
+     }
+@@ -240,8 +241,7 @@ abstract class SearchViewModel(
+     private fun updateItems(items: Map<Source, SearchItemResult>) {
+         state.update {
+             it.copy(
+-                items = items
+-                    .toSortedMap(sortComparator(items)),
++                items = items.sorted(),
+             )
+         }
+     }
+@@ -251,11 +251,17 @@ abstract class SearchViewModel(
+             val key = currentState.items.keys.find { it.id == source.id } ?: return@update currentState
+             val newItems = currentState.items + (key to result)
+             currentState.copy(
+-                items = newItems.toSortedMap(sortComparator(newItems)),
++                items = newItems.sorted(),
+             )
+         }
+     }
+ 
++    private fun Map<Source, SearchItemResult>.sorted(): Map<Source, SearchItemResult> {
++        return toList()
++            .sortedWith(compareBy(sortComparator(this)) { it.first })
++            .toMap()
++    }
++
+     fun setMigrateDialog(currentId: Long, target: Manga) {
+         viewModelScope.launch(Dispatchers.IO) {
+             val current = getManga.await(currentId) ?: return@launch
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/DeepLinkViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/DeepLinkViewModel.kt
+index 0f0a166f65b0cc60da9a3e62fe43b317d076b674..9bfc54c770bcf414557b573669690d2b9a981e0d 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/DeepLinkViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/deeplink/DeepLinkViewModel.kt
+@@ -10,10 +10,9 @@ import dev.zacsweers.metro.AssistedInject
+ import dev.zacsweers.metro.ContributesIntoMap
+ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
++import eu.kanade.tachiyomi.source.ResolvableSource
+ import eu.kanade.tachiyomi.source.Source
+ import eu.kanade.tachiyomi.source.model.SChapter
+-import eu.kanade.tachiyomi.source.online.ResolvableSource
+-import eu.kanade.tachiyomi.source.online.UriType
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.StateFlow
+@@ -49,30 +48,16 @@ class DeepLinkViewModel(
+     init {
+         viewModelScope.launch(Dispatchers.IO) {
+             val source = sourceManager.getAll()
+-                .filterIsInstance<ResolvableSource>()
+-                .firstOrNull { it.getUriType(query) != UriType.Unknown }
+-
+-            val manga = source?.getManga(query)?.let {
+-                networkToLocalManga(it.toDomainManga(source.id))
+-            }
+-
+-            val chapter = if (source?.getUriType(query) == UriType.Chapter && manga != null) {
+-                source.getChapter(query)?.let { getChapterFromSChapter(it, manga, source) }
+-            } else {
+-                null
++                .firstOrNull { it is ResolvableSource && it.isResolvable(query) }
++            val resource = (source as? ResolvableSource)?.let { runCatching { it.resolve(query) }.getOrNull() }
++            if (source == null || resource !is ResolvableSource.Resource.Manga) {
++                state.update { State.NoResults }
++                return@launch
+             }
+ 
+-            state.update {
+-                if (manga == null) {
+-                    State.NoResults
+-                } else {
+-                    if (chapter == null) {
+-                        State.Result(manga)
+-                    } else {
+-                        State.Result(manga, chapter.id)
+-                    }
+-                }
+-            }
++            val manga = networkToLocalManga(resource.manga.toDomainManga(source.id))
++            val chapter = resource.chapter?.let { getChapterFromSChapter(it, manga, source) }
++            state.update { State.Result(manga, chapter?.id) }
+         }
+     }
+ 
+@@ -80,7 +65,7 @@ class DeepLinkViewModel(
+         val localChapter = getChapterByUrlAndMangaId.await(sChapter.url, manga.id)
+ 
+         if (localChapter != null) return localChapter
+-        updateMangaFromRemote(manga, fetchChapters = true).getOrElse { return null }
++        val _ = updateMangaFromRemote(manga, updateChapters = true).getOrElse { return null }
+         return getChapterByUrlAndMangaId.await(sChapter.url, manga.id)
+     }
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/history/HistoryTab.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/history/HistoryTab.kt
+old mode 100644
+new mode 100755
+index e94a896b8a80e90a628b116b4147745bcfd779c5..79a54158dad27f902d2a2bd39241c8306aa1304d
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/history/HistoryTab.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/history/HistoryTab.kt
+@@ -9,6 +9,8 @@ import androidx.compose.runtime.remember
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import androidx.navigation3.runtime.result.ResultEffect
++import androidx.paging.LoadState
++import androidx.paging.compose.collectAsLazyPagingItems
+ import dev.zacsweers.metrox.viewmodel.metroViewModel
+ import eu.kanade.presentation.category.components.ChangeCategoryDialog
+ import eu.kanade.presentation.history.HistoryScreen
+@@ -35,9 +37,12 @@ fun HistoryTab() {
+ 
+     val viewModel = metroViewModel<HistoryViewModel>()
+     val state by viewModel.state.collectAsStateWithLifecycle()
++    // Item 4/P1: rows arrive page by page through this; the state flow only carries search + dialog.
++    val history = viewModel.history.collectAsLazyPagingItems()
+ 
+     HistoryScreen(
+         state = state,
++        history = history,
+         snackbarHostState = snackbarHostState,
+         onSearchQueryChange = viewModel::updateSearchQuery,
+         onClickCover = { navigator.push(MangaRoute(it)) },
+@@ -97,8 +102,13 @@ fun HistoryTab() {
+         null -> {}
+     }
+ 
+-    LaunchedEffect(state.list) {
+-        if (state.list != null) {
++    // Item 4/P1: the app used to wait for the ENTIRE history table to materialize before calling
++    // itself ready (splash gate in MainActivity). The same guarantee now fires once the first
++    // page of the paged list has settled — loading or empty — which is strictly earlier on a
++    // large table and identical on a small one. Nothing downstream can miss it: every generation
++    // of the pager ends in NotLoading, and re-subscription re-enters this effect.
++    LaunchedEffect(history.loadState.refresh) {
++        if (history.loadState.refresh is LoadState.NotLoading) {
+             (context as? MainActivity)?.ready = true
+         }
+     }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/history/HistoryViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/history/HistoryViewModel.kt
+old mode 100644
+new mode 100755
+index 5c0e0c93086824a044152949f31580b8fec214b0..37ff739577ef74e13078f82fa16c6fa38cd85b27
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/history/HistoryViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/history/HistoryViewModel.kt
+@@ -1,5 +1,11 @@
+ package eu.kanade.tachiyomi.ui.history
+ 
++import androidx.paging.Pager
++import androidx.paging.PagingConfig
++import androidx.paging.PagingData
++import androidx.paging.cachedIn
++import androidx.paging.insertSeparators
++import androidx.paging.map
+ import androidx.compose.material3.SnackbarHostState
+ import androidx.compose.runtime.Immutable
+ import androidx.lifecycle.ViewModel
+@@ -9,23 +15,18 @@ import dev.zacsweers.metro.ContributesIntoMap
+ import dev.zacsweers.metro.Inject
+ import dev.zacsweers.metro.binding
+ import dev.zacsweers.metrox.viewmodel.ViewModelKey
+-import eu.kanade.core.util.insertSeparators
+ import eu.kanade.domain.manga.interactor.UpdateManga
+ import eu.kanade.domain.track.interactor.AddTracks
+ import eu.kanade.presentation.history.HistoryUiModel
+ import eu.kanade.tachiyomi.util.lang.toLocalDate
+ import kotlinx.coroutines.CoroutineScope
+-import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.channels.Channel
+ import kotlinx.coroutines.flow.Flow
+ import kotlinx.coroutines.flow.MutableStateFlow
+-import kotlinx.coroutines.flow.SharingStarted
+ import kotlinx.coroutines.flow.StateFlow
+ import kotlinx.coroutines.flow.catch
+ import kotlinx.coroutines.flow.combine
+-import kotlinx.coroutines.flow.distinctUntilChanged
+ import kotlinx.coroutines.flow.flatMapLatest
+-import kotlinx.coroutines.flow.flowOn
+ import kotlinx.coroutines.flow.map
+ import kotlinx.coroutines.flow.receiveAsFlow
+ import kotlinx.coroutines.flow.stateIn
+@@ -83,41 +84,51 @@ class HistoryViewModel(
+ 
+     private val dialog = MutableStateFlow<Dialog?>(null)
+ 
+-    private val history = searchQuery
++    // Item 4/P1: the History screen used to receive the ENTIRE result set as a List on every
++    // table change (and only after that could the app be marked ready); now it consumes a
++    // PagingData flow backed by LIMIT/OFFSET windows of the same query. Date separators and the
++    // item wrapper are applied on the loaded window only, and QueryPagingSource invalidates the
++    // pager on history changes so visible pages stay fresh without reloading the whole table.
++    val history: Flow<PagingData<HistoryUiModel>> = searchQuery
+         .flatMapLatest { query ->
+-            getHistory.subscribe(query ?: "")
+-                .distinctUntilChanged()
++            Pager(
++                config = PagingConfig(
++                    pageSize = State.HISTORY_PAGE_SIZE,
++                    initialLoadSize = State.HISTORY_INITIAL_LOAD_SIZE,
++                    prefetchDistance = State.HISTORY_PAGE_SIZE / 2,
++                    enablePlaceholders = false,
++                ),
++                pagingSourceFactory = { getHistory.subscribePaged(query ?: "") },
++            )
++                .flow
++                .map { pagingData ->
++                    pagingData
++                        .map { HistoryUiModel.Item(it) }
++                        .insertSeparators<HistoryUiModel.Item, HistoryUiModel> { before, after ->
++                            val beforeDate = before?.item?.readAt?.toLocalDate()
++                            val afterDate = after?.item?.readAt?.toLocalDate()
++                            when {
++                                beforeDate != afterDate && afterDate != null -> HistoryUiModel.Header(afterDate)
++                                // Return null to avoid adding a separator between two items.
++                                else -> null
++                            }
++                        }
++                }
+                 .catch { error ->
+                     logcat(LogPriority.ERROR, error)
+                     _events.send(Event.InternalError)
+                 }
+-                .map { it.toHistoryUiModels() }
+-                .flowOn(Dispatchers.Default)
+         }
+-        .stateIn(viewModelScope + subscriberGate, SharingStarted.Eagerly, emptyList())
++        .cachedIn(viewModelScope + subscriberGate)
+ 
+     val state: StateFlow<State> = combine(
+         searchQuery,
+-        history,
+         dialog,
+-    ) { searchQuery, history, dialog ->
+-        State(searchQuery = searchQuery, list = history, dialog = dialog)
++    ) { searchQuery, dialog ->
++        State(searchQuery = searchQuery, dialog = dialog)
+     }
+         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
+ 
+-    private fun List<HistoryWithRelations>.toHistoryUiModels(): List<HistoryUiModel> {
+-        return map { HistoryUiModel.Item(it) }
+-            .insertSeparators { before, after ->
+-                val beforeDate = before?.item?.readAt?.toLocalDate()
+-                val afterDate = after?.item?.readAt?.toLocalDate()
+-                when {
+-                    beforeDate != afterDate && afterDate != null -> HistoryUiModel.Header(afterDate)
+-                    // Return null to avoid adding a separator between two items.
+-                    else -> null
+-                }
+-            }
+-    }
+-
+     suspend fun getNextChapter(): Chapter? {
+         return getNextChapters.await(onlyUnread = false).firstOrNull()
+     }
+@@ -260,9 +271,16 @@ class HistoryViewModel(
+     @Immutable
+     data class State(
+         val searchQuery: String? = null,
+-        val list: List<HistoryUiModel>? = null,
+         val dialog: Dialog? = null,
+-    )
++    ) {
++        companion object {
++            // Item 4/P1: page geometry for the History paged list. 50 rows per page, first load
++            // 100 — small enough that a huge history table never materializes at once, big enough
++            // that fast scrolling past the viewport stays ahead of the user.
++            const val HISTORY_PAGE_SIZE = 50
++            const val HISTORY_INITIAL_LOAD_SIZE = 100
++        }
++    }
+ 
+     sealed interface Dialog {
+         data object DeleteAll : Dialog
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
+index 08bd19a86bb01fdc12c185c61243dbad7a0b22df..77b8bd90ec8fd2f8f2497ed27b32764122f08502 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt
+@@ -59,7 +59,9 @@ import mihon.core.navigation.LocalNavigator
+ import mihon.core.navigation.MangaRoute
+ import mihon.core.navigation.Navigator
+ import mihon.core.navigation.NavigatorDisplay
++import mihon.core.navigation.predictiveBackPop
+ import mihon.core.navigation.rememberNavigator
++import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
+ import mihon.presentation.core.util.isTabletUi
+ import soup.compose.material.motion.animation.materialFadeThroughIn
+ import soup.compose.material.motion.animation.materialFadeThroughOut
+@@ -200,10 +202,11 @@ fun HomeScreen() {
+                         tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
+                     }
+                 },
++                rememberPredictiveBackNavEntryDecorator(tabNavigator),
+             ),
+             transitionSpec = { spec },
+             popTransitionSpec = { spec },
+-            predictivePopTransitionSpec = { spec },
++            predictivePopTransitionSpec = { predictiveBackPop() },
+             entryProvider = entryProvider {
+                 entry<TopLevelRoute.Library> {
+                     LibraryTab()
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/library/LibraryViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/library/LibraryViewModel.kt
+index 4db1dba8bd9662df9657c2b41b725b8cb1174967..84881c4cf3679f6b9a9389174bf4b5ae879f3071 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/library/LibraryViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/library/LibraryViewModel.kt
+@@ -29,7 +29,6 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
+ import eu.kanade.tachiyomi.data.download.DownloadManager
+ import eu.kanade.tachiyomi.data.track.TrackStatus
+ import eu.kanade.tachiyomi.data.track.TrackerManager
+-import eu.kanade.tachiyomi.source.model.SManga
+ import eu.kanade.tachiyomi.source.online.HttpSource
+ import eu.kanade.tachiyomi.source.online.all.MergedSource
+ import eu.kanade.tachiyomi.util.chapter.getNextUnread
+@@ -106,9 +105,11 @@ import tachiyomi.domain.manga.interactor.GetMergedManga
+ import tachiyomi.domain.manga.interactor.GetMergedMangaById
+ import tachiyomi.domain.manga.interactor.SetMangaUserInfo
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.manga.model.MangaUpdate
+ import tachiyomi.domain.manga.model.MangaUserInfoUpdate
+ import tachiyomi.domain.manga.model.applyFilter
++import tachiyomi.domain.source.model.legacyLang
+ import tachiyomi.domain.source.service.SourceManager
+ import tachiyomi.domain.track.interactor.GetTracks
+ import tachiyomi.domain.track.interactor.GetTracksPerManga
+@@ -384,7 +385,7 @@ class LibraryViewModel(
+         }
+ 
+         val filterFnCompleted: (LibraryItem) -> Boolean = {
+-            applyFilter(filterCompleted) { it.libraryManga.manga.status.toInt() == SManga.COMPLETED }
++            applyFilter(filterCompleted) { it.libraryManga.manga.status == MangaStatus.Completed }
+         }
+ 
+         val filterFnIntervalCustom: (LibraryItem) -> Boolean = {
+@@ -670,7 +671,7 @@ class LibraryViewModel(
+                     unreadCount = manga.unreadCount,
+                     isLocal = manga.manga.isLocal(),
+                     sourceName = source.name.lowercase(),
+-                    sourceLanguage = source.lang,
++                    sourceLanguage = source.legacyLang,
+                     badges = LibraryItem.Badges(
+                         downloadCount = if (preferences.downloadBadge) {
+                             // SY -->
+@@ -690,7 +691,7 @@ class LibraryViewModel(
+                             false
+                         },
+                         sourceLanguage = if (preferences.languageBadge) {
+-                            source.lang
++                            source.legacyLang
+                         } else {
+                             ""
+                         },
+@@ -838,7 +839,7 @@ class LibraryViewModel(
+                     thumbnailUrl = manga.thumbnailUrl.takeUnless { it == manga.ogThumbnailUrl },
+                     description = manga.description.takeUnless { it == manga.ogDescription },
+                     genre = manga.genre.takeUnless { it == manga.ogGenre },
+-                    status = manga.status.takeUnless { it == manga.ogStatus },
++                    status = manga.status.code.toLong().takeUnless { it == manga.ogStatus },
+                 )
+             }
+             setMangaUserInfo.setAll(updates)
+@@ -998,13 +999,20 @@ class LibraryViewModel(
+         }
+     }
+ 
++    // Cached once. PreferenceMutableState registers a flow collector in its init block;
++    // the previous getDisplayMode()/getColumnsForOrientation() built a fresh instance on
++    // every call, and the library pager calls them during composition, so every
++    // recomposition leaked one more never-cancelled collector into viewModelScope.
++    private val displayModeState = libraryPreferences.displayMode.asState(viewModelScope)
++    private val landscapeColumnsState = libraryPreferences.landscapeColumns.asState(viewModelScope)
++    private val portraitColumnsState = libraryPreferences.portraitColumns.asState(viewModelScope)
++
+     fun getDisplayMode(): PreferenceMutableState<LibraryDisplayMode> {
+-        return libraryPreferences.displayMode.asState(viewModelScope)
++        return displayModeState
+     }
+ 
+     fun getColumnsForOrientation(isLandscape: Boolean): PreferenceMutableState<Int> {
+-        return (if (isLandscape) libraryPreferences.landscapeColumns else libraryPreferences.portraitColumns)
+-            .asState(viewModelScope)
++        return if (isLandscape) landscapeColumnsState else portraitColumnsState
+     }
+ 
+     fun getRandomLibraryItemForCurrentCategory(): LibraryItem? {
+@@ -1272,23 +1280,23 @@ class LibraryViewModel(
+                     item.libraryManga.manga.status
+                 }.mapKeys {
+                     Category(
+-                        id = it.key + 1,
++                        id = it.key.code + 1L,
+                         name = when (it.key) {
+-                            SManga.ONGOING.toLong() -> context.stringResource(MR.strings.ongoing)
+-                            SManga.LICENSED.toLong() -> context.stringResource(MR.strings.licensed)
+-                            SManga.CANCELLED.toLong() -> context.stringResource(MR.strings.cancelled)
+-                            SManga.ON_HIATUS.toLong() -> context.stringResource(MR.strings.on_hiatus)
+-                            SManga.PUBLISHING_FINISHED.toLong() -> context.stringResource(MR.strings.publishing_finished)
+-                            SManga.COMPLETED.toLong() -> context.stringResource(MR.strings.completed)
++                            MangaStatus.Ongoing -> context.stringResource(MR.strings.ongoing)
++                            MangaStatus.Licensed -> context.stringResource(MR.strings.licensed)
++                            MangaStatus.Cancelled -> context.stringResource(MR.strings.cancelled)
++                            MangaStatus.OnHiatus -> context.stringResource(MR.strings.on_hiatus)
++                            MangaStatus.PublishingFinished -> context.stringResource(MR.strings.publishing_finished)
++                            MangaStatus.Completed -> context.stringResource(MR.strings.completed)
+                             else -> context.stringResource(MR.strings.unknown)
+                         },
+                         order = when (it.key) {
+-                            SManga.ONGOING.toLong() -> 1
+-                            SManga.LICENSED.toLong() -> 2
+-                            SManga.CANCELLED.toLong() -> 3
+-                            SManga.ON_HIATUS.toLong() -> 4
+-                            SManga.PUBLISHING_FINISHED.toLong() -> 5
+-                            SManga.COMPLETED.toLong() -> 6
++                            MangaStatus.Ongoing -> 1
++                            MangaStatus.Licensed -> 2
++                            MangaStatus.Cancelled -> 3
++                            MangaStatus.OnHiatus -> 4
++                            MangaStatus.PublishingFinished -> 5
++                            MangaStatus.Completed -> 6
+                             else -> 7
+                         },
+                         flags = 0,
+@@ -1409,6 +1417,17 @@ class LibraryViewModel(
+ 
+         val selectionMode = selection.isNotEmpty()
+ 
++        // Built lazily, once per State instance. getItemsForCategory is called by the library
++        // pager on every recomposition; rebuilding the lists there allocated a fresh
++        // List<LibraryItem> for every visible page on every recomposition and forced
++        // LazyGrid/LazyList to re-run full item diffs. The lists are immutable and only
++        // replaced when the library data itself changes.
++        private val groupedItems: Map<Category, List<LibraryItem>> by lazy {
++            groupedFavorites.mapValues { (_, ids) ->
++                ids.mapNotNull { libraryData.favoritesById[it] }
++            }
++        }
++
+         val selectedManga by lazy { selection.mapNotNull { libraryData.favoritesById[it]?.libraryManga?.manga } }
+ 
+         // SY -->
+@@ -1431,7 +1450,7 @@ class LibraryViewModel(
+                     manga.thumbnailUrl != manga.ogThumbnailUrl ||
+                     manga.description != manga.ogDescription ||
+                     manga.genre != manga.ogGenre ||
+-                    manga.status != manga.ogStatus
++                    manga.status.code.toLong() != manga.ogStatus
+             }
+         }
+         // SY <--
+@@ -1443,7 +1462,7 @@ class LibraryViewModel(
+         }
+ 
+         fun getItemsForCategory(category: Category): List<LibraryItem> {
+-            return groupedFavorites[category].orEmpty().mapNotNull { libraryData.favoritesById[it] }
++            return groupedItems[category].orEmpty()
+         }
+ 
+         fun getItemCountForCategory(category: Category): Int? {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
+index 9da72b68977d04f7a21031c5f35ab8113b4f6dcf..f275b3c3eb7bb0d29a4ab55457a5586d04863d49 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt
+@@ -14,6 +14,7 @@ import android.view.View
+ import androidx.activity.ComponentActivity
+ import androidx.activity.SystemBarStyle
+ import androidx.activity.enableEdgeToEdge
++import androidx.core.view.OneShotPreDrawListener
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.isSystemInDarkTheme
+ import androidx.compose.foundation.layout.Box
+@@ -58,11 +59,10 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+ import androidx.navigation3.runtime.result.ResultEventBus
+ import androidx.navigation3.runtime.result.rememberResultEventBus
+ import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorator
+-import com.google.firebase.Firebase
+-import com.google.firebase.analytics.analytics
+ import dev.zacsweers.metro.Inject
+ import eu.kanade.core.preference.asState
+ import eu.kanade.domain.base.BasePreferences
++import eu.kanade.domain.resume.InstantResumePreferences
+ import eu.kanade.domain.source.interactor.GetIncognitoState
+ import eu.kanade.domain.source.service.SourcePreferences
+ import eu.kanade.presentation.components.AppStateBanners
+@@ -78,8 +78,13 @@ import eu.kanade.tachiyomi.BuildConfig
+ import eu.kanade.tachiyomi.data.download.DownloadCache
+ import eu.kanade.tachiyomi.data.notification.NotificationReceiver
+ import eu.kanade.tachiyomi.extension.ExtensionManager
++// SY -->
++import eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker
++// SY <--
+ import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
+ import eu.kanade.tachiyomi.ui.home.TabEvent
++import eu.kanade.tachiyomi.ui.reader.ReaderActivity
++import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
+ import eu.kanade.tachiyomi.util.system.dpToPx
+ import eu.kanade.tachiyomi.util.system.isBenchmarkBuildType
+ import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
+@@ -93,8 +98,10 @@ import exh.source.BlacklistedSources
+ import exh.source.EH_SOURCE_ID
+ import exh.source.EXH_SOURCE_ID
+ import exh.source.ExhPreferences
++import exh.source.MERGED_SOURCE_ID
+ import exh.syDebugVersion
+ import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.channels.awaitClose
+ import kotlinx.coroutines.delay
+ import kotlinx.coroutines.flow.MutableStateFlow
+@@ -105,6 +112,7 @@ import kotlinx.coroutines.flow.filter
+ import kotlinx.coroutines.flow.launchIn
+ import kotlinx.coroutines.flow.onEach
+ import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
+ import logcat.LogPriority
+ import mihon.app.di.AppGraph
+ import mihon.app.di.appGraph
+@@ -126,8 +134,10 @@ import mihon.core.navigation.OnboardingRoute
+ import mihon.core.navigation.RestoreBackupRoute
+ import mihon.core.navigation.TrackInfoDialogRoute
+ import mihon.core.navigation.appEntries
++import mihon.core.navigation.predictiveBackPop
+ import mihon.core.navigation.rememberNavigator
+ import mihon.core.navigation.rememberOverlaySheetSceneStrategy
++import mihon.core.navigation.rememberPredictiveBackNavEntryDecorator
+ import mihon.core.navigation.rememberTwoPaneSettingsSceneStrategy
+ import mihon.data.cache.ChapterCache
+ import mihon.domain.database.repository.DatabaseRepository
+@@ -137,7 +147,9 @@ import soup.compose.material.motion.animation.rememberSlideDistance
+ import tachiyomi.core.common.Constants
+ import tachiyomi.core.common.preference.PreferenceStore
+ import tachiyomi.core.common.util.system.logcat
++import tachiyomi.domain.chapter.interactor.GetChapter
+ import tachiyomi.domain.library.service.LibraryPreferences
++import tachiyomi.domain.manga.interactor.GetManga
+ import tachiyomi.domain.release.interactor.GetApplicationRelease
+ import tachiyomi.presentation.core.components.material.Scaffold
+ import tachiyomi.presentation.core.util.collectAsState
+@@ -158,9 +170,15 @@ class MainActivity : BaseActivity() {
+ 
+     @Inject private lateinit var preferences: BasePreferences
+ 
+-    @Inject private lateinit var downloadCache: DownloadCache
++    // Item 3/S3: injected as Lazy — resolving DownloadCache chains into SourceManager and then
++    // ExtensionManager, all of which used to be constructed synchronously in graph.inject before
++    // super.onCreate and competed with the first paint. First access happens off the main thread
++    // (warm-up below) or joins it, so the user-visible behavior is unchanged.
++    @Inject private lateinit var downloadCache: Lazy<DownloadCache>
+ 
+-    @Inject private lateinit var chapterCache: ChapterCache
++    // Item 3/S3: only used after onCreate (auto-clear on launch, reader loading) — resolved on
++    // first access instead of at inject time.
++    @Inject private lateinit var chapterCache: Lazy<ChapterCache>
+ 
+     @Inject private lateinit var databaseRepository: DatabaseRepository
+ 
+@@ -172,7 +190,9 @@ class MainActivity : BaseActivity() {
+ 
+     @Inject private lateinit var getIncognitoState: GetIncognitoState
+ 
+-    @Inject private lateinit var extensionManager: ExtensionManager
++    // Item 3/S3: injected as Lazy. Construction happens in the warm-up below on
++    // Dispatchers.Default (or joins it on first access), not synchronously at inject time.
++    @Inject private lateinit var extensionManager: Lazy<ExtensionManager>
+ 
+     // SY -->
+     @Inject private lateinit var sourcePreferences: SourcePreferences
+@@ -180,6 +200,20 @@ class MainActivity : BaseActivity() {
+     @Inject private lateinit var preferenceStore: PreferenceStore
+     // SY <--
+ 
++    // SY -->
++    // Item 5: Instant Resume. The decision data only: the ID-only snapshot prefs, the
++    // reader-side switch, and two cheap DB interactors used to validate the snapshot.
++    // None of these chain into extension loading, so inject() stays as light as item 3
++    // left it.
++    @Inject private lateinit var instantResumePreferences: InstantResumePreferences
++
++    @Inject private lateinit var readerPreferences: ReaderPreferences
++
++    @Inject private lateinit var getManga: GetManga
++
++    @Inject private lateinit var getChapter: GetChapter
++    // SY <--
++
+     // To be checked by splash screen. If true then splash screen will be removed.
+     var ready = false
+ 
+@@ -210,12 +244,37 @@ class MainActivity : BaseActivity() {
+     }
+ 
+     private var runExhConfigureDialog by mutableStateOf(false)
++
++    // Item 3/S4: `firstPaint` was never flipped anywhere, so queued idle-until-urgent work
++    // silently never ran (the EH background scheduler and the EXH upload-settings warning both
++    // relied on it). Drain the queue once the first frame is about to be drawn.
++    private fun drainIuuQueue() {
++        firstPaint = true
++        while (iuuQueue.isNotEmpty()) {
++            try {
++                iuuQueue.removeFirst().invoke()
++            } catch (e: Exception) {
++                logcat(LogPriority.ERROR, e) { "Idle-until-urgent task failed" }
++            }
++        }
++    }
+     // SY <--
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         graph.inject(this)
+         val isLaunch = savedInstanceState == null
+ 
++        // SY -->
++        // Item 3/S3: the three heavy singletons above are Lazy now. Resolve them off the main
++        // thread so their construction never competes with the first paint; any first UI access
++        // simply joins the running or finished resolution (Metro double-checks singletons).
++        lifecycleScope.launch(Dispatchers.Default) {
++            downloadCache.value
++            chapterCache.value
++            extensionManager.value
++        }
++        // SY <--
++
+         // Prevent splash screen showing up on configuration changes
+         val splashScreen = if (isLaunch) installSplashScreen() else null
+ 
+@@ -273,7 +332,16 @@ class MainActivity : BaseActivity() {
+ 
+             var incognito by remember { mutableStateOf(false) }
+             val downloadOnly by preferences.downloadedOnly.collectAsState()
+-            val indexing by downloadCache.isInitializing.collectAsState()
++            // SY -->
++            // Item 3/S3: the cache is resolved off the main thread, so the banner state starts
++            // false and follows the flow as soon as the warm-up finishes. isInitializing only
++            // reports true during full download-index re-scans and is debounced by one second
++            // anyway, so nothing user-visible changes.
++            var indexing by remember { mutableStateOf(false) }
++            LaunchedEffect(Unit) {
++                downloadCache.value.isInitializing.collect { indexing = it }
++            }
++            // SY <--
+ 
+             val isSystemInDarkTheme = isSystemInDarkTheme()
+             val statusBarBackgroundColor = when {
+@@ -309,7 +377,17 @@ class MainActivity : BaseActivity() {
+ 
+                     if (isLaunch) {
+                         // Set start screen
+-                        handleIntentAction(intent, navigator, resultEventBus)
++                        val handledByIntent = handleIntentAction(intent, navigator, resultEventBus)
++
++                        // SY -->
++                        // Item 5: only when the intent itself claims nothing (plain launcher
++                        // open — no deep link, shortcut, notification or search intent; those
++                        // already ran above and won) does the Instant Resume snapshot get its
++                        // turn at claiming the start position.
++                        if (!handledByIntent) {
++                            maybeInstantResume()
++                        }
++                        // SY <--
+ 
+                         // Reset Incognito Mode on relaunch
+                         preferences.incognitoMode.set(false)
+@@ -357,13 +435,12 @@ class MainActivity : BaseActivity() {
+                             sceneStrategies = listOf(twoPaneStrategy, overlaySheetSceneStrategy),
+                             transitionSpec = { materialSharedAxisX(forward = true, slideDistance = slideDistance) },
+                             popTransitionSpec = { materialSharedAxisX(forward = false, slideDistance = slideDistance) },
+-                            predictivePopTransitionSpec = {
+-                                materialSharedAxisX(forward = false, slideDistance = slideDistance)
+-                            },
++                            predictivePopTransitionSpec = { predictiveBackPop() },
+                             entryDecorators = listOf(
+                                 rememberSaveableStateHolderNavEntryDecorator(),
+                                 rememberViewModelStoreNavEntryDecorator(),
+                                 resultEventBusNavEntryDecorator,
++                                rememberPredictiveBackNavEntryDecorator(navigator),
+                             ),
+                             entryProvider = entryProvider {
+                                 appEntries()
+@@ -454,8 +531,14 @@ class MainActivity : BaseActivity() {
+         }
+         setSplashScreenExitAnimation(splashScreen)
+ 
++        // SY -->
++        // Item 3/S4: run the queued idle-until-urgent work right before the first frame is drawn
++        // (after composition effects, so tasks queued during composition are included).
++        OneShotPreDrawListener.add(findViewById<View>(android.R.id.content)) { drainIuuQueue() }
++        // SY <--
++
+         if (isLaunch && libraryPreferences.autoClearChapterCache.get()) {
+-            lifecycleScope.launch { chapterCache.clear() }
++            lifecycleScope.launch { chapterCache.value.clear() }
+         }
+ 
+         // SY -->
+@@ -507,46 +590,42 @@ class MainActivity : BaseActivity() {
+         val context = LocalContext.current
+         val navigator = LocalNavigator.current
+ 
+-        // App updates
++        // SY -->
++        // TachiRis app updates from our own GitHub release. Silent on any
++        // failure; the checker throttles itself for the GitHub rate limit.
+         LaunchedEffect(Unit) {
+-            if (!/* SY --> */BuildConfig.INCLUDE_UPDATER/* SY <-- */) return@LaunchedEffect
+-            var lastCheck: Long? = null
+-            // The app can stay open for days now, so a cold start alone rarely checks.
+-            // Elapsed realtime keeps counting while the device sleeps, unlike the monotonic clock.
+-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+-                while (true) {
+-                    lastCheck?.let {
+-                        delay(it + APP_UPDATE_CHECK_INTERVAL.inWholeMilliseconds - SystemClock.elapsedRealtime())
+-                    }
+-                    lastCheck = SystemClock.elapsedRealtime()
+-                    try {
+-                        val result = context.appGraph.updateChecker.checkForUpdate()
+-                        if (
+-                            result is GetApplicationRelease.Result.NewUpdate &&
+-                            result.release.version != preferences.skippedAppUpdate.get() &&
+-                            navigator.routes.none { it is NewUpdateRoute }
+-                        ) {
+-                            val updateRoute = NewUpdateRoute(
+-                                versionName = result.release.version,
+-                                changelogInfo = result.release.info,
+-                                releaseLink = result.release.releaseLink,
+-                                downloadLink = result.release/* SY --> */.getDownloadLink()/* SY <-- */,
+-                            )
+-                            navigator.push(updateRoute)
+-                        }
+-                    } catch (e: CancellationException) {
+-                        throw e
+-                    } catch (e: Exception) {
+-                        logcat(LogPriority.ERROR, e)
+-                    }
++            if (!preferences.autoCheckAppUpdate.get()) return@LaunchedEffect
++            try {
++                val update = context.appGraph.tachirisUpdateChecker.check()
++                if (
++                    update != null &&
++                    update.version != preferences.skippedAppUpdate.get() &&
++                    navigator.routes.none { it is NewUpdateRoute }
++                ) {
++                    navigator.push(
++                        NewUpdateRoute(
++                            versionName = update.version,
++                            changelogInfo = update.info,
++                            releaseLink = update.releaseLink,
++                            downloadLink = update.downloadLink,
++                        ),
++                    )
+                 }
++            } catch (e: CancellationException) {
++                throw e
++            } catch (e: Exception) {
++                logcat(LogPriority.INFO, e) { "TachiRis update check failed" }
+             }
+         }
++        // SY <--
+ 
+         // Extensions updates
+         LaunchedEffect(Unit) {
+             try {
+-                extensionManager.checkForUpdates()
++                extensionManager.value.checkForUpdates()
++                // SY -->
++                ExtensionAutoUpdateWorker.setupTask(this@MainActivity)
++                // SY <--
+             } catch (e: Exception) {
+                 logcat(LogPriority.ERROR, e)
+             }
+@@ -692,22 +771,94 @@ class MainActivity : BaseActivity() {
+     }
+ 
+     // SY -->
+-    private fun addAnalytics() {
+-        if (!BuildConfig.DEBUG && isPreviewBuildType) {
+-            Firebase.analytics.setUserProperty("preview_version", syDebugVersion)
++    /**
++     * Item 5: Instant Resume. Runs once per process, on a plain cold start, after the
++     * app and database migrations finished (this point in composition is only reached
++     * once the migrating screens are gone) and after [handleIntentAction] decided the
++     * intent claimed nothing. If every check passes, the reader is launched on top of
++     * the still-initialising MainActivity — the default tab keeps loading behind it.
++     *
++     * Every failure mode below returns quietly and the app behaves exactly like before
++     * (default tab); a snapshot that can never resolve again is cleared, one that might
++     * become valid again is kept, and nothing in here can blank the screen or crash the
++     * app — any unexpected exception is caught, the snapshot dropped, and the normal
++     * UI is already on screen behind us.
++     */
++    private suspend fun maybeInstantResume() {
++        // One shot per process: recreations and back-outs must not auto-resume again.
++        if (didInstantResume || isBenchmarkBuildType) return
++        didInstantResume = true
++        try {
++            // The switch (Reader settings; also restored like any user setting).
++            if (!readerPreferences.instantResume.get()) return
++            // Fresh installs / anything before onboarding has no snapshot anyway; keep
++            // the check so onboarding can never be jumped by a stale snapshot.
++            if (!preferences.shownOnboardingFlow.get()) return
++            val snapshot = instantResumePreferences.read() ?: return
++
++            withContext(Dispatchers.IO) {
++                // Manga gone (deleted, or taken by the item 4 non-library sweep): the
++                // snapshot can never resolve again — drop it.
++                val manga = getManga.await(snapshot.mangaId)
++                if (manga == null) {
++                    instantResumePreferences.clear()
++                    return@withContext
++                }
++                // Chapter gone: same reasoning — deleted chapters never come back with
++                // the same id. For merged manga the chapter may belong to a child entry
++                // (different mangaId by design), so membership is not required there;
++                // the reader itself validates it against the merged chapter list.
++                val chapter = getChapter.await(snapshot.chapterId)
++                if (chapter == null ||
++                    (chapter.mangaId != snapshot.mangaId && manga.source != MERGED_SOURCE_ID)
++                ) {
++                    instantResumePreferences.clear()
++                    return@withContext
++                }
++
++                withContext(Dispatchers.Main) {
++                    if (isFinishing || isDestroyed) return@withContext
++                    logcat(LogPriority.INFO) {
++                        "Instant resume: manga ${snapshot.mangaId} chapter ${snapshot.chapterId} page ${snapshot.page}"
++                    }
++                    // The reader loads its own data, restores the page (snapshot page if
++                    // known, otherwise the chapter's last read page from the DB), and its
++                    // existing hasValidArgs/initError paths cover anything unexpected.
++                    startActivity(ReaderActivity.newIntent(this@MainActivity, snapshot.mangaId, snapshot.chapterId, snapshot.page))
++                }
++            }
++        } catch (e: Exception) {
++            // Corrupt snapshot or anything unexpected: old behaviour, always.
++            logcat(LogPriority.ERROR, e) { "Instant resume failed; falling back to the default tab" }
++            instantResumePreferences.clear()
+         }
+     }
+     // SY <--
+ 
++    // SY -->
++    // Preview-build analytics removed with the Firebase teardown.
++    private fun addAnalytics() {
++    }
++    // SY <--
++
+     companion object {
+         const val INTENT_SEARCH = "eu.kanade.tachiyomi.SEARCH"
+         const val INTENT_SEARCH_QUERY = "query"
+         const val INTENT_SEARCH_FILTER = "filter"
++
++        // SY -->
++        // Item 5: Instant Resume is once per process lifetime. A cold start can only
++        // happen once per process; guarding with this flag also keeps a recreated
++        // activity (config change, back-out-and-return within the same process) from
++        // auto-resuming again — the user already left the reader once.
++        @Volatile
++        private var didInstantResume = false
++        // SY <--
+     }
+ }
+ 
+ // Splash screen
+-private const val SPLASH_MIN_DURATION = 500 // ms
++private const val SPLASH_MIN_DURATION = /* SY --> */ 0 /* SY <-- */ // ms
+ private const val SPLASH_MAX_DURATION = 5000 // ms
+ private const val SPLASH_EXIT_ANIM_DURATION = 400L // ms
+ 
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/EditMangaDialog.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/EditMangaDialog.kt
+index bce455bc270b6102e832c004c014a5c1e27c1770..0a36ca6341896048e7f22572b68aa7d35eb2c7bf 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/EditMangaDialog.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/EditMangaDialog.kt
+@@ -133,7 +133,7 @@ fun EditMangaDialog(
+     )
+     val tags = remember { manga.genre.orEmpty().dropBlank().toMutableStateList() }
+     var statusIndex by remember {
+-        mutableIntStateOf(if (manga.status != manga.ogStatus) manga.status.toStatusIndex() else 0)
++        mutableIntStateOf(if (manga.status.code.toLong() != manga.ogStatus) manga.status.code.toLong().toStatusIndex() else 0)
+     }
+ 
+     var showAddTagsDialog by remember { mutableStateOf(false) }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreen.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreen.kt
+index a6c491ba489d1a7e4ed75e981d55a41a7542a663..a7619ea8f9fa3b2c2cbc1d622886fb0cf036f416 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreen.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreen.kt
+@@ -35,6 +35,8 @@ import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
+ import eu.kanade.presentation.manga.components.SetIntervalDialog
+ import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
+ import eu.kanade.presentation.more.settings.screen.openSettings
++import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
++import eu.kanade.presentation.util.hasLegacyStoragePermission
+ import eu.kanade.tachiyomi.source.Source
+ import eu.kanade.tachiyomi.source.isLocalOrStub
+ import eu.kanade.tachiyomi.source.online.HttpSource
+@@ -321,6 +323,7 @@ fun MangaScreen(
+             onBookmarkedFilterChanged = viewModel::setBookmarkedFilter,
+             onSortModeChanged = viewModel::setSorting,
+             onDisplayModeChanged = viewModel::setDisplayMode,
++            onChapterThumbnailChanged = viewModel::setChapterThumbnail,
+             onSetAsDefault = viewModel::setCurrentSettingsAsDefault,
+             onResetToDefault = viewModel::resetToDefaultSettings,
+             scanlatorFilterActive = successState.scanlatorFilterActive,
+@@ -337,12 +340,26 @@ fun MangaScreen(
+                     if (it == null) return@rememberLauncherForActivityResult
+                     vm.editCover(context, it)
+                 }
++                val requestStoragePermission =
++                    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
++                        if (granted) {
++                            vm.saveCover(context)
++                        } else {
++                            context.toast(MR.strings.missing_storage_permission)
++                        }
++                    }
+                 MangaCoverDialog(
+                     manga = manga!!,
+                     snackbarHostState = vm.snackbarHostState,
+                     isCustomCover = remember(manga) { vm.hasCustomCover() },
+                     onShareClick = { vm.shareCover(context) },
+-                    onSaveClick = { vm.saveCover(context) },
++                    onSaveClick = {
++                        if (context.hasLegacyStoragePermission()) {
++                            vm.saveCover(context)
++                        } else {
++                            requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
++                        }
++                    },
+                     onEditClick = {
+                         when (it) {
+                             EditCoverAction.EDIT -> getContent.launchOrToast(context, "image/*")
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaViewModel.kt
+index c16e2049fc8535bc4dbe4abed915e55f4f2232e5..29c68ad8cfe1208754515bbf37b90a6049828b64 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaViewModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaViewModel.kt
+@@ -130,6 +130,7 @@ import tachiyomi.domain.manga.interactor.GetMergedMangaById
+ import tachiyomi.domain.manga.interactor.SetMangaChapterFlags
+ import tachiyomi.domain.manga.interactor.SetMangaUserInfo
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.MangaStatus
+ import tachiyomi.domain.manga.model.MangaRemoteUpdate
+ import tachiyomi.domain.manga.model.MangaWithChapterCount
+ import tachiyomi.domain.manga.model.MergedEntry
+@@ -525,8 +526,8 @@ class MangaViewModel(
+                 fetchAllFromSource(
+                     manga = manga,
+                     manualFetch = false,
+-                    fetchDetails = needRefreshInfo,
+-                    fetchChapters = needRefreshChapter,
++                    updateDetails = needRefreshInfo,
++                    updateChapters = needRefreshChapter,
+                 )
+                 isRefreshingData.value = false
+             }
+@@ -562,8 +563,8 @@ class MangaViewModel(
+             fetchAllFromSource(
+                 manga = getMangaAndChapters.awaitManga(mangaId),
+                 manualFetch = manualFetch,
+-                fetchDetails = true,
+-                fetchChapters = true,
++                updateDetails = true,
++                updateChapters = true,
+             )
+             isRefreshingData.value = false
+         }
+@@ -572,15 +573,15 @@ class MangaViewModel(
+     private suspend fun fetchAllFromSource(
+         manga: Manga,
+         manualFetch: Boolean,
+-        fetchDetails: Boolean,
+-        fetchChapters: Boolean,
++        updateDetails: Boolean,
++        updateChapters: Boolean,
+     ) {
+         try {
+             val update = updateMangaFromRemote(
+                 source = sourceManager.getOrStub(manga.source),
+                 manga = manga,
+-                fetchDetails = fetchDetails,
+-                fetchChapters = fetchChapters,
++                updateDetails = updateDetails,
++                updateChapters = updateChapters,
+                 manualFetch = manualFetch,
+             )
+                 .getOrThrow()
+@@ -589,7 +590,7 @@ class MangaViewModel(
+                 downloadNewChapters(update.newChapters)
+             }
+             // SY -->
+-            if (fetchChapters) {
++            if (updateChapters) {
+                 getPagePreviews(manga, sourceManager.getOrStub(manga.source), refresh = true)
+             }
+             // SY <--
+@@ -655,7 +656,18 @@ class MangaViewModel(
+                             thumbnailUrl = newThumbnailUrl,
+                             description = newDesc,
+                             genre = tags,
+-                            status = status ?: 0,
++                            status = MangaStatus.fromCode((status ?: 0).toInt()),
++                            altTitles = manga.altTitles,
++                            banner = manga.banner,
++                            language = manga.language,
++                            originalLanguage = manga.originalLanguage,
++                            contentRating = manga.contentRating,
++                            rating = manga.rating,
++                            preferredReadingMode = manga.preferredReadingMode,
++                            externalLinks = manga.externalLinks,
++                            extraInfo = manga.extraInfo,
++                            trackers = manga.trackers,
++                            stats = manga.stats,
+                             updateStrategy = manga.updateStrategy,
+                             memo = manga.memo,
+                             initialized = manga.initialized,
+@@ -1324,6 +1336,16 @@ class MangaViewModel(
+         }
+     }
+ 
++    fun setChapterThumbnail(enabled: Boolean) {
++        val manga = successState?.manga ?: return
++        appScope.launch {
++            setMangaChapterFlags.awaitSetChapterThumbnail(
++                manga = manga,
++                flag = if (enabled) Manga.CHAPTER_THUMBNAIL_MASK else 0L,
++            )
++        }
++    }
++
+     /**
+      * Sets the sorting method and requests an UI update.
+      * @param sort the sorting mode.
+@@ -1545,6 +1567,11 @@ class MangaViewModel(
+                 chapters.applyFilters(manga).toList()
+             }
+ 
++            val chapterThumbnailRatio by lazy {
++                val ratios = chapters.mapNotNull { it.chapter.thumbnail?.aspectRatio }.sorted()
++                ratios.getOrNull(ratios.size / 2)?.coerceIn(0.5, 2.0)?.toFloat() ?: 1f
++            }
++
+             val isAnySelected by lazy {
+                 chapters.fastAny { it.selected }
+             }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/more/NewUpdateScreenModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/more/NewUpdateScreenModel.kt
+index 264e62ce907b548ea13695eee0b63b3fd640e87e..faf9dc530c1495fe47daef477018a2fe7015e216 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/more/NewUpdateScreenModel.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/more/NewUpdateScreenModel.kt
+@@ -13,6 +13,7 @@ import dev.zacsweers.metro.ContributesIntoMap
+ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+ import eu.kanade.domain.base.BasePreferences
++import eu.kanade.tachiyomi.extension.util.ExtensionInstallService
+ import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
+ import eu.kanade.tachiyomi.network.GET
+ import eu.kanade.tachiyomi.network.NetworkHelper
+@@ -22,6 +23,7 @@ import eu.kanade.tachiyomi.network.newCachelessCallWithProgress
+ import eu.kanade.tachiyomi.util.storage.getUriCompat
+ import eu.kanade.tachiyomi.util.storage.saveTo
+ import eu.kanade.tachiyomi.util.system.startActivityOrToast
++import androidx.core.content.ContextCompat
+ import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.Job
+@@ -41,6 +43,9 @@ class NewUpdateScreenModel(
+     private val context: Context,
+     private val network: NetworkHelper,
+     private val preferences: BasePreferences,
++    // SY -->
++    private val extensionInstaller: ExtensionInstaller,
++    // SY <--
+ ) : ViewModel() {
+ 
+     val state: StateFlow<NewUpdateScreenModel.State>
+@@ -105,6 +110,23 @@ class NewUpdateScreenModel(
+     }
+ 
+     fun installUpdate() {
++        // SY -->
++        // Shizuku chosen and ready: install silently, still as a system
++        // app. Otherwise the normal system prompt below.
++        if (
++            extensionInstaller.installerMode() == BasePreferences.ExtensionInstaller.SHIZUKU &&
++            extensionInstaller.isShizukuReady()
++        ) {
++            val intent = ExtensionInstallService.getIntent(
++                context,
++                APP_UPDATE_DOWNLOAD_ID,
++                apkFile.getUriCompat(context),
++                BasePreferences.ExtensionInstaller.SHIZUKU,
++            )
++            ContextCompat.startForegroundService(context, intent)
++            return
++        }
++        // SY <--
+         val intent = Intent(Intent.ACTION_VIEW).apply {
+             setDataAndType(apkFile.getUriCompat(context), ExtensionInstaller.APK_MIME)
+             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+@@ -119,6 +141,12 @@ class NewUpdateScreenModel(
+         val stage: Stage = Stage.Available,
+     )
+ 
++    // SY -->
++    companion object {
++        private const val APP_UPDATE_DOWNLOAD_ID = -987654321L
++    }
++    // SY <--
++
+     enum class Stage {
+         Available,
+         Downloading,
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt
+index 017880f603c1b0664dcf92d82a7b362afc7a4a6a..ec28dd788dfdb7906e405f07acfc14efa6049104 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt
+@@ -14,7 +14,9 @@ import android.view.View
+ import android.view.ViewConfiguration
+ import android.view.WindowManager
+ import android.widget.Toast
++import androidx.activity.compose.rememberLauncherForActivityResult
+ import androidx.activity.enableEdgeToEdge
++import androidx.activity.result.contract.ActivityResultC

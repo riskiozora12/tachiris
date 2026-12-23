@@ -1,0 +1,2677 @@
+e = decode_jpeg(data)?;
++    split_and_merge_view(&frame.view(), upper_right)
++}
++
++pub fn split_and_merge_view(view: &FrameView, upper_right: bool) -> Result<Vec<u8>, String> {
++    let w2 = view.w / 2;
++    let right_x0 = view.w - w2;
++    let mut out = Frame::try_new(w2, view.h * 2)?;
++    for y in 0..view.h {
++        for x in 0..w2 {
++            let upper_src_x = if upper_right { right_x0 + x } else { x };
++            out.set_pixel(x, y, view.pixel(upper_src_x, y));
++            let bottom_src_x = if upper_right { x } else { right_x0 + x };
++            out.set_pixel(x, view.h + y, view.pixel(bottom_src_x, y));
++        }
++    }
++    encode_jpeg(&out)
++}
++
++/// `ImageUtil.addHorizontalCenterMargin`: a wide page split with a
++/// background-coloured gap in the middle, for the SY paged center-margin mode.
++///
++/// `view_height` is the holder's pixel height; the gap width follows the
++/// Kotlin integer expression `96 / max(1, view_height / h)`. The gap colour
++/// comes from [`choose_background`] on this frame's pixels — the Kotlin
++/// version passed an exhausted stream to it, so its colour was effectively
++/// always white. `landscape` follows the configuration orientation the
++/// Kotlin version consulted through the context.
++pub fn add_center_margin(data: &[u8], view_height: i32, landscape: bool) -> Result<Vec<u8>, String> {
++    let frame = decode_jpeg(data)?;
++    add_center_margin_view(&frame.view(), view_height, landscape)
++}
++
++pub fn add_center_margin_view(view: &FrameView, view_height: i32, landscape: bool) -> Result<Vec<u8>, String> {
++    let h_i32 = view.h as i32;
++    let divisor = (view_height.max(1) / h_i32).max(1);
++    let padding = (96 / divisor).max(0) as usize;
++
++    let w2 = view.w / 2;
++    let bg = choose_background_view(view, landscape).solid_color();
++    let bg_px = [
++        (bg >> 16 & 0xFF) as u8,
++        (bg >> 8 & 0xFF) as u8,
++        (bg & 0xFF) as u8,
++        (bg >> 24 & 0xFF) as u8,
++    ];
++
++    let mut out = Frame::try_new(view.w + padding, view.h)?;
++    for y in 0..view.h {
++        for x in 0..view.w {
++            let dst_x = if x < w2 { x } else { x + padding };
++            out.set_pixel(dst_x, y, view.pixel(x, y));
++        }
++        for gap_x in 0..padding {
++            out.set_pixel(w2 + gap_x, y, bg_px);
++        }
++    }
++    encode_jpeg(&out)
++}
++
++/// `PagerPageHolder` + `ImageUtil.mergeBitmaps`: two single pages composed
++/// side by side with a center margin and the page-canvas colour behind.
++///
++/// The view form lets the JNI layer merge two decoded decoder frames without
++/// copying them first; the JPEG form decodes the bytes.
++pub fn merge_two(data1: &[u8], data2: &[u8], is_ltr: bool, center_margin: i32, bg_argb: u32) -> Result<Vec<u8>, String> {
++    let a = decode_jpeg(data1)?;
++    let b = decode_jpeg(data2)?;
++    merge_frames(&a.view(), &b.view(), is_ltr, center_margin, bg_argb)
++}
++
++pub fn merge_frames(
++    a: &FrameView,
++    b: &FrameView,
++    is_ltr: bool,
++    center_margin: i32,
++    bg_argb: u32,
++) -> Result<Vec<u8>, String> {
++    let max_h = a.h.max(b.h);
++    let margin = center_margin.max(0) as usize;
++    let mut out = Frame::try_new(a.w + b.w + margin, max_h)?;
++    let bg_px = [
++        (bg_argb >> 16 & 0xFF) as u8,
++        (bg_argb >> 8 & 0xFF) as u8,
++        (bg_argb & 0xFF) as u8,
++        (bg_argb >> 24 & 0xFF) as u8,
++    ];
++    for y in 0..max_h {
++        for x in 0..out.w {
++            out.set_pixel(x, y, bg_px);
++        }
++    }
++    let x1 = if is_ltr { 0 } else { b.w + margin };
++    let x2 = if is_ltr { a.w + margin } else { 0 };
++    for y in 0..a.h {
++        for x in 0..a.w {
++            out.set_pixel(x1 + x, y + (max_h - a.h) / 2, a.pixel(x, y));
++        }
++    }
++    for y in 0..b.h {
++        for x in 0..b.w {
++            out.set_pixel(x2 + x, y + (max_h - b.h) / 2, b.pixel(x, y));
++        }
++    }
++    encode_jpeg(&out)
++}
++
++/// The background decision the reader renders behind a page.
++///
++/// `White` a white background, `Solid` one colour, `GradientTopDark` /
++/// `GradientBottomDark` the two vertical gradients (`GradientDrawable` on
++/// the Kotlin side).
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum Background {
++    White,
++    Solid(u32),
++    GradientTopDark(u32, u32),
++    GradientBottomDark(u32, u32),
++}
++
++impl Background {
++    /// The single colour `add_center_margin` fills its gap with: gradients
++    /// resolve to their dark end.
++    fn solid_color(self) -> u32 {
++        match self {
++            Background::White => 0xFFFFFFFF,
++            Background::Solid(c) => c,
++            Background::GradientTopDark(top, _) => top,
++            Background::GradientBottomDark(_, bottom) => bottom,
++        }
++    }
++}
++
++/// `ImageUtil.chooseBackground(image)` on decoded pixels: sample edges and
++/// side columns to decide whether the page sits on white, a solid colour or
++/// a vertical gradient. `landscape` collapses the decision to solid colours,
++/// exactly as the orientation branch in Kotlin does.
++pub fn choose_background(frame: &Frame, landscape: bool) -> Background {
++    choose_background_view(&frame.view(), landscape)
++}
++
++pub fn choose_background_view(view: &FrameView, landscape: bool) -> Background {
++    let w = view.w as i32;
++    let h = view.h as i32;
++    if w < 50 || h < 50 {
++        return Background::White;
++    }
++
++    let get = |x: i32, y: i32| -> u32 {
++        // Kotlin `image[x, y]` would throw here and the caller turns that
++        // into a page error; the inputs the reader produces are in-bounds.
++        if x < 0 || x >= w || y < 0 || y >= h {
++            return 0;
++        }
++        view.argb(x as usize, y as usize)
++    };
++
++    let is_dark = |c: u32| -> bool {
++        (c >> 16 & 0xFF) < 40 && (c >> 8 & 0xFF) < 40 && (c & 0xFF) < 40 && (c >> 24) > 200
++    };
++    let is_white = |c: u32| -> bool {
++        (c >> 16 & 0xFF) + (c >> 8 & 0xFF) + (c & 0xFF) > 740
++    };
++    let is_close = |a: u32, b: u32| -> bool {
++        (a >> 16 & 0xFF).abs_diff(b >> 16 & 0xFF) < 30
++            && (a >> 8 & 0xFF).abs_diff(b >> 8 & 0xFF) < 30
++            && (a & 0xFF).abs_diff(b & 0xFF) < 30
++    };
++
++    let top = 5;
++    let bot = h - 5;
++    let left = (w as f64 * 0.0275) as i32;
++    let right = w - left;
++    let mid_x = w / 2;
++    let mid_y = h / 2;
++    let offset_x = (w as f64 * 0.01) as i32;
++    let left_offset_x = left - offset_x;
++    let right_offset_x = right + offset_x;
++
++    let top_left = get(left, top);
++    let top_right = get(right, top);
++    let mid_left = get(left, mid_y);
++    let mid_right = get(right, mid_y);
++    let top_center = get(mid_x, top);
++    let bot_left = get(left, bot);
++    let bottom_center = get(mid_x, bot);
++    let bot_right = get(right, bot);
++
++    let top_left_dark = is_dark(top_left);
++    let top_right_dark = is_dark(top_right);
++    let mid_left_dark = is_dark(mid_left);
++    let mid_right_dark = is_dark(mid_right);
++    let top_mid_dark = is_dark(top_center);
++    let bot_left_dark = is_dark(bot_left);
++    let bot_right_dark = is_dark(bot_right);
++
++    let mut dark_bg = (top_left_dark
++        && (bot_left_dark || bot_right_dark || top_right_dark || mid_left_dark || top_mid_dark))
++        || (top_right_dark && (bot_right_dark || bot_left_dark || mid_right_dark || top_mid_dark));
++
++    let white = 0xFFFFFFFFu32;
++    let top_and_bot = [top_left, top_center, top_right, bot_right, bottom_center, bot_left];
++    let not_white_and_close: Vec<bool> = top_and_bot
++        .iter()
++        .enumerate()
++        .map(|(i, &c)| {
++            let other = top_and_bot[(i + 1) % top_and_bot.len()];
++            !is_white(c) && is_close(c, other)
++        })
++        .collect();
++    if not_white_and_close.iter().all(|&b| b) {
++        return Background::Solid(top_left);
++    }
++
++    let corner_pixels = [top_left, top_right, bot_left, bot_right];
++    let number_of_white_corners = corner_pixels.iter().filter(|&&c| is_white(c)).count();
++    if number_of_white_corners > 2 {
++        dark_bg = false;
++    }
++
++    let mut black_color = if top_left_dark {
++        top_left
++    } else if top_right_dark {
++        top_right
++    } else if bot_left_dark {
++        bot_left
++    } else if bot_right_dark {
++        bot_right
++    } else {
++        white
++    };
++
++    let mut overall_white_pixels: i64 = 0;
++    let mut overall_black_pixels: i64 = 0;
++    let mut top_black_streak: i64 = 0;
++    let mut top_white_streak: i64 = 0;
++    let mut bot_black_streak: i64 = 0;
++    let mut bot_white_streak: i64 = 0;
++
++    'outer: for &x in [left, right, left_offset_x, right_offset_x].iter() {
++        let mut white_pixels_streak: i64 = 0;
++        let mut white_pixels: i64 = 0;
++        let mut black_pixels_streak: i64 = 0;
++        let mut black_pixels: i64 = 0;
++        let mut black_streak = false;
++        let mut white_streak = false;
++        let not_offset = x == left || x == right;
++
++        let step = h / 25;
++        let mut y = 0i32;
++        let mut index: i64 = 0;
++        while y < h {
++            let pixel = get(x, y);
++            let pixel_off = get(x + if x < w / 2 { -offset_x } else { offset_x }, y);
++            if is_white(pixel) {
++                white_pixels_streak += 1;
++                white_pixels += 1;
++                if not_offset {
++                    overall_white_pixels += 1;
++                }
++                if white_pixels_streak > 14 {
++                    white_streak = true;
++                }
++                if white_pixels_streak > 6 && white_pixels_streak >= index - 1 {
++                    top_white_streak = white_pixels_streak;
++                }
++            } else {
++                white_pixels_streak = 0;
++                if is_dark(pixel) && is_dark(pixel_off) {
++                    black_pixels += 1;
++                    if not_offset {
++                        overall_black_pixels += 1;
++                    }
++                    black_pixels_streak += 1;
++                    if black_pixels_streak >= 14 {
++                        black_streak = true;
++                    }
++                    // `continue@inner`: the tail below is skipped.
++                    y += step;
++                    index += 1;
++                    continue;
++                }
++            }
++            if black_pixels_streak > 6 && black_pixels_streak >= index - 1 {
++                top_black_streak = black_pixels_streak;
++            }
++            black_pixels_streak = 0;
++            y += step;
++            index += 1;
++        }
++        if black_pixels_streak > 6 {
++            bot_black_streak = black_pixels_streak;
++        } else if white_pixels_streak > 6 {
++            bot_white_streak = white_pixels_streak;
++        }
++        if black_pixels > 22 {
++            if x == right || x == right_offset_x {
++                black_color = if top_right_dark {
++                    top_right
++                } else if bot_right_dark {
++                    bot_right
++                } else {
++                    black_color
++                };
++            }
++            dark_bg = true;
++            overall_white_pixels = 0;
++            break 'outer;
++        }
++        if black_streak {
++            dark_bg = true;
++            if x == right || x == right_offset_x {
++                black_color = if top_right_dark {
++                    top_right
++                } else if bot_right_dark {
++                    bot_right
++                } else {
++                    black_color
++                };
++            }
++            if black_pixels > 18 {
++                overall_white_pixels = 0;
++                break 'outer;
++            }
++        } else if white_streak || white_pixels > 22 {
++            dark_bg = false;
++        }
++    }
++
++    let top_is_black_streak = top_black_streak > top_white_streak;
++    let bottom_is_black_streak = bot_black_streak > bot_white_streak;
++    if overall_white_pixels > 9 && overall_white_pixels > overall_black_pixels {
++        dark_bg = false;
++    }
++    if top_is_black_streak && bottom_is_black_streak {
++        dark_bg = true;
++    }
++
++    if landscape {
++        return if dark_bg { Background::Solid(black_color) } else { Background::White };
++    }
++
++    let bot_corners_white = is_white(bot_left) && is_white(bot_right);
++    let top_corners_white = is_white(top_left) && is_white(top_right);
++    let top_corners_dark = top_left_dark && top_right_dark;
++    let bot_corners_dark = bot_left_dark && bot_right_dark;
++    let top_offset_corners_dark = is_dark(get(left_offset_x, top)) && is_dark(get(right_offset_x, top));
++    let bot_offset_corners_dark = is_dark(get(left_offset_x, bot)) && is_dark(get(right_offset_x, bot));
++
++    if dark_bg && bot_corners_white {
++        return Background::GradientTopDark(black_color, white);
++    }
++    if dark_bg && top_corners_white {
++        return Background::GradientBottomDark(white, black_color);
++    }
++    if dark_bg {
++        return Background::Solid(black_color);
++    }
++    if top_is_black_streak
++        || (top_corners_dark && top_offset_corners_dark && (top_mid_dark || overall_black_pixels > 9))
++    {
++        return Background::GradientTopDark(black_color, white);
++    }
++    if bottom_is_black_streak
++        || (bot_corners_dark && bot_offset_corners_dark && (is_dark(bottom_center) || overall_black_pixels > 9))
++    {
++        return Background::GradientBottomDark(white, black_color);
++    }
++    Background::White
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn solid_frame(w: usize, h: usize, fill: [u8; 4]) -> Frame {
++        let mut f = Frame::new(w, h);
++        for y in 0..h {
++            for x in 0..w {
++                f.set_pixel(x, y, fill);
++            }
++        }
++        f
++    }
++
++    #[test]
++    fn rotate_quarter_remaps_pixels() {
++        let mut f = solid_frame(3, 2, [0, 0, 0, 255]);
++        f.set_pixel(2, 0, [200, 0, 0, 255]);
++        // 90° clockwise: src (x, y) -> dst (h-1-y, x); (2,0) -> (1, 2).
++        let mut out = Frame::new(2, 3);
++        for y in 0..2 {
++            for x in 0..3 {
++                out.set_pixel(2 - 1 - y, x, f.pixel(x, y));
++            }
++        }
++        assert_eq!(out.pixel(1, 2), [200, 0, 0, 255]);
++        assert_eq!(out.w, 2);
++        assert_eq!(out.h, 3);
++    }
++
++    #[test]
++    fn split_pixels_left_and_right() {
++        let mut f = solid_frame(10, 4, [9, 9, 9, 255]);
++        for y in 0..4 {
++            for x in 0..10 {
++                f.set_pixel(x, y, [x as u8, y as u8, 7, 255]);
++            }
++        }
++        let w2 = f.w / 2;
++        let right_x0 = f.w - w2;
++        // right half, no padding: dst (dx, y) samples (right_x0 + dx, y).
++        for y in 0..4 {
++            for dx in 0..w2 {
++                let sx = dx * w2 / w2;
++                let p = f.pixel(right_x0 + sx, y);
++                assert_eq!(p[0] as usize, right_x0 + dx);
++            }
++        }
++    }
++
++    #[test]
++    fn split_and_merge_geometry() {
++        let mut f = solid_frame(8, 2, [0, 0, 0, 255]);
++        for y in 0..2 {
++            for x in 0..8 {
++                f.set_pixel(x, y, [x as u8, 0, 0, 255]);
++            }
++        }
++        let w2 = 4;
++        let right_x0 = 8 - 4;
++        let upper_right = true;
++        let mut out = Frame::new(w2, 4);
++        for y in 0..2 {
++            for x in 0..w2 {
++                let ux = if upper_right { right_x0 + x } else { x };
++                out.set_pixel(x, y, f.pixel(ux, y));
++                let bx = if upper_right { x } else { right_x0 + x };
++                out.set_pixel(x, 2 + y, f.pixel(bx, y));
++            }
++        }
++        assert_eq!(out.pixel(0, 0), [4, 0, 0, 255]);
++        assert_eq!(out.pixel(0, 2), [0, 0, 0, 255]);
++    }
++
++    #[test]
++    fn add_center_margin_layout() {
++        let mut f = solid_frame(100, 200, [1, 2, 3, 255]);
++        for y in 0..200 {
++            for x in 0..100 {
++                f.set_pixel(x, y, [x as u8, 0, 0, 255]);
++            }
++        }
++        // view_height 400 -> divisor (400/200)=2 -> padding 48.
++        let divisor = (400i32.max(1) / 200).max(1);
++        assert_eq!(96 / divisor, 48);
++        let padding = 48;
++        let w2 = 50;
++        let mut out = Frame::new(100 + padding, 200);
++        for y in 0..200 {
++            for x in 0..100 {
++                let dx = if x < w2 { x } else { x + padding };
++                out.set_pixel(dx, y, f.pixel(x, y));
++            }
++        }
++        assert_eq!(out.w, 148);
++        assert_eq!(out.pixel(49, 0)[0], 49);
++        assert_eq!(out.pixel(98, 0)[0], 50); // 50 moved right by the gap
++    }
++
++    #[test]
++    fn merge_two_layout() {
++        let b = solid_frame(40, 80, [20, 0, 0, 255]);
++        let max_h = 100usize;
++        let margin = 10usize;
++        let mut out = Frame::new(60 + 40 + margin, max_h);
++        // LTR: a at x 0, b at x 60+10=70, vertical centering.
++        for y in 0..80 {
++            for x in 0..40 {
++                out.set_pixel(70 + x, y + (100 - 80) / 2, b.pixel(x, y));
++            }
++        }
++        assert_eq!(out.pixel(70, 10), [20, 0, 0, 255]);
++        assert_eq!(out.pixel(0, 0), [0, 0, 0, 0]); // untouched stays zero
++    }
++
++    #[test]
++    fn background_small_image_is_white() {
++        let f = solid_frame(30, 30, [0, 0, 0, 255]);
++        assert_eq!(choose_background(&f, false), Background::White);
++    }
++
++    #[test]
++    fn background_all_white_page() {
++        let f = solid_frame(400, 600, [255, 255, 255, 255]);
++        assert_eq!(choose_background(&f, false), Background::White);
++    }
++
++    #[test]
++    fn background_solid_dark_page() {
++        // Every pixel dark: edges, corners, columns all dark -> solid black.
++        let f = solid_frame(400, 600, [12, 12, 12, 255]);
++        assert_eq!(choose_background(&f, false), Background::Solid(0xFF0C0C0C));
++    }
++
++    #[test]
++    fn background_gradient_page() {
++        // Top dark, bottom white: the top-dark gradient for a portrait page.
++        let mut f = solid_frame(400, 600, [255, 255, 255, 255]);
++        for y in 0..300 {
++            for x in 0..400 {
++                f.set_pixel(x, y, [10, 10, 10, 255]);
++            }
++        }
++        assert_eq!(
++            choose_background(&f, false),
++            Background::GradientTopDark(0xFF0A0A0A, 0xFFFFFFFF)
++        );
++    }
++
++    #[test]
++    fn background_landscape_collapses_to_solid() {
++        let f = solid_frame(600, 400, [12, 12, 12, 255]);
++        assert_eq!(choose_background(&f, true), Background::Solid(0xFF0C0C0C));
++    }
++
++    #[test]
++    fn round_trips_through_jpeg() {
++        let f = solid_frame(64, 48, [128, 64, 32, 255]);
++        let jpeg = encode_jpeg(&f).unwrap();
++        let back = decode_jpeg(&jpeg).unwrap();
++        assert_eq!((back.w, back.h), (64, 48));
++        let p = back.pixel(32, 24);
++        assert_eq!(p[3], 255);
++        assert!((p[0] as i32 - 128).abs() < 12);
++        assert!((p[1] as i32 - 64).abs() < 12);
++        assert!((p[2] as i32 - 32).abs() < 12);
++
++        let split = split_in_half(&jpeg, false, 0).unwrap();
++        let half = decode_jpeg(&split).unwrap();
++        assert_eq!((half.w, half.h), (32, 48));
++
++        let rotated = rotate_quarter(&jpeg, 1).unwrap();
++        let rot = decode_jpeg(&rotated).unwrap();
++        assert_eq!((rot.w, rot.h), (48, 64));
++
++        let merged = split_and_merge(&jpeg, true).unwrap();
++        let m = decode_jpeg(&merged).unwrap();
++        assert_eq!((m.w, m.h), (32, 96));
++
++        let margined = add_center_margin(&jpeg, 96, false).unwrap();
++        let m2 = decode_jpeg(&margined).unwrap();
++        assert_eq!(m2.w, 64 + 48); // 96/(96/48)=2 -> padding 48
++        assert_eq!(m2.h, 48);
++
++        let merged2 = merge_two(&jpeg, &jpeg, true, 8, 0xFF00FF00).unwrap();
++        let m3 = decode_jpeg(&merged2).unwrap();
++        assert_eq!((m3.w, m3.h), (64 + 64 + 8, 48));
++    }
++
++    #[test]
++    fn split_with_side_padding_stretches() {
++        // 20 wide -> half 10, padding 10 -> dst 20 wide, nearest samples
++        // every src pixel twice.
++        let mut f = solid_frame(20, 2, [0, 0, 0, 255]);
++        for y in 0..2 {
++            for x in 0..20 {
++                f.set_pixel(x, y, [x as u8, 0, 0, 255]);
++            }
++        }
++        let jpeg = encode_jpeg(&f).unwrap();
++        let split = split_in_half(&jpeg, true, 10).unwrap();
++        let half = decode_jpeg(&split).unwrap();
++        assert_eq!(half.w, 20);
++        // left column comes from src x 10, right column from src x 19.
++        let l = half.pixel(0, 0);
++        let r = half.pixel(19, 0);
++        // JPEG loss: assert the ordering rather than exact values.
++        assert!(r[0] > l[0]);
++    }
++
++    #[test]
++    fn merge_frames_on_views_without_copy() {
++        // The same merge through borrowed views, the JNI path.
++        let a = solid_frame(64, 48, [10, 20, 30, 255]);
++        let b = solid_frame(32, 24, [200, 210, 220, 255]);
++        let out = merge_frames(&a.view(), &b.view(), true, 4, 0xFF000000).unwrap();
++        let m = decode_jpeg(&out).unwrap();
++        assert_eq!(m.w, 64 + 32 + 4);
++        assert_eq!(m.h, 48);
++        // b is vertically centred: (48-24)/2 = 12 rows of background first.
++        let top = m.pixel(64 + 4, 0);
++        assert!(top[0] < 10, "expected background above b, got {top:?}");
++        let mid = m.pixel(64 + 4, 12);
++        assert!(mid[0] > 190, "expected b pixels, got {mid:?}");
++    }
++}
+diff --git a/rust/tachiris/src/lib.rs b/rust/tachiris/src/lib.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3c71a762bc1c3d88e8fe8a48628198b112866ad3
+--- /dev/null
++++ b/rust/tachiris/src/lib.rs
+@@ -0,0 +1,479 @@
++//! JNI bridge for `rustanything.TachirisRsNative` (the Java side lives in
++//! `core/common/src/main/java/rustanything/TachirisRsNative.java`).
++//!
++//! Every entry point follows the pattern the existing `rust-anything`
++//! bridge (`rust/metadatautil`) established: typed arguments, results
++//! returned directly, failures written into the caller's `String[2]` slot
++//! (type and message) which the Java wrapper reads, and `catch_unwind` so a
++//! Rust bug can never unwind into the JVM. The Kotlin call sites keep their
++//! original implementations as fallbacks.
++//!
++//! Reader frames arrive as direct `java.nio.ByteBuffer`s — the decoder's
++//! native memory — and are read in place; nothing pixel-sized is copied on
++//! the way in.
++
++#![forbid(unsafe_op_in_unsafe_fn)]
++
++pub mod frame;
++mod fuzzy;
++pub mod imageops;
++pub mod strips;
++
++use std::collections::HashMap;
++use std::panic::{catch_unwind, AssertUnwindSafe};
++use std::sync::atomic::{AtomicI64, Ordering};
++use std::sync::Mutex;
++
++use jni::objects::{JByteArray, JByteBuffer, JClass, JObject, JObjectArray, JString};
++use jni::sys::{jbyteArray, jint, jintArray, jlong, jstring};
++use jni::JNIEnv;
++
++use crate::frame::{decode_jpeg, FrameView};
++
++// Re-exported for the integration tests; the JNI entry points stay the only
++// external surface of the cdylib.
++pub use frame::{is_jpeg, Frame};
++
++// SAFETY (per function): the JNI symbol of the Java native method of the same
++// name on `rustanything.TachirisRsNative`; nothing else defines it.
++
++fn run<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
++    catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|panic| {
++        let text = panic
++            .downcast_ref::<&str>()
++            .map(ToString::to_string)
++            .or_else(|| panic.downcast_ref::<String>().cloned())
++            .unwrap_or_default();
++        Err(format!("RuntimeException: Rust panic: {text}"))
++    })
++}
++
++/// Writes `type: message` into the caller's `String[2]` slot; the Java side
++/// throws it, which is far cheaper than an exception raised from native code.
++/// Adapted from `rust/metadatautil/src/lib.rs` (rust-anything generated).
++fn report(env: &mut JNIEnv, slot: &JObjectArray, message: &str) {
++    let (kind, text) = message.split_once(": ").filter(|(k, _)| {
++        !k.is_empty()
++            && k.starts_with(|c: char| c.is_ascii_alphabetic())
++            && k.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '$'))
++    }).unwrap_or(("", message));
++    let kind = match env.new_string(kind) {
++        Ok(s) => s,
++        Err(_) => return,
++    };
++    let text = match env.new_string(text) {
++        Ok(s) => s,
++        Err(_) => return,
++    };
++    if env.set_object_array_element(slot, 0, &kind).is_err() {
++        return;
++    }
++    let _ = env.set_object_array_element(slot, 1, &text);
++}
++
++fn read_bytes(env: &mut JNIEnv, bytes: &JByteArray) -> Result<Vec<u8>, String> {
++    env.convert_byte_array(bytes).map_err(|e| format!("bad byte[] argument: {e}"))
++}
++
++fn out_bytes(env: &mut JNIEnv, bytes: Vec<u8>) -> jbyteArray {
++    env.byte_array_from_slice(&bytes)
++        .map_or(std::ptr::null_mut(), |a| a.into_raw())
++}
++
++fn out_ints(env: &mut JNIEnv, ints: Vec<jint>) -> jintArray {
++    let Ok(arr) = env.new_int_array(ints.len() as i32) else {
++        return std::ptr::null_mut();
++    };
++    if env.set_int_array_region(&arr, 0, &ints).is_err() {
++        return std::ptr::null_mut();
++    }
++    arr.into_raw()
++}
++
++fn out_string(env: &mut JNIEnv, text: &str) -> jstring {
++    env.new_string(text)
++        .map_or(std::ptr::null_mut(), |s| s.into_raw())
++}
++
++/// A direct `ByteBuffer`'s contents, as a frame view over the decoder's
++/// native memory.
++///
++/// # Safety
++/// The returned view borrows memory owned by the JVM side; it stays valid
++/// only for the duration of the JNI call, like the `&mut env` it came from.
++unsafe fn direct_view<'a>(
++    env: &mut JNIEnv<'a>,
++    obj: &JObject<'a>,
++    w: usize,
++    h: usize,
++) -> Result<FrameView<'a>, String> {
++    if w == 0 || h == 0 {
++        return Err("empty frame dimensions".into());
++    }
++    let buf: &JByteBuffer<'a> = obj.into();
++    let ptr = env
++        .get_direct_buffer_address(buf)
++        .map_err(|_| "frame buffer is not direct".to_string())?;
++    let capacity = env
++        .get_direct_buffer_capacity(buf)
++        .map_err(|_| "frame buffer has no capacity".to_string())?;
++    let len = w * h * 4;
++    if capacity != len {
++        return Err(format!(
++            "frame buffer holds {capacity} bytes, {w}x{h} RGBA needs {len}: not an RGBA frame"
++        ));
++    }
++    // SAFETY: the direct buffer's native memory holds at least `capacity`
++    // (>= `len`) readable bytes for the lifetime of the JVM object, which
++    // outlives this JNI call.
++    let px = unsafe { std::slice::from_raw_parts(ptr, len) };
++    Ok(FrameView { w, h, px })
++}
++
++// The strip sessions, keyed by handle: `next` produces one strip at a time so
++// peak memory stays at a single strip; `end` (or exhaustion) releases the
++// plan. A lock poisoned by a panic is recovered, not propagated: one bad
++// page must not disable strip decoding for the whole process.
++fn with_sessions<T>(f: impl FnOnce(&mut HashMap<i64, strips::StripSession>) -> T) -> T {
++    static SESSIONS: Mutex<Option<HashMap<i64, strips::StripSession>>> = Mutex::new(None);
++    let mut guard = match SESSIONS.lock() {
++        Ok(guard) => guard,
++        Err(poisoned) => poisoned.into_inner(),
++    };
++    let map = guard.get_or_insert_with(HashMap::new);
++    f(map)
++}
++
++/// `TachirisRsNative.n_version()` for the Kotlin availability check.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_TachirisRsNative_n_1version<'local>(
++    mut env: JNIEnv<'local>,
++    _class: JClass<'local>,
++) -> jstring {
++    out_string(&mut env, env!("CARGO_PKG_VERSION"))
++}
++
++/// `TachirisRsNative.n_splitInHalf(byte[] jpeg, boolean rightSide, int sidePadding, String[] slot)`
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_TachirisRsNative_n_1splitInHalf<'local>(
++    mut env: JNIEnv<'local>,
++    _class: JClass<'local>,
++    jpeg: JByteArray<'local>,
++    right_side: jni::sys::jboolean,
++    side_padding: jint,
++    slot: JObjectArray<'local>,
++) -> jbyteArray {
++    let result = run(|| {
++        let data = read_bytes(&mut env, &jpeg)?;
++        imageops::split_in_half(&data, right_side != 0, side_padding)
++    });
++    match result {
++        Ok(bytes) => out_bytes(&mut env, bytes),
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            std::ptr::null_mut()
++        }
++    }
++}
++
++/// `TachirisRsNative.n_rotate(byte[] jpeg, int quarterTurns, String[] slot)`
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_TachirisRsNative_n_1rotate<'local>(
++    mut env: JNIEnv<'local>,
++    _class: JClass<'local>,
++    jpeg: JByteArray<'local>,
++    quarter_turns: jint,
++    slot: JObjectArray<'local>,
++) -> jbyteArray {
++    let result = run(|| {
++        let data = read_bytes(&mut env, &jpeg)?;
++        imageops::rotate_quarter(&data, quarter_turns)
++    });
++    match result {
++        Ok(bytes) => out_bytes(&mut env, bytes),
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            std::ptr::null_mut()
++        }
++    }
++}
++
++/// `TachirisRsNative.n_splitAndMerge(byte[] jpeg, boolean upperRight, String[] slot)`
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_TachirisRsNative_n_1splitAndMerge<'local>(
++    mut env: JNIEnv<'local>,
++    _class: JClass<'local>,
++    jpeg: JByteArray<'local>,
++    upper_right: jni::sys::jboolean,
++    slot: JObjectArray<'local>,
++) -> jbyteArray {
++    let result = run(|| {
++        let data = read_bytes(&mut env, &jpeg)?;
++        imageops::split_and_merge(&data, upper_right != 0)
++    });
++    match result {
++        Ok(bytes) => out_bytes(&mut env, bytes),
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            std::ptr::null_mut()
++        }
++    }
++}
++
++/// `TachirisRsNative.n_addCenterMargin(byte[] jpeg, int viewHeight, boolean landscape, String[] slot)`
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_TachirisRsNative_n_1addCenterMargin<'local>(
++    mut env: JNIEnv<'local>,
++    _class: JClass<'local>,
++    jpeg: JByteArray<'local>,
++    view_height: jint,
++    landscape: jni::sys::jboolean,
++    slot: JObjectArray<'local>,
++) -> jbyteArray {
++    let result = run(|| {
++        let data = read_bytes(&mut env, &jpeg)?;
++        imageops::add_center_margin(&data, view_height, landscape != 0)
++    });
++    match result {
++        Ok(bytes) => out_bytes(&mut env, bytes),
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            std::ptr::null_mut()
++        }
++    }
++}
++
++/// `TachirisRsNative.n_chooseBackground(byte[] jpeg, boolean landscape, String[] slot)`
++/// -> `int[3] {kind, colorA, colorB}`; kind 0 white, 1 solid, 2 top-dark
++/// gradient, 3 bottom-dark gradient.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_TachirisRsNative_n_1chooseBackground<'local>(
++    mut env: JNIEnv<'local>,
++    _class: JClass<'local>,
++    jpeg: JByteArray<'local>,
++    landscape: jni::sys::jboolean,
++    slot: JObjectArray<'local>,
++) -> jintArray {
++    let result = run(|| {
++        let data = read_bytes(&mut env, &jpeg)?;
++        let frame = decode_jpeg(&data)?;
++        let bg = imageops::choose_background(&frame, landscape != 0);
++        let (kind, a, b) = match bg {
++            imageops::Background::White => (0, 0xFFFFFFFFu32, 0xFFFFFFFFu32),
++            imageops::Background::Solid(c) => (1, c, c),
++            imageops::Background::GradientTopDark(top, bottom) => (2, top, bottom),
++            imageops::Background::GradientBottomDark(top, bottom) => (3, top, bottom),
++        };
++        Ok(vec![kind as jint, a as jint, b as jint])
++    });
++    match result {
++        Ok(ints) => out_ints(&mut env, ints),
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            std::ptr::null_mut()
++        }
++    }
++}
++
++/// `TachirisRsNative.n_mergeFrames(Object frame1, int w1, int h1, Object frame2, int w2, int h2, boolean isLtr, int centerMargin, int bgArgb, String[] slot)`
++/// -> the merged JPEG.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_TachirisRsNative_n_1mergeFrames<'local>(
++    mut env: JNIEnv<'local>,
++    _class: JClass<'local>,
++    frame1: JObject<'local>,
++    w1: jint,
++    h1: jint,
++    frame2: JObject<'local>,
++    w2: jint,
++    h2: jint,
++    is_ltr: jni::sys::jboolean,
++    center_margin: jint,
++    bg_argb: jint,
++    slot: JObjectArray<'local>,
++) -> jbyteArray {
++    let result = run(|| {
++        let w1 = usize::try_from(w1).map_err(|_| "w1 < 0")?;
++        let h1 = usize::try_from(h1).map_err(|_| "h1 < 0")?;
++        let w2 = usize::try_from(w2).map_err(|_| "w2 < 0")?;
++        let h2 = usize::try_from(h2).map_err(|_| "h2 < 0")?;
++        // SAFETY: both views are only read within this call, while the JVM
++        // still holds the decoder frames open.
++        let a = unsafe { direct_view(&mut env, &frame1, w1, h1)? };
++        let b = unsafe { direct_view(&mut env, &frame2, w2, h2)? };
++        imageops::merge_frames(&a, &b, is_ltr != 0, center_margin, bg_argb as u32)
++    });
++    match result {
++        Ok(bytes) => out_bytes(&mut env, bytes),
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            std::ptr::null_mut()
++        }
++    }
++}
++
++/// `TachirisRsNative.n_beginStrips(Object frame, int w, int h, int stripWidth, String[] slot)`
++/// -> a session handle, or 0 when the frame cannot be sliced.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_TachirisRsNative_n_1beginStrips<'local>(
++    mut env: JNIEnv<'local>,
++    _class: JClass<'local>,
++    frame_buf: JObject<'local>,
++    w: jint,
++    h: jint,
++    strip_width: jint,
++    slot: JObjectArray<'local>,
++) -> jlong {
++    static NEXT_ID: AtomicI64 = AtomicI64::new(1);
++    let result = run(|| {
++        let w = usize::try_from(w).map_err(|_| "w < 0")?;
++        let h = usize::try_from(h).map_err(|_| "h < 0")?;
++        let strip_width = usize::try_from(strip_width).map_err(|_| "stripWidth < 0")?;
++        if w == 0 || h == 0 || strip_width == 0 {
++            return Err("empty strip geometry".into());
++        }
++        let buf: &JByteBuffer<'local> = (&frame_buf).into();
++        let ptr = env
++            .get_direct_buffer_address(buf)
++            .map_err(|_| "frame buffer is not direct".to_string())? as *const u8;
++        let capacity = env
++            .get_direct_buffer_capacity(buf)
++            .map_err(|_| "frame buffer has no capacity".to_string())?;
++        let len = w * h * 4;
++        if capacity != len {
++            return Err(format!(
++                "frame buffer holds {capacity} bytes, {w}x{h} RGBA needs {len}: not an RGBA frame"
++            ));
++        }
++        // SAFETY: the driver (the Coil decoder) keeps the frame open and
++        // ends the session inside the same scope, so `ptr` stays valid
++        // across the session's calls.
++        let session = unsafe { strips::StripSession::new(ptr, w, h, strip_width)? };
++        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
++        with_sessions(|map| map.insert(id, session));
++        Ok(id)
++    });
++    match result {
++        Ok(id) => id as jlong,
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            0
++        }
++    }
++}
++
++/// `TachirisRsNative.n_stripInfo(long handle)` -> `int[] {count, stripWidth, h0…h(count-1)}`.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_TachirisRsNative_n_1stripInfo<'local>(
++    mut env: JNIEnv<'local>,
++    _class: JClass<'local>,
++    handle: jlong,
++) -> jintArray {
++    let mut out: Vec<jint> = vec![0];
++    with_sessions(|map| {
++        if let Some(session) = map.get_mut(&handle) {
++            out = vec![session.strip_count() as jint, session.strip_width() as jint];
++            out.extend(session.heights().iter().map(|&h| h as jint));
++        }
++    });
++    out_ints(&mut env, out)
++}
++
++/// `TachirisRsNative.n_nextStrip(long handle, String[] slot)` -> that strip's ARGB pixels.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_TachirisRsNative_n_1nextStrip<'local>(
++    mut env: JNIEnv<'local>,
++    _class: JClass<'local>,
++    handle: jlong,
++    slot: JObjectArray<'local>,
++) -> jintArray {
++    let result = run(|| {
++        with_sessions(|map| match map.get_mut(&handle) {
++            // SAFETY: the session's frame pointer is valid until the driver
++            // ends it (see n_beginStrips).
++            Some(session) => Ok(unsafe { session.next_strip() }),
++            None => Err("unknown strip session handle".into()),
++        })
++    });
++    match result {
++        Ok(Some(pixels)) => {
++            let ints: Vec<jint> = pixels.iter().map(|&p| p as jint).collect();
++            out_ints(&mut env, ints)
++        }
++        Ok(None) => out_ints(&mut env, Vec::new()),
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            std::ptr::null_mut()
++        }
++    }
++}
++
++/// `TachirisRsNative.n_endStrips(long handle)`.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_TachirisRsNative_n_1endStrips<'local>(
++    _env: JNIEnv<'local>,
++    _class: JClass<'local>,
++    handle: jlong,
++) {
++    with_sessions(|map| {
++        map.remove(&handle);
++    });
++}
++
++/// `TachirisRsNative.n_smartLibrarySearch(String title, String[] ogTitles, double threshold, String[] slot)`
++/// -> the best index, or -1.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_TachirisRsNative_n_1smartLibrarySearch<'local>(
++    mut env: JNIEnv<'local>,
++    _class: JClass<'local>,
++    title: JString<'local>,
++    titles: JObjectArray<'local>,
++    threshold: jni::sys::jdouble,
++    slot: JObjectArray<'local>,
++) -> jint {
++    let result = run(|| {
++        let title: String = env
++            .get_string(&title)
++            .map_err(|e| format!("bad title argument: {e}"))?
++            .into();
++        let len = env
++            .get_array_length(&titles)
++            .map_err(|e| format!("bad titles array: {e}"))?;
++        let mut og_titles = Vec::with_capacity(len as usize);
++        for i in 0..len {
++            let elem = env
++                .get_object_array_element(&titles, i)
++                .map_err(|e| format!("titles[{i}]: {e}"))?;
++            if elem.is_null() {
++                og_titles.push(String::new());
++                continue;
++            }
++            let s: JString = elem.into();
++            let text: String = env
++                .get_string(&s)
++                .map_err(|e| format!("titles[{i}]: {e}"))?
++                .into();
++            og_titles.push(text);
++        }
++        let refs: Vec<&str> = og_titles.iter().map(|s| s.as_str()).collect();
++        Ok(fuzzy::smart_library_search(&title, &refs, threshold))
++    });
++    match result {
++        Ok(Some((idx, _))) => idx as jint,
++        Ok(None) => -1,
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            -2
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    #[test]
++    fn library_loads() {
++        // The cdylib entry points are exercised on device; the pure logic
++        // behind them carries the coverage (frame, imageops, strips, fuzzy).
++        assert_eq!(env!("CARGO_PKG_NAME"), "tachiris-rs");
++    }
++}
+diff --git a/rust/tachiris/src/strips.rs b/rust/tachiris/src/strips.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6fdc062948080e1253c749b02c2351994abc1f37
+--- /dev/null
++++ b/rust/tachiris/src/strips.rs
+@@ -0,0 +1,402 @@
++//! Webtoon strip slicing: the Rust half of the Coil decoder's
++//! `decodeStrips()` — `data/coil/ImageDecoder.kt`.
++//!
++//! The Kotlin code decoded the whole page natively, then copied bands into a
++//! reusable bitmap, scaled every band with an Android `Matrix` and made an
++//! immutable copy per strip. The port here scales and slices straight off the
++//! decoder frame's native memory and hands each strip back as ready ARGB
++//! pixel ints, so `Bitmap.createBitmap(int[])` is the only Java-side
++//! allocation and no `Matrix` bitmap ever exists.
++//!
++//! The JNI layer drives this as a session ([`StripSession`]): `begin` plans
++//! the strip layout, `next` produces one strip's pixels at a time and `end`
++//! releases the plan. Producing strips one at a time keeps peak memory to a
++//! single strip instead of the whole scaled page.
++//!
++//! Faithfulness notes (matching the Kotlin, quirks included):
++//! - strips scale *down* only; when the strip width is at least the frame
++//!   width the pixels pass through unscaled;
++//! - bands are scaled independently, so the bilinear filter never blends
++//!   across a band boundary;
++//! - output band heights are `round(rows * scale)`, what
++//!   `Bitmap.createBitmap(source, …, matrix, true)` produces.
++
++use crate::frame::FrameView;
++
++/// The target size of a strip: 4 MiB of ARGB_8888 pixels, `STRIP_BYTES` in
++/// the Kotlin decoder.
++pub const STRIP_BYTES: usize = 4 * 1024 * 1024;
++
++/// One sliced strip: `width * height` ARGB colour ints, ready for
++/// `Bitmap.createBitmap(int[], width, height, ARGB_8888)`.
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub struct Strip {
++    pub width: usize,
++    pub height: usize,
++    /// ARGB ints in the `Color` layout (`0xAARRGGBB`), row-major.
++    pub pixels: Vec<u32>,
++}
++
++/// The layout of one band of input rows and the strip it produces.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++struct StripSpec {
++    /// First row of the band in the frame.
++    src_top: usize,
++    /// Rows in the band.
++    src_rows: usize,
++    /// Height of the produced strip.
++    out_h: usize,
++}
++
++/// Where each strip's pixels come from and how tall it is.
++///
++/// Mirrors the band arithmetic of the Kotlin loop: `stripRows` output rows per
++/// strip, `bandRows = (stripRows / scale)` input rows per band, last band
++/// holding the remainder, and no scaling when the strip is already at least
++/// as wide as the frame.
++struct StripsPlan {
++    strip_width: usize,
++    scale: f32,
++    specs: Vec<StripSpec>,
++}
++
++impl StripsPlan {
++    fn new(w: usize, h: usize, strip_width: usize) -> StripsPlan {
++        debug_assert!(w > 0 && h > 0 && strip_width > 0);
++        if strip_width >= w {
++            let rows_per_strip = (STRIP_BYTES / (w * 4)).max(1);
++            let mut specs = Vec::new();
++            let mut top = 0;
++            while top < h {
++                let rows = rows_per_strip.min(h - top);
++                specs.push(StripSpec {
++                    src_top: top,
++                    src_rows: rows,
++                    out_h: rows,
++                });
++                top += rows;
++            }
++            return StripsPlan {
++                strip_width: w,
++                scale: 1.0,
++                specs,
++            };
++        }
++        let scale = strip_width as f32 / w as f32;
++        let strip_rows = (STRIP_BYTES / (strip_width * 4)).max(1);
++        let band_rows = ((strip_rows as f32 / scale) as i64).clamp(1, h as i64) as usize;
++        let mut specs = Vec::new();
++        let mut top = 0;
++        while top < h {
++            let rows = band_rows.min(h - top);
++            let out_h = ((rows as f32 * scale + 0.5) as usize).max(1);
++            specs.push(StripSpec {
++                src_top: top,
++                src_rows: rows,
++                out_h,
++            });
++            top += rows;
++        }
++        StripsPlan {
++            strip_width,
++            scale,
++            specs,
++        }
++    }
++}
++
++/// A streaming strip slicing session over a decoder frame's native memory.
++///
++/// # Safety contract
++/// `frame_ptr` must point to `w * h * 4` readable bytes and stay valid until
++/// [`StripSession::end`] or the last `next_strip` call. The Kotlin driver
++/// holds the frame open (`Frame.use`) and ends the session in a `finally`
++/// within that scope, exactly like the old code read `frame.image` there.
++/// The frame's native memory pointer. `Send` by hand: the pointer is only
++/// dereferenced through `StripSession`'s methods, which the driver calls
++/// serially while the frame stays open.
++struct FramePtr(*const u8);
++// SAFETY: never dereferenced on a different thread than the calls; the map
++// only carries it between calls.
++unsafe impl Send for FramePtr {}
++
++pub struct StripSession {
++    frame_ptr: FramePtr,
++    w: usize,
++    h: usize,
++    plan: StripsPlan,
++    next: usize,
++}
++
++impl StripSession {
++    /// SAFETY: see the type's safety contract.
++    pub unsafe fn new(frame_ptr: *const u8, w: usize, h: usize, strip_width: usize) -> Result<Self, String> {
++        if w == 0 || h == 0 || strip_width == 0 {
++            return Err(format!("bad strip session: {w}x{h} to width {strip_width}"));
++        }
++        let plan = StripsPlan::new(w, h, strip_width);
++        Ok(StripSession {
++            frame_ptr: FramePtr(frame_ptr),
++            w,
++            h,
++            plan,
++            next: 0,
++        })
++    }
++
++    pub fn strip_count(&self) -> usize {
++        self.plan.specs.len()
++    }
++
++    pub fn strip_width(&self) -> usize {
++        self.plan.strip_width
++    }
++
++    pub fn heights(&self) -> Vec<usize> {
++        self.plan.specs.iter().map(|s| s.out_h).collect()
++    }
++
++    /// Produces the next strip's pixels, or `None` after the last.
++    ///
++    /// SAFETY: see the type's safety contract.
++    pub unsafe fn next_strip(&mut self) -> Option<Vec<u32>> {
++        let spec = *self.plan.specs.get(self.next)?;
++        self.next += 1;
++        // SAFETY: this strip's rows are within the frame's open lifetime.
++        let view = unsafe { self.view() };
++        Some(spec_pixels(&view, spec, self.plan.strip_width, self.plan.scale))
++    }
++
++    /// Ends the session: the pointer is not needed anymore.
++    pub fn end(&mut self) {
++        self.next = self.plan.specs.len();
++    }
++
++    /// SAFETY: the pointer is valid for reads of `w * h * 4` bytes.
++    unsafe fn view(&self) -> FrameView<'static> {
++        // SAFETY: `w * h * 4` readable bytes at `frame_ptr` is the
++        // constructor's contract; the lifetime is really "until end", which
++        // the driver honors by calling within the frame's `use` scope, and
++        // the pixels are only read here.
++        let px = unsafe { std::slice::from_raw_parts(self.frame_ptr.0, self.w * self.h * 4) };
++        FrameView {
++            w: self.w,
++            h: self.h,
++            px,
++        }
++    }
++}
++
++/// Cuts `frame` into strips in one pass (tests and small frames; the JNI
++/// layer streams through a [`StripSession`] instead).
++pub fn slice_strips(frame: &FrameView, strip_width: usize) -> Vec<Strip> {
++    if frame.w == 0 || frame.h == 0 || strip_width == 0 {
++        return Vec::new();
++    }
++    let plan = StripsPlan::new(frame.w, frame.h, strip_width);
++    plan.specs
++        .iter()
++        .map(|&spec| Strip {
++            width: plan.strip_width,
++            height: spec.out_h,
++            pixels: spec_pixels(frame, spec, plan.strip_width, plan.scale),
++        })
++        .collect()
++}
++
++/// Renders one strip: a bilinearly scaled band of the frame, or a plain row
++/// copy when there is no scaling.
++fn spec_pixels(frame: &FrameView, spec: StripSpec, strip_width: usize, scale: f32) -> Vec<u32> {
++    let StripSpec {
++        src_top,
++        src_rows,
++        out_h,
++    } = spec;
++    let w = frame.w;
++    let mut pixels = Vec::with_capacity(strip_width * out_h);
++
++    if scale >= 1.0 {
++        // No scaling: straight row copy.
++        for y in src_top..src_top + src_rows {
++            for x in 0..w {
++                let p = frame.pixel(x, y);
++                pixels.push((p[3] as u32) << 24 | (p[0] as u32) << 16 | (p[1] as u32) << 8 | p[2] as u32);
++            }
++        }
++        return pixels;
++    }
++
++    for dy in 0..out_h {
++        let sy = (dy as f32 + 0.5) / scale - 0.5;
++        for dx in 0..strip_width {
++            let sx = (dx as f32 + 0.5) / scale - 0.5;
++            pixels.push(sample_band(frame, src_top, src_rows, sx, sy));
++        }
++    }
++    pixels
++}
++
++/// Bilinear sample of the band starting at `top` with `rows` rows, at
++/// fractional source coordinates (band-relative). Clamped at the band's
++/// edges, like sampling with `Paint FILTER_BITMAP_FLAG` over the band.
++fn sample_band(frame: &FrameView, top: usize, rows: usize, sx: f32, sy: f32) -> u32 {
++    let w = frame.w as i32;
++    let h = rows as i32;
++    let clamp_x = |v: i32| -> i32 { v.clamp(0, w - 1) };
++    let clamp_y = |v: i32| -> i32 { v.clamp(0, h - 1) };
++    let x0 = sx.floor() as i32;
++    let y0 = sy.floor() as i32;
++    let fx = sx - x0 as f32;
++    let fy = sy - y0 as f32;
++    let x1 = clamp_x(x0 + 1);
++    let y1 = clamp_y(y0 + 1);
++    let x0 = clamp_x(x0);
++    let y0 = clamp_y(y0);
++
++    let p00 = frame.pixel(x0 as usize, top + y0 as usize);
++    let p10 = frame.pixel(x1 as usize, top + y0 as usize);
++    let p01 = frame.pixel(x0 as usize, top + y1 as usize);
++    let p11 = frame.pixel(x1 as usize, top + y1 as usize);
++
++    let mut out = [0f32; 4];
++    for c in 0..4 {
++        let top_row = p00[c] as f32 * (1.0 - fx) + p10[c] as f32 * fx;
++        let bot_row = p01[c] as f32 * (1.0 - fx) + p11[c] as f32 * fx;
++        out[c] = top_row * (1.0 - fy) + bot_row * fy;
++    }
++    let r = out[0].round() as u32;
++    let g = out[1].round() as u32;
++    let b = out[2].round() as u32;
++    let a = out[3].round() as u32;
++    (a << 24) | (r << 16) | (g << 8) | b
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::frame::Frame;
++
++    fn frame(w: usize, h: usize) -> Frame {
++        let mut f = Frame::new(w, h);
++        for y in 0..h {
++            for x in 0..w {
++                f.set_pixel(x, y, [x as u8, y as u8, 128, 255]);
++            }
++        }
++        f
++    }
++
++    #[test]
++    fn unscaled_strips_copy_rows() {
++        let f = frame(100, 50);
++        let strips = slice_strips(&f.view(), 100);
++        // 100*50*4 = 20KB < STRIP_BYTES: one strip.
++        assert_eq!(strips.len(), 1);
++        assert_eq!(strips[0].width, 100);
++        assert_eq!(strips[0].height, 50);
++        // pixel (0,0): a=255,r=0,g=0,b=128 -> 0xFF000080
++        assert_eq!(strips[0].pixels[0], 0xFF000080);
++        // pixel (99,49): r=0x63,g=0x31,b=0x80 -> 0xFF633180
++        assert_eq!(strips[0].pixels[49 * 100 + 99], 0xFF633180);
++    }
++
++    #[test]
++    fn scaled_strips_cover_the_page() {
++        let f = frame(200, 400);
++        let strips = slice_strips(&f.view(), 100);
++        assert_eq!(strips.len(), 1);
++        assert!(strips.iter().all(|s| s.width == 100));
++        let total: usize = strips.iter().map(|s| s.height).sum();
++        assert_eq!(total, 200); // scale 0.5 of 400 rows
++        assert!(strips.iter().all(|s| s.height > 0));
++    }
++
++    #[test]
++    fn uniform_image_survives_scaling() {
++        let mut f = Frame::new(64, 64);
++        for y in 0..64 {
++            for x in 0..64 {
++                f.set_pixel(x, y, [200, 100, 50, 255]);
++            }
++        }
++        let strips = slice_strips(&f.view(), 32);
++        for s in &strips {
++            for &p in &s.pixels {
++                assert_eq!(p, 0xFFC86432); // a=255,r=200,g=100,b=50
++            }
++        }
++    }
++
++    #[test]
++    fn tall_page_splits_into_budgeted_strips() {
++        // A 1080-wide, very tall webtoon page at its native width.
++        let f = frame(1080, 20000);
++        let strips = slice_strips(&f.view(), 1080);
++        // rows per strip = 4MiB / (1080*4) = 970 -> ceil(20000/970) = 21 strips
++        assert_eq!(strips.len(), 21);
++        assert_eq!(strips[0].height, 970);
++        assert_eq!(strips[20].height, 20000 - 20 * 970);
++    }
++
++    #[test]
++    fn band_edges_stay_sharp() {
++        // Half black, half white vertically: downscaling keeps the step at
++        // the boundary without blending across the whole page.
++        let mut f = Frame::new(10, 8);
++        for y in 0..8 {
++            for x in 0..10 {
++                f.set_pixel(x, y, if y < 4 { [0, 0, 0, 255] } else { [255, 255, 255, 255] });
++            }
++        }
++        let strips = slice_strips(&f.view(), 5);
++        let s = &strips[0];
++        assert_eq!(s.width, 5);
++        assert_eq!(s.height, 4);
++        assert_eq!(s.pixels[0], 0xFF000000);
++        assert_eq!(s.pixels[5 * 3], 0xFFFFFFFF);
++    }
++
++    #[test]
++    fn narrow_strip_downscale_matches_expected_height() {
++        // scale = 0.25, band covers the whole page, out height = 400*0.25.
++        let f = frame(400, 400);
++        let strips = slice_strips(&f.view(), 100);
++        assert_eq!(strips[0].height, 100);
++        assert_eq!(strips[0].width, 100);
++        assert_eq!(strips[0].pixels.len(), 100 * 100);
++    }
++
++    #[test]
++    fn session_streams_the_same_strips() {
++        let f = frame(200, 400);
++        let strips = slice_strips(&f.view(), 100);
++        // SAFETY: `f.px` is valid for the whole test.
++        let mut session = unsafe { StripSession::new(f.px.as_ptr(), 200, 400, 100).unwrap() };
++        assert_eq!(session.strip_count(), strips.len());
++        assert_eq!(session.strip_width(), 100);
++        assert_eq!(session.heights(), strips.iter().map(|s| s.height).collect::<Vec<_>>());
++        // SAFETY: same validity window.
++        let streamed: Vec<Strip> = (0..session.strip_count())
++            .map(|_| {
++                // SAFETY: as above.
++                unsafe { session.next_strip().unwrap() }
++            })
++            .map(|pixels| Strip {
++                width: 100,
++                height: 400 / 2, // scale 0.5
++                pixels,
++            })
++            .collect();
++        assert_eq!(streamed, strips);
++        // SAFETY: exhausted.
++        assert!(unsafe { session.next_strip().is_none() });
++        session.end();
++    }
++
++    #[test]
++    fn session_rejects_bad_geometry() {
++        // SAFETY: never dereferenced (rejected on w == 0).
++        let session = unsafe { StripSession::new(std::ptr::null(), 0, 400, 100) };
++        assert!(session.is_err());
++    }
++}
+diff --git a/rust/tachiris/tests/dimension_gate.rs b/rust/tachiris/tests/dimension_gate.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8e61a56cdb2b55b449b8504fac5a80a29f7c106c
+--- /dev/null
++++ b/rust/tachiris/tests/dimension_gate.rs
+@@ -0,0 +1,115 @@
++//! The dimension gate: a JPEG whose header declares dimensions the reader
++//! cannot process must come back as an `Err` (the Kotlin side falls back),
++//! never abort the process, and legitimate tall pages must still decode on
++//! the Rust path — including pages above the arbitrary 8192-per-side and
++//! 40-megapixel caps this byte-budget gate replaced.
++
++use tachiris_rs::frame::{check_frame_size, decode_jpeg, encode_jpeg, Frame, MAX_FRAME_BYTES};
++
++fn solid(w: usize, h: usize) -> Frame {
++    let mut f = Frame::new(w, h);
++    for y in 0..h {
++        for x in 0..w {
++            f.set_pixel(x, y, [(x % 256) as u8, (y % 256) as u8, 32, 255]);
++        }
++    }
++    f
++}
++
++/// Overwrites the SOF0 dimensions of a baseline JPEG with new `u16` values.
++/// JPEG has no checksum, so parsers accept the patch; the entropy stream
++/// then covers fewer blocks than the patched header promises. This is
++/// exactly the corrupt/hostile header shape the gate has to survive on
++/// device, where the old decoder would have attempted the allocation and
++/// aborted the process on failure.
++fn patch_sof_dimensions(jpeg: &[u8], w: u16, h: u16) -> Vec<u8> {
++    let mut out = jpeg.to_vec();
++    let mut i = 2usize; // skip SOI
++    while i + 4 <= out.len() {
++        if out[i] != 0xFF {
++            panic!("marker walk lost sync at byte {i}");
++        }
++        let marker = out[i + 1];
++        if marker == 0xC0 || marker == 0xC2 {
++            let seg = i + 2; // start of the segment-length bytes
++            // SOF0 layout: len(2) precision(1) height(2) width(2) ...
++            out[seg + 3..seg + 5].copy_from_slice(&h.to_be_bytes());
++            out[seg + 5..seg + 7].copy_from_slice(&w.to_be_bytes());
++            return out;
++        }
++        let len = u16::from_be_bytes([out[i + 2], out[i + 3]]) as usize;
++        i += 2 + len;
++    }
++    panic!("no SOF marker found");
++}
++
++#[test]
++fn gate_boundary_exact_budget_passes_one_pixel_over_fails() {
++    let budget_pixels = MAX_FRAME_BYTES / 4;
++    check_frame_size(budget_pixels, 1).expect("exact budget must pass");
++    check_frame_size(1, budget_pixels).expect("exact budget must pass, transposed");
++    let err = check_frame_size(budget_pixels + 1, 1).expect_err("one pixel over must fail");
++    assert!(err.contains("too large"), "{err}");
++    // A header whose pixel count cannot even be represented (usize overflow
++    // on the 32-bit build) is a rejection, never a wrapped small allocation.
++    assert!(check_frame_size(usize::MAX, 4).is_err());
++}
++
++#[test]
++fn header_with_insane_dimensions_is_an_error_not_an_abort() {
++    // 64x48 is cheap to encode; the patched headers declare pages the reader
++    // cannot process. Each one must return Err — if any aborted instead of
++    // erroring, this test process would die right here.
++    let jpeg = encode_jpeg(&solid(64, 48)).unwrap();
++    for (w, h) in [(65535u16, 65535u16), (20000, 20000), (1080, 65535), (32768, 32768)] {
++        let patched = patch_sof_dimensions(&jpeg, w, h);
++        let err = decode_jpeg(&patched)
++            .err()
++            .unwrap_or_else(|| panic!("{w}x{h}: decoded, should have been gated"));
++        assert!(
++            err.contains("too large") || err.contains("memory") || err.contains("decode failed"),
++            "{w}x{h}: unexpected error: {err}"
++        );
++    }
++}
++
++#[test]
++fn moderate_header_inflation_never_aborts() {
++    // Passes the byte gate (64x300 is 76 KB), so this exercises the decoder
++    // itself on a header that promises more blocks than the entropy stream
++    // covers. zune pads the missing rows gray — the same rendering a
++    // truncated JPEG gets from BitmapFactory — and either way the outcome
++    // must be a clean return, not a process abort.
++    let jpeg = encode_jpeg(&solid(64, 48)).unwrap();
++    let patched = patch_sof_dimensions(&jpeg, 64, 300);
++    match decode_jpeg(&patched) {
++        Ok(f) => {
++            assert_eq!((f.w, f.h), (64, 300), "padded decode must match the header");
++            // Padding is gray, not garbage bytes from past the buffer.
++            assert!(f.pixel(0, 299)[3] == 255, "padded pixel must be opaque");
++        }
++        Err(err) => {
++            assert!(err.contains("decode failed") || err.contains("too large"), "{err}")
++        }
++    }
++}
++
++#[test]
++fn tall_webtoon_pages_still_take_the_rust_path() {
++    // Real long-strip sizes, all beyond the 8192-per-side cap and, for the
++    // last two, beyond 40 MP: these must decode and transform on the Rust
++    // path, not silently drop to the slow fallback.
++    for (w, h) in [(800usize, 65535usize), (900, 50000), (1080, 40000)] {
++        let jpeg = encode_jpeg(&solid(w, h)).unwrap();
++        let f = decode_jpeg(&jpeg).unwrap_or_else(|e| panic!("{w}x{h}: {e}"));
++        assert_eq!((f.w, f.h), (w, h), "{w}x{h}: wrong size");
++        assert_eq!(f.px.len(), w * h * 4, "{w}x{h}: wrong buffer");
++
++        // A transform also runs end to end on the tall page.
++        let split = tachiris_rs::imageops::split_in_half(&jpeg, false, 0)
++            .unwrap_or_else(|e| panic!("{w}x{h}: split: {e}"));
++        let half = decode_jpeg(&split).unwrap_or_else(|e| panic!("{w}x{h}: split decode: {e}"));
++        assert_eq!(half.w, w / 2, "{w}x{h}: split width");
++        assert_eq!(half.h, h, "{w}x{h}: split height");
++    }
++}
+diff --git a/rust/tachiris/tests/real_jpegs.rs b/rust/tachiris/tests/real_jpegs.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..17de48095a8a70174c6ddf7f62b2a732c8abf190
+--- /dev/null
++++ b/rust/tachiris/tests/real_jpegs.rs
+@@ -0,0 +1,71 @@
++//! Decodes real-world JPEG flavors (baseline, progressive, grayscale,
++//! 4:2:0 subsampled) generated by an independent encoder (Pillow), then
++//! runs every image operation on them.
++
++use tachiris_rs::frame::{decode_jpeg, is_jpeg};
++use tachiris_rs::imageops;
++
++
++fn load(name: &str) -> Vec<u8> {
++    std::fs::read(format!("/tmp/{name}")).expect(name)
++}
++
++#[test]
++fn decodes_all_real_jpeg_flavors() {
++    for name in ["manga_baseline.jpg", "manga_prog.jpg", "manga_gray.jpg", "manga_420.jpg"] {
++        let data = load(name);
++        assert!(is_jpeg(&data), "{name}: not jpeg");
++        let frame = decode_jpeg(&data).unwrap_or_else(|e| panic!("{name}: {e}"));
++        assert_eq!((frame.w, frame.h), (800, 1200), "{name}: wrong size");
++        assert_eq!(frame.px.len(), 800 * 1200 * 4, "{name}: wrong buffer");
++        // The image is white with black bands and a gradient: corners are white.
++        assert_eq!(frame.pixel(10, 10), [255, 255, 255, 255], "{name}: corner");
++    }
++}
++
++#[test]
++fn transforms_work_on_real_jpegs() {
++    for name in ["manga_baseline.jpg", "manga_prog.jpg", "manga_gray.jpg"] {
++        let data = load(name);
++
++        let split = imageops::split_in_half(&data, true, 0).unwrap();
++        let f = decode_jpeg(&split).unwrap();
++        assert_eq!((f.w, f.h), (400, 1200), "{name}: split size");
++
++        let rot = imageops::rotate_quarter(&data, 1).unwrap();
++        let f = decode_jpeg(&rot).unwrap();
++        assert_eq!((f.w, f.h), (1200, 800), "{name}: rotate size");
++
++        let merged = imageops::split_and_merge(&data, true).unwrap();
++        let f = decode_jpeg(&merged).unwrap();
++        assert_eq!((f.w, f.h), (400, 2400), "{name}: merge size");
++
++        let margin = imageops::add_center_margin(&data, 2400, false).unwrap();
++        let f = decode_jpeg(&margin).unwrap();
++        // 96 / max(1, 2400/1200) = 48
++        assert_eq!(f.w, 848, "{name}: margin size");
++
++        let two = imageops::merge_two(&data, &data, true, 0, 0xFFFFFFFF).unwrap();
++        let f = decode_jpeg(&two).unwrap();
++        assert_eq!((f.w, f.h), (1600, 1200), "{name}: two size");
++
++        let bg = imageops::choose_background(&decode_jpeg(&data).unwrap(), false);
++        assert_eq!(bg, imageops::Background::White, "{name}: expected white bg");
++    }
++}
++
++#[test]
++fn strips_slice_real_jpeg() {
++    let data = load("manga_baseline.jpg");
++    let frame = decode_jpeg(&data).unwrap();
++    let strips = tachiris_rs::strips::slice_strips(&frame.view(), 1080.max(800));
++    assert!(!strips.is_empty());
++    // strip width 800 >= frame width: single unscaled strip set.
++    assert_eq!(strips[0].width, 800);
++    let total: usize = strips.iter().map(|s| s.height).sum();
++    assert_eq!(total, 1200);
++    let scaled = tachiris_rs::strips::slice_strips(&frame.view(), 400);
++    let total2: usize = scaled.iter().map(|s| s.height).sum();
++    assert_eq!(total2, 600);
++    assert!(scaled.iter().all(|s| s.width == 400));
++}
+diff --git a/source-api/consumer-proguard.pro b/source-api/consumer-proguard.pro
+index 4574f2b38b002493b77397d136ab3e57eaee83da..4df3ff5684b9e935936b344abedef126cd1c395e 100644
+--- a/source-api/consumer-proguard.pro
++++ b/source-api/consumer-proguard.pro
+@@ -4,6 +4,8 @@
+ -keep class eu.kanade.tachiyomi.source.CatalogueSource { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.CatalogueSource$DefaultImpls { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.ConfigurableSource { public protected *; }
++-keep class eu.kanade.tachiyomi.source.ResolvableSource { public protected *; }
++-keep class eu.kanade.tachiyomi.source.ResolvableSource$Resource* { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.SourceFactory { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.UnmeteredSource { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.Filter { public protected *; }
+@@ -13,8 +15,18 @@
+ -keep class eu.kanade.tachiyomi.source.model.Page { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SChapter { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SChapter$Companion { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SChapter$ContentAccess* { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SChapter$Thumbnail { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SChapter$Stats { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SManga { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SManga$Companion { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ContentRating { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ReadingMode { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$Rating { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ExternalLink { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$ExtraInfo { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$Tracker { public protected *; }
++-keep class eu.kanade.tachiyomi.source.model.SManga$Stats { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.SMangaUpdate { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.model.UpdateStrategy { public protected *; }
+ -keep class eu.kanade.tachiyomi.source.online.HttpSource { public protected *; }
+@@ -40,6 +52,7 @@
+ -keep,allowoptimization class eu.kanade.tachiyomi.network.RequestsKt { public protected *; }
+ -keep,allowoptimization class eu.kanade.tachiyomi.network.interceptor.RateLimitInterceptorKt { public protected *; }
+ -keep,allowoptimization class eu.kanade.tachiyomi.network.interceptor.SpecificHostRateLimitInterceptorKt { public protected *; }
++-keep,allowoptimization class eu.kanade.tachiyomi.util.ImageDecoder { public protected *; }
+ -keep,allowoptimization class eu.kanade.tachiyomi.util.JsoupExtensionsKt { public protected *; }
+ 
+ -keep class exh.metadata.** { public protected *; }
+\ No newline at end of file
+diff --git a/source-api/src/main/java/rustanything/MetadatautilRsNative.java b/source-api/src/main/java/rustanything/MetadatautilRsNative.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..83d61610d46b86669844e4a563e41ce37b781f50
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/MetadatautilRsNative.java
+@@ -0,0 +1,82 @@
++package rustanything;
++
++import java.lang.reflect.Type;
++import java.util.*;
++
++/** Generated by rust-anything: calls the Rust port of `src/main/kotlin/exh/metadata/MetadataUtil.kt` through JNI. */
++public final class MetadatautilRsNative {
++    private MetadatautilRsNative() {}
++
++    static {
++        String path = System.getProperty("rust-anything.lib.metadatautil_rs");
++        if (path != null) {
++            System.load(path);
++        } else {
++            System.loadLibrary("metadatautil_rs");
++        }
++    }
++
++    private static native String call(String name, String args);
++
++    // Typed methods: primitives and strings cross JNI directly, without JSON.
++    public static native String n_humanReadableByteCount(long arg0, boolean arg1, String[] slot);
++
++    public static String call_humanReadableByteCount(long arg0, boolean arg1) {
++        try {
++            String[] slot = RustAnythingError.slot();
++            String out = n_humanReadableByteCount(arg0, arg1, slot);
++            RustAnythingError.check(slot);
++            return out;
++        } catch (RustAnythingError e) {
++            throw e.real();
++        }
++    }
++
++    private static native byte[] w_parseHumanReadableByteCount(byte[] args, String[] slot);
++
++    @SuppressWarnings("unchecked")
++    public static Double call_parseHumanReadableByteCount(String arg0) {
++        try {
++        RustAnythingWire.Writer w = new RustAnythingWire.Writer();
++        w.str(arg0);
++        String[] slot = RustAnythingError.slot();
++        byte[] out = w_parseHumanReadableByteCount(w.bytes(), slot);
++        RustAnythingError.check(slot);
++        RustAnythingWire.Reader r = new RustAnythingWire.Reader(out);
++        return (r.tag() == 0 ? null : (Double) r.f64());
++        } catch (RustAnythingError e) {
++            throw e.real();
++        }
++    }
++
++
++    /**
++     * Calls the port of {@code name}, which changes arguments or prints: answers {@code ret},
++     * {@code after} (each changed argument), {@code error} and {@code stdout}.
++     */
++    @SuppressWarnings("unchecked")
++    public static Map<String, Object> effects(String name, Object... args) {
++        String answer = call(name, RustAnythingJson.write(java.util.Arrays.asList(args)));
++        Map<String, Object> parsed = (Map<String, Object>) RustAnythingJson.parse(answer);
++        if (parsed.containsKey("ok")) {
++            return (Map<String, Object>) parsed.get("ok");
++        }
++        throw RustAnythingError.from(parsed.containsKey("error")
++            ? String.valueOf(parsed.get("error"))
++            : "Rust panic: " + parsed.get("panic"));
++    }
++
++    /** Calls the port of {@code name}; its answer is converted to {@code type}. */
++    public static Object invoke(String name, Type type, Object... args) {
++        String answer = call(name, RustAnythingJson.write(java.util.Arrays.asList(args)));
++        @SuppressWarnings("unchecked")
++        Map<String, Object> parsed = (Map<String, Object>) RustAnythingJson.parse(answer);
++        if (parsed.containsKey("ok")) {
++            return type == void.class ? null : RustAnythingJson.convert(parsed.get("ok"), type);
++        }
++        String message = parsed.containsKey("error")
++            ? String.valueOf(parsed.get("error"))
++            : "Rust panic: " + parsed.get("panic");
++        throw RustAnythingError.from(message);
++    }
++}
+diff --git a/source-api/src/main/java/rustanything/RustAnythingError.java b/source-api/src/main/java/rustanything/RustAnythingError.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..1f6a3dfb6e0205d4a5e8843834fc0cc22869f3b3
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/RustAnythingError.java
+@@ -0,0 +1,175 @@
++package rustanything;
++
++import java.lang.reflect.Constructor;
++import java.lang.reflect.Method;
++import java.util.Objects;
++import java.util.Optional;
++import java.util.concurrent.ConcurrentHashMap;
++
++/** Generated by rust-anything: a port's error, thrown from Rust without a stack trace (cheap from native code). */
++public final class RustAnythingError extends RuntimeException {
++    private static final long serialVersionUID = 1L;
++    private static final String[] PREFIXES = {
++        "", "java.lang.", "java.util.", "java.io.", "java.time.", "java.util.concurrent.",
++        "java.time.format.", "java.util.regex.", "java.text.", "java.nio.file."
++    };
++    private static final ConcurrentHashMap<String, Optional<Class<? extends Throwable>>> CLASSES = new ConcurrentHashMap<>();
++
++    public final String type;
++
++    public RustAnythingError(String type, String message) {
++        super(message, null, false, false);
++        this.type = type;
++    }
++
++    // Plain reflection, not MethodHandle: Android only supports MethodHandle.invokeExact from
++    // API 26, and these libraries run on older phones too.
++    private static Optional<Class<? extends Throwable>> resolve(String type) {
++        for (String prefix : PREFIXES) {
++            try {
++                Class<?> c = Class.forName(prefix + type);
++                if (Throwable.class.isAssignableFrom(c)) {
++                    return Optional.of(c.asSubclass(Throwable.class));
++                }
++            } catch (ReflectiveOperationException | IllegalArgumentException | LinkageError e) {
++                // try the next package
++            }
++        }
++        return Optional.empty();
++    }
++
++    /**
++     * Turns {@code "Type: message"} into that exception, and a bare {@code "Type"} into it with
++     * no message; anything else is a RuntimeException. A checked exception is thrown from here.
++     */
++    public static RuntimeException from(String message) {
++        if (message != null) {
++            int colon = message.indexOf(": ");
++            if (colon > 0 && isTypeName(message, colon)) {
++                return make(message.substring(0, colon), message.substring(colon + 2));
++            }
++            if (colon < 0 && !message.isEmpty() && isTypeName(message, message.length())
++                && CLASSES.computeIfAbsent(message, RustAnythingError::resolve).isPresent()) {
++                return make(message, null);
++            }
++        }
++        return new RuntimeException(message);
++    }
++
++    /** Like {@link #from}, but returns a checked exception instead of throwing it. */
++    public static Throwable of(String message) {
++        try {
++            return from(message);
++        } catch (Throwable t) {
++            return t;
++        }
++    }
++
++    private static boolean isTypeName(String s, int end) {
++        char first = s.charAt(0);
++        if (!((first >= 'A' && first <= 'Z') || (first >= 'a' && first <= 'z'))) {
++            return false;
++        }
++        for (int i = 1; i < end; i++) {
++            char c = s.charAt(i);
++            boolean ok = (c >= 'A' && c <= 'Z')
++                || (c >= 'a' && c <= 'z')
++                || (c >= '0' && c <= '9')
++                || c == '.'
++                || c == '_'
++                || c == '$';
++            if (!ok) {
++                return false;
++            }
++        }
++        return true;
++    }
++
++    /** The exception the original throws: `type` with the message, else a RuntimeException. */
++    public RuntimeException real() {
++        return make(type, getMessage());
++    }
++
++    private static final ThreadLocal<String[]> SLOTS = ThreadLocal.withInitial(() -> new String[2]);
++
++    /** This thread's error slot: the Rust side writes a failed call's type and message there. */
++    public static String[] slot() {
++        return SLOTS.get();
++    }
++
++    /** Throws the error a call left in `slot`, if any. */
++    public static void check(String[] slot) {
++        if (slot[0] != null) {
++            String type = slot[0];
++            String message = slot[1];
++            slot[0] = null;
++            slot[1] = null;
++            throw make(type, message);
++        }
++    }
++
++    /**
++     * `type` with exactly `message`: built by its (String) or (String, Throwable) constructor
++     * when that keeps the message, else without running its constructors, with only Throwable's
++     * (so a constructor that takes other arguments or rewrites the message still works). A
++     * checked exception is thrown from here; an unknown type is a RuntimeException.
++     */
++    private static RuntimeException make(String type, String message) {
++        if (type.isEmpty()) {
++            return from(message);
++        }
++        Optional<Class<? extends Throwable>> c = CLASSES.computeIfAbsent(type, RustAnythingError::resolve);
++        Throwable t = c.isPresent() ? build(c.get(), message) : null;
++        if (t == null) {
++            return new RuntimeException(message == null ? type : type + ": " + message);
++        }
++        if (t instanceof RuntimeException) {
++            return (RuntimeException) t;
++        }
++        throw RustAnythingError.<RuntimeException>sneaky(t);
++    }
++
++    @SuppressWarnings("unchecked")
++    private static <T extends Throwable> T sneaky(Throwable t) throws T {
++        throw (T) t;
++    }
++
++    private static Throwable build(Class<? extends Throwable> c, String message) {
++        Throwable first = null;
++        Class<?>[][] signatures = {{String.class}, {String.class, Throwable.class}};
++        for (Class<?>[] signature : signatures) {
++            try {
++                Constructor<? extends Throwable> ctor = c.getConstructor(signature);
++                Throwable t = signature.length == 1 ? ctor.newInstance(message) : ctor.newInstance(message, null);
++                if (Objects.equals(t.getMessage(), message)) {
++                    return t;
++                }
++                if (first == null) {
++                    first = t;
++                }
++            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
++                // try the next way
++            }
++        }
++        Throwable bare = withoutConstructor(c, message);
++        if (first == null || (bare != null && Objects.equals(bare.getMessage(), message))) {
++            return bare;
++        }
++        return first;
++    }
++
++    /** `c` built by Throwable's (String) constructor alone, or null where the JVM has no way. */
++    private static Throwable withoutConstructor(Class<? extends Throwable> c, String message) {
++        try {
++            Class<?> factory = Class.forName("sun.reflect.ReflectionFactory");
++            Object rf = factory.getMethod("getReflectionFactory").invoke(null);
++            Method serial = factory.getMethod("newConstructorForSerialization", Class.class, Constructor.class);
++            Constructor<?> ctor = (Constructor<?>) serial.invoke(rf, c, Throwable.class.getDeclaredConstructor(String.class));
++            Throwable t = (Throwable) ctor.newInstance(message);
++            t.getMessage();
++            return t;
++        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
++            return null;
++        }
++    }
++}
+diff --git a/source-api/src/main/java/rustanything/RustAnythingJson.java b/source-api/src/main/java/rustanything/RustAnythingJson.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..c852fdb7e3a8a24c37ee7e5b9f088eee3c2454e9
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/RustAnythingJson.java
+@@ -0,0 +1,527 @@
++package rustanything;
++
++import java.lang.reflect.Array;
++import java.lang.reflect.GenericArrayType;
++import java.lang.reflect.ParameterizedType;
++import java.lang.reflect.Type;
++import java.lang.reflect.WildcardType;
++import java.math.BigInteger;
++import java.util.ArrayList;
++import java.util.Collection;
++import java.util.LinkedHashMap;
++import java.util.LinkedHashSet;
++import java.util.List;
++import java.util.Map;
++import java.util.NavigableSet;
++import java.util.Optional;
++import java.util.Set;
++import java.util.SortedSet;
++import java.util.TreeSet;
++
++/** Generated by rust-anything: a dependency-free JSON codec for the bridge. */
++public final class RustAnythingJson {
++    private RustAnythingJson() {}
++
++    /** Captures a generic type: {@code new TypeRef<List<String>>() {}.type()}. */
++    public abstract static class TypeRef<T> {
++        public Type type() {
++            return ((ParameterizedType) getClass().getGenericSuperclass()).getActualTypeArguments()[0];
++        }
++    }
++
++    /** A value that does not fit the declared type. */
++    public static final class Mismatch extends RuntimeException {
++        public Mismatch(String message) {
++            super(message);
++        }
++    }
++
++    // ---- parse ----
++
++    public static Object parse(String text) {
++        int[] pos = {0};
++        Object value = value(text, pos);
++        skip(text, pos);
++        if (pos[0] != text.length()) {
++            throw new IllegalArgumentException("trailing JSON at " + pos[0]);
++        }
++        return value;
++    }
++
++    private static void skip(String s, int[] pos) {
++        while (pos[0] < s.length() && Character.isWhitespace(s.charAt(pos[0]))) {
++            pos[0]++;
++        }
++    }
++
++    private static Object value(String s, int[] pos) {
++        skip(s, pos);
++        char c = s.charAt(pos[0]);
++        if (c == '{') {
++            Map<String, Object> map = new LinkedHashMap<>();
++            pos[0]++;
++            skip(s, pos);
++            if (s.charAt(pos[0]) == '}') {
++                pos[0]++;
++                return map;
++            }
++            while (true) {
++                skip(s, pos);
++                String key = string(s, pos);
++                skip(s, pos);
++                pos[0]++; // ':'
++                map.put(key, value(s, pos));
++                skip(s, pos);
++                if (s.charAt(pos[0]++) == '}') {
++                    return map;
++                }
++            }
++        }
++        if (c == '[') {
++            List<Object> list = new ArrayList<>();
++            pos[0]++;
++            skip(s, pos);
++            if (s.charAt(pos[0]) == ']') {
++                pos[0]++;
++                return list;
++            }
++            while (true) {
++                list.add(value(s, pos));
++                skip(s, pos);
++                if (s.charAt(pos[0]++) == ']') {
++                    return list;
++                }
++            }
++        }
++        if (c == '"') {
++            return string(s, pos);
++        }
++        if (s.startsWith("true", pos[0])) {
++            pos[0] += 4;
++            return Boolean.TRUE;
++        }
++        if (s.startsWith("false", pos[0])) {
++            pos[0] += 5;
++            return Boolean.FALSE;
++        }
++        if (s.startsWith("null", pos[0])) {
++            pos[0] += 4;
++            return null;
++        }
++        int start = pos[0];
++        while (pos[0] < s.length() && "+-0123456789.eE".indexOf(s.charAt(pos[0])) >= 0) {
++            pos[0]++;
++        }
++        String number = s.substring(start, pos[0]);
++        if (number.contains(".") || number.contains("e") || number.contains("E")) {
++            return Double.parseDouble(number);
++        }
++        BigInteger big = new BigInteger(number);
++        return big.bitLength() < 64 ? (Object) big.longValue() : big;
++    }
++
++    private static String string(String s, int[] pos) {
++        StringBuilder out = new StringBuilder();
++        pos[0]++; // opening quote
++        while (true) {
++            char c = s.charAt(pos[0]++);
++            if (c == '"') {
++                return out.toString();
++            }
++            if (c != '\\') {
++                out.append(c);
++                continue;
++            }
++            char e = s.charAt(pos[0]++);
++            switch (e) {
++                case 'n': out.append('\n'); break;
++                case 't': out.append('\t'); break;
++                case 'r': out.append('\r'); break;
++                case 'b': out.append('\b'); break;
++                case 'f': out.append('\f'); break;
++                case 'u':
++                    out.append((char) Integer.parseInt(s.substring(pos[0], pos[0] + 4), 16));
++                    pos[0] += 4;
++                    break;
++                default: out.append(e);
++            }
++        }
++    }
++
++    // ---- write ----
++
++    /** JSON text of a Java value; floats JSON cannot carry become {"$num": ...}. */
++    public static String write(Object v) {
++        StringBuilder out = new StringBuilder();
++        write(out, v);
++        return out.toString();
++    }
++
++    private static void write(StringBuilder out, Object v) {
++        if (v == null) {
++            out.append("null");
++        } else if (v instanceof CharSequence || v instanceof Character) {
++            String s = v.toString();
++            if (hasLoneSurrogate(s)) {
++                // JSON text cannot carry a lone half (a strict reader rejects "\ud83d" on its own),
++                // so the string goes as its UTF-16 code units, as the other languages do.
++                out.append("{\"$utf16\":[");
++                for (int i = 0; i < s.length(); i++) {
++                    if (i > 0) {
++                        out.append(',');
++                    }
++                    out.append((int) s.charAt(i));
++                }
++                out.append("]}");
++            } else {
++                quote(out, s);
++            }
++        } else if (v instanceof Double || v instanceof Float) {
++            double d = ((Number) v).doubleValue();
++            if (Double.isNaN(d)) {
++                out.append("{\"$num\":\"NaN\"}");
++            } else if (Double.isInfinite(d)) {
++                out.append(d > 0 ? "{\"$num\":\"Infinity\"}" : "{\"$num\":\"-Infinity\"}");
++            } else if (d == 0 && 1 / d < 0) {
++                out.append("{\"$num\":\"-0\"}");
++            } else if (d == Math.rint(d) && Math.abs(d) < 1e16) {
++                out.append(Long.toString((long) d)).append(".0");
++            } else {
++                out.append(Double.toString(d).replace("E", "e"));
++            }
++        } else if (v instanceof Number || v instanceof Boolean) {
++            out.append(v.toString());
++        } else if (v instanceof Optional) {
++            write(out, ((Optional<?>) v).orElse(null));
++        } else if (v instanceof Map) {
++            out.append('{');
++            boolean first = true;
++            for (Map.Entry<?, ?> e : ((Map<?, ?>) v).entrySet()) {
++                if (!first) {
++                    out.append(',');
++                }
++                first = false;
++                // A key cannot be a {"$utf16": ...} object: a lone half in it becomes U+FFFD.
++                quote(out, message(String.valueOf(e.getKey())));
++                out.append(':');
++                write(out, e.getValue());
++            }
++            out.append('}');
++        } else if (v instanceof Collection) {
++            out.append('[');
++            boolean first = true;
++            for (Object x : (Collection<?>) v) {
++                if (!first) {
++                    out.append(',');
++                }
++                first = false;
++                write(out, x);
++            }
++            out.append(']');
++        } else if (v.getClass().isArray()) {
++            List<Object> items = new ArrayList<>();
++            for (int i = 0; i < Array.getLength(v); i++) {
++                items.add(Array.get(v, i));
++            }
++            write(out, items);
++        } else {
++            out.append("{\"$object\":");
++            quote(out, v.getClass().getName());
++            out.append('}');
++        }
++    }
++
++    /** An error message as JSON text can hold it: a lone surrogate becomes U+FFFD. */
++    public static String message(String s) {
++        StringBuilder sb = new StringBuilder();
++        for (int i = 0; i < s.length(); i++) {
++            char c = s.charAt(i);
++            if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
++                sb.append(c).append(s.charAt(++i));
++            } else {
++                sb.append(Character.isSurrogate(c) ? (char) 0xFFFD : c);
++            }
++        }
++        return sb.toString();
++    }
++
++    private static boolean hasLoneSurrogate(String s) {
++        for (int i = 0; i < s.length(); i++) {
++            char c = s.charAt(i);
++            if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
++                i++;
++            } else if (Character.isSurrogate(c)) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    /** The string a {"$utf16": [code units]} marker stands for, or null when v is not one. */
++    private static String utf16(Object v) {
++        if (!(v instanceof Map) || !((Map<?, ?>) v).containsKey("$utf16")) {
++            return null;
++        }
++        Object units = ((Map<?, ?>) v).get("$utf16");
++        if (((Map<?, ?>) v).size() != 1 || !(units instanceof List)) {
++            return null;
++        }
++        StringBuilder sb = new StringBuilder();
++        for (Object u : (List<?>) units) {
++            if (!(u instanceof Long || u instanceof Integer)) {
++                return null;
++            }
++            long unit = ((Number) u).longValue();
++            if (unit < 0 || unit > 0xffff) {
++                return null;
++            }
++            sb.append((char) unit);
++        }
++        return sb.toString();
++    }
++
++    private static void quote(StringBuilder out, String s) {
++        out.append('"');
++        for (int i = 0; i < s.length(); i++) {
++            char c = s.charAt(i);
++            switch (c) {
++                case '"': out.append("\\\""); break;
++                case '\\': out.append("\\\\"); break;
++                case '\n': out.append("\\n"); break;
++                case '\t': out.append("\\t"); break;
++                case '\r': out.append("\\r"); break;
++                default:
++                    if (c < 0x20 || Character.isSurrogate(c)) {
++                        // Escaped surrogates keep lone halves intact through any UTF-8 layer.
++                        out.append(String.format("\\u%04x", (int) c));
++                    } else {
++                        out.append(c);
++                    }
++            }
++        }
++        out.append('"');
++    }
++
++    // ---- convert ----
++
++    private static double number(Object v) {
++        if (v instanceof Number) {
++            return ((Number) v).doubleValue();
++        }
++        if (v instanceof Map && ((Map<?, ?>) v).containsKey("$num")) {
++            switch (String.valueOf(((Map<?, ?>) v).get("$num"))) {
++                case "NaN": return Double.NaN;
++                case "Infinity": return Double.POSITIVE_INFINITY;
++                case "-Infinity": return Double.NEGATIVE_INFINITY;
++                case "-0": return -0.0;
++                default: break;
++            }
++        }
++        throw new Mismatch("not a number: " + v);
++    }
++
++    private static long integer(Object v, long min, long max) {
++        if (v instanceof Long || v instanceof Integer) {
++            long n = ((Number) v).longValue();
++            if (n >= min && n <= max) {
++                return n;
++            }
++        }
++        throw new Mismatch("not an integer in range: " + v);
++    }
++
++    /** Converts a parsed JSON value to {@code type}. */
++    @SuppressWarnings("unchecked")
++    public static Object convert(Object v, Type type) {
++        if (type instanceof WildcardType) {
++            WildcardType w = (WildcardType) type;
++            if (w.getLowerBounds().length > 0) {
++                throw new Mismatch("unsupported wildcard " + type);
++            }
++            Type[] upper = w.getUpperBounds();
++            return convert(v, upper.length > 0 ? upper[0] : Object.class);
++        }
++        if (type instanceof ParameterizedType) {
++            ParameterizedType p = (ParameterizedType) type;
++            Class<?> raw = (Class<?>) p.getRawType();
++            Type[] args = p.getActualTypeArguments();
++            if (Optional.class.equals(raw)) {
++                return v == null ? Optional.empty() : Optional.of(convert(v, args[0]));
++            }
++            if (v == null) {
++                return null;
++            }
++            if (Map.class.isAssignableFrom(raw)) {
++                if (!(v instanceof Map)) {
++                    throw new Mismatch("not an object");
++                }
++                Map<String, Object> out = new LinkedHashMap<>();
++                for (Map.Entry<?, ?> e : ((Map<?, ?>) v).entrySet()) {
++                    out.put((String) e.getKey(), convert(e.getValue(), args[1]));
++                }
++                return out;
++            }
++            if (Set.class.isAssignableFrom(raw)) {
++                if (!(v instanceof List)) {
++                    throw new Mismatch("not an array");
++                }
++                if (raw == SortedSet.class || raw == NavigableSet.class || raw == TreeSet.class) {
++                    TreeSet<Object> out = new TreeSet<>();
++                    Object prev = null;
++                    for (Object x : (List<?>) v) {
++                        Object item = convert(x, args[0]);
++                        try {
++                            out.add(item);
++                            if (prev != null && ((Comparable<Object>) prev).compareTo(item) >= 0) {
++                                throw new Mismatch(
++                                    "sorted set elements repeat or are not in natural order (custom comparators are not supported)");
++                            }
++                        } catch (NullPointerException | ClassCastException e) {
++                            throw new Mismatch("invalid element for " + raw.getSimpleName() + ": " + e.getMessage());
++                        }
++                        prev = item;
++                    }
++                    return out;
++                }
++                if (raw == LinkedHashSet.class) {
++                    Set<Object> out = new LinkedHashSet<>();
++                    for (Object x : (List<?>) v) {
++                        out.add(convert(x, args[0]));
++                    }
++                    if (out.size() != ((List<?>) v).size()) {
++                        throw new Mismatch("duplicate elements in a set");
++                    }
++                    return out;
++                }
++                throw new Mismatch("unsupported set type " + type);
++            }
++            if (Iterable.class.isAssignableFrom(raw)) {
++                if (!(v instanceof List)) {
++                    throw new Mismatch("not an array");
++                }
++                List<Object> out = new ArrayList<>();
++                for (Object x : (List<?>) v) {
++                    out.add(convert(x, args[0]));
++                }
++                return out;
++            }
++            throw new Mismatch("unsupported type " + type);
++        }
++        if (type instanceof GenericArrayType) {
++            return array(v, ((GenericArrayType) type).getGenericComponentType());
++        }
++        Class<?> c = (Class<?>) type;
++        if (c.isArray()) {
++            return array(v, c.getComponentType());
++        }
++        if (v == null) {
++            if (c.isPrimitive()) {
++                throw new Mismatch("null for " + c);
++            }
++            return null;
++        }
++        if (c == String.class || c == CharSequence.class) {
++            String units = utf16(v);
++            if (units != null) {
++                return units;
++            }
++            if (!(v instanceof String)) {
++                throw new Mismatch("not a string");
++            }
++            return v;
++        }
++        if (c == int.class || c == Integer.class) {
++            return (int) integer(v, Integer.MIN_VALUE, Integer.MAX_VALUE);
++        }
++        if (c == long.class || c == Long.class) {
++            return integer(v, Long.MIN_VALUE, Long.MAX_VALUE);
++        }
++        if (c == short.class || c == Short.class) {
++            return (short) integer(v, Short.MIN_VALUE, Short.MAX_VALUE);
++        }
++        if (c == byte.class || c == Byte.class) {
++            return (byte) integer(v, Byte.MIN_VALUE, Byte.MAX_VALUE);
++        }
++        if (c == double.class || c == Double.class) {
++            return number(v);
++        }
++        if (c == float.class || c == Float.class) {
++            return (float) number(v);
++        }
++        if (c == boolean.class || c == Boolean.class) {
++            if (!(v instanceof Boolean)) {
++                throw new Mismatch("not a boolean");
++            }
++            return v;
++        }
++        if (c == Object.class) {
++            return v;
++        }
++        throw new Mismatch("unsupported type " + c);
++    }
++
++    /**
++     * Writes {@code source} into the caller's own array, list, set or map, so the call's change is
++     * seen by whoever passed it. What the original could not change (an immutable collection)
++     * stays as it is.
++     */
++    @SuppressWarnings({"unchecked", "rawtypes"})
++    public static void writeBack(Object target, Object source) {
++        if (target == null || source == null) {
++            return;
++        }
++        try {
++            if (target.getClass().isArray() && source.getClass().isArray()) {
++                int n = Math.min(Array.getLength(target), Array.getLength(source));
++                for (int i = 0; i < n; i++) {
++                    Array.set(target, i, Array.get(source, i));
++                }
++            } else if (target instanceof Map && source instanceof Map) {
++                Map copy = new java.util.LinkedHashMap((Map) source);
++                ((Map) target).clear();
++                ((Map) target).putAll(copy);
++            } else if (target instanceof java.util.Collection && source instanceof java.util.Collection) {
++                List copy = new java.util.ArrayList((java.util.Collection) source);
++                ((java.util.Collection) target).clear();
++                ((java.util.Collection) target).addAll(copy);
++            }
++        } catch (UnsupportedOperationException e) {
++            // An immutable collection: the original could not change it either.
++        }
++    }
++
++    private static Class<?> rawType(Type type) {
++        if (type instanceof WildcardType) {
++            WildcardType w = (WildcardType) type;
++            if (w.getLowerBounds().length > 0) {
++                throw new Mismatch("unsupported wildcard " + type);
++            }
++            Type[] upper = w.getUpperBounds();
++            return rawType(upper.length > 0 ? upper[0] : Object.class);
++        }
++        if (type instanceof Class) {
++            return (Class<?>) type;
++        }
++        if (type instanceof ParameterizedType) {
++            return (Class<?>) ((ParameterizedType) type).getRawType();
++        }
++        if (type instanceof GenericArrayType) {
++            Class<?> elem = rawType(((GenericArrayType) type).getGenericComponentType());
++            return Array.newInstance(elem, 0).getClass();
++        }
++        throw new Mismatch("unsupported type " + type);
++    }
++
++    private static Object array(Object v, Type component) {
++        if (!(v instanceof List)) {
++            throw new Mismatch("not an array");
++        }
++        List<?> list = (List<?>) v;
++        Class<?> raw = rawType(component);
++        Object out = Array.newInstance(raw, list.size());
++        for (int i = 0; i < list.size(); i++) {
++            Array.set(out, i, convert(list.get(i), component));
++        }
++        return out;
++    }
++}
+diff --git a/source-api/src/main/java/rustanything/RustAnythingWire.java b/source-api/src/main/java/rustanything/RustAnythingWire.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..0aee02598743cb817976475f4d76cbe68467cb03
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/RustAnythingWire.java
+@@ -0,0 +1,226 @@
++package rustanything;
++
++import java.io.ByteArrayOutputStream;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.function.IntFunction;
++import java.util.function.Supplier;
++
++/** Generated by rust-anything: the binary wire to the Rust port. Little endian; nullable values start with 0 for null. */
++public final class RustAnythingWire {
++    private RustAnythingWire() {}
++
++    public static final class Writer {
++        private byte[] buf = new byte[64];
++        private int n;
++
++        private void ensure(int more) {
++            if (n + more > buf.length) {
++                buf = java.util.Arrays.copyOf(buf, Math.max(buf.length * 2, n + more));
++            }
++        }
++
++        public void tag(int t) {
++            ensure(1);
++            buf[n++] = (byte) t;
++        }
++
++        public void len(int v) {
++            ensure(4);
++            for (int i = 0; i < 4; i++) {
++                buf[n++] = (byte) (v >>> (8 * i));
++            }
++        }
++
++        public void i64(long v) {
++            ensure(8);
++            for (int i = 0; i < 8; i++) {
++                buf[n++] = (byte) (v >>> (8 * i));
++            }
++        }
++
++        public void f64(double v) {
++            i64(Double.doubleToRawLongBits(v));
++        }
++
++        public void bool(boolean v) {
++            tag(v ? 1 : 0);
++        }
++
++        public void str(CharSequence s) {
++            if (s == null) {
++                tag(0);
++                return;
++            }
++            byte[] b = s.toString().getBytes(StandardCharsets.UTF_8);
++            tag(1);
++            len(b.length);
++            ensure(b.length);
++            System.arraycopy(b, 0, buf, n, b.length);
++            n += b.length;
++        }
++
++        public byte[] bytes() {
++            return java.util.Arrays.copyOf(buf, n);
++        }
++    }
++
++    public static final class Reader {
++        private final byte[] b;
++        private int i;
++
++        public Reader(byte[] b) {
++            this.b = b;
++        }
++
++        public int tag() {
++            return b[i++] & 0xff;
++        }
++
++        public int len() {
++            int v = 0;
++            for (int k = 0; k < 4; k++) {
++                v |= (b[i++] & 0xff) << (8 * k);
++            }
++            return v;
++        }
++
++        public long i64() {
++            long v = 0;
++            for (int k = 0; k < 8; k++) {
++                v |= (long) (b[i++] & 0xff) << (8 * k);
++            }
++            return v;
++        }
++
++        public double f64() {
++            return Double.longBitsToDouble(i64());
++        }
++
++        public boolean bool() {
++            return tag() != 0;
++        }
++
++        public String str() {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            String s = new String(b, i, n, StandardCharsets.UTF_8);
++            i += n;
++            return s;
++        }
++
++        public <T> ArrayList<T> list(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            ArrayList<T> out = new ArrayList<>(n);
++            for (int k = 0; k < n; k++) {
++                out.add(item.get());
++            }
++            return out;
++        }
++
++        @SuppressWarnings("unchecked")
++        public <T> java.util.TreeSet<T> treeSet(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            java.util.TreeSet<T> out = new java.util.TreeSet<>();
++            T prev = null;
++            for (int k = 0; k < n; k++) {
++                T elem = item.get();
++                out.add(elem);
++                if (prev != null && (

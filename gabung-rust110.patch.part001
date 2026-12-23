@@ -1,0 +1,2028 @@
+       TextButton(onClick = { showConfirmation = false }) {
++                        Text(text = stringResource(MR.strings.action_cancel))
++                    }
++                },
++                confirmButton = {
++                    TextButton(
++                        onClick = {
++                            showConfirmation = false
++                            DatabaseMaintenanceWorker.runNow(context)
++                            context.toast(MR.strings.db_maintenance_started)
++                            // The run finishes in the background; poll the report for a while so
++                            // the before/after numbers land on this screen without a re-entry.
++                            scope.launch {
++                                repeat(10) {
++                                    delay(15_000)
++                                    refreshKey++
++                                }
++                            }
++                        },
++                    ) {
++                        Text(text = stringResource(MR.strings.action_ok))
++                    }
++                },
++            )
++        }
++
++        return Preference.PreferenceGroup(
++            title = stringResource(MR.strings.label_db_maintenance),
++            preferenceItems = listOf(
++                Preference.PreferenceItem.TextPreference(
++                    title = stringResource(
++                        MR.strings.db_maintenance_current_size,
++                        sizeBytes?.let { bytes -> Formatter.formatShortFileSize(context, bytes) } ?: "…",
++                    ),
++                    subtitle = lastRunText,
++                    onClick = { refreshKey++ },
++                ),
++                Preference.PreferenceItem.TextPreference(
++                    title = stringResource(MR.strings.db_maintenance_run_now),
++                    subtitle = stringResource(MR.strings.db_maintenance_run_now_summary),
++                    onClick = { showConfirmation = true },
++                ),
++                Preference.PreferenceItem.SwitchPreference(
++                    preference = maintenancePreferences.autoEnabled,
++                    title = stringResource(MR.strings.db_maintenance_auto),
++                    subtitle = stringResource(MR.strings.db_maintenance_auto_summary),
++                    onValueChanged = {
++                        DatabaseMaintenanceWorker.setupTask(context)
++                        true
++                    },
++                ),
++                Preference.PreferenceItem.ListPreference(
++                    preference = maintenancePreferences.autoIntervalDays,
++                    title = stringResource(MR.strings.db_maintenance_auto_interval),
++                    entries = mapOf(
++                        7 to stringResource(MR.strings.db_maintenance_days_7),
++                        14 to stringResource(MR.strings.db_maintenance_days_14),
++                        30 to stringResource(MR.strings.db_maintenance_days_30),
++                    ),
++                    onValueChanged = {
++                        DatabaseMaintenanceWorker.setupTask(context)
++                        true
++                    },
++                ),
++                Preference.PreferenceItem.SwitchPreference(
++                    preference = maintenancePreferences.autoVacuumEnabled,
++                    title = stringResource(MR.strings.db_maintenance_vacuum),
++                    subtitle = stringResource(MR.strings.db_maintenance_vacuum_summary),
++                    onValueChanged = { true },
++                ),
++                Preference.PreferenceItem.SwitchPreference(
++                    preference = maintenancePreferences.trimHistory,
++                    title = stringResource(MR.strings.retention_trim_history),
++                    subtitle = stringResource(MR.strings.retention_trim_history_summary),
++                    onValueChanged = { true },
++                ),
++                Preference.PreferenceItem.ListPreference(
++                    preference = maintenancePreferences.trimHistoryDays,
++                    title = stringResource(MR.strings.retention_history_window),
++                    entries = mapOf(
++                        90 to stringResource(MR.strings.retention_days_90),
++                        180 to stringResource(MR.strings.retention_days_180),
++                        365 to stringResource(MR.strings.retention_days_365),
++                        730 to stringResource(MR.strings.retention_days_730),
++                    ),
++                    onValueChanged = { true },
++                ),
++                Preference.PreferenceItem.SwitchPreference(
++                    preference = maintenancePreferences.trimNonLibraryManga,
++                    title = stringResource(MR.strings.retention_trim_non_library),
++                    subtitle = stringResource(MR.strings.retention_trim_non_library_summary),
++                    onValueChanged = { true },
++                ),
++                Preference.PreferenceItem.ListPreference(
++                    preference = maintenancePreferences.trimNonLibraryMangaDays,
++                    title = stringResource(MR.strings.retention_non_library_window),
++                    entries = mapOf(
++                        90 to stringResource(MR.strings.retention_days_90),
++                        180 to stringResource(MR.strings.retention_days_180),
++                        365 to stringResource(MR.strings.retention_days_365),
++                    ),
++                    onValueChanged = { true },
++                ),
++                Preference.PreferenceItem.SwitchPreference(
++                    preference = maintenancePreferences.trimLibraryRemovals,
++                    title = stringResource(MR.strings.retention_trim_removal_log),
++                    subtitle = stringResource(MR.strings.retention_trim_removal_log_summary),
++                    onValueChanged = { true },
++                ),
++            ),
++        )
++    }
++    // SY <--
++
+     @Composable
+     private fun getNetworkGroup(
+         networkPreferences: NetworkPreferences,
+@@ -333,10 +514,6 @@ data object SettingsAdvancedScreen : SearchableSettings {
+         return Preference.PreferenceGroup(
+             title = stringResource(MR.strings.label_library),
+             preferenceItems = listOf(
+-                Preference.PreferenceItem.TextPreference(
+-                    title = stringResource(MR.strings.pref_refresh_library_covers),
+-                    onClick = { scope.launch { MetadataUpdateWorker.startNow(context.workManager) } },
+-                ),
+                 Preference.PreferenceItem.TextPreference(
+                     title = stringResource(MR.strings.pref_reset_viewer_flags),
+                     subtitle = stringResource(MR.strings.pref_reset_viewer_flags_summary),
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAppearanceScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAppearanceScreen.kt
+index 14e0fcebb47445304d066608eb6e22c2616e4c46..670fed90a0c38e530c1895fe2073aa01efd1d458 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAppearanceScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsAppearanceScreen.kt
+@@ -1,6 +1,5 @@
+ package eu.kanade.presentation.more.settings.screen
+ 
+-import android.app.Activity
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.ReadOnlyComposable
+@@ -8,12 +7,10 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.platform.LocalLocale
+-import androidx.core.app.ActivityCompat
+ import eu.kanade.domain.ui.UiPreferences
+ import eu.kanade.domain.ui.model.TabletUiMode
+ import eu.kanade.domain.ui.model.ThemeMode
+ import eu.kanade.domain.ui.model.TimeFormat
+-import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
+ import eu.kanade.presentation.more.settings.Preference
+ import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
+ import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
+@@ -59,8 +56,6 @@ data object SettingsAppearanceScreen : SearchableSettings {
+     private fun getThemeGroup(
+         uiPreferences: UiPreferences,
+     ): Preference.PreferenceGroup {
+-        val context = LocalContext.current
+-
+         val themeModePref = uiPreferences.themeMode
+         val themeMode by themeModePref.collectAsState()
+ 
+@@ -79,10 +74,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
+                     Column {
+                         AppThemeModePreferenceWidget(
+                             value = themeMode,
+-                            onItemClick = {
+-                                themeModePref.set(it)
+-                                setAppCompatDelegateThemeMode(it)
+-                            },
++                            onItemClick = { themeModePref.set(it) },
+                         )
+ 
+                         AppThemePreferenceWidget(
+@@ -96,10 +88,6 @@ data object SettingsAppearanceScreen : SearchableSettings {
+                     preference = amoledPref,
+                     title = stringResource(MR.strings.pref_dark_theme_pure_black),
+                     visible = themeMode != ThemeMode.LIGHT,
+-                    onValueChanged = {
+-                        (context as? Activity)?.let { ActivityCompat.recreate(it) }
+-                        true
+-                    },
+                 ),
+             ),
+         )
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsBrowseScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsBrowseScreen.kt
+index 70aefb4dd7f335f7480375f92bee303b2c892ffb..9c1be11c2d2613888ff48a0953f629dcb0b12030 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsBrowseScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsBrowseScreen.kt
+@@ -19,6 +19,7 @@ import mihon.core.navigation.SavedSearchesRoute
+ import mihon.core.navigation.SourceCategoryRoute
+ import mihon.domain.extension.model.ContentWarning
+ import tachiyomi.core.common.i18n.stringResource
++import tachiyomi.domain.manga.model.ContentRating
+ import tachiyomi.i18n.MR
+ import tachiyomi.i18n.sy.SYMR
+ import tachiyomi.presentation.core.i18n.pluralStringResource
+@@ -151,6 +152,25 @@ data object SettingsBrowseScreen : SearchableSettings {
+                             }
+                         },
+                     ),
++                    Preference.PreferenceItem.ListPreference(
++                        preference = sourcePreferences.maxContentRating,
++                        entries = mapOf(
++                            ContentRating.Everyone to stringResource(MR.strings.content_rating_everyone),
++                            ContentRating.Teen to stringResource(MR.strings.content_rating_teen),
++                            ContentRating.Mature to stringResource(MR.strings.content_rating_mature),
++                            ContentRating.Adults to stringResource(MR.strings.content_rating_adults),
++                        ),
++                        title = stringResource(MR.strings.pref_max_content_rating),
++                        onValueChanged = { newValue ->
++                            if (newValue > sourcePreferences.maxContentRating.get()) {
++                                (context as FragmentActivity).authenticate(
++                                    title = context.stringResource(MR.strings.pref_max_content_rating),
++                                )
++                            } else {
++                                true
++                            }
++                        },
++                    ),
+                     Preference.PreferenceItem.SwitchPreference(
+                         preference = sourcePreferences.applyContentWarningsToInstalled,
+                         title = stringResource(MR.strings.pref_apply_content_warnings_to_installed),
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDataScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDataScreen.kt
+index 39b0540428b5eca9cc2dd760e76c0ecc5b8f9757..ea029bbd722440eb4bd92eb7459d50a543a7ecdf 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDataScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsDataScreen.kt
+@@ -77,6 +77,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
+ import mihon.icons.materialsymbols.automirroredrounded.Help
+ import mihon.icons.sy.materialsymbols.SYMaterialSymbols
+ import mihon.icons.sy.materialsymbols.rounded.QrCodeScanner
++import tachiyomi.core.common.i18n.pluralStringResource
+ import tachiyomi.core.common.i18n.stringResource
+ import tachiyomi.core.common.storage.displayablePath
+ import tachiyomi.core.common.util.system.logcat
+@@ -92,7 +93,7 @@ import tachiyomi.presentation.core.util.collectAsState
+ data object SettingsDataScreen : SearchableSettings {
+ 
+     val restorePreferenceKeyString = MR.strings.label_backup
+-    const val HELP_URL = "https://mihon.app/docs/faq/storage"
++    const val HELP_URL = "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug"
+ 
+     @ReadOnlyComposable
+     @Composable
+@@ -335,7 +336,9 @@ data object SettingsDataScreen : SearchableSettings {
+                         /* SY --> */ context.appGraph.appScope.launch(Dispatchers.Main) /* SY <-- */ {
+                             try {
+                                 val deletedFiles = chapterCache.clear()
+-                                context.toast(context.stringResource(MR.strings.cache_deleted, deletedFiles))
++                                context.toast(
++                                    context.pluralStringResource(MR.plurals.cache_deleted, deletedFiles, deletedFiles),
++                                )
+                                 cacheReadableSizeSema++
+                             } catch (e: Exception) {
+                                 if (e is CancellationException) throw e
+@@ -354,7 +357,7 @@ data object SettingsDataScreen : SearchableSettings {
+                         context.appGraph.appScope.launch(Dispatchers.Main) {
+                             try {
+                                 val deletedFiles = pagePreviewCache.clear()
+-                                context.toast(context.stringResource(MR.strings.cache_deleted, deletedFiles))
++                                context.toast(context.pluralStringResource(MR.plurals.cache_deleted, deletedFiles, deletedFiles))
+                                 pagePreviewReadableSizeSema++
+                             } catch (e: Exception) {
+                                 if (e is CancellationException) throw e
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsReaderScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsReaderScreen.kt
+index 4a82a7fee0ac112227e418ec1ff1ce0e369cc6ef..d0e940af8915a8fddaa68294d922ccc807afd0c1 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsReaderScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsReaderScreen.kt
+@@ -179,6 +179,13 @@ data object SettingsReaderScreen : SearchableSettings {
+         return Preference.PreferenceGroup(
+             title = stringResource(MR.strings.pref_category_reading),
+             preferenceItems = listOf(
++                // SY -->
++                Preference.PreferenceItem.SwitchPreference(
++                    preference = readerPreferences.instantResume,
++                    title = stringResource(MR.strings.pref_instant_resume),
++                    subtitle = stringResource(MR.strings.pref_instant_resume_summary),
++                ),
++                // SY <--
+                 Preference.PreferenceItem.SwitchPreference(
+                     preference = readerPreferences.skipRead,
+                     title = stringResource(MR.strings.pref_skip_read_chapters),
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsSearchScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsSearchScreen.kt
+index 33857b2bf6e97d265aeb341cfa07739c3aa36f71..2fab68aa8ef4d51a9df526494480b85964574760 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsSearchScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsSearchScreen.kt
+@@ -37,12 +37,10 @@ import androidx.compose.ui.focus.FocusRequester
+ import androidx.compose.ui.focus.focusRequester
+ import androidx.compose.ui.graphics.SolidColor
+ import androidx.compose.ui.platform.LocalFocusManager
+-import androidx.compose.ui.platform.LocalLayoutDirection
+ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.input.ImeAction
+ import androidx.compose.ui.text.style.TextOverflow
+-import androidx.compose.ui.unit.LayoutDirection
+ import androidx.compose.ui.unit.dp
+ import androidx.navigation3.runtime.NavKey
+ import eu.kanade.presentation.components.UpIcon
+@@ -157,13 +155,11 @@ private fun SearchResult(
+     contentPadding: PaddingValues = PaddingValues(),
+     onItemClick: (SearchResultItem) -> Unit,
+ ) {
+-    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+-
+     val index = getIndex()
+     // The query is read here rather than in composition, so typing doesn't rebuild the index on every key
+     val result by produceState<List<SearchResultItem>?>(initialValue = null, index) {
+         snapshotFlow(searchKey).collectLatest { searchKey ->
+-            value = if (searchKey.isEmpty()) null else search(index, searchKey, isLtr)
++            value = if (searchKey.isEmpty()) null else search(index, searchKey)
+         }
+     }
+ 
+@@ -212,7 +208,7 @@ private fun SearchResult(
+     }
+ }
+ 
+-private fun search(index: List<SettingsData>, searchKey: String, isLtr: Boolean): List<SearchResultItem> {
++private fun search(index: List<SettingsData>, searchKey: String): List<SearchResultItem> {
+     return index.asSequence()
+         .flatMap { settingsData ->
+             fun result(title: String, categoryTitle: String?) = SearchResultItem(
+@@ -221,7 +217,6 @@ private fun search(index: List<SettingsData>, searchKey: String, isLtr: Boolean)
+                 breadcrumbs = getLocalizedBreadcrumb(
+                     path = settingsData.title,
+                     node = categoryTitle,
+-                    isLtr = isLtr,
+                 ),
+                 highlightKey = title,
+             )
+@@ -275,17 +270,11 @@ private fun getIndex() = settingScreens
+         )
+     }
+ 
+-private fun getLocalizedBreadcrumb(path: String, node: String?, isLtr: Boolean): String {
++private fun getLocalizedBreadcrumb(path: String, node: String?): String {
+     return if (node == null) {
+         path
+     } else {
+-        if (isLtr) {
+-            // This locale reads left to right.
+-            "$path > $node"
+-        } else {
+-            // This locale reads right to left.
+-            "$node < $path"
+-        }
++        "$path > $node"
+     }
+ }
+ 
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsTrackingScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsTrackingScreen.kt
+index 0e689de0ea939a496583ecece86b23a959d30a12..87ad8fe464ebae167351b23934cf9d77d428486c 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsTrackingScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/SettingsTrackingScreen.kt
+@@ -78,7 +78,7 @@ data object SettingsTrackingScreen : SearchableSettings {
+     @Composable
+     override fun RowScope.AppBarAction() {
+         val uriHandler = LocalUriHandler.current
+-        IconButton(onClick = { uriHandler.openUri("https://mihon.app/docs/guides/tracking") }) {
++        IconButton(onClick = { uriHandler.openUri("https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug") }) {
+             Icon(
+                 imageVector = MaterialSymbols.AutoMirroredRounded.Help,
+                 contentDescription = stringResource(MR.strings.tracking_guide),
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/about/AboutScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/about/AboutScreen.kt
+index e8cabfdf61b061fee4c1be1d30df48a9c09c29a6..9a191043e6d3d5d5123bc314cc0d0e88e6478eab 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/about/AboutScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/about/AboutScreen.kt
+@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
+ import eu.kanade.domain.ui.UiPreferences
+ import eu.kanade.presentation.components.AppBar
+ import eu.kanade.presentation.more.LogoHeader
++import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
+ import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+ import eu.kanade.presentation.util.rememberIs24HourSystem
+ import eu.kanade.tachiyomi.BuildConfig
+@@ -52,8 +53,8 @@ import mihon.icons.simpleicons.SimpleIcons
+ import mihon.icons.simpleicons.X
+ import tachiyomi.core.common.Constants
+ import tachiyomi.core.common.util.system.logcat
+-import tachiyomi.domain.release.interactor.GetApplicationRelease
+ import tachiyomi.i18n.MR
++import tachiyomi.i18n.sy.SYMR
+ import tachiyomi.presentation.core.components.LinkIcon
+ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+ import tachiyomi.presentation.core.components.material.Scaffold
+@@ -74,6 +75,8 @@ fun AboutScreen() {
+ 
+     // SY -->
+     var showWhatsNewDialog by remember { mutableStateOf(false) }
++    val basePreferences = remember { context.appGraph.basePreferences }
++    var autoCheckUpdate by remember { mutableStateOf(basePreferences.autoCheckAppUpdate.get()) }
+     // SY <--
+ 
+     Scaffold(
+@@ -112,8 +115,8 @@ fun AboutScreen() {
+                 )
+             }
+ 
+-            if (/* SY --> */ BuildConfig.INCLUDE_UPDATER /* SY <-- */) {
+-                item {
++            // SY -->
++            item {
+                     TextPreferenceWidget(
+                         title = stringResource(MR.strings.check_for_updates),
+                         widget = {
+@@ -131,12 +134,12 @@ fun AboutScreen() {
+ 
+                                     checkVersion(
+                                         context = context,
+-                                        onAvailableUpdate = { result ->
++                                        onAvailableUpdate = { update ->
+                                             val updateRoute = NewUpdateRoute(
+-                                                versionName = result.release.version,
+-                                                changelogInfo = result.release.info,
+-                                                releaseLink = result.release.releaseLink,
+-                                                downloadLink = /* SY --> */ result.release.getDownloadLink() /* SY <-- */,
++                                                versionName = update.version,
++                                                changelogInfo = update.info,
++                                                releaseLink = update.releaseLink,
++                                                downloadLink = update.downloadLink,
+                                             )
+                                             navigator.push(updateRoute)
+                                         },
+@@ -148,84 +151,41 @@ fun AboutScreen() {
+                             }
+                         },
+                     )
+-                }
+             }
+-
+-            if (!BuildConfig.DEBUG) {
+-                item {
+-                    TextPreferenceWidget(
+-                        title = stringResource(MR.strings.whats_new),
+-                        // SY -->
+-                        onPreferenceClick = { showWhatsNewDialog = true },
+-                        // SY <--
+-                    )
+-                }
+-            }
+-
+-            // SY -->
+-            // item {
+-            //     TextPreferenceWidget(
+-            //         title = stringResource(MR.strings.help_translate),
+-            //         onPreferenceClick = { uriHandler.openUri("https://mihon.app/docs/contribute#translation") },
+-            //     )
+-            // }
+             // SY <--
+ 
++            // SY -->
+             item {
+-                TextPreferenceWidget(
+-                    title = stringResource(MR.strings.licenses),
+-                    onPreferenceClick = { navigator.push(OpenSourceLicensesRoute) },
++                SwitchPreferenceWidget(
++                    title = stringResource(SYMR.strings.app_auto_check_update),
++                    subtitle = stringResource(SYMR.strings.app_auto_check_update_summary),
++                    checked = autoCheckUpdate,
++                    onCheckedChanged = {
++                        autoCheckUpdate = it
++                        basePreferences.autoCheckAppUpdate.set(it)
++                    },
+                 )
+             }
+ 
+             item {
+                 TextPreferenceWidget(
+-                    title = stringResource(MR.strings.privacy_policy),
+-                    onPreferenceClick = { uriHandler.openUri("https://mihon.app/privacy/") },
++                    title = "GitHub",
++                    subtitle = "github.com/riskiozora12/tachiris",
++                    onPreferenceClick = {
++                        uriHandler.openUri("https://github.com/riskiozora12/tachiris")
++                    },
+                 )
+             }
++            // SY <--
+ 
+             item {
+-                Row(
+-                    modifier = Modifier
+-                        .fillMaxWidth()
+-                        .padding(vertical = 8.dp),
+-                    horizontalArrangement = Arrangement.Center,
+-                ) {
+-                    LinkIcon(
+-                        label = stringResource(MR.strings.website),
+-                        icon = MaterialSymbols.Rounded.Public,
+-                        url = "https://mihon.app",
+-                    )
+-                    LinkIcon(
+-                        label = "Discord",
+-                        icon = SimpleIcons.Discord,
+-                        url = Constants.URL_DISCORD,
+-                    )
+-                    LinkIcon(
+-                        label = "X",
+-                        icon = SimpleIcons.X,
+-                        url = "https://x.com/mihonapp",
+-                    )
+-                    LinkIcon(
+-                        label = "Facebook",
+-                        icon = SimpleIcons.Facebook,
+-                        url = "https://facebook.com/mihonapp",
+-                    )
+-                    LinkIcon(
+-                        label = "Reddit",
+-                        icon = SimpleIcons.Reddit,
+-                        url = "https://www.reddit.com/r/mihonapp",
+-                    )
+-                    LinkIcon(
+-                        label = "GitHub",
+-                        icon = SimpleIcons.Github,
+-                        // SY -->
+-                        url = "https://github.com/jobobby04/tachiyomisy",
+-                        // SY <--
+-                    )
+-                }
++                TextPreferenceWidget(
++                    title = stringResource(MR.strings.licenses),
++                    onPreferenceClick = { navigator.push(OpenSourceLicensesRoute) },
++                )
+             }
++
++
+         }
+     }
+ 
+@@ -236,27 +196,22 @@ fun AboutScreen() {
+     // SY <--
+ }
+ 
++// SY -->
+ /**
+- * Checks version and shows a user prompt if an update is available.
++ * Checks our GitHub release for a newer TachiRis and prompts when found.
+  */
+ private suspend fun checkVersion(
+     context: Context,
+-    onAvailableUpdate: (GetApplicationRelease.Result.NewUpdate) -> Unit,
++    onAvailableUpdate: (eu.kanade.tachiyomi.data.updater.TachiRisUpdateChecker.Update) -> Unit,
+     onFinish: () -> Unit,
+ ) {
+-    val updateChecker = context.appGraph.updateChecker
+     withContext(Dispatchers.Main) {
+         try {
+-            when (val result = updateChecker.checkForUpdate(forceCheck = true)) {
+-                is GetApplicationRelease.Result.NewUpdate -> {
+-                    onAvailableUpdate(result)
+-                }
+-                is GetApplicationRelease.Result.NoNewUpdate -> {
+-                    context.toast(MR.strings.update_check_no_new_updates)
+-                }
+-                is GetApplicationRelease.Result.OsTooOld -> {
+-                    context.toast(MR.strings.update_check_eol)
+-                }
++            val update = context.appGraph.tachirisUpdateChecker.check(force = true)
++            if (update != null) {
++                onAvailableUpdate(update)
++            } else {
++                context.toast(MR.strings.update_check_no_new_updates)
+             }
+         } catch (e: Exception) {
+             context.toast(e.message)
+@@ -266,6 +221,7 @@ private suspend fun checkVersion(
+         }
+     }
+ }
++// SY <--
+ 
+ fun getVersionName(buildTime: String?): String {
+     return when {
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/advanced/ClearDatabaseScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/advanced/ClearDatabaseScreen.kt
+index fb2a00265a46738ccd43683c9c74abe6f94d204b..ea0eb57e62b22e592e5301696da0a96cfdbece73 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/advanced/ClearDatabaseScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/advanced/ClearDatabaseScreen.kt
+@@ -61,6 +61,7 @@ import tachiyomi.i18n.MR
+ import tachiyomi.presentation.core.components.LazyColumnWithAction
+ import tachiyomi.presentation.core.components.material.Scaffold
+ import tachiyomi.presentation.core.components.material.padding
++import tachiyomi.presentation.core.i18n.pluralStringResource
+ import tachiyomi.presentation.core.i18n.stringResource
+ import tachiyomi.presentation.core.screens.EmptyScreen
+ import tachiyomi.presentation.core.screens.LoadingScreen
+@@ -213,7 +214,7 @@ private fun ClearDatabaseItem(
+                 text = source.visualName,
+                 style = MaterialTheme.typography.bodyMedium,
+             )
+-            Text(text = stringResource(MR.strings.clear_database_source_item_count, count))
++            Text(text = pluralStringResource(MR.plurals.clear_database_source_item_count, count.toInt(), count))
+         }
+         Checkbox(
+             checked = isSelected,
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresScreen.kt
+index 0ba63c1880ce6a31baac92825d01c30c47161db4..dcd37e2bde6573ce8ef13b478fee5e78f1108216 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresScreen.kt
+@@ -41,6 +41,10 @@ fun ExtensionStoresScreen() {
+         onOpenWebsite = { it.contact.website.let(context::openInBrowser) },
+         onOpenDiscord = { it.contact.discord?.let(context::openInBrowser) },
+         onClickDelete = { viewModel.showDialog(ExtensionStoreDialog.Delete(it)) },
++        // SY -->
++        onSetStoreEnabled = viewModel::setStoreEnabled,
++        onSetAutoUpdateExtensions = viewModel::setAutoUpdateExtensions,
++        // SY <--
+         onClickRefresh = { viewModel.refreshRepos() },
+         navigateUp = navigator::pop,
+     )
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresViewModel.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresViewModel.kt
+index b0f225c72a70f18935a84831f77ef2032514d0eb..f51173e6f7469568c23b05b89ac0fc5469477997 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresViewModel.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/ExtensionStoresViewModel.kt
+@@ -8,6 +8,9 @@ import dev.zacsweers.metro.ContributesIntoMap
+ import dev.zacsweers.metro.Inject
+ import dev.zacsweers.metro.binding
+ import dev.zacsweers.metrox.viewmodel.ViewModelKey
++import android.content.Context
++import eu.kanade.domain.source.service.SourcePreferences
++import eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker
+ import eu.kanade.tachiyomi.extension.ExtensionManager
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.flow.MutableStateFlow
+@@ -35,6 +38,10 @@ class ExtensionStoresViewModel(
+     private val removeExtensionStore: RemoveExtensionStore,
+     private val updateExtensionStores: UpdateExtensionStores,
+     private val extensionManager: ExtensionManager,
++    // SY -->
++    private val preferences: SourcePreferences,
++    private val context: Context,
++    // SY <--
+ ) : ViewModel() {
+ 
+     private val dialog = MutableStateFlow<ExtensionStoreDialog?>(null)
+@@ -42,8 +49,19 @@ class ExtensionStoresViewModel(
+     val state: StateFlow<ExtensionStoreScreenState> = combine(
+         getExtensionStores.subscribe(),
+         dialog,
+-    ) { stores, dialog ->
+-        ExtensionStoreScreenState.Success(stores = stores, dialog = dialog)
++        // SY -->
++        preferences.disabledExtensionStores.changes(),
++        preferences.autoUpdateExtensions.changes(),
++        // SY <--
++    ) { stores, dialog, disabledStores, autoUpdate ->
++        ExtensionStoreScreenState.Success(
++            stores = stores,
++            dialog = dialog,
++            // SY -->
++            disabledStores = disabledStores,
++            autoUpdateExtensions = autoUpdate,
++            // SY <--
++        )
+     }
+         .flowOn(Dispatchers.IO)
+         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), ExtensionStoreScreenState.Loading)
+@@ -64,7 +82,7 @@ class ExtensionStoresViewModel(
+             }
+             addExtensionStore(baseUrl)
+                 .onSuccess {
+-                    extensionManager.findAvailableExtensions()
++                    extensionManager.findAvailableExtensions(force = true)
+                     dismissDialog()
+                 }
+                 .onFailure { throwable ->
+@@ -90,7 +108,7 @@ class ExtensionStoresViewModel(
+      */
+     fun refreshRepos() {
+         viewModelScope.launch(Dispatchers.IO) {
+-            updateExtensionStores()
++            updateExtensionStores(preferences.disabledExtensionStores.get())
+         }
+     }
+ 
+@@ -100,10 +118,27 @@ class ExtensionStoresViewModel(
+     fun deleteRepo(baseUrl: String) {
+         viewModelScope.launch(Dispatchers.IO) {
+             removeExtensionStore(baseUrl)
+-            extensionManager.findAvailableExtensions()
++            extensionManager.findAvailableExtensions(force = true)
+         }
+     }
+ 
++    // SY -->
++    fun setStoreEnabled(store: ExtensionStore, enabled: Boolean) {
++        val disabled = preferences.disabledExtensionStores.get()
++        preferences.disabledExtensionStores.set(
++            if (enabled) disabled - store.indexUrl else disabled + store.indexUrl,
++        )
++        viewModelScope.launch(Dispatchers.IO) {
++            extensionManager.findAvailableExtensions(force = true)
++        }
++    }
++
++    fun setAutoUpdateExtensions(enabled: Boolean) {
++        preferences.autoUpdateExtensions.set(enabled)
++        ExtensionAutoUpdateWorker.setupTask(context)
++    }
++    // SY <--
++
+     fun addFromDeeplink(storeIndexUrl: String) {
+         viewModelScope.launch(Dispatchers.IO) {
+             val alreadyExists = getExtensionStores.get().any { it.indexUrl == storeIndexUrl }
+@@ -140,6 +175,10 @@ sealed class ExtensionStoreScreenState {
+     data class Success(
+         val stores: List<ExtensionStore>,
+         val dialog: ExtensionStoreDialog? = null,
++        // SY -->
++        val disabledStores: Set<String> = emptySet(),
++        val autoUpdateExtensions: Boolean = true,
++        // SY <--
+     ) : ExtensionStoreScreenState() {
+ 
+         val isEmpty: Boolean
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresContent.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresContent.kt
+index 78bce489e8f9dda5e878dfc697c0e263b05e262d..6173ea03d3e18d92da14fbd10975e906a3765bf1 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresContent.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresContent.kt
+@@ -12,6 +12,8 @@ import androidx.compose.material3.ElevatedCard
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.IconButton
+ import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Switch
++import androidx.compose.foundation.layout.Column
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+@@ -32,6 +34,7 @@ import mihon.icons.materialsymbols.rounded.Public
+ import mihon.icons.simpleicons.Discord
+ import mihon.icons.simpleicons.SimpleIcons
+ import tachiyomi.i18n.MR
++import tachiyomi.i18n.sy.SYMR
+ import tachiyomi.presentation.core.components.material.padding
+ import tachiyomi.presentation.core.i18n.stringResource
+ 
+@@ -45,6 +48,12 @@ fun ExtensionStoresContent(
+     onOpenDiscord: (ExtensionStore) -> Unit,
+     onClickDelete: (ExtensionStore) -> Unit,
+     modifier: Modifier = Modifier,
++    // SY -->
++    disabledStores: Set<String> = emptySet(),
++    onSetStoreEnabled: (ExtensionStore, Boolean) -> Unit = { _, _ -> },
++    autoUpdateExtensions: Boolean = true,
++    onSetAutoUpdateExtensions: (Boolean) -> Unit = {},
++    // SY <--
+ ) {
+     LazyColumn(
+         state = lazyListState,
+@@ -52,6 +61,34 @@ fun ExtensionStoresContent(
+         verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+         modifier = modifier,
+     ) {
++        // SY -->
++        item {
++            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
++                Row(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .padding(MaterialTheme.padding.medium),
++                    verticalAlignment = Alignment.CenterVertically,
++                ) {
++                    Column(modifier = Modifier.weight(1f)) {
++                        Text(
++                            text = stringResource(SYMR.strings.ext_auto_update),
++                            style = MaterialTheme.typography.titleMedium,
++                        )
++                        Text(
++                            text = stringResource(SYMR.strings.ext_auto_update_summary),
++                            style = MaterialTheme.typography.bodySmall,
++                            color = MaterialTheme.colorScheme.onSurfaceVariant,
++                        )
++                    }
++                    Switch(
++                        checked = autoUpdateExtensions,
++                        onCheckedChange = onSetAutoUpdateExtensions,
++                    )
++                }
++            }
++        }
++        // SY <--
+         repos.forEach {
+             item {
+                 ExtensionStoresListItem(
+@@ -61,6 +98,10 @@ fun ExtensionStoresContent(
+                     onOpenDiscord = { onOpenDiscord(it) },
+                     onCopy = { onCopy(it) },
+                     onDelete = { onClickDelete(it) },
++                    // SY -->
++                    enabled = it.indexUrl !in disabledStores,
++                    onSetEnabled = { enabled -> onSetStoreEnabled(it, enabled) },
++                    // SY <--
+                 )
+             }
+         }
+@@ -75,6 +116,10 @@ private fun ExtensionStoresListItem(
+     onCopy: () -> Unit,
+     onDelete: () -> Unit,
+     modifier: Modifier = Modifier,
++    // SY -->
++    enabled: Boolean = true,
++    onSetEnabled: (Boolean) -> Unit = {},
++    // SY <--
+ ) {
+     ElevatedCard(
+         modifier = modifier,
+@@ -92,9 +137,23 @@ private fun ExtensionStoresListItem(
+             ExtensionStoreIcon(store = store)
+             Text(
+                 text = store.name,
+-                modifier = Modifier.padding(start = MaterialTheme.padding.medium),
++                modifier = Modifier
++                    .padding(start = MaterialTheme.padding.medium)
++                    .weight(1f),
+                 style = MaterialTheme.typography.titleMedium,
+             )
++            // SY -->
++            Text(
++                text = stringResource(SYMR.strings.ext_store_enabled),
++                style = MaterialTheme.typography.bodySmall,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++            )
++            Switch(
++                checked = enabled,
++                onCheckedChange = onSetEnabled,
++                modifier = Modifier.padding(start = MaterialTheme.padding.small),
++            )
++            // SY <--
+         }
+ 
+         Row(
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt
+index 684421a87bede998bf557895da45499209ac26fd..f19fa2acf2864156b5bcf810311ff1b82778f512 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/screen/browse/components/ExtensionStoresScreen.kt
+@@ -30,6 +30,10 @@ fun ExtensionStoresScreen(
+     onOpenWebsite: (ExtensionStore) -> Unit,
+     onOpenDiscord: (ExtensionStore) -> Unit,
+     onClickDelete: (ExtensionStore) -> Unit,
++    // SY -->
++    onSetStoreEnabled: (ExtensionStore, Boolean) -> Unit = { _, _ -> },
++    onSetAutoUpdateExtensions: (Boolean) -> Unit = {},
++    // SY <--
+     onClickRefresh: () -> Unit,
+     navigateUp: () -> Unit,
+ ) {
+@@ -74,6 +78,12 @@ fun ExtensionStoresScreen(
+             onOpenWebsite = onOpenWebsite,
+             onOpenDiscord = onOpenDiscord,
+             onClickDelete = onClickDelete,
++            // SY -->
++            disabledStores = state.disabledStores,
++            onSetStoreEnabled = onSetStoreEnabled,
++            autoUpdateExtensions = state.autoUpdateExtensions,
++            onSetAutoUpdateExtensions = onSetAutoUpdateExtensions,
++            // SY <--
+         )
+     }
+ }
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt b/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
+index 28bd5981540646c5775000ca973fa67fbae7fb4d..bef85b86ce56c1f8887a0fa3659874d5cc456c1c 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/widget/AppThemePreferenceWidget.kt
+@@ -1,6 +1,5 @@
+ package eu.kanade.presentation.more.settings.widget
+ 
+-import android.app.Activity
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.border
+ import androidx.compose.foundation.clickable
+@@ -32,10 +31,8 @@ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.alpha
+ import androidx.compose.ui.draw.clip
+-import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.unit.dp
+-import androidx.core.app.ActivityCompat
+ import eu.kanade.domain.ui.model.AppTheme
+ import eu.kanade.presentation.manga.components.MangaCover
+ import eu.kanade.presentation.theme.TachiyomiTheme
+@@ -71,7 +68,6 @@ private fun AppThemesList(
+     amoled: Boolean,
+     onItemClick: (AppTheme) -> Unit,
+ ) {
+-    val context = LocalContext.current
+     val appThemes = remember {
+         AppTheme.entries
+             .filterNot { it.titleRes == null || (it == AppTheme.MONET && !DeviceUtil.isDynamicColorAvailable) }
+@@ -95,10 +91,7 @@ private fun AppThemesList(
+                 ) {
+                     AppThemePreviewItem(
+                         selected = currentTheme == appTheme,
+-                        onClick = {
+-                            onItemClick(appTheme)
+-                            (context as? Activity)?.let { ActivityCompat.recreate(it) }
+-                        },
++                        onClick = { onItemClick(appTheme) },
+                     )
+                 }
+ 
+diff --git a/app/src/main/java/eu/kanade/presentation/more/settings/widget/EditTextPreferenceWidget.kt b/app/src/main/java/eu/kanade/presentation/more/settings/widget/EditTextPreferenceWidget.kt
+index 21e568d4fdd65303de27b642c511f2b1eb83bc0d..279887e885db995e4c287e7d9ea2863acd961e83 100644
+--- a/app/src/main/java/eu/kanade/presentation/more/settings/widget/EditTextPreferenceWidget.kt
++++ b/app/src/main/java/eu/kanade/presentation/more/settings/widget/EditTextPreferenceWidget.kt
+@@ -1,6 +1,9 @@
+ package eu.kanade.presentation.more.settings.widget
+ 
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.text.input.TextFieldLineLimits
++import androidx.compose.foundation.text.input.clearText
++import androidx.compose.foundation.text.input.rememberTextFieldState
+ import androidx.compose.material3.AlertDialog
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.IconButton
+@@ -12,11 +15,9 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+-import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.vector.ImageVector
+-import androidx.compose.ui.text.input.TextFieldValue
+ import androidx.compose.ui.window.DialogProperties
+ import kotlinx.coroutines.launch
+ import mihon.icons.materialsymbols.MaterialSymbols
+@@ -51,27 +52,25 @@ fun EditTextPreferenceWidget(
+     if (isDialogShown) {
+         val scope = rememberCoroutineScope()
+         val onDismissRequest = { isDialogShown = false }
+-        var textFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+-            mutableStateOf(TextFieldValue(value))
+-        }
++        val textFieldState = rememberTextFieldState(value)
++        val text = textFieldState.text.toString()
+         AlertDialog(
+             onDismissRequest = onDismissRequest,
+             title = { Text(text = title) },
+             text = {
+                 OutlinedTextField(
+-                    value = textFieldValue,
+-                    onValueChange = { textFieldValue = it },
++                    state = textFieldState,
+                     trailingIcon = {
+-                        if (textFieldValue.text.isBlank()) {
++                        if (text.isBlank()) {
+                             Icon(imageVector = MaterialSymbols.RoundedFilled.Error, contentDescription = null)
+                         } else {
+-                            IconButton(onClick = { textFieldValue = TextFieldValue("") }) {
++                            IconButton(onClick = { textFieldState.clearText() }) {
+                                 Icon(imageVector = MaterialSymbols.RoundedFilled.Cancel, contentDescription = null)
+                             }
+                         }
+                     },
+-                    isError = textFieldValue.text.isBlank(),
+-                    singleLine = true,
++                    isError = text.isBlank(),
++                    lineLimits = TextFieldLineLimits.SingleLine,
+                     modifier = Modifier.fillMaxWidth(),
+                 )
+             },
+@@ -80,10 +79,10 @@ fun EditTextPreferenceWidget(
+             ),
+             confirmButton = {
+                 TextButton(
+-                    enabled = textFieldValue.text != value && textFieldValue.text.isNotBlank(),
++                    enabled = text != value && text.isNotBlank(),
+                     onClick = {
+                         scope.launch {
+-                            if (onConfirm(textFieldValue.text)) {
++                            if (onConfirm(text)) {
+                                 onDismissRequest()
+                             }
+                         }
+diff --git a/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt b/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt
+index 08101ac3f66b5d6b3ae1d6185c8f115264ba9369..6d834d35168a340bcf53de0a853f0248eeaf2816 100644
+--- a/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt
++++ b/app/src/main/java/eu/kanade/presentation/reader/ChapterListDialog.kt
+@@ -102,6 +102,8 @@ fun ChapterListDialog(
+                     readProgress = null,
+                     scanlator = chapterItem.chapter.scanlator,
+                     sourceName = null,
++                    thumbnail = null,
++                    thumbnailRatio = 1f,
+                     read = chapterItem.chapter.read,
+                     bookmark = chapterItem.chapter.bookmark,
+                     selected = false,
+diff --git a/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt b/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
+index abf158d94cc0527ae2dec7c275c51fb952033026..ff4b6a99df8e0566c7c4489b359b3a7455d52456 100644
+--- a/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
++++ b/app/src/main/java/eu/kanade/presentation/reader/ChapterTransition.kt
+@@ -249,7 +249,7 @@ private fun ChapterText(
+             ),
+         )
+ 
+-        scanlator?.let {
++        scanlator?.takeIf { it.isNotEmpty() }?.let {
+             Text(
+                 text = it,
+                 modifier = Modifier
+@@ -273,23 +273,23 @@ private val CardColor: CardColors
+ private val VerticalSpacerSize = 24.dp
+ private const val DOWNLOADED_ICON_ID = "downloaded"
+ 
+-private fun previewChapter(name: String, scanlator: String, chapterNumber: Double) = Chapter.create().copy(
++private fun previewChapter(name: String, scanlator: String, number: String) = Chapter.create().copy(
+     id = 0L,
+     mangaId = 0L,
+     url = "",
+     name = name,
+-    scanlator = scanlator,
+-    chapterNumber = chapterNumber,
++    scanlators = listOf(scanlator),
++    number = number,
+ )
+ private val FakeChapter = previewChapter(
+     name = "Vol.1, Ch.1 - Fake Chapter Title",
+     scanlator = "Scanlator Name",
+-    chapterNumber = 1.0,
++    number = "1",
+ )
+ private val FakeGapChapter = previewChapter(
+     name = "Vol.5, Ch.44 - Fake Gap Chapter Title",
+     scanlator = "Scanlator Name",
+-    chapterNumber = 44.0,
++    number = "44",
+ )
+ private val FakeChapterLongTitle = previewChapter(
+     name = "Vol.1, Ch.0 - The Mundane Musings of a Metafictional Manga: A Chapter About a Chapter, Featuring" +
+@@ -298,7 +298,7 @@ private val FakeChapterLongTitle = previewChapter(
+         "Fictional Realities and Reality-Bending Fiction, Where the Fourth Wall is Always in Danger of Being Broken " +
+         "and the Line Between Author and Character is Forever Blurred.",
+     scanlator = "Long Long Funny Scanlator Sniper Group Name Reborn",
+-    chapterNumber = 1.0,
++    number = "1",
+ )
+ 
+ @PreviewLightDark
+diff --git a/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt b/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt
+index 16cff64c70f6e24606005aa9a7606233e488547c..99832cd6bb0061254b08c39a415c93b8006924c0 100644
+--- a/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt
++++ b/app/src/main/java/eu/kanade/presentation/reader/appbars/ReaderAppBars.kt
+@@ -17,10 +17,14 @@ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.WindowInsets
++import androidx.compose.foundation.layout.WindowInsetsSides
++import androidx.compose.foundation.layout.displayCutout
+ import androidx.compose.foundation.layout.fillMaxHeight
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.navigationBars
++import androidx.compose.foundation.layout.only
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.union
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.layout.windowInsetsPadding
+ import androidx.compose.material3.MaterialTheme
+@@ -39,6 +43,7 @@ import eu.kanade.presentation.reader.components.ChapterNavigator
+ import eu.kanade.presentation.reader.components.ChapterNavigatorType
+ import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
+ import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
++import mihon.presentation.core.util.isTabletUi
+ import tachiyomi.presentation.core.components.material.padding
+ 
+ private val readerBarsSlideAnimationSpec = tween<IntOffset>(200)
+@@ -103,6 +108,7 @@ fun ReaderAppBars(
+     val backgroundColor = MaterialTheme.colorScheme
+         .surfaceColorAtElevation(3.dp)
+         .copy(alpha = if (isSystemInDarkTheme()) 0.9f else 0.95f)
++    val navigatorInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
+ 
+     Column(modifier = Modifier.fillMaxHeight()) {
+         AnimatedVisibility(
+@@ -147,7 +153,12 @@ fun ReaderAppBars(
+             CompositionLocalProvider(
+                 LocalLayoutDirection provides if (sliderOnLeft) LayoutDirection.Ltr else LayoutDirection.Rtl,
+             ) {
+-                Row(modifier = Modifier.weight(1f)) {
++                Row(
++                    modifier = Modifier
++                        .weight(1f)
++                        .fillMaxWidth()
++                        .windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Horizontal)),
++                ) {
+                     AnimatedVisibility(
+                         visible = visible,
+                         enter = slideInHorizontally(readerBarsSlideAnimationSpec) { if (sliderOnLeft) -it else it } +
+@@ -195,6 +206,7 @@ fun ReaderAppBars(
+                                 onFaster = onAutoScrollFaster,
+                                 onStart = onStartAutoScroll,
+                                 onSlower = onAutoScrollSlower,
++                                modifier = Modifier.padding(bottom = if (isTabletUi()) 24.dp else 8.dp),
+                             )
+                         }
+                     }
+@@ -215,11 +227,14 @@ fun ReaderAppBars(
+                         onFaster = onAutoScrollFaster,
+                         onStart = onStartAutoScroll,
+                         onSlower = onAutoScrollSlower,
+-                        modifier = Modifier.align(AbsoluteAlignment.Right),
++                        modifier = Modifier
++                            .align(AbsoluteAlignment.Right)
++                            .windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Right)),
+                     )
+                 }
+                 if (chapterNavigatorType.isHorizontal()) {
+                     ChapterNavigator(
++                        modifier = Modifier.windowInsetsPadding(navigatorInsets.only(WindowInsetsSides.Horizontal)),
+                         type = chapterNavigatorType,
+                         onNextChapter = onNextChapter,
+                         enabledNext = enabledNext,
+diff --git a/app/src/main/java/eu/kanade/presentation/util/Permissions.kt b/app/src/main/java/eu/kanade/presentation/util/Permissions.kt
+index 80c2f90b9243cef8f72c08e34d8b3ac6079031ce..f2c1db216431cb4160e18a36ae5c366ee602b135 100644
+--- a/app/src/main/java/eu/kanade/presentation/util/Permissions.kt
++++ b/app/src/main/java/eu/kanade/presentation/util/Permissions.kt
+@@ -1,5 +1,9 @@
+ package eu.kanade.presentation.util
+ 
++import android.Manifest
++import android.content.Context
++import android.content.pm.PackageManager
++import android.os.Build
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.getValue
+@@ -7,10 +11,13 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.platform.LocalContext
++import androidx.core.content.ContextCompat
+ import androidx.lifecycle.DefaultLifecycleObserver
+ import androidx.lifecycle.LifecycleOwner
+ import androidx.lifecycle.compose.LocalLifecycleOwner
+ 
++const val LEGACY_STORAGE_PERMISSION = Manifest.permission.WRITE_EXTERNAL_STORAGE
++
+ @Composable
+ fun rememberRequestPackageInstallsPermissionState(initialValue: Boolean = false): Boolean {
+     val context = LocalContext.current
+@@ -32,3 +39,8 @@ fun rememberRequestPackageInstallsPermissionState(initialValue: Boolean = false)
+ 
+     return installGranted
+ }
++
++fun Context.hasLegacyStoragePermission(): Boolean {
++    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
++        ContextCompat.checkSelfPermission(this, LEGACY_STORAGE_PERMISSION) == PackageManager.PERMISSION_GRANTED
++}
+diff --git a/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt b/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt
+index 70ae77c399ae853d6034508fb7a58309d67f8361..2dfe875712b083eb7c4d4b2e759ccfc67e2c0c20 100644
+--- a/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt
++++ b/app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt
+@@ -151,7 +151,7 @@ fun WebViewScreenContent(
+                 if (url.startsWith("intent://")) return true
+ 
+                 // Only send source headers to the source itself
+-                if (request.url.host != headersHost) return false
++                if (!request.url.host.equals(headersHost, ignoreCase = true)) return false
+ 
+                 // Only open valid web urls
+                 if (url.startsWith("http") || url.startsWith("https")) {
+@@ -318,7 +318,7 @@ fun WebViewScreenContent(
+                                     .clip(MaterialTheme.shapes.small)
+                                     .clickable {
+                                         uriHandler.openUri(
+-                                            "https://mihon.app/docs/guides/troubleshooting/#cloudflare",
++                                            "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug",
+                                         )
+                                     },
+                             )
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/App.kt b/app/src/main/java/eu/kanade/tachiyomi/App.kt
+index 3c34d7c8f8963578c7185e8bf37d2ef115eb7e59..597dab168715318db93bb92072bbe7d75d6a6695 100755
+--- a/app/src/main/java/eu/kanade/tachiyomi/App.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/App.kt
+@@ -4,10 +4,12 @@ import android.annotation.SuppressLint
+ import android.app.Application
+ import android.app.PendingIntent
+ import android.content.BroadcastReceiver
++import android.content.ComponentCallbacks2
+ import android.content.Context
+ import android.content.Intent
+ import android.content.IntentFilter
+ import android.os.Build
++import android.os.Process
+ import android.webkit.WebView
+ import androidx.core.content.ContextCompat
+ import androidx.lifecycle.DefaultLifecycleObserver
+@@ -15,9 +17,10 @@ import androidx.lifecycle.LifecycleOwner
+ import androidx.lifecycle.ProcessLifecycleOwner
+ import androidx.preference.PreferenceManager
+ import androidx.work.Configuration
+-import androidx.work.WorkManager
+ import coil3.ImageLoader
+ import coil3.SingletonImageLoader
++import coil3.disk.DiskCache
++import coil3.key.Keyer
+ import coil3.memory.MemoryCache
+ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+ import coil3.request.allowRgb565
+@@ -27,7 +30,6 @@ import com.elvishew.xlog.LogConfiguration
+ import com.elvishew.xlog.LogLevel
+ import com.elvishew.xlog.XLog
+ import com.elvishew.xlog.printer.AndroidPrinter
+-import com.elvishew.xlog.printer.Printer
+ import com.elvishew.xlog.printer.file.backup.NeverBackupStrategy
+ import com.elvishew.xlog.printer.file.naming.DateFileNameGenerator
+ import dev.zacsweers.metro.Inject
+@@ -42,6 +44,7 @@ import eu.kanade.tachiyomi.crash.GlobalExceptionHandler
+ import eu.kanade.tachiyomi.data.cache.CoverCache
+ import eu.kanade.tachiyomi.data.cache.PagePreviewCache
+ import eu.kanade.tachiyomi.data.coil.BufferedSourceFetcher
++import eu.kanade.tachiyomi.data.coil.ChapterThumbnailImage
+ import eu.kanade.tachiyomi.data.coil.CoverRequestInterceptor
+ import eu.kanade.tachiyomi.data.coil.ExtensionIconFetcher
+ import eu.kanade.tachiyomi.data.coil.ImageDecoder
+@@ -52,6 +55,7 @@ import eu.kanade.tachiyomi.data.coil.MangaCoverKeyer
+ import eu.kanade.tachiyomi.data.coil.MangaKeyer
+ import eu.kanade.tachiyomi.data.coil.PagePreviewFetcher
+ import eu.kanade.tachiyomi.data.coil.PagePreviewKeyer
++import eu.kanade.tachiyomi.data.maintenance.DatabaseMaintenanceWorker
+ import eu.kanade.tachiyomi.data.notification.Notifications
+ import eu.kanade.tachiyomi.data.sync.PendingTombstones
+ import eu.kanade.tachiyomi.data.sync.SyncDataJob
+@@ -66,7 +70,6 @@ import eu.kanade.tachiyomi.util.system.animatorDurationScale
+ import eu.kanade.tachiyomi.util.system.cancelNotification
+ import eu.kanade.tachiyomi.util.system.isDebugBuildType
+ import eu.kanade.tachiyomi.util.system.notify
+-import exh.log.CrashlyticsPrinter
+ import exh.log.EHLogLevel
+ import exh.log.EnhancedFilePrinter
+ import exh.log.XLogLogcatLogger
+@@ -85,6 +88,7 @@ import mihon.core.metro.AppCoroutineScope
+ import mihon.core.metro.GraphProvider
+ import mihon.core.migration.Migration
+ import mihon.core.migration.Migrator
++import okio.Path.Companion.toOkioPath
+ import org.conscrypt.Conscrypt
+ import tachiyomi.core.common.i18n.stringResource
+ import tachiyomi.core.common.preference.Preference
+@@ -95,6 +99,7 @@ import tachiyomi.domain.storage.service.StorageManager
+ import tachiyomi.i18n.MR
+ import tachiyomi.presentation.widget.WidgetManager
+ import uy.kohesive.injekt.Injekt
++import java.io.File
+ import uy.kohesive.injekt.api.InjektScope
+ import java.security.Security
+ import java.text.SimpleDateFormat
+@@ -102,12 +107,18 @@ import java.util.Locale
+ import kotlin.concurrent.thread
+ import mihon.icons.materialsymbols.R as MaterialSymbolsR
+ 
+-class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factory, GraphProvider<AppGraph> {
++class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factory, GraphProvider<AppGraph>, Configuration.Provider {
+ 
+     override val graph: AppGraph by lazy {
+         createGraphFactory<AppGraph.Factory>().create(context = this, isDebugBuild = isDebugBuildType)
+     }
+ 
++    // Item 3/S1+S4: WorkManager no longer initializes through the startup provider (removed from
++    // the manifest) nor eagerly in onCreate. With Configuration.Provider it initializes lazily on
++    // first use, in whichever process first touches WorkManager. The crash process never does.
++    override val workManagerConfiguration: Configuration
++        get() = Configuration.Builder().build()
++
+     @Inject private lateinit var preferenceStore: PreferenceStore
+ 
+     @Inject private lateinit var basePreferences: BasePreferences
+@@ -142,7 +153,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+ 
+     @Inject private lateinit var pendingTombstones: PendingTombstones
+ 
+-    @Inject private lateinit var storageManager: StorageManager
++    // Item 3/S2: only the async file logger uses this, so it is resolved from Dispatchers.IO
++    // instead of being constructed before the first frame.
++    @Inject private lateinit var storageManager: Lazy<StorageManager>
+     // SY <--
+ 
+     @Inject @AppCoroutineScope
+@@ -153,6 +166,17 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+     @SuppressLint("LaunchActivityFromNotification")
+     override fun onCreate() {
+         super<Application>.onCreate()
++
++        // Item 3/S1: resolve the process name once, up front. The ':error_handler' process only
++        // hosts the crash screen, so everything below the crash handler that it does not need to
++        // draw is skipped there.
++        val processName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
++            getProcessName()
++        } else {
++            readProcessNameCompat()
++        }
++        val isCrashProcess = processName?.endsWith(CRASH_PROCESS_SUFFIX) == true
++
+         // SY -->
+         try {
+             FirebaseConfig.init(applicationContext)
+@@ -163,9 +187,8 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+ 
+         // Must run before the graph is built, since injecting dependencies initializes WebView and the
+         // suffix can't be set once a provider exists in the process. Secondary processes die otherwise.
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+-            val process = getProcessName()
+-            if (packageName != process) WebView.setDataDirectorySuffix(process)
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && packageName != processName) {
++            WebView.setDataDirectorySuffix(processName!!)
+         }
+ 
+         // The graph and the code after it read the default preferences straight away. Loading them takes a disk
+@@ -175,7 +198,13 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+         thread(name = "MainDispatcherPreload") { Dispatchers.Main }
+ 
+         Injekt = InjektScope(MetroInjektRegistrar(application = this, graphProvider = this))
+-        graph.inject(this)
++
++        // Item 3/S1: injecting the application resolves eager bindings (widget manager, migrations,
++        // storage manager, preference nodes) that the crash screen never reads. The graph object
++        // itself is lazy, so the crash process only wires the few bindings CrashActivity touches.
++        if (!isCrashProcess) {
++            graph.inject(this)
++        }
+ 
+         GlobalExceptionHandler.initialize(applicationContext, CrashActivity::class.java)
+ 
+@@ -184,10 +213,20 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+             Security.insertProviderAt(Conscrypt.newProvider(), 1)
+         }
+ 
++        // Item 3/S1: crash process boundary. Everything below is unnecessary to draw the crash
++        // screen: no EXH/file logging, no notification channels, no lifecycle observer, no
++        // incognito/analytics notification flows, no widget updates, no WorkManager, no pending
++        // tombstones, no sync, no version migrations. Nothing below may run in :error_handler.
++        if (isCrashProcess) return
++
+         // SY -->
+-        setupExhLogging() // EXH logging
++        setupExhLogging() // EXH logging; console printer only, zero disk I/O on the main thread
+         LogcatLogger.install()
+         LogcatLogger.loggers += XLogLogcatLogger() // SY Redirect Logcat to XLog
++        // Item 3/S2: resolving the logs directory and building the file printer does disk I/O
++        // (createDirectory + folder scan), so it happens on Dispatchers.IO after first paint.
++        // Until it lands, logs still reach logcat; XLog allows re-init and replaces the printers.
++        scope.launch(Dispatchers.IO) { setupExhFileLogging() }
+         // SY <--
+ 
+         setupNotificationChannels()
+@@ -243,9 +282,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+             LogcatLogger.install(AndroidLogcatLogger(LogPriority.VERBOSE))
+         }*/
+ 
+-        if (!WorkManager.isInitialized()) {
+-            WorkManager.initialize(this, Configuration.Builder().build())
+-        }
+         pendingTombstones.dropWhenServerChanges(scope)
+         val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
+         if (syncPreferences.isSyncEnabled() && syncTriggerOpt.syncOnAppStart) {
+@@ -253,6 +289,13 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+         }
+         // SY <--
+ 
++        // Item 4/P4: guarded by PeriodicScheduleGuard — the first launch schedules the periodic
++        // database maintenance (retention + VACUUM when idle/charging); a later launch with an
++        // unchanged schedule does not touch WorkManager at all. The worker re-checks the
++        // idle/charging gate at run time and retries instead of rewriting the DB while the user
++        // reads.
++        DatabaseMaintenanceWorker.setupTask(this@App)
++
+         initializeMigrator()
+     }
+ 
+@@ -291,6 +334,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+                 add(BufferedSourceFetcher.Factory())
+                 add(MangaCoverFetcher.MangaCoverFactory(callFactoryLazy, coverCache, sourceManager))
+                 add(MangaCoverFetcher.MangaFactory(callFactoryLazy, coverCache, sourceManager))
++                add(MangaCoverFetcher.ChapterThumbnailFactory(callFactoryLazy, sourceManager))
+                 add(ExtensionIconFetcher.ExtensionFactory(context))
+                 add(ExtensionIconFetcher.SourceFactory(context, extensionManager))
+                 // SY -->
+@@ -299,6 +343,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+                 // Keyer
+                 add(MangaCoverKeyer(coverCache))
+                 add(MangaKeyer(coverCache))
++                add(Keyer<ChapterThumbnailImage> { data, _ -> data.url })
+                 add(InstalledExtensionIconKeyer())
+                 add(InstalledSourceIconKeyer())
+                 // SY -->
+@@ -310,17 +355,38 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+ 
+             memoryCache(
+                 MemoryCache.Builder()
+-                    .maxSizePercent(context)
++                    .maxSizePercent(
++                        context,
++                        // Item 3/S6: a 32-bit process has a small address space and 25% of a large
++                        // heap crowds it; halve the bitmap cache there. 64-bit keeps 25%.
++                        if (Process.is64Bit()) 0.25 else 0.15,
++                    )
++                    .build(),
++            )
++
++            // SY -->
++            // Item 3/S5: explicit cross-session disk cache for covers, source/extension icons and
++            // page previews. Coil up to 3.6 had none (imageLoader.diskCache was null, so covers
++            // were re-downloaded every session); Coil 3.7 silently added a shared default sized
++            // at 2% of FREE disk space (10 MB – 250 MB), which is unpredictable storage pressure
++            // on a potato phone. This pins a deterministic 64 MiB in cacheDir/image_cache, so the
++            // existing system "Clear cache" setting wipes it — no new in-app preference needed.
++            // Stale coil3_disk_cache files from the default cache go away the same way.
++            diskCache(
++                DiskCache.Builder()
++                    .directory(cacheDir.resolve("image_cache").toOkioPath())
++                    .maxSizeBytes(COIL_DISK_CACHE_MAX_BYTES)
+                     .build(),
+             )
++            // SY <--
+ 
+-            crossfade((300 * this@App.animatorDurationScale).toInt())
++            crossfade(false)
+             allowRgb565(DeviceUtil.isLowRamDevice(this@App))
+             if (networkPreferences.verboseLogging.get()) logger(DebugLogger())
+ 
+             // Coil spawns a new thread for every image load by default
+-            fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(8))
+-            decoderCoroutineContext(Dispatchers.IO.limitedParallelism(3))
++            fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(6))
++            decoderCoroutineContext(Dispatchers.IO.limitedParallelism(2))
+         }
+             .build()
+     }
+@@ -339,6 +405,26 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+         SecureActivityDelegate.onApplicationStopped(this)
+     }
+ 
++    // SY -->
++    // B4 low-RAM guard: when Android signals memory pressure, drop Coil's bitmap
++    // memory cache before the system kills the process mid-read. Covers and page
++    // previews re-decode from the disk cache; a little flicker beats a force close.
++    override fun onTrimMemory(level: Int) {
++        super<Application>.onTrimMemory(level)
++        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
++            SingletonImageLoader.get(this).memoryCache?.clear()
++        }
++    }
++    // SY <--
++
++    // Item 3/S1: Application.getProcessName exists since API 28; minSdk is 26, so /proc/self/cmdline
++    // covers 26-27. A null result falls back to the old full onCreate (safe degrade).
++    private fun readProcessNameCompat(): String? = runCatching {
++        File("/proc/self/cmdline").inputStream().bufferedReader().use { reader ->
++            reader.readText().trim().trim('\u0000').trim()
++        }
++    }.getOrNull()
++
+     override fun getPackageName(): String {
+         try {
+             // Override the value passed as X-Requested-With in WebView requests
+@@ -365,6 +451,11 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+ 
+     // SY -->
+     // EXH
++    // Item 3/S2: everything that runs before the first frame must not touch the disk. This
++    // installs only the console printer; the file printer (log directory resolution plus the
++    // folder scan inside EnhancedFilePrinter) is attached by setupExhFileLogging on Dispatchers.IO.
++    // XLog allows a second init (it warns and replaces the printer set), so no log call can race
++    // into an uninitialized logger and the "booting" header below still lands in the file.
+     private fun setupExhLogging() {
+         EHLogLevel.init(this)
+ 
+@@ -380,14 +471,31 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+             .disableBorder()
+             .build()
+ 
+-        val printers = mutableListOf<Printer>(AndroidPrinter())
++        XLog.init(logConfig, AndroidPrinter())
++    }
++
++    // Item 3/S2: the disk-heavy half of EXH logging. Runs on Dispatchers.IO right after onCreate;
++    // the same log level/config as setupExhLogging so console behavior is unchanged, and the file
++    // printer joins the existing console printer instead of replacing it.
++    private fun setupExhFileLogging() {
++        val logFolder = storageManager.value.getLogsDirectory()
+ 
+-        val logFolder = storageManager.getLogsDirectory()
++        val logLevel = when {
++            EHLogLevel.shouldLog(EHLogLevel.EXTREME) -> LogLevel.ALL
++            EHLogLevel.shouldLog(EHLogLevel.EXTRA) || BuildConfig.DEBUG -> LogLevel.DEBUG
++            else -> LogLevel.WARN
++        }
++
++        val logConfig = LogConfiguration.Builder()
++            .logLevel(logLevel)
++            .disableStackTrace()
++            .disableBorder()
++            .build()
+ 
+         if (logFolder != null) {
+             val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
+ 
+-            printers += EnhancedFilePrinter
++            val filePrinter = EnhancedFilePrinter
+                 .Builder(logFolder) {
+                     fileNameGenerator = object : DateFileNameGenerator() {
+                         override fun generateFileName(logLevel: Int, timestamp: Long): String {
+@@ -402,18 +510,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+                     }
+                     backupStrategy = NeverBackupStrategy()
+                 }
+-        }
+ 
+-        // Install Crashlytics in prod
+-        if (!BuildConfig.DEBUG) {
+-            printers += CrashlyticsPrinter(LogLevel.ERROR)
++            XLog.init(logConfig, AndroidPrinter(), filePrinter)
+         }
+ 
+-        XLog.init(
+-            logConfig,
+-            *printers.toTypedArray(),
+-        )
+-
+         xLogD("Application booting...")
+         xLogD(
+             """
+@@ -460,3 +560,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
+ }
+ 
+ private const val ACTION_DISABLE_INCOGNITO_MODE = "tachi.action.DISABLE_INCOGNITO_MODE"
++
++// Item 3/S1: the manifest hosts CrashActivity in this secondary process.
++private const val CRASH_PROCESS_SUFFIX = ":error_handler"
++
++// Item 3/S5: 64 MiB of covers, icons and page previews is plenty for a potato phone session and
++// still keeps browse grids warm across launches.
++private const val COIL_DISK_CACHE_MAX_BYTES = 64L * 1024 * 1024
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt b/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt
+index 1a6d3db630dfce81e4008c62910b8358c016663d..786667970e83a34ec5a5b7c09396422cc45bf425 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/AppInfo.kt
+@@ -1,6 +1,12 @@
+ package eu.kanade.tachiyomi
+ 
++import android.app.Application
++import eu.kanade.tachiyomi.source.model.SManga
++import mihon.app.di.appGraph
++import mihon.domain.manga.model.toSManga
+ import tachiyomi.core.common.util.system.ImageUtil
++import uy.kohesive.injekt.Injekt
++import uy.kohesive.injekt.api.get
+ 
+ /**
+  * Used by extensions.
+@@ -30,4 +36,12 @@ object AppInfo {
+      * @since extension-lib 1.5
+      */
+     fun getSupportedImageMimeTypes(): List<String> = ImageUtil.ImageType.entries.map { it.mime }
++
++    /**
++     * Highest [SManga.ContentRating] the user allows in the app.
++     *
++     * @since tachiyomix 1.7
++     */
++    fun getMaxContentRating(): SManga.ContentRating =
++        Injekt.get<Application>().appGraph.sourcePreferences.maxContentRating.get().toSManga()
+ }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/BackupNotifier.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/BackupNotifier.kt
+index 11809e7a5c0a31d1c9a0c76b44069f0672d23c76..da6df0436cb8bf2907f6dad1cafebcbd1a5ff292 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/BackupNotifier.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/BackupNotifier.kt
+@@ -90,6 +90,7 @@ class BackupNotifier(
+     }
+ 
+     /* SY --> */ @Synchronized /* SY <-- */
++    @IgnorableReturnValue
+     fun showRestoreProgress(
+         content: String = "",
+         progress: Int = 0,
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/BackupCreator.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/BackupCreator.kt
+index e8e439d942d748d751fbea41d2df6432cba2c7c1..864404da979d87c1177f09319d545d8bf365dad5 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/BackupCreator.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/BackupCreator.kt
+@@ -212,10 +212,11 @@ class BackupCreator(
+ 
+     companion object {
+         private const val MAX_AUTO_BACKUPS: Int = 4
+-        private val FILENAME_REGEX = """${BuildConfig.APPLICATION_ID}_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}.tachibk""".toRegex()
++        private val FILENAME_REGEX =
++            """${BuildConfig.APPLICATION_ID}_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(-\d{2})?\.tachibk""".toRegex()
+ 
+         fun getFilename(): String {
+-            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.ENGLISH).format(Date())
++            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ENGLISH).format(Date())
+             return "${BuildConfig.APPLICATION_ID}_$date.tachibk"
+         }
+     }
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/MangaBackupCreator.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/MangaBackupCreator.kt
+index fe69dcbe4903383dd390368f76893369e5c29ae7..3ed02e5d47bde106feb5820bf3a982528e8b7fef 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/MangaBackupCreator.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/MangaBackupCreator.kt
+@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.data.backup.create.creators
+ 
+ import dev.zacsweers.metro.Inject
+ import eu.kanade.tachiyomi.data.backup.create.BackupOptions
++import eu.kanade.tachiyomi.data.backup.models.BackupExternalLink
++import eu.kanade.tachiyomi.data.backup.models.BackupExtraInfo
+ import eu.kanade.tachiyomi.data.backup.models.BackupHistory
+ import eu.kanade.tachiyomi.data.backup.models.BackupManga
+ import eu.kanade.tachiyomi.data.backup.models.BackupMergeSettings
+@@ -154,6 +156,20 @@ private fun Manga.toBackupManga(/* SY --> */includeCustomInfo: Boolean/* SY <--
+         initialized = this.initialized,
+         memo = this.memo.toByteArray(),
+         nextUpdate = this.nextUpdate.toEpochMillisOrZero(),
++        altTitles = this.altTitles,
++        banner = this.banner,
++        language = this.language,
++        contentRating = this.contentRating?.code,
++        score = rating?.score,
++        votes = rating?.votes,
++        originalLanguage = originalLanguage,
++        externalLinks = externalLinks.map { BackupExternalLink(it.label, it.url, it.language) },
++        extraInfo = extraInfo.map { BackupExtraInfo(it.label, it.value) },
++        trackers = trackers.mapKeys { it.key.key },
++        views = stats.views,
++        likes = stats.likes,
++        followers = stats.followers,
++        readingMode = this.preferredReadingMode?.code,
+         // SY -->
+     ).also { backupManga ->
+         if (includeCustomInfo) {
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/SourcesBackupCreator.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/SourcesBackupCreator.kt
+index e4ac3ae1b21e6d20e445ad08d1d733a268a3a2ad..a85a12f314b50a758c47735b6e07855dfe6c9ec0 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/SourcesBackupCreator.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/create/creators/SourcesBackupCreator.kt
+@@ -19,4 +19,5 @@ private fun Source.toBackupSource() =
+     BackupSource(
+         name = this.name,
+         sourceId = this.id,
++        language = this.language,
+     )
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt
+index 61b43332cad1a512ffbf1d79906f9a27904d76a5..f6f610e5b73168d066ec4fa4bf4a186f31f7fd54 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupChapter.kt
+@@ -9,6 +9,10 @@ import mihon.core.common.extensions.toEpochMillisOrZero
+ import mihon.core.common.extensions.toInstantOrNull
+ import mihon.core.common.extensions.toJsonObject
+ import tachiyomi.domain.chapter.model.Chapter
++import tachiyomi.domain.chapter.model.ChapterStats
++import tachiyomi.domain.chapter.model.ChapterThumbnail
++import tachiyomi.domain.chapter.model.ContentAccess
++import tachiyomi.domain.chapter.service.ChapterRecognition
+ import kotlin.time.Instant
+ 
+ @Serializable
+@@ -36,13 +40,42 @@ class BackupChapter(
+     @ProtoNumber(12) var version: Long = 0,
+     // SY <--
+     @ProtoNumber(13) var memo: ByteArray = JsonObjectEmptyBytes,
++    @ProtoNumber(14) var volume: String? = null,
++    @ProtoNumber(15) var number: String? = null,
++    @ProtoNumber(16) var scanlators: List<String> = emptyList(),
++    @ProtoNumber(17) var language: String? = null,
++    @ProtoNumber(18) var contentAccess: Int = 0,
++    @ProtoNumber(19) var note: String? = null,
++    @ProtoNumber(20) var unlockAt: Long? = null,
++    @ProtoNumber(21) var thumbnailUrl: String? = null,
++    @ProtoNumber(22) var thumbnailAspectRatio: Double = 1.0,
++    @ProtoNumber(23) var views: Long? = null,
++    @ProtoNumber(24) var likes: Long? = null,
++    @ProtoNumber(25) var hasMusic: Boolean = false,
+ ) {
+     fun toChapterImpl(): Chapter {
+         return Chapter.create().copy(
+             url = this@BackupChapter.url,
+             name = this@BackupChapter.name,
+-            chapterNumber = this@BackupChapter.chapterNumber.toDouble(),
+-            scanlator = this@BackupChapter.scanlator,
++            volume = this@BackupChapter.volume?.takeIf(Chapter.numberPattern::matches),
++            number = this@BackupChapter.number?.takeIf(Chapter.numberPattern::matches)
++                ?: ChapterRecognition.fromDouble(this@BackupChapter.chapterNumber.toDouble()),
++            scanlators = this@BackupChapter.scanlators.ifEmpty { listOfNotNull(this@BackupChapter.scanlator) }
++                .map { it.trim() }
++                .filter { it.isNotEmpty() }
++                .distinct(),
++            language = this@BackupChapter.language,
++            contentAccess = ContentAccess.of(
++                this@BackupChapter.contentAccess,
++                this@BackupChapter.unlockAt?.let(Instant::fromEpochMilliseconds),
++            ),
++            note = this@BackupChapter.note,
++            thumbnail = ChapterThumbnail.of(this@BackupChapter.thumbnailUrl, this@BackupChapter.thumbnailAspectRatio),
++            stats = ChapterStats(
++                views = this@BackupChapter.views?.takeIf { it >= 0 },
++                likes = this@BackupChapter.likes?.takeIf { it >= 0 },
++            ),
++            hasMusic = this@BackupChapter.hasMusic,
+             read = this@BackupChapter.read,
+             bookmark = this@BackupChapter.bookmark,
+             // Only untrusted source of this value, and a truncating narrow can land negative
+@@ -64,6 +97,18 @@ fun Chapter.toBackupChapter() = BackupChapter(
+     name = name,
+     chapterNumber = chapterNumber.toFloat(),
+     scanlator = scanlator,
++    volume = volume,
++    number = number,
++    scanlators = scanlators,
++    language = language,
++    contentAccess = contentAccess.code,
++    unlockAt = (contentAccess as? ContentAccess.Scheduled)?.unlockAt?.toEpochMilliseconds(),
++    note = note,
++    thumbnailUrl = thumbnail?.url,
++    thumbnailAspectRatio = thumbnail?.aspectRatio ?: 1.0,
++    views = stats.views,
++    likes = stats.likes,
++    hasMusic = hasMusic,
+     read = read,
+     bookmark = bookmark,
+     lastPageRead = lastPageRead.toLong(),
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExternalLink.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExternalLink.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..774242b5a0a229959cd919e78ae3354845415ab5
+--- /dev/null
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExternalLink.kt
+@@ -0,0 +1,11 @@
++package eu.kanade.tachiyomi.data.backup.models
++
++import kotlinx.serialization.Serializable
++import kotlinx.serialization.protobuf.ProtoNumber
++
++@Serializable
++class BackupExternalLink(
++    @ProtoNumber(1) var label: String,
++    @ProtoNumber(2) var url: String,
++    @ProtoNumber(3) var language: String? = null,
++)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExtraInfo.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExtraInfo.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..70a2f061e52e5100cd3ebb555264a18c2d54f42e
+--- /dev/null
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupExtraInfo.kt
+@@ -0,0 +1,10 @@
++package eu.kanade.tachiyomi.data.backup.models
++
++import kotlinx.serialization.Serializable
++import kotlinx.serialization.protobuf.ProtoNumber
++
++@Serializable
++class BackupExtraInfo(
++    @ProtoNumber(1) var label: String,
++    @ProtoNumber(2) var value: String,
++)
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupManga.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupManga.kt
+index 59a452a431b7f393049ef052c617bc8c4bb3fc5c..7abfc816ea0b40d4814282afb60a7da07d077fda 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupManga.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupManga.kt
+@@ -7,7 +7,15 @@ import kotlinx.serialization.protobuf.ProtoNumber
+ import mihon.core.common.extensions.JsonObjectEmptyBytes
+ import mihon.core.common.extensions.toInstantOrNull
+ import mihon.core.common.extensions.toJsonObject
++import tachiyomi.domain.manga.model.ContentRating
++import tachiyomi.domain.manga.model.ExternalLink
++import tachiyomi.domain.manga.model.ExtraInfo
+ import tachiyomi.domain.manga.model.Manga
++import tachiyomi.domain.manga.model.MangaRating
++import tachiyomi.domain.manga.model.MangaStats
++import tachiyomi.domain.manga.model.MangaStatus
++import tachiyomi.domain.manga.model.MangaTracker
++import tachiyomi.domain.manga.model.PreferredReadingMode
+ 
+ @Suppress("DEPRECATION")
+ @Serializable
+@@ -57,6 +65,20 @@ class BackupManga(
+     @ProtoNumber(111) var initialized: Boolean = false,
+     @ProtoNumber(112) var memo: ByteArray = JsonObjectEmptyBytes,
+     @ProtoNumber(113) var nextUpdate: Long = 0,
++    @ProtoNumber(114) var altTitles: List<String> = emptyList(),
++    @ProtoNumber(115) var banner: String? = null,
++    @ProtoNumber(116) var language: String? = null,
++    @ProtoNumber(117) var contentRating: Int? = null,
++    @ProtoNumber(118) var score: Int? = null,
++    @ProtoNumber(119) var readingMode: Int? = null,
++    @ProtoNumber(120) var votes: Int? = null,
++    @ProtoNumber(121) var originalLanguage: String? = null,
++    @ProtoNumber(122) var externalLinks: List<BackupExternalLink> = emptyList(),
++    @ProtoNumber(123) var trackers: Map<String, String> = emptyMap(),
++    @ProtoNumber(124) var views: Long? = null,
++    @ProtoNumber(125) var likes: Long? = null,
++    @ProtoNumber(126) var followers: Long? = null,
++    @ProtoNumber(127) var extraInfo: List<BackupExtraInfo> = emptyList(),
+ 
+     // SY -->
+     // SY specific values
+@@ -88,6 +110,27 @@ class BackupManga(
+             ogGenre = this@BackupManga.genre,
+             ogStatus = this@BackupManga.status.toLong(),
+             // SY <--
++            altTitles = this@BackupManga.altTitles,
++            banner = this@BackupManga.banner,
++            language = this@BackupManga.language,
++            contentRating = this@BackupManga.contentRating?.let(ContentRating::fromCode),
++            rating = this@BackupManga.score?.let {
++                MangaRating(it.coerceIn(0, 100), this@BackupManga.votes?.takeIf { votes -> votes >= 0 })
++            },
++            preferredReadingMode = this@BackupManga.readingMode?.let(PreferredReadingMode::fromCode),
++            originalLanguage = this@BackupManga.originalLanguage?.lowercase(),
++            externalLinks = this@BackupManga.externalLinks.map {
++                ExternalLink(it.label, it.url, it.language?.lowercase())
++            },
++            extraInfo = this@BackupManga.extraInfo.map { ExtraInfo(it.label, it.value) },
++            trackers = this@BackupManga.trackers
++                .mapNotNull { (key, id) -> MangaTracker.fromKey(key)?.let { it to id } }
++                .toMap(),
++            stats = MangaStats(
++                views = this@BackupManga.views?.takeIf { it >= 0 },
++                likes = this@BackupManga.likes?.takeIf { it >= 0 },
++                followers = this@BackupManga.followers?.takeIf { it >= 0 },
++            ),
+             source = this@BackupManga.source,
+             // For libraries older than dateAdded, the favorite timestamp is the only record of when
+             // an entry was added. It was written by a trigger in seconds, unlike dateAdded.
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt
+index 1e2e236a64def36f5c5d4fc3200570626aa5f9c4..448a86366c5943e62da0399b963addbdeacfbd6f 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/models/BackupSource.kt
+@@ -11,4 +11,5 @@ data class BackupSource(
+     @EncodeDefault
+     @ProtoNumber(2) var sourceId: Long = 0,
+     // SY <--
++    @ProtoNumber(3) var language: String = "",
+ )
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt
+index 887ac49f05a5ad651f1b5694f47218e61e3cf488..2ba6d7b0d2b46133fecddc0c2b563f0779190ed4 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/BackupRestorer.kt
+@@ -207,7 +207,7 @@ class BackupRestorer(
+             .filter {
+                 sourceManager.get(it.sourceId) == null && stubSourceRepository.getStubSource(it.sourceId) == null
+             }
+-            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, lang = "", name = it.name) }
++            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, language = it.language, name = it.name) }
+     }
+ 
+     private fun CoroutineScope.restoreCategories(backupCategories: List<BackupCategory>) = launch {
+@@ -282,7 +282,7 @@ class BackupRestorer(
+         // SY <--
+ 
+         backupMangas
+-            .chunked(100)
++            .chunked(250)
+             .collect { chunk ->
+                 val restoredAsBatch = try {
+                     ensureActive()
+@@ -379,7 +379,7 @@ class BackupRestorer(
+     private fun writeErrorLog(): File {
+         try {
+             if (errors.isNotEmpty()) {
+-                val file = context.createFileInCacheDir("mihon_restore_error.txt")
++                val file = context.createFileInCacheDir("tachiris_restore_error.txt")
+                 val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
+ 
+                 file.bufferedWriter().use { out ->
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt
+index cd0171369dd3f9bdc5a4cb9cb859b02057e50a22..4fa380bc9fdfb1503baf76e1197bd3cba5184c45 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/backup/restore/restorers/MangaRestorer.kt
+@@ -19,6 +19,7 @@ import tachiyomi.domain.category.interactor.GetCategories
+ import tachiyomi.domain.chapter.repository.ChapterRepository
+ import tachiyomi.domain.manga.interactor.FetchInterval
+ import tachiyomi.domain.manga.repository.MangaRepository
++import tachiyomi.domain.source.service.SourceManager
+ import kotlin.time.Clock
+ 
+ @AssistedInject
+@@ -34,6 +35,7 @@ class MangaRestorer(
+     private val mangaRepository: MangaRepository,
+     private val chapterRepository: ChapterRepository,
+     // SY <--
++    private val sourceManager: SourceManager,
+ ) {
+     // SY -->
+     @AssistedFactory
+@@ -60,20 +62,26 @@ class MangaRestorer(
+         val backupCategoriesByOrder = backupCategories.associateBy { it.order }
+ 
+         val entries = backupMangas.map { backupManga ->
++            // SY -->
++            val manga = EXHMigrations.migrateBackupEntry(backupManga.getMangaImpl()).let { manga ->
++                // Old backups carry metadata in flatMetadata; fold it into the memo if not already there
++                backupManga.flatMetadata?.let { flat ->
++                    if (manga.memo.syMetadata() == null) {
++                        manga.copy(memo = manga.memo.withSyMetadata(flat.toMemoMetadata()))
++                    } else {
++                        manga
++                    }
++                } ?: manga
++            }
++            // SY <--
++            val language = (manga.language ?: sourceManager.getOrStub(manga.source).language)
++                .lowercase()
+             RestoredManga(
+-                // SY -->
+-                manga = EXHMigrations.migrateBackupEntry(backupManga.getMangaImpl()).let { manga ->
+-                    // Old backups carry metadata in flatMetadata; fold it into the memo if not already there
+-                    backupManga.flatMetadata?.let { flat ->
+-                        if (manga.memo.syMetadata() == null) {
+-                            manga.copy(memo = manga.memo.withSyMetadata(flat.toMemoMetadata()))
+-                        } else {
+-                            manga
+-                        }
+-                    } ?: manga
++                manga = manga.copy(language = language),
++                chapters = backupManga.chapters.map { backupChapter ->
++                    val chapter = backupChapter.toChapterImpl()
++                    chapter.copy(language = chapter.language?.lowercase() ?: language)
+                 },
+-                // SY <--
+-                chapters = backupManga.chapters.map { it.toChapterImpl() },
+                 categoryIds = backupManga.categories.mapNotNull { backupCategoryOrder ->
+                     backupCategoriesByOrder[backupCategoryOrder]?.let { backupCategory ->
+                         dbCategoriesByName[backupCategory.name]?.id
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/coil/ExtensionIconFetcher.kt b/app/src/main/java/eu/kanade/tachiyomi/data/coil/ExtensionIconFetcher.kt
+index fd66eb7c94aefd667bb6224aad0837e3eba4f458..711f0b1d63066a374cdb2b4d9f0253279d930eee 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/coil/ExtensionIconFetcher.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/coil/ExtensionIconFetcher.kt
+@@ -32,6 +32,7 @@ class ExtensionIconFetcher(
+     private val context: Context,
+     private val getPkgName: suspend () -> String?,
+     private val density: Int?,
++    private val targetSizePx: Int = 192,
+ ) : Fetcher {
+ 
+     override suspend fun fetch(): FetchResult {
+@@ -47,7 +48,7 @@ class ExtensionIconFetcher(
+         }
+         // Adaptive icons aren't bitmaps, and only bitmaps are kept in the memory cache
+         return ImageFetchResult(
+-            image = drawable.toBitmap().asImage(),
++            image = drawable.toBitmap(targetSizePx, targetSizePx).asImage(),
+             isSampled = false,
+             dataSource = DataSource.DISK,
+         )
+@@ -55,7 +56,7 @@ class ExtensionIconFetcher(
+ 
+     class ExtensionFactory(private val context: Context) : Fetcher.Factory<InstalledExtensionIcon> {
+         override fun create(data: InstalledExtensionIcon, options: Options, imageLoader: ImageLoader): Fetcher {
+-            return ExtensionIconFetcher(context, { data.pkgName }, data.density)
++            return ExtensionIconFetcher(context, { data.pkgName }, data.density, options.iconTargetSizePx())
+         }
+     }
+ 
+@@ -68,6 +69,7 @@ class ExtensionIconFetcher(
+                 context = context,
+                 getPkgName = { extensionManager.value.getExtensionPackage(data.sourceId) },
+                 density = null,
++                targetSizePx = options.iconTargetSizePx(),
+             )
+         }
+     }
+@@ -84,3 +86,9 @@ class InstalledSourceIconKeyer : Keyer<InstalledSourceIcon> {
+         return "source;${data.sourceId}"
+     }
+ }
++
++/** Icons are shown small; decoding at full adaptive-icon size wastes memory while scrolling. */
++private fun Options.iconTargetSizePx(): Int {
++    val px = size.widthPx(scale) { 192 }
++    return px.coerceIn(48, 192)
++}
+diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/coil/ImageDecoder.kt b/app/src/main/java/eu/kanade/tachiyomi/data/coil/ImageDecoder.kt
+index cf9497581b15a981ae9ed6f692ee8347c1e5f499..9e7087ccb9c1ffe5636c2f93d4a5fb348b6b8f8e 100644
+--- a/app/src/main/java/eu/kanade/tachiyomi/data/coil/ImageDecoder.kt
++++ b/app/src/main/java/eu/kanade/tachiyomi/data/coil/ImageDecoder.kt
+@@ -16,6 +16,8 @@ import coil3.fetch.SourceFetchResult
+ import coil3.request.Options
+ import com.hippo.unifile.UniFile
+ import eu.kanade.tachiyomi.util.storage.CbzCrypto
++import rustanything.TachirisRsNative
++import tachiyomi.core.common.util.system.RustNative
+ import kotlinx.coroutines.sync.Semaphore
+ import kotlinx.coroutines.sync.withPermit
+ import mihon.core.archive.ArchiveReader
+@@ -152,6 +154,16 @@ class ImageDecoder(
+         }
+         val (stripWidth, pageWidth) = widths
+         frame.use {
++            // SY -->
++            // Rust slicing (rust/tachiris): one pass over the frame's native
++            // memory, one immutable Bitmap per strip. The Kotlin path below
++            // still handles HDR frames and library-less builds.
++            if (!isHdr) {
++                decodeStripsNative(frame, stripWidth)?.let { strips ->
++                    return@use DecodeResult(image = StripsImage(strips), isSampled = stripWidth < pageWidth)
++                }
++            }
++            // SY <--
+             val config = if (isHdr) Bitmap.Config.RGBA_F16 else Bitmap.Config.ARGB_8888
+             val bytesPerPixel = if (isHdr) 8 else 4
+             val rowBytes = frame.width * bytesPerPixel
+@@ -184,6 +196,40 @@ class ImageDecoder(
+         }
+     }
+ 
++    // SY -->
++    /**
++     * The Rust strip session for an RGBA frame: `begin` plans the layout over the frame's native
++     * buffer, `next` hands out one strip's pixels at a time and `end` releases the plan, so peak
++     * memory stays at a single strip instead of a scaled copy of the page.
++     */
++    private fun decodeStripsNative(frame: ImageDecoder.Frame, stripWidth: Int): List<Bitmap>? {
++        val buffer = frame.image
++        if (!buffer.isDirect) return null
++        val handle = RustNative.bridge { slot ->
++            TachirisRsNative.n_beginStrips(buffer, frame.width, frame.height, stripWidth, slot)
++        } ?: return null
++        if (handle == 0L) return null
++        try {
++            val info = TachirisRsNative.n_stripInfo(handle) ?: return null
++            if (info.size < 2 || info[0] <= 0) return null
++            val count = info[0]
++            val width = info[1]
++            val strips = ArrayList<Bitmap>(count)
++            for (i in 0 until count) {
++                val height = info[2 + i]
++                val pixels = RustNative.bridge { slot ->
++                    TachirisRsNative.n_nextStrip(handle, slot)
++                } ?: return null
++                if (pixels.size != width * height) return null
++                strips.add(Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888))
++            }
++            re

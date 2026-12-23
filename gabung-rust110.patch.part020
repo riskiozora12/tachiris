@@ -1,0 +1,2978 @@
+>
+diff --git a/rust/README.md b/rust/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..065d04de6567febfca7b60b772386c5a580c2efe
+--- /dev/null
++++ b/rust/README.md
+@@ -0,0 +1,43 @@
++# The Rust layer of TachiRis
++
++Two crates, both JNI bridges loaded by `rustanything.*` Java classes in
++`core/common` and `source-api`:
++
++| Crate | Library | What it owns |
++| --- | --- | --- |
++| `tachiris` | `libtachiris_rs.so` | the hot paths: reader image transforms (`ImageUtil`), webtoon strip slicing (the Coil decoder's `decodeStrips`), smart-search ranking (`SmartLibrarySearchEngine`) |
++| `metadatautil` | `libmetadatautil_rs.so` | the pre-existing rust-anything port of `MetadataUtil` |
++
++Every Kotlin call site falls back to its original implementation when the
++library is missing or a call fails (`RustNative` in `core/common`), so an
++unbuildable or broken library costs performance, never a crash. The image
++entry points are JPEG-only: non-JPEG pages and HDR frames take the Kotlin
++path.
++
++## Building
++
++The libraries are committed under `app/src/main/jniLibs/{arm64-v8a,armeabi-v7a}`
++(`.gitignore`d as `*.so`, like the single-ABI `libmetadatautil_rs.so` this
++project shipped before), so a normal Gradle build needs nothing but the
++source. The app build produces exactly two APKs — `arm64-v8a` and
++`armeabi-v7a` — and both crates must build for both targets.
++
++After changing Rust code, rebuild them with (needs `rustup` plus the two
++Android targets and an NDK):
++
++```
++rustup target add aarch64-linux-android armv7-linux-androideabi
++export ANDROID_NDK_HOME=/path/to/ndk
++./rust/build.sh          # or: ./gradlew :app:buildRust
++```
++
++The NDK is located through `ANDROID_NDK_HOME`/`ANDROID_NDK_ROOT`; the API
++level (26) matches the app's `minSdk`.
++
++## Tests
++
++`cargo test` in `rust/tachiris` covers every ported algorithm exactly
++(split/rotate/merge geometry, the strip layout, the background classifier and
++the smart-search title cleaning and Levenshtein ranking), plus an integration
++test decoding real baseline/progressive/grayscale JPEGs produced by an
++independent encoder. Run it on any machine with cargo — no Android needed.
+diff --git a/rust/build.sh b/rust/build.sh
+new file mode 100755
+index 0000000000000000000000000000000000000000..9372e281fe372bf4e1e424331aba008034a63cad
+--- /dev/null
++++ b/rust/build.sh
+@@ -0,0 +1,83 @@
++#!/bin/sh
++# Builds the Rust libraries of TachiRis for both installers and copies them
++# into app/src/main/jniLibs, where the Gradle build picks them up.
++#
++# Needs: rustup with the targets below, and the Android NDK. The NDK is found
++# through ANDROID_NDK_HOME or ANDROID_NDK_ROOT (or an NDK under either
++# variable's toolchains/llvm path).
++#
++# The committed .so files make the app build without running this; run it
++# after changing Rust code. `./gradlew :app:buildRust` wraps this script when
++# cargo is on PATH.
++set -eu
++
++HERE="$(cd "$(dirname "$0")" && pwd)"
++APP_JNILIBS="$HERE/../app/src/main/jniLibs"
++API=26
++
++find_ndk_clang_dir() {
++    ndk="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
++    if [ -n "$ndk" ] && [ -d "$ndk/toolchains/llvm/prebuilt" ]; then
++        ls -d "$ndk"/toolchains/llvm/prebuilt/* | head -n 1
++        return
++    fi
++    echo "Neither ANDROID_NDK_HOME nor ANDROID_NDK_ROOT points at an NDK." >&2
++    echo "Install one (e.g. 'sdkmanager \"ndk;28.0.13014917\"') and set the variable." >&2
++    exit 1
++}
++
++CLANG_DIR="$(find_ndk_clang_dir)"
++echo "NDK toolchain: $CLANG_DIR"
++
++# Plain-triple wrappers that cc-based crates (mimalloc, via cc-rs) look for;
++# the NDK only ships <triple><api>-clang.
++# Plain-triple wrappers cc-based crates (mimalloc) probe for; the NDK only
++# ships <triple><api>-clang. arm-linux-androideabi is what cc-rs probes for
++# an armv7 target.
++link_tool() {
++    triple="$1"
++    real="$2"
++    [ -e "$CLANG_DIR/bin/$triple-clang" ] ||
++        ln -sf "$real$API-clang" "$CLANG_DIR/bin/$triple-clang"
++    [ -e "$CLANG_DIR/bin/$triple-ar" ] ||
++        ln -sf llvm-ar "$CLANG_DIR/bin/$triple-ar"
++}
++link_tool aarch64-linux-android aarch64-linux-android
++link_tool armv7a-linux-androideabi armv7a-linux-androideabi
++link_tool arm-linux-androideabi armv7a-linux-androideabi
++
++build_crate() {
++    crate_dir="$1"
++    target="$2"
++    toolchain_bin="$3"
++    abi_dir="$4"
++
++    linker="$CLANG_DIR/bin/$toolchain_bin"
++    if [ ! -x "$linker" ]; then
++        echo "missing linker $linker" >&2
++        exit 1
++    fi
++
++    # Env names escape dashes to underscores: aarch64-linux-android ->
++    # AARCH64_LINUX_ANDROID.
++    target_env="$(echo "$target" | tr 'a-z-' 'A-Z_')"
++    mkdir -p "$APP_JNILIBS/$abi_dir"
++    (
++        cd "$crate_dir"
++        # The linker env var carries the NDK clang for this target; the PATH
++        # entry lets cc-based crates (mimalloc) find the plain-triple tools.
++        export "CARGO_TARGET_${target_env}_LINKER=$linker"
++        export PATH="$CLANG_DIR/bin:$PATH"
++        cargo build --release --target "$target"
++        cp "target/$target/release/"*.so "$APP_JNILIBS/$abi_dir/"
++    )
++    echo "built $(basename "$crate_dir") for $target -> $abi_dir"
++}
++
++build_crate "$HERE/tachiris" aarch64-linux-android "aarch64-linux-android$API-clang" arm64-v8a
++build_crate "$HERE/tachiris" armv7-linux-androideabi "armv7a-linux-androideabi$API-clang" armeabi-v7a
++
++build_crate "$HERE/metadatautil" aarch64-linux-android "aarch64-linux-android$API-clang" arm64-v8a
++build_crate "$HERE/metadatautil" armv7-linux-androideabi "armv7a-linux-androideabi$API-clang" armeabi-v7a
++
++echo "done"
+diff --git a/rust/metadatautil/.gitignore b/rust/metadatautil/.gitignore
+new file mode 100644
+index 0000000000000000000000000000000000000000..2f7896d1d1365eafb0da03d9fe456fac81408487
+--- /dev/null
++++ b/rust/metadatautil/.gitignore
+@@ -0,0 +1 @@
++target/
+diff --git a/rust/metadatautil/Cargo.lock b/rust/metadatautil/Cargo.lock
+new file mode 100644
+index 0000000000000000000000000000000000000000..b93526f2e30154b325d0810dde622ba79e560adb
+--- /dev/null
++++ b/rust/metadatautil/Cargo.lock
+@@ -0,0 +1,397 @@
++# This file is automatically @generated by Cargo.
++# It is not intended for manual editing.
++version = 4
++
++[[package]]
++name = "bytes"
++version = "1.12.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
++
++[[package]]
++name = "cc"
++version = "1.15.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
++dependencies = [
++ "find-msvc-tools",
++ "shlex",
++]
++
++[[package]]
++name = "cesu8"
++version = "1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6d43a04d8753f35258c91f8ec639f792891f748a1edbd759cf1dcea3382ad83c"
++
++[[package]]
++name = "cfg-if"
++version = "1.0.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
++
++[[package]]
++name = "combine"
++version = "4.6.10"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4975c25ba6a0c525b83d1595ce81a38c8fdfe494c9d54a16d4b5509c57f8dc22"
++dependencies = [
++ "bytes",
++ "memchr",
++]
++
++[[package]]
++name = "equivalent"
++version = "1.0.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
++
++[[package]]
++name = "find-msvc-tools"
++version = "0.1.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
++
++[[package]]
++name = "foldhash"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
++
++[[package]]
++name = "hashbrown"
++version = "0.17.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
++
++[[package]]
++name = "indexmap"
++version = "2.15.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
++dependencies = [
++ "equivalent",
++ "hashbrown",
++]
++
++[[package]]
++name = "itoa"
++version = "1.0.19"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
++
++[[package]]
++name = "jni"
++version = "0.21.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1a87aa2bb7d2af34197c04845522473242e1aa17c12f4935d5856491a7fb8c97"
++dependencies = [
++ "cesu8",
++ "cfg-if",
++ "combine",
++ "jni-sys 0.3.1",
++ "log",
++ "thiserror",
++ "walkdir",
++ "windows-sys 0.45.0",
++]
++
++[[package]]
++name = "jni-sys"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "41a652e1f9b6e0275df1f15b32661cf0d4b78d4d87ddec5e0c3c20f097433258"
++dependencies = [
++ "jni-sys 0.4.1",
++]
++
++[[package]]
++name = "jni-sys"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c6377a88cb3910bee9b0fa88d4f42e1d2da8e79915598f65fb0c7ee14c878af2"
++dependencies = [
++ "jni-sys-macros",
++]
++
++[[package]]
++name = "jni-sys-macros"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "38c0b942f458fe50cdac086d2f946512305e5631e720728f2a61aabcd47a6264"
++dependencies = [
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "libmimalloc-sys"
++version = "0.1.49"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6a45a52f43e1c16f667ccfe4dd8c85b7f7c204fd5e3bf46c5b0db9a5c3c0b8e9"
++dependencies = [
++ "cc",
++]
++
++[[package]]
++name = "log"
++version = "0.4.35"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
++
++[[package]]
++name = "memchr"
++version = "2.8.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
++
++[[package]]
++name = "metadatautil-rs"
++version = "0.1.0"
++dependencies = [
++ "jni",
++ "mimalloc",
++ "serde",
++ "serde_json",
++]
++
++[[package]]
++name = "mimalloc"
++version = "0.1.52"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2d4139bb28d14ad1facf21d5eb8825051b326e172d216b39f6d31df53cc97862"
++dependencies = [
++ "libmimalloc-sys",
++]
++
++[[package]]
++name = "proc-macro2"
++version = "1.0.107"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
++dependencies = [
++ "unicode-ident",
++]
++
++[[package]]
++name = "quote"
++version = "1.0.47"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
++dependencies = [
++ "proc-macro2",
++]
++
++[[package]]
++name = "same-file"
++version = "1.0.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502"
++dependencies = [
++ "winapi-util",
++]
++
++[[package]]
++name = "serde"
++version = "1.0.230"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
++dependencies = [
++ "serde_core",
++ "serde_derive",
++]
++
++[[package]]
++name = "serde_core"
++version = "1.0.230"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
++dependencies = [
++ "serde_derive",
++]
++
++[[package]]
++name = "serde_derive"
++version = "1.0.230"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.10",
++]
++
++[[package]]
++name = "serde_json"
++version = "1.0.157"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
++dependencies = [
++ "foldhash",
++ "indexmap",
++ "itoa",
++ "memchr",
++ "serde",
++ "serde_core",
++ "zmij",
++]
++
++[[package]]
++name = "shlex"
++version = "2.0.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
++
++[[package]]
++name = "syn"
++version = "2.0.119"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
++[[package]]
++name = "syn"
++version = "3.0.10"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
++[[package]]
++name = "thiserror"
++version = "1.0.69"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b6aaf5339b578ea85b50e080feb250a3e8ae8cfcdff9a461c9ec2904bc923f52"
++dependencies = [
++ "thiserror-impl",
++]
++
++[[package]]
++name = "thiserror-impl"
++version = "1.0.69"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4fee6c4efc90059e10f81e6d42c60a18f76588c3d74cb83a0b242a2b6c7504c1"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "unicode-ident"
++version = "1.0.27"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
++
++[[package]]
++name = "walkdir"
++version = "2.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b42e295b7452c4604982280d8586001fcad9b8b201cac67bca9771e7a7475403"
++dependencies = [
++ "same-file",
++ "winapi-util",
++]
++
++[[package]]
++name = "winapi-util"
++version = "0.1.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
++dependencies = [
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "windows-link"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
++
++[[package]]
++name = "windows-sys"
++version = "0.45.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "75283be5efb2831d37ea142365f009c02ec203cd29a3ebecbc093d52315b66d0"
++dependencies = [
++ "windows-targets",
++]
++
++[[package]]
++name = "windows-sys"
++version = "0.61.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
++dependencies = [
++ "windows-link",
++]
++
++[[package]]
++name = "windows-targets"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8e5180c00cd44c9b1c88adb3693291f1cd93605ded80c250a75d472756b4d071"
++dependencies = [
++ "windows_aarch64_gnullvm",
++ "windows_aarch64_msvc",
++ "windows_i686_gnu",
++ "windows_i686_msvc",
++ "windows_x86_64_gnu",
++ "windows_x86_64_gnullvm",
++ "windows_x86_64_msvc",
++]
++
++[[package]]
++name = "windows_aarch64_gnullvm"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "597a5118570b68bc08d8d59125332c54f1ba9d9adeedeef5b99b02ba2b0698f8"
++
++[[package]]
++name = "windows_aarch64_msvc"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e08e8864a60f06ef0d0ff4ba04124db8b0fb3be5776a5cd47641e942e58c4d43"
++
++[[package]]
++name = "windows_i686_gnu"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c61d927d8da41da96a81f029489353e68739737d3beca43145c8afec9a31a84f"
++
++[[package]]
++name = "windows_i686_msvc"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "44d840b6ec649f480a41c8d80f9c65108b92d89345dd94027bfe06ac444d1060"
++
++[[package]]
++name = "windows_x86_64_gnu"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8de912b8b8feb55c064867cf047dda097f92d51efad5b491dfb98f6bbb70cb36"
++
++[[package]]
++name = "windows_x86_64_gnullvm"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "26d41b46a36d453748aedef1486d5c7a85db22e56aff34643984ea85514e94a3"
++
++[[package]]
++name = "windows_x86_64_msvc"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9aec5da331524158c6d1a4ac0ab1541149c0b9505fde06423b02f5ef0106b9f0"
++
++[[package]]
++name = "zmij"
++version = "1.0.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+diff --git a/rust/metadatautil/Cargo.toml b/rust/metadatautil/Cargo.toml
+new file mode 100644
+index 0000000000000000000000000000000000000000..3f4a9d10659cfed91855bde82842e942b340d313
+--- /dev/null
++++ b/rust/metadatautil/Cargo.toml
+@@ -0,0 +1,35 @@
++[package]
++name = "metadatautil-rs"
++version = "0.1.0"
++edition = "2024"
++rust-version = "1.97"
++publish = false
++description = "Rust port of `src/main/kotlin/exh/metadata/MetadataUtil.kt`, generated by rust-anything"
++
++[lib]
++crate-type = ["cdylib", "rlib"]
++
++[dependencies]
++serde = { version = "1", features = ["derive"] }
++serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
++jni = "0.21"
++mimalloc = { version = "0.1", features = ["local_dynamic_tls"] }
++
++[profile.release]
++lto = true
++
++[lints.clippy]
++all = { level = "warn", priority = -1 }
++
++[lints.rust]
++unused_lifetimes = "warn"
++trivial_numeric_casts = "warn"
++
++[target.'cfg(target_vendor = "apple")'.dependencies]
++mimalloc = { version = "0.1.49", features = ["v2"] }
++
++[features]
++global-allocator = []
++default = ["global-allocator"]
++
++[workspace]
+diff --git a/rust/metadatautil/src/lib.rs b/rust/metadatautil/src/lib.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e170824078a2275505485be6faa93716df69870f
+--- /dev/null
++++ b/rust/metadatautil/src/lib.rs
+@@ -0,0 +1,330 @@
++//! The Kotlin bridge for `src/main/kotlin/exh/metadata/MetadataUtil.kt`, generated by rust-anything from `src/port.rs`: a JSON
++//! dispatcher over the port, and its entry point. Regenerate with `rust-anything refresh`.
++
++use serde_json::{Value, json};
++
++pub mod port;
++
++/// mimalloc: faster than the system allocator per call, and batches on all cores do not
++/// serialize on it.
++#[cfg(feature = "global-allocator")]
++#[global_allocator]
++static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
++
++pub mod wire;
++
++/// Argument `i`, decoded from JSON into the port's parameter type.
++fn arg<T: serde::de::DeserializeOwned>(args: &[Value], i: usize) -> Result<T, String> {
++    serde_json::from_value(args.get(i).cloned().unwrap_or(Value::Null))
++        .map_err(|e| format!("argument {i}: {e}"))
++}
++
++/// A float argument: JSON has no NaN or infinities, so they arrive as `{"$num": "NaN"}`.
++#[allow(dead_code)]
++fn num(args: &[Value], i: usize) -> Result<f64, String> {
++    match args.get(i) {
++        Some(Value::Object(o)) => match o.get("$num").and_then(Value::as_str) {
++            Some("NaN") => Ok(f64::NAN),
++            Some("Infinity") => Ok(f64::INFINITY),
++            Some("-Infinity") => Ok(f64::NEG_INFINITY),
++            Some("-0") => Ok(-0.0),
++            _ => Err(format!("argument {i}: not a number")),
++        },
++        _ => arg(args, i),
++    }
++}
++
++#[allow(dead_code)]
++fn num_vec(args: &[Value], i: usize) -> Result<Vec<f64>, String> {
++    match args.get(i) {
++        Some(Value::Array(items)) => (0..items.len()).map(|j| num(items, j)).collect(),
++        _ => arg(args, i),
++    }
++}
++
++#[allow(dead_code)]
++fn opt_num_vec(args: &[Value], i: usize) -> Result<Option<Vec<f64>>, String> {
++    match args.get(i) {
++        None | Some(Value::Null) => Ok(None),
++        Some(_) => num_vec(args, i).map(Some),
++    }
++}
++
++#[allow(dead_code)]
++fn opt_num(args: &[Value], i: usize) -> Result<Option<f64>, String> {
++    match args.get(i) {
++        None | Some(Value::Null) => Ok(None),
++        Some(_) => num(args, i).map(Some),
++    }
++}
++
++#[allow(dead_code)]
++fn out_num(x: f64) -> Value {
++    if x.is_nan() {
++        json!({"$num": "NaN"})
++    } else if x.is_infinite() {
++        json!({"$num": if x > 0.0 { "Infinity" } else { "-Infinity" }})
++    } else if x == 0.0 && x.is_sign_negative() {
++        json!({"$num": "-0"})
++    } else {
++        json!(x)
++    }
++}
++
++fn dispatch(name: &str, args: &[Value]) -> Result<Value, String> {
++    match name {
++        "humanReadableByteCount" => {
++            let out = port::human_readable_byte_count(arg(args, 0)?, arg(args, 1)?)?;
++            Ok(serde_json::to_value(out).map_err(|e| e.to_string())?)
++        }
++        "parseHumanReadableByteCount" => {
++            let out = port::parse_human_readable_byte_count(arg(args, 0)?)?;
++            Ok(out.map_or(Value::Null, out_num))
++        }
++        _ => Err(format!("no function `{name}`")),
++    }
++}
++
++/// Runs `name` on the JSON array `args`; never unwinds into the caller.
++pub fn call_json(name: &str, args: &str) -> String {
++    let result = std::panic::catch_unwind(|| {
++        let args: Vec<Value> = serde_json::from_str(args).map_err(|e| e.to_string())?;
++        dispatch(name, &args)
++    });
++    match result {
++        Ok(Ok(value)) => json!({"ok": value}),
++        Ok(Err(message)) => json!({"error": message}),
++        Err(panic) => {
++            let message = panic
++                .downcast_ref::<&str>()
++                .map(ToString::to_string)
++                .or_else(|| panic.downcast_ref::<String>().cloned())
++                .unwrap_or_else(|| "panic".into());
++            json!({"panic": message})
++        }
++    }
++    .to_string()
++}
++
++/// `static native String call(String name, String args)` of `rustanything.MetadatautilRsNative`.
++// SAFETY: the JNI symbol name of that method; nothing else defines it.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_MetadatautilRsNative_call<'local>(
++    mut env: jni::JNIEnv<'local>,
++    _class: jni::objects::JClass<'local>,
++    name: jni::objects::JString<'local>,
++    args: jni::objects::JString<'local>,
++) -> jni::sys::jstring {
++    let read = |env: &mut jni::JNIEnv<'local>, s: &jni::objects::JString<'local>| -> String {
++        env.get_string(s).map(Into::into).unwrap_or_default()
++    };
++    let name = read(&mut env, &name);
++    let args = read(&mut env, &args);
++    env.new_string(call_json(&name, &args))
++        .map_or(std::ptr::null_mut(), jni::objects::JString::into_raw)
++}
++
++/// `rustanything.RustAnythingError` and its `(String, String)` constructor, resolved once per process.
++type Exception = (jni::objects::GlobalRef, jni::objects::JMethodID);
++static RUST_ANYTHING_ERROR: std::sync::OnceLock<Option<Exception>> = std::sync::OnceLock::new();
++
++fn rust_anything_error(env: &mut jni::JNIEnv) -> Option<Exception> {
++    RUST_ANYTHING_ERROR
++        .get_or_init(|| {
++            let class = env.find_class("rustanything/RustAnythingError").ok()?;
++            let ctor = env
++                .get_method_id(&class, "<init>", "(Ljava/lang/String;Ljava/lang/String;)V")
++                .ok()?;
++            Some((env.new_global_ref(class).ok()?, ctor))
++        })
++        .clone()
++}
++
++/// Splits `"Type: message"`; anything else has no type, and Java decides from the whole message
++/// (a bare `"Type"` is that exception, the rest a RuntimeException).
++fn split_error(message: &str) -> (&str, &str) {
++    message
++        .split_once(": ")
++        .filter(|(k, _)| {
++            k.starts_with(|c: char| c.is_ascii_alphabetic())
++                && k.chars()
++                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '$'))
++        })
++        .unwrap_or(("", message))
++}
++
++#[allow(dead_code)]
++/// Hands an error back through the caller's `String[2]` slot: type and message. The Java side
++/// throws it, which is much cheaper than an exception raised from native code.
++fn report(env: &mut jni::JNIEnv, slot: &jni::objects::JObjectArray, message: &str) {
++    let (kind, text) = split_error(message);
++    let Ok(kind) = env.new_string(kind) else {
++        return;
++    };
++    let Ok(text) = env.new_string(text) else {
++        return;
++    };
++    if env.set_object_array_element(slot, 0, &kind).is_err() {
++        return;
++    }
++    let _ = env.set_object_array_element(slot, 1, &text);
++}
++
++#[allow(dead_code)]
++/// Throws `"Type: message"` as a `RustAnythingError` without a stack trace, which is cheap from
++/// native code; the generated Java turns it into a `Type` exception, built in Java.
++fn throw(env: &mut jni::JNIEnv, message: &str) {
++    let (kind, text) = split_error(message);
++    let Some((class, ctor)) = rust_anything_error(env) else {
++        let _ = env.exception_clear();
++        let _ = env.throw_new("java/lang/RuntimeException", message);
++        return;
++    };
++    let Ok(kind) = env.new_string(kind) else {
++        return;
++    };
++    let Ok(text) = env.new_string(text) else {
++        return;
++    };
++    let class: &jni::objects::JClass = class.as_obj().into();
++    let args = [
++        jni::objects::JValue::Object(&kind).as_jni(),
++        jni::objects::JValue::Object(&text).as_jni(),
++    ];
++    // SAFETY: `ctor` is the `(String, String)` constructor of `class`, looked up together, and
++    // both arguments are Strings.
++    if let Ok(object) = unsafe { env.new_object_unchecked(class, ctor, &args) } {
++        let _ = env.throw(jni::objects::JThrowable::from(object));
++    }
++}
++
++/// Runs the port; a panic becomes an error instead of unwinding into the JVM.
++#[allow(dead_code)]
++fn run<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
++    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_else(|panic| {
++        let text = panic
++            .downcast_ref::<&str>()
++            .map(ToString::to_string)
++            .or_else(|| panic.downcast_ref::<String>().cloned())
++            .unwrap_or_default();
++        Err(format!("RuntimeException: Rust panic: {text}"))
++    })
++}
++
++/// A `String` argument; `None` (with a NullPointerException thrown) for null.
++#[allow(dead_code)]
++fn string_arg(env: &mut jni::JNIEnv, s: &jni::objects::JString) -> Option<String> {
++    if s.is_null() {
++        let _ = env.throw_new("java/lang/NullPointerException", "null String argument");
++        return None;
++    }
++    let raw = env.get_raw();
++    let mut stack = [0u16; 128];
++    // SAFETY: `raw` is this thread's JNIEnv and `s` a live, non-null String reference; the JVM
++    // fills every entry of the function table.
++    let len = unsafe { ((**raw).GetStringLength?)(raw, s.as_raw()) };
++    if len < 0 || env.exception_check().unwrap_or(true) {
++        return None;
++    }
++    let n = usize::try_from(len).ok()?;
++    let mut heap = Vec::new();
++    let units: &mut [u16] = if n <= stack.len() {
++        &mut stack[..n]
++    } else {
++        heap.resize(n, 0);
++        &mut heap
++    };
++    // SAFETY: as above; `units` holds exactly `len` UTF-16 code units.
++    unsafe { ((**raw).GetStringRegion?)(raw, s.as_raw(), 0, len, units.as_mut_ptr()) };
++    if env.exception_check().unwrap_or(true) {
++        return None;
++    }
++    // UTF-16 straight from the String: no modified UTF-8 in between.
++    Some(String::from_utf16_lossy(units))
++}
++
++/// A Java String from Rust text, built from UTF-16 (`NewString`), not modified UTF-8.
++#[allow(dead_code)]
++fn java_string(env: &mut jni::JNIEnv, text: &str) -> jni::sys::jstring {
++    let mut stack = [0u16; 128];
++    let mut heap = Vec::new();
++    let units: &[u16] = if text.len() <= stack.len() {
++        let mut n = 0;
++        for u in text.encode_utf16() {
++            stack[n] = u;
++            n += 1;
++        }
++        &stack[..n]
++    } else {
++        heap.extend(text.encode_utf16());
++        &heap
++    };
++    let Ok(len) = jni::sys::jsize::try_from(units.len()) else {
++        return std::ptr::null_mut();
++    };
++    let raw = env.get_raw();
++    // SAFETY: `raw` is this thread's JNIEnv, valid for the call.
++    let Some(new_string) = (unsafe { (**raw).NewString }) else {
++        return std::ptr::null_mut();
++    };
++    // SAFETY: `units` holds `len` UTF-16 code units, read during the call only.
++    unsafe { new_string(raw, units.as_ptr(), len) }
++}
++
++/// `exh.metadata.MetadataUtil.humanReadableByteCount(Long bytes, Boolean si)`: typed, no JSON.
++// SAFETY: the JNI symbol of `rustanything.MetadatautilRsNative.n_humanReadableByteCount`; nothing else defines it.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_MetadatautilRsNative_n_1humanReadableByteCount<'local>(
++    mut env: jni::JNIEnv<'local>,
++    _class: jni::objects::JClass<'local>,
++    arg0: jni::sys::jlong,
++    arg1: jni::sys::jboolean,
++    slot: jni::objects::JObjectArray<'local>,
++) -> jni::sys::jstring {
++    match run(|| port::human_readable_byte_count(arg0, arg1 != 0)) {
++        Ok(out) => java_string(&mut env, &out),
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            std::ptr::null_mut()
++        }
++    }
++}
++
++/// `exh.metadata.MetadataUtil.parseHumanReadableByteCount(String bytes)`: binary wire.
++// SAFETY: the JNI symbol of `rustanything.MetadatautilRsNative.w_parseHumanReadableByteCount`; nothing else defines it.
++#[unsafe(no_mangle)]
++pub extern "system" fn Java_rustanything_MetadatautilRsNative_w_1parseHumanReadableByteCount<
++    'local,
++>(
++    mut env: jni::JNIEnv<'local>,
++    _class: jni::objects::JClass<'local>,
++    args: jni::objects::JByteArray<'local>,
++    slot: jni::objects::JObjectArray<'local>,
++) -> jni::sys::jbyteArray {
++    let Ok(input) = env.convert_byte_array(&args) else {
++        return std::ptr::null_mut();
++    };
++    let result = run(|| {
++        let r = &mut wire::Reader::new(&input);
++        let arg0: String = r.string()?;
++        let w = &mut wire::Writer::default();
++        let out = &port::parse_human_readable_byte_count(arg0)?;
++        match out {
++            Some(x0) => {
++                w.tag(1);
++                w.f64(*x0);
++            }
++            None => w.tag(0),
++        }
++        Ok(std::mem::take(&mut w.0))
++    });
++    match result {
++        Ok(bytes) => env
++            .byte_array_from_slice(&bytes)
++            .map_or(std::ptr::null_mut(), jni::objects::JByteArray::into_raw),
++        Err(message) => {
++            report(&mut env, &slot, &message);
++            std::ptr::null_mut()
++        }
++    }
++}
+diff --git a/rust/metadatautil/src/port.rs b/rust/metadatautil/src/port.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d9daae6df6a2f99a9890905c56fb06cd0237f23f
+--- /dev/null
++++ b/rust/metadatautil/src/port.rs
+@@ -0,0 +1,161 @@
++//! The Rust port of `src/main/kotlin/exh/metadata/MetadataUtil.kt`.
++//!
++//! Ported from TachiyomiSY `source-api/src/main/kotlin/exh/metadata/MetadataUtil.kt`
++//! (the copy bridged here differs only by two `@JvmStatic` annotations, which
++//! rust-anything requires to see the exports; behavior is unchanged).
++
++#![forbid(unsafe_code)]
++
++/// Port of `humanReadableByteCount` (`src/main/kotlin/exh/metadata/MetadataUtil.kt:13`).
++pub fn human_readable_byte_count(bytes: i64, si: bool) -> Result<String, String> {
++    let unit: i64 = if si { 1000 } else { 1024 };
++    if bytes < unit {
++        return Ok(format!("{bytes} B"));
++    }
++    // Kotlin: (ln(bytes.toDouble()) / ln(unit.toDouble())).toInt()  (truncation)
++    let exp = ((bytes as f64).ln() / (unit as f64).ln()) as i32;
++    // Kotlin: (if (si) "kMGTPE" else "KMGTPE")[exp - 1] + if (si) "" else "i"
++    // Indexing past the end throws StringIndexOutOfBoundsException there.
++    let prefixes: &[u8] = if si { b"kMGTPE" } else { b"KMGTPE" };
++    let idx = exp - 1;
++    if idx < 0 || idx as usize >= prefixes.len() {
++        return Err(format!(
++            "StringIndexOutOfBoundsException: String index out of range: {idx}"
++        ));
++    }
++    let pre = prefixes[idx as usize] as char;
++    let suffix = if si { "" } else { "i" };
++    // Kotlin: String.format("%.1f %sB", bytes / unit.toDouble().pow(exp.toDouble()), pre)
++    // Java's Formatter rounds HALF_UP; Rust's {:.1} rounds half-to-even, so
++    // format with spare digits and round the decimal text half-up instead.
++    let value = bytes as f64 / (unit as f64).powf(exp as f64);
++    Ok(format!(
++        "{} {pre}{suffix}B",
++        format_one_decimal_half_up(value)
++    ))
++}
++
++/// `%.1f` with Java Formatter semantics (HALF_UP) for the non-negative,
++/// finite values `human_readable_byte_count` produces.
++fn format_one_decimal_half_up(value: f64) -> String {
++    let text = format!("{value:.10}");
++    let (int_part, frac_part) = text.split_once('.').unwrap_or((text.as_str(), ""));
++    let mut int_digits: Vec<u8> = int_part.bytes().collect();
++    let frac: Vec<u8> = frac_part.bytes().collect();
++    let mut first = frac.first().copied().unwrap_or(b'0');
++    // Round up when the dropped tail is at least half of the last kept digit.
++    if frac.get(1).is_some_and(|d| *d >= b'5') {
++        if first == b'9' {
++            first = b'0';
++            let mut i = int_digits.len();
++            loop {
++                if i == 0 {
++                    int_digits.insert(0, b'1');
++                    break;
++                }
++                i -= 1;
++                if int_digits[i] == b'9' {
++                    int_digits[i] = b'0';
++                } else {
++                    int_digits[i] += 1;
++                    break;
++                }
++            }
++        } else {
++            first += 1;
++        }
++    }
++    format!("{}.{}", String::from_utf8_lossy(&int_digits), first as char)
++}
++
++/// Port of `parseHumanReadableByteCount` (`src/main/kotlin/exh/metadata/MetadataUtil.kt:29`).
++pub fn parse_human_readable_byte_count(bytes: String) -> Result<Option<f64>, String> {
++    // Kotlin: bytes.substringBefore(' ').toDouble()
++    let head = bytes.split(' ').next().unwrap_or("");
++    let ret = parse_kotlin_double(head)?;
++    // Kotlin: when (bytes.substringAfter(' ')) — with no ' ', substringAfter
++    // returns the whole string, which matches no unit and yields null.
++    let tail = match bytes.split_once(' ') {
++        Some((_, rest)) => rest,
++        None => bytes.as_str(),
++    };
++    const KB: f64 = 1000.0;
++    const KIB: f64 = 1024.0;
++    let factor = match tail {
++        "GB" => KB * KB * 1000.0,
++        "GiB" => KIB * KIB * 1024.0,
++        "MB" => KB * 1000.0,
++        "MiB" => KIB * 1024.0,
++        "KB" => KB,
++        "KiB" => KIB,
++        _ => return Ok(None),
++    };
++    Ok(Some(ret * factor))
++}
++
++/// Kotlin `String.toDouble()` is `Double.parseDouble`: it trims, accepts a
++/// trailing `f`/`F`/`d`/`D`, `NaN` and `Infinity`, and throws
++/// NumberFormatException otherwise.
++fn parse_kotlin_double(text: &str) -> Result<f64, String> {
++    let trimmed = text.trim();
++    let body = trimmed
++        .strip_suffix(['f', 'F', 'd', 'D'])
++        .unwrap_or(trimmed);
++    let parsed = match body {
++        "NaN" | "+NaN" | "-NaN" => Some(f64::NAN),
++        "Infinity" | "+Infinity" => Some(f64::INFINITY),
++        "-Infinity" => Some(f64::NEG_INFINITY),
++        _ => body
++            .parse::<f64>()
++            .ok()
++            .filter(|_| is_decimal_literal(body)),
++    };
++    parsed.ok_or_else(|| {
++        if trimmed.is_empty() {
++            "NumberFormatException: empty String".to_string()
++        } else {
++            format!("NumberFormatException: For input string: \"{text}\"")
++        }
++    })
++}
++
++/// `Double.parseDouble` rejects things Rust's parser accepts (`inf`, hex
++/// without the Java form, underscores in some positions); keep to the
++/// decimal grammar both share: sign, digits, '.', exponent.
++fn is_decimal_literal(text: &str) -> bool {
++    let bytes = text.as_bytes();
++    let mut i = 0;
++    if i < bytes.len() && (bytes[i] == b'+' || bytes[i] == b'-') {
++        i += 1;
++    }
++    let mut digits = 0;
++    while i < bytes.len() && bytes[i].is_ascii_digit() {
++        i += 1;
++        digits += 1;
++    }
++    if i < bytes.len() && bytes[i] == b'.' {
++        i += 1;
++        while i < bytes.len() && bytes[i].is_ascii_digit() {
++            i += 1;
++            digits += 1;
++        }
++    }
++    if digits == 0 {
++        return false;
++    }
++    if i < bytes.len() && (bytes[i] == b'e' || bytes[i] == b'E') {
++        i += 1;
++        if i < bytes.len() && (bytes[i] == b'+' || bytes[i] == b'-') {
++            i += 1;
++        }
++        let mut exp_digits = 0;
++        while i < bytes.len() && bytes[i].is_ascii_digit() {
++            i += 1;
++            exp_digits += 1;
++        }
++        if exp_digits == 0 {
++            return false;
++        }
++    }
++    i == bytes.len()
++}
+diff --git a/rust/metadatautil/src/wire.rs b/rust/metadatautil/src/wire.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3e8455e28c10f80ca3d0ec42294cc094cef9f34a
+--- /dev/null
++++ b/rust/metadatautil/src/wire.rs
+@@ -0,0 +1,738 @@
++//! The binary wire between the source language and the port. Generated by rust-anything.
++
++#![forbid(unsafe_code)]
++#![allow(dead_code)]
++
++use serde_json::{Map, Value, json};
++
++/// A wire type, for converting `serde_json::Value`s.
++pub enum Schema {
++    I64,
++    F64,
++    Bool,
++    Str,
++    List(&'static Schema),
++    Map(&'static Schema),
++    Opt(&'static Schema),
++    Struct(&'static [(&'static str, Schema)]),
++    Tuple(&'static [Schema]),
++    Num,
++    Str16,
++    OptJs(&'static Schema),
++    Obj(&'static [(&'static str, Schema)]),
++    Map16(&'static Schema),
++    Dyn,
++}
++
++impl Schema {
++    /// The item type of a list, map or option.
++    pub const fn inner(&self) -> &Schema {
++        match self {
++            Self::List(s) | Self::Map(s) | Self::Opt(s) | Self::OptJs(s) | Self::Map16(s) => s,
++            _ => self,
++        }
++    }
++}
++
++pub struct Reader<'a> {
++    bytes: &'a [u8],
++    at: usize,
++}
++
++const SHORT: &str = "TypeError: wire data ended early";
++
++impl<'a> Reader<'a> {
++    pub fn new(bytes: &'a [u8]) -> Self {
++        Self { bytes, at: 0 }
++    }
++
++    fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
++        let end = self
++            .at
++            .checked_add(n)
++            .filter(|&e| e <= self.bytes.len())
++            .ok_or(SHORT)?;
++        let out = &self.bytes[self.at..end];
++        self.at = end;
++        Ok(out)
++    }
++
++    pub fn tag(&mut self) -> Result<u8, String> {
++        Ok(self.take(1)?[0])
++    }
++
++    pub fn count(&mut self) -> Result<usize, String> {
++        let b = self.take(4)?;
++        Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize)
++    }
++
++    pub fn i64(&mut self) -> Result<i64, String> {
++        let b = self.take(8)?;
++        Ok(i64::from_le_bytes(b.try_into().map_err(|_| SHORT)?))
++    }
++
++    pub fn f64(&mut self) -> Result<f64, String> {
++        let b = self.take(8)?;
++        Ok(f64::from_le_bytes(b.try_into().map_err(|_| SHORT)?))
++    }
++
++    pub fn bool(&mut self) -> Result<bool, String> {
++        Ok(self.tag()? != 0)
++    }
++
++    /// A string; `None` for null.
++    pub fn opt_string(&mut self) -> Result<Option<String>, String> {
++        if self.tag()? == 0 {
++            return Ok(None);
++        }
++        let n = self.count()?;
++        Ok(Some(String::from_utf8_lossy(self.take(n)?).into_owned()))
++    }
++
++    pub fn string(&mut self) -> Result<String, String> {
++        self.opt_string()?
++            .ok_or_else(|| "NullPointerException: null string".to_string())
++    }
++
++    pub fn opt<T>(
++        &mut self,
++        item: impl FnOnce(&mut Self) -> Result<T, String>,
++    ) -> Result<Option<T>, String> {
++        if self.tag()? == 0 {
++            Ok(None)
++        } else {
++            item(self).map(Some)
++        }
++    }
++
++    pub fn required<T>(
++        &mut self,
++        item: impl FnOnce(&mut Self) -> Result<T, String>,
++    ) -> Result<T, String> {
++        self.opt(item)?
++            .ok_or_else(|| "NullPointerException: null value".to_string())
++    }
++
++    /// A JS string as UTF-16 code units.
++    pub fn units(&mut self) -> Result<Vec<u16>, String> {
++        if self.tag()? == 0 {
++            return Err("TypeError: expected a string".into());
++        }
++        let n = self.count()?;
++        let bytes = self.take(n.checked_mul(2).ok_or(SHORT)?)?;
++        Ok(bytes
++            .as_chunks::<2>()
++            .0
++            .iter()
++            .map(|b| u16::from_le_bytes(*b))
++            .collect())
++    }
++
++    /// A JS string; lone surrogates become U+FFFD, as napi's own conversion does.
++    pub fn string16(&mut self) -> Result<String, String> {
++        Ok(String::from_utf16_lossy(&self.units()?))
++    }
++
++    /// A JS optional value: 0 `undefined`, 1 a value, 2 `null`.
++    pub fn opt_js<T>(
++        &mut self,
++        item: impl FnOnce(&mut Self) -> Result<T, String>,
++    ) -> Result<Option<T>, String> {
++        if self.tag()? == 1 {
++            item(self).map(Some)
++        } else {
++            Ok(None)
++        }
++    }
++
++    pub fn required_js<T>(
++        &mut self,
++        item: impl FnOnce(&mut Self) -> Result<T, String>,
++    ) -> Result<T, String> {
++        self.opt_js(item)?
++            .ok_or_else(|| "TypeError: expected a value, got undefined or null".to_string())
++    }
++
++    /// A string-keyed record (keys as JS strings).
++    pub fn map16<T>(
++        &mut self,
++        mut item: impl FnMut(&mut Self) -> Result<T, String>,
++    ) -> Result<Vec<(String, T)>, String> {
++        if self.tag()? == 0 {
++            return Ok(Vec::new());
++        }
++        let n = self.count()?;
++        let mut out = Vec::with_capacity(n.min(1 << 16));
++        for _ in 0..n {
++            let key = self.string16()?;
++            out.push((key, item(self)?));
++        }
++        Ok(out)
++    }
++
++    /// A list; nil reads as empty.
++    pub fn list<T>(
++        &mut self,
++        mut item: impl FnMut(&mut Self) -> Result<T, String>,
++    ) -> Result<Vec<T>, String> {
++        if self.tag()? == 0 {
++            return Ok(Vec::new());
++        }
++        let n = self.count()?;
++        let mut out = Vec::with_capacity(n.min(1 << 16));
++        for _ in 0..n {
++            out.push(item(self)?);
++        }
++        Ok(out)
++    }
++
++    /// A map's entries; nil reads as empty.
++    pub fn map<T>(
++        &mut self,
++        mut item: impl FnMut(&mut Self) -> Result<T, String>,
++    ) -> Result<Vec<(String, T)>, String> {
++        if self.tag()? == 0 {
++            return Ok(Vec::new());
++        }
++        let n = self.count()?;
++        let mut out = Vec::with_capacity(n.min(1 << 16));
++        for _ in 0..n {
++            let key = self.string()?;
++            out.push((key, item(self)?));
++        }
++        Ok(out)
++    }
++}
++
++#[derive(Default)]
++pub struct Writer(pub Vec<u8>);
++
++impl Writer {
++    pub fn tag(&mut self, t: u8) {
++        self.0.push(t);
++    }
++
++    pub fn count(&mut self, n: usize) {
++        self.0
++            .extend_from_slice(&u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes());
++    }
++
++    pub fn i64(&mut self, v: i64) {
++        self.0.extend_from_slice(&v.to_le_bytes());
++    }
++
++    pub fn f64(&mut self, v: f64) {
++        self.0.extend_from_slice(&v.to_le_bytes());
++    }
++
++    pub fn bool(&mut self, v: bool) {
++        self.0.push(u8::from(v));
++    }
++
++    pub fn string(&mut self, s: &str) {
++        self.tag(1);
++        self.count(s.len());
++        self.0.extend_from_slice(s.as_bytes());
++    }
++
++    /// A JS string from a Rust one (well-formed: tag 1).
++    pub fn string16(&mut self, s: &str) {
++        self.tag(1);
++        let at = self.0.len();
++        self.count(0);
++        let mut n = 0usize;
++        for u in s.encode_utf16() {
++            self.0.extend_from_slice(&u.to_le_bytes());
++            n += 1;
++        }
++        self.0[at..at + 4].copy_from_slice(&u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes());
++    }
++
++    /// A JS string from code units, lone surrogates included (tag 4).
++    pub fn units(&mut self, units: &[u16]) {
++        self.tag(4);
++        self.count(units.len());
++        for u in units {
++            self.0.extend_from_slice(&u.to_le_bytes());
++        }
++    }
++}
++
++fn float_value(x: f64) -> Value {
++    if x.is_nan() {
++        json!({"$num": "NaN"})
++    } else if x.is_infinite() {
++        json!({"$num": if x > 0.0 { "Infinity" } else { "-Infinity" }})
++    } else if x == 0.0 && x.is_sign_negative() {
++        json!({"$num": "-0"})
++    } else {
++        json!(x)
++    }
++}
++
++fn value_float(v: &Value) -> Option<f64> {
++    match v {
++        Value::Number(n) => n.as_f64(),
++        Value::Object(o) => match o.get("$num")?.as_str()? {
++            "NaN" => Some(f64::NAN),
++            "Infinity" => Some(f64::INFINITY),
++            "-Infinity" => Some(f64::NEG_INFINITY),
++            "-0" => Some(-0.0),
++            _ => None,
++        },
++        _ => None,
++    }
++}
++
++/// Reads a value of `schema` as JSON: null for nil, `{"$num": ...}` for NaN and infinities.
++pub fn read_value(r: &mut Reader, schema: &Schema) -> Result<Value, String> {
++    Ok(match schema {
++        Schema::I64 => json!(r.i64()?),
++        Schema::F64 => float_value(r.f64()?),
++        Schema::Bool => Value::Bool(r.bool()?),
++        Schema::Str => r.opt_string()?.map_or(Value::Null, Value::String),
++        Schema::Opt(inner) => r.opt(|r| read_value(r, inner))?.unwrap_or(Value::Null),
++        Schema::List(item) => {
++            if r.tag()? == 0 {
++                Value::Null
++            } else {
++                let n = r.count()?;
++                let mut out = Vec::with_capacity(n.min(1 << 16));
++                for _ in 0..n {
++                    out.push(read_value(r, item)?);
++                }
++                Value::Array(out)
++            }
++        }
++        Schema::Map(item) => {
++            if r.tag()? == 0 {
++                Value::Null
++            } else {
++                let n = r.count()?;
++                let mut out = Map::new();
++                for _ in 0..n {
++                    let key = r.string()?;
++                    out.insert(key, read_value(r, item)?);
++                }
++                Value::Object(out)
++            }
++        }
++        Schema::Struct(fields) => {
++            if r.tag()? == 0 {
++                Value::Null
++            } else {
++                let mut out = Map::new();
++                for (key, field) in *fields {
++                    out.insert((*key).to_string(), read_value(r, field)?);
++                }
++                Value::Object(out)
++            }
++        }
++        Schema::Tuple(items) => Value::Array(
++            items
++                .iter()
++                .map(|s| read_value(r, s))
++                .collect::<Result<_, _>>()?,
++        ),
++        Schema::Num => js_number(r.f64()?),
++        Schema::Str16 => js_string(r.units()?),
++        Schema::OptJs(inner) => match r.tag()? {
++            1 => read_value(r, inner)?,
++            2 => Value::Null,
++            _ => json!({"$undefined": true}),
++        },
++        Schema::Obj(fields) => {
++            let n = r.tag()?;
++            let mut out = Map::new();
++            for _ in 0..n {
++                let index = usize::from(r.tag()?);
++                if index < 255
++                    && let Some((key, field)) = fields.get(index)
++                {
++                    out.insert((*key).to_string(), read_value(r, field)?);
++                } else {
++                    let key = r.string16()?;
++                    out.insert(key, read_dyn(r)?);
++                }
++            }
++            Value::Object(out)
++        }
++        Schema::Map16(item) => {
++            if r.tag()? == 0 {
++                Value::Null
++            } else {
++                let n = r.count()?;
++                let mut out = Map::new();
++                for _ in 0..n {
++                    let key = r.string16()?;
++                    out.insert(key, read_value(r, item)?);
++                }
++                Value::Object(out)
++            }
++        }
++        Schema::Dyn => read_dyn(r)?,
++    })
++}
++
++/// A JS number as JSON, as the JSON bridge reads it: integers as integers, markers for the rest.
++///
++/// `JSON.stringify` writes an integral number below `1e21` as its shortest round-trip digits, and
++/// `serde_json` reads those digits back as an `i64`, a `u64` above that, or a float past
++/// `u64::MAX`. Rust's `Display` for `f64` writes the same shortest digits without an exponent, so
++/// parsing them gives the port the `Value` the JSON bridge gives it, digit for digit: the nearest
++/// `f64` to `1000000000000000100` reads as `1000000000000000100`, not the `…128` a cast gives.
++fn js_number(x: f64) -> Value {
++    if x.is_finite() && !(x == 0.0 && x.is_sign_negative()) && x.fract() == 0.0 {
++        let digits = x.to_string();
++        if let Ok(n) = digits.parse::<i64>() {
++            return json!(n);
++        }
++        if let Ok(n) = digits.parse::<u64>() {
++            return json!(n);
++        }
++    }
++    float_value(x)
++}
++
++/// A JS string as JSON: lone surrogates as `{"$utf16": [...]}`.
++fn js_string(units: Vec<u16>) -> Value {
++    match String::from_utf16(&units) {
++        Ok(s) => Value::String(s),
++        Err(_) => json!({"$utf16": units}),
++    }
++}
++
++/// A JS number for a scalar float port: tag 4's bits as they are, so NaN, the infinities and
++/// -0 reach the port. Any other value goes through a `Value`, for serde's own message.
++pub fn read_dyn_f64(r: &mut Reader) -> Result<f64, String> {
++    if matches!(r.bytes.get(r.at), Some(4)) {
++        r.at += 1;
++        return r.f64();
++    }
++    serde_json::from_value(read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))
++}
++
++/// The same for an `f32` port: tag 4's bits are cast, so its message still names `f32`.
++pub fn read_dyn_f32(r: &mut Reader) -> Result<f32, String> {
++    if matches!(r.bytes.get(r.at), Some(4)) {
++        r.at += 1;
++        return Ok(r.f64()? as f32);
++    }
++    serde_json::from_value(read_dyn(r)?).map_err(|e| format!("TypeError: {e}"))
++}
++
++/// An optional JS value: `undefined` and `null` are `None`, as JSON gives for an `Option`.
++pub fn read_dyn_opt(r: &mut Reader) -> Result<Option<Value>, String> {
++    if matches!(r.bytes.get(r.at), Some(0 | 1)) {
++        r.at += 1;
++        return Ok(None);
++    }
++    read_dyn(r).map(Some)
++}
++
++/// Any JS value, tagged: 0 undefined, 1 null, 2 false, 3 true, 4 number, 5 string, 6 array,
++/// 7 object, and from JS only 8 JSON text with markers and 9 a `Date`'s time value.
++pub fn read_dyn(r: &mut Reader) -> Result<Value, String> {
++    let units = |r: &mut Reader| -> Result<Vec<u16>, String> {
++        let n = r.count()?;
++        let bytes = r.take(n.checked_mul(2).ok_or(SHORT)?)?;
++        Ok(bytes
++            .as_chunks::<2>()
++            .0
++            .iter()
++            .map(|b| u16::from_le_bytes(*b))
++            .collect())
++    };
++    Ok(match r.tag()? {
++        0 => json!({"$undefined": true}),
++        1 => Value::Null,
++        2 => Value::Bool(false),
++        3 => Value::Bool(true),
++        4 => js_number(r.f64()?),
++        5 => js_string(units(r)?),
++        6 => {
++            let n = r.count()?;
++            let mut out = Vec::with_capacity(n.min(1 << 16));
++            for _ in 0..n {
++                out.push(read_dyn(r)?);
++            }
++            Value::Array(out)
++        }
++        7 => {
++            let n = r.count()?;
++            let mut out = Map::new();
++            for _ in 0..n {
++                let key = String::from_utf16_lossy(&units(r)?);
++                out.insert(key, read_dyn(r)?);
++            }
++            Value::Object(out)
++        }
++        // A bigint, Date, Map, Set or bytes: the JSON text, markers included, that the JSON path
++        // would have sent for it (JS only; see `JSON_TEXT`).
++        8 => json_text(&units(r)?)?,
++        // A `Date` as its time value (JS only): the marker the JSON path gives the port for it.
++        9 => date_value(r)?,
++        t => return Err(format!("TypeError: unknown value tag {t}")),
++    })
++}
++
++/// The markers `write_dyn` sends as JSON text (tag 8) for the JS codec's `revive`, where the
++/// language's side of the wire reads that tag (`JSON_TEXT`).
++const REVIVED: [&str; 8] = [
++    "$bigint", "$date", "$regexp", "$bytes", "$buffer", "$map", "$set", "$object",
++];
++
++fn marker<'v>(v: &'v Value, key: &str) -> Option<&'v Value> {
++    v.as_object()
++        .filter(|o| o.len() == 1)
++        .and_then(|o| o.get(key))
++}
++
++fn write_units16(w: &mut Writer, v: &Value) -> Option<()> {
++    if let Value::String(s) = v {
++        w.string16(s);
++        return Some(());
++    }
++    let units: Vec<u16> = marker(v, "$utf16")?
++        .as_array()?
++        .iter()
++        .map(|u| u.as_u64().and_then(|u| u16::try_from(u).ok()))
++        .collect::<Option<_>>()?;
++    w.units(&units);
++    Some(())
++}
++
++/// Writes any JSON value as a tagged JS value; markers become what they stand for.
++pub fn write_dyn(w: &mut Writer, v: &Value) {
++    match v {
++        Value::Null => w.tag(1),
++        Value::Bool(b) => w.tag(if *b { 3 } else { 2 }),
++        Value::Number(n) => {
++            w.tag(4);
++            w.f64(n.as_f64().unwrap_or(f64::NAN));
++        }
++        Value::String(s) => {
++            w.tag(5);
++            let units: Vec<u16> = s.encode_utf16().collect();
++            w.count(units.len());
++            for u in units {
++                w.0.extend_from_slice(&u.to_le_bytes());
++            }
++        }
++        Value::Array(items) => {
++            w.tag(6);
++            w.count(items.len());
++            for x in items {
++                write_dyn(w, x);
++            }
++        }
++        Value::Object(o) => {
++            if marker(v, "$undefined").is_some() {
++                w.tag(0);
++            } else if let Some(x) = value_float(v).filter(|_| marker(v, "$num").is_some()) {
++                w.tag(4);
++                w.f64(x);
++            } else if let Some(units) = marker(v, "$utf16").and_then(Value::as_array) {
++                w.tag(5);
++                w.count(units.len());
++                for u in units {
++                    w.0.extend_from_slice(
++                        &u16::try_from(u.as_u64().unwrap_or(0xFFFD))
++                            .unwrap_or(0xFFFD)
++                            .to_le_bytes(),
++                    );
++                }
++            } else if let Some(t) = date_time(v) {
++                w.tag(9);
++                w.f64(t);
++            } else if JSON_TEXT && o.len() == 1 && o.keys().any(|k| REVIVED.contains(&k.as_str())) {
++                // A bigint, a Date, a Map, a Set, bytes or an escaped plain object has no tag of
++                // its own: it goes as JSON text, which JS revives as the JSON path does.
++                w.tag(8);
++                w.string16(&serde_json::to_string(v).unwrap_or_default());
++            } else {
++                w.tag(7);
++                w.count(o.len());
++                for (k, x) in o {
++                    let units: Vec<u16> = k.encode_utf16().collect();
++                    w.count(units.len());
++                    for u in units {
++                        w.0.extend_from_slice(&u.to_le_bytes());
++                    }
++                    write_dyn(w, x);
++                }
++            }
++        }
++    }
++}
++
++/// Writes a typed result's JSON value as a tagged JS value, as `to_plain_json` sends it on the JSON
++/// path: a typed value holds no markers, so an object shaped like one (`{"$date": "x"}` from a
++/// map) stays a plain object instead of becoming what the marker stands for.
++pub fn write_dyn_plain(w: &mut Writer, v: &Value) {
++    match v {
++        Value::Array(items) => {
++            w.tag(6);
++            w.count(items.len());
++            for x in items {
++                write_dyn_plain(w, x);
++            }
++        }
++        Value::Object(o) => {
++            w.tag(7);
++            w.count(o.len());
++            for (k, x) in o {
++                let units: Vec<u16> = k.encode_utf16().collect();
++                w.count(units.len());
++                for u in units {
++                    w.0.extend_from_slice(&u.to_le_bytes());
++                }
++                write_dyn_plain(w, x);
++            }
++        }
++        _ => write_dyn(w, v),
++    }
++}
++
++/// The start of the error a result of the wrong shape raises; JS bridges answer it by running
++/// the call through JSON instead.
++pub const MISMATCH: &str = "TypeError: the port returned ";
++
++fn mismatch(schema: &str, v: &Value) -> String {
++    format!("{MISMATCH}{v} where the original returns {schema}")
++}
++
++/// Writes a JSON value as `schema`; the port's value must fit the original's type.
++pub fn write_value(w: &mut Writer, v: &Value, schema: &Schema) -> Result<(), String> {
++    match schema {
++        Schema::I64 => w.i64(
++            v.as_i64()
++                .or_else(|| {
++                    v.as_f64()
++                        .filter(|&f| {
++                            f.is_finite()
++                                && f.fract() == 0.0
++                                && f >= (i64::MIN as f64)
++                                && f < 9_223_372_036_854_775_808.0
++                        })
++                        .map(|f| f as i64)
++                })
++                .ok_or_else(|| mismatch("an integer", v))?,
++        ),
++        Schema::F64 => w.f64(value_float(v).ok_or_else(|| mismatch("a float", v))?),
++        Schema::Bool => w.bool(v.as_bool().ok_or_else(|| mismatch("a bool", v))?),
++        Schema::Str => match v {
++            Value::Null => w.tag(0),
++            Value::String(s) => w.string(s),
++            _ => return Err(mismatch("a string", v)),
++        },
++        Schema::Opt(inner) => {
++            if v.is_null() {
++                w.tag(0);
++            } else {
++                w.tag(1);
++                write_value(w, v, inner)?;
++            }
++        }
++        Schema::List(item) => match v {
++            Value::Null => w.tag(0),
++            Value::Array(items) => {
++                w.tag(1);
++                w.count(items.len());
++                for x in items {
++                    write_value(w, x, item)?;
++                }
++            }
++            _ => return Err(mismatch("a list", v)),
++        },
++        Schema::Map(item) => match v {
++            Value::Null => w.tag(0),
++            Value::Object(o) => {
++                w.tag(1);
++                w.count(o.len());
++                for (k, x) in o {
++                    w.string(k);
++                    write_value(w, x, item)?;
++                }
++            }
++            _ => return Err(mismatch("a map", v)),
++        },
++        Schema::Struct(fields) => match v {
++            Value::Null => w.tag(0),
++            Value::Object(o) => {
++                w.tag(1);
++                for (key, field) in *fields {
++                    write_value(w, o.get(*key).unwrap_or(&Value::Null), field)?;
++                }
++            }
++            _ => return Err(mismatch("a struct", v)),
++        },
++        Schema::Tuple(items) => match v {
++            Value::Array(values) if values.len() == items.len() => {
++                for (x, s) in values.iter().zip(*items) {
++                    write_value(w, x, s)?;
++                }
++            }
++            _ => return Err(mismatch("several results", v)),
++        },
++        Schema::Num => w.f64(value_float(v).ok_or_else(|| mismatch("a number", v))?),
++        Schema::Str16 => write_units16(w, v).ok_or_else(|| mismatch("a string", v))?,
++        Schema::OptJs(inner) => {
++            if marker(v, "$undefined").is_some() {
++                w.tag(0);
++            } else if v.is_null() {
++                w.tag(2);
++            } else {
++                w.tag(1);
++                write_value(w, v, inner)?;
++            }
++        }
++        Schema::Obj(fields) => {
++            let o = v.as_object().ok_or_else(|| mismatch("an object", v))?;
++            w.tag(u8::try_from(o.len()).map_err(|_| mismatch("an object of at most 255 keys", v))?);
++            for (k, x) in o {
++                match fields.iter().position(|(key, _)| key == k) {
++                    Some(i) if i < 255 => {
++                        w.tag(i as u8);
++                        write_value(w, x, &fields[i].1)?;
++                    }
++                    _ => {
++                        w.tag(255);
++                        w.string16(k);
++                        write_dyn(w, x);
++                    }
++                }
++            }
++        }
++        Schema::Map16(item) => match v {
++            Value::Null => w.tag(0),
++            Value::Object(o) => {
++                w.tag(1);
++                w.count(o.len());
++                for (k, x) in o {
++                    w.string16(k);
++                    write_value(w, x, item)?;
++                }
++            }
++            _ => return Err(mismatch("a record", v)),
++        },
++        Schema::Dyn => write_dyn(w, v),
++    }
++    Ok(())
++}
++
++/// This language's side of the wire has no JSON text tag: every value goes by its own tags.
++const JSON_TEXT: bool = false;
++
++fn json_text(_: &[u16]) -> Result<Value, String> {
++    Err("TypeError: unknown value tag 8".to_string())
++}
++
++fn date_value(_: &mut Reader) -> Result<Value, String> {
++    Err("TypeError: unknown value tag 9".to_string())
++}
++
++/// No `Date` tag either: a `$date` marker is an object like any other.
++fn date_time(_: &Value) -> Option<f64> {
++    None
++}
+diff --git a/rust/tachiris/.gitignore b/rust/tachiris/.gitignore
+new file mode 100644
+index 0000000000000000000000000000000000000000..2f7896d1d1365eafb0da03d9fe456fac81408487
+--- /dev/null
++++ b/rust/tachiris/.gitignore
+@@ -0,0 +1 @@
++target/
+diff --git a/rust/tachiris/Cargo.lock b/rust/tachiris/Cargo.lock
+new file mode 100644
+index 0000000000000000000000000000000000000000..1df09897ec45e2a65afde011b27eb47514d4d01f
+--- /dev/null
++++ b/rust/tachiris/Cargo.lock
+@@ -0,0 +1,281 @@
++# This file is automatically @generated by Cargo.
++# It is not intended for manual editing.
++version = 3
++
++[[package]]
++name = "bytes"
++version = "1.12.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
++
++[[package]]
++name = "cesu8"
++version = "1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6d43a04d8753f35258c91f8ec639f792891f748a1edbd759cf1dcea3382ad83c"
++
++[[package]]
++name = "cfg-if"
++version = "1.0.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
++
++[[package]]
++name = "combine"
++version = "4.6.10"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4975c25ba6a0c525b83d1595ce81a38c8fdfe494c9d54a16d4b5509c57f8dc22"
++dependencies = [
++ "bytes",
++ "memchr",
++]
++
++[[package]]
++name = "jni"
++version = "0.21.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1a87aa2bb7d2af34197c04845522473242e1aa17c12f4935d5856491a7fb8c97"
++dependencies = [
++ "cesu8",
++ "cfg-if",
++ "combine",
++ "jni-sys 0.3.1",
++ "log",
++ "thiserror",
++ "walkdir",
++ "windows-sys 0.45.0",
++]
++
++[[package]]
++name = "jni-sys"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "41a652e1f9b6e0275df1f15b32661cf0d4b78d4d87ddec5e0c3c20f097433258"
++dependencies = [
++ "jni-sys 0.4.1",
++]
++
++[[package]]
++name = "jni-sys"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c6377a88cb3910bee9b0fa88d4f42e1d2da8e79915598f65fb0c7ee14c878af2"
++dependencies = [
++ "jni-sys-macros",
++]
++
++[[package]]
++name = "jni-sys-macros"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "38c0b942f458fe50cdac086d2f946512305e5631e720728f2a61aabcd47a6264"
++dependencies = [
++ "quote",
++ "syn",
++]
++
++[[package]]
++name = "jpeg-encoder"
++version = "0.7.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a0370574b86f7eca156b9f298392b5e69a23f8c86f3f865add60bbc2e79467a6"
++
++[[package]]
++name = "log"
++version = "0.4.35"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
++
++[[package]]
++name = "memchr"
++version = "2.8.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
++
++[[package]]
++name = "proc-macro2"
++version = "1.0.107"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
++dependencies = [
++ "unicode-ident",
++]
++
++[[package]]
++name = "quote"
++version = "1.0.47"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
++dependencies = [
++ "proc-macro2",
++]
++
++[[package]]
++name = "same-file"
++version = "1.0.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502"
++dependencies = [
++ "winapi-util",
++]
++
++[[package]]
++name = "syn"
++version = "2.0.119"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
++[[package]]
++name = "tachiris-rs"
++version = "0.1.0"
++dependencies = [
++ "jni",
++ "jpeg-encoder",
++ "zune-jpeg",
++]
++
++[[package]]
++name = "thiserror"
++version = "1.0.69"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b6aaf5339b578ea85b50e080feb250a3e8ae8cfcdff9a461c9ec2904bc923f52"
++dependencies = [
++ "thiserror-impl",
++]
++
++[[package]]
++name = "thiserror-impl"
++version = "1.0.69"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4fee6c4efc90059e10f81e6d42c60a18f76588c3d74cb83a0b242a2b6c7504c1"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++]
++
++[[package]]
++name = "unicode-ident"
++version = "1.0.27"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
++
++[[package]]
++name = "walkdir"
++version = "2.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b42e295b7452c4604982280d8586001fcad9b8b201cac67bca9771e7a7475403"
++dependencies = [
++ "same-file",
++ "winapi-util",
++]
++
++[[package]]
++name = "winapi-util"
++version = "0.1.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
++dependencies = [
++ "windows-sys 0.61.2",
++]
++
++[[package]]
++name = "windows-link"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
++
++[[package]]
++name = "windows-sys"
++version = "0.45.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "75283be5efb2831d37ea142365f009c02ec203cd29a3ebecbc093d52315b66d0"
++dependencies = [
++ "windows-targets",
++]
++
++[[package]]
++name = "windows-sys"
++version = "0.61.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
++dependencies = [
++ "windows-link",
++]
++
++[[package]]
++name = "windows-targets"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8e5180c00cd44c9b1c88adb3693291f1cd93605ded80c250a75d472756b4d071"
++dependencies = [
++ "windows_aarch64_gnullvm",
++ "windows_aarch64_msvc",
++ "windows_i686_gnu",
++ "windows_i686_msvc",
++ "windows_x86_64_gnu",
++ "windows_x86_64_gnullvm",
++ "windows_x86_64_msvc",
++]
++
++[[package]]
++name = "windows_aarch64_gnullvm"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "597a5118570b68bc08d8d59125332c54f1ba9d9adeedeef5b99b02ba2b0698f8"
++
++[[package]]
++name = "windows_aarch64_msvc"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e08e8864a60f06ef0d0ff4ba04124db8b0fb3be5776a5cd47641e942e58c4d43"
++
++[[package]]
++name = "windows_i686_gnu"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c61d927d8da41da96a81f029489353e68739737d3beca43145c8afec9a31a84f"
++
++[[package]]
++name = "windows_i686_msvc"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "44d840b6ec649f480a41c8d80f9c65108b92d89345dd94027bfe06ac444d1060"
++
++[[package]]
++name = "windows_x86_64_gnu"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8de912b8b8feb55c064867cf047dda097f92d51efad5b491dfb98f6bbb70cb36"
++
++[[package]]
++name = "windows_x86_64_gnullvm"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "26d41b46a36d453748aedef1486d5c7a85db22e56aff34643984ea85514e94a3"
++
++[[package]]
++name = "windows_x86_64_msvc"
++version = "0.42.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9aec5da331524158c6d1a4ac0ab1541149c0b9505fde06423b02f5ef0106b9f0"
++
++[[package]]
++name = "zune-core"
++version = "0.5.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3514e5fd6f1c692bc739bae3db0800e91556c305919b06c4d757f69be1da4453"
++
++[[package]]
++name = "zune-jpeg"
++version = "0.5.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6eb1cee40a2340f6da285a47e41ff72a40a3a62b23ded56a1612683014489165"
++dependencies = [
++ "zune-core",
++]
+diff --git a/rust/tachiris/Cargo.toml b/rust/tachiris/Cargo.toml
+new file mode 100644
+index 0000000000000000000000000000000000000000..142f74985e51a773ea11705f2523ffd5e83d98b2
+--- /dev/null
++++ b/rust/tachiris/Cargo.toml
+@@ -0,0 +1,24 @@
++[package]
++name = "tachiris-rs"
++version = "0.1.0"
++edition = "2021"
++rust-version = "1.75"
++publish = false
++description = "TachiRis native hot paths: reader image transforms, webtoon strip slicing and smart-search ranking"
++
++[lib]
++name = "tachiris_rs"
++crate-type = ["cdylib", "rlib"]
++
++[dependencies]
++zune-jpeg = { version = "0.5", default-features = false, features = ["x86", "std"] }
++jpeg-encoder = "0.7"
++jni = "0.21"
++
++[profile.release]
++lto = true
++codegen-units = 1
++opt-level = 3
++strip = true
++# panic = "abort" is deliberately NOT set: the JNI bridge catches unwinding
++# panics, an abort would take the whole app process down with it.
+diff --git a/rust/tachiris/src/frame.rs b/rust/tachiris/src/frame.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..48db7e4220181aab00ac33401d003ddbe62daecc
+--- /dev/null
++++ b/rust/tachiris/src/frame.rs
+@@ -0,0 +1,306 @@
++//! JPEG decode/encode over [`Frame`]s: the one pixel representation every image
++//! operation in this crate works on (RGBA, one byte per channel, row-major).
++//!
++//! [`FrameView`] is the borrowed form, so the JNI layer can wrap a direct
++//! `java.nio.ByteBuffer`'s native memory without copying whole pages.
++//!
++//! The Kotlin side gates every call on the JPEG magic bytes, so decode failures
++//! here mean a corrupt or truncated file and turn into an error for the Kotlin
++//! fallback path, never a panic into the JVM.
++
++use zune_jpeg::zune_core::bytestream::ZCursor;
++use zune_jpeg::zune_core::colorspace::ColorSpace;
++use zune_jpeg::zune_core::options::DecoderOptions;
++use zune_jpeg::JpegDecoder;
++
++/// The largest decoded RGBA frame the reader accepts, in bytes: 256 MiB
++/// (67.1 megapixels).
++///
++/// Derivation, in place of arbitrary megapixel or per-side caps:
++/// - What actually force-closes the app is an **allocation failure**, so the
++///   gate is a byte budget on one decoded frame (`w * h * 4`), not a pixel
++///   count. `usize` math here is checked, so the 32-bit build cannot wrap a
++///   hostile header into a small allocation either.
++/// - It must let through every page that legitimately arrives. JPEG sides are
++///   `u16` by spec, so the tallest page any source can serve is 65535 rows;
++///   the strip widths sources actually use all fit: 800x65535 = 210 MB,
++///   900x50000 = 180 MB, 1080x40000 = 173 MB. All pass.
++/// - The decoder's own default dimension limits (16384 per side) are raised
++///   to the JPEG-spec maximum, so this byte budget is the one effective
++///   bound. Under the library defaults every strip taller than 16384 rows
++///   silently fell back to the slow path — the exact pages the reader is
++///   fed by long-strip sources.
++/// - What it rejects is only what the reader could not process end-to-end
++///   anyway: at the budget boundary the transform paths transiently hold the
++///   decoder output plus one or two frame-sized copies (~500-770 MB), beyond
++///   what a 32-bit process (~2.5-3 GB address space, Redmi 10 2022 class)
++///   allocates reliably — the old BitmapFactory path returned an OOM page
++///   error there too. Above the gate we return that error before burning the
++///   MCU decode, instead of aborting inside an allocator.
++/// - This is a fast-fail and sanity guard, not the safety net: every large
++///   allocation in the decode path is `try_reserve`-based, so even a page the
++///   gate admits degrades to `Err` (Kotlin fallback) under memory pressure,
++///   never to an abort.
++pub const MAX_FRAME_BYTES: usize = 256 * 1024 * 1024;
++
++/// Rejects frames whose RGBA byte size the reader cannot process, before any
++/// pixel-sized allocation is attempted. `usize` overflow of a hostile header
++/// maps to a rejection, never to a wrapped (small) allocation.
++pub fn check_frame_size(w: usize, h: usize) -> Result<(), String> {
++    let bytes = w
++        .checked_mul(h)
++        .and_then(|px| px.checked_mul(4))
++        .ok_or_else(|| format!("image too large: {w}x{h}"))?;
++    if bytes > MAX_FRAME_BYTES {
++        return Err(format!(
++            "image too large: {w}x{h} needs {bytes} bytes, budget is {MAX_FRAME_BYTES}"
++        ));
++    }
++    Ok(())
++}
++
++/// The bytes-per-pixel of the colorspaces [`decode_jpeg`] accepts.
++fn components(cs: ColorSpace) -> Result<usize, String> {
++    match cs {
++        ColorSpace::Luma => Ok(1),
++        ColorSpace::RGB => Ok(3),
++        ColorSpace::RGBA => Ok(4),
++        other => Err(format!("unsupported jpeg colorspace: {other:?}")),
++    }
++}
++
++/// A `Vec<u8>` of `len` bytes whose allocation failure is an `Err`, not an
++/// abort. Rust turns a failed `Vec` allocation into a process abort, which is
++/// the one failure class `catch_unwind` cannot turn into the Kotlin fallback;
++/// every frame-sized allocation goes through this.
++fn fallible_buf(len: usize, what: &str) -> Result<Vec<u8>, String> {
++    let mut buf = Vec::new();
++    buf.try_reserve_exact(len)
++        .map_err(|_| format!("not enough memory for {what}: {len} bytes"))?;
++    buf.resize(len, 0);
++    Ok(buf)
++}
++
++/// A borrowed decoded image: `w * h` pixels of `r, g, b, a` bytes each.
++#[derive(Debug, Clone, Copy)]
++pub struct FrameView<'a> {
++    pub w: usize,
++    pub h: usize,
++    pub px: &'a [u8],
++}
++
++impl FrameView<'_> {
++    pub fn pixel(&self, x: usize, y: usize) -> [u8; 4] {
++        debug_assert!(x < self.w && y < self.h, "pixel ({x}, {y}) outside {}x{}", self.w, self.h);
++        let i = (y * self.w + x) * 4;
++        [self.px[i], self.px[i + 1], self.px[i + 2], self.px[i + 3]]
++    }
++
++    /// The pixel as the Android `Color` int layout (`0xAARRGGBB`) used by
++    /// `Bitmap.getPixel` and `Bitmap.createBitmap(int[])`.
++    pub fn argb(&self, x: usize, y: usize) -> u32 {
++        let p = self.pixel(x, y);
++        (p[3] as u32) << 24 | (p[0] as u32) << 16 | (p[1] as u32) << 8 | p[2] as u32
++    }
++
++    /// Bounds-checked pixel read; callers that mirror Kotlin `image[x, y]`
++    /// behavior map an out-of-bounds read to an error.
++    pub fn try_pixel(&self, x: usize, y: usize) -> Option<[u8; 4]> {
++        if x >= self.w || y >= self.h {
++            return None;
++        }
++        Some(self.pixel(x, y))
++    }
++}
++
++/// A decoded image: `w * h` pixels of `r, g, b, a` bytes each.
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub struct Frame {
++    pub w: usize,
++    pub h: usize,
++    pub px: Vec<u8>,
++}
++
++impl Frame {
++    pub fn new(w: usize, h: usize) -> Self {
++        Frame {
++            w,
++            h,
++            px: vec![0u8; w * h * 4],
++        }
++    }
++
++    /// Like [`Frame::new`], but allocation failure is an `Err` (the caller
++    /// falls back) instead of a process abort. Used by every transform that
++    /// builds a page-sized output frame.
++    pub fn try_new(w: usize, h: usize) -> Result<Self, String> {
++        let bytes = w
++            .checked_mul(h)
++            .and_then(|px| px.checked_mul(4))
++            .ok_or_else(|| format!("frame too large: {w}x{h}"))?;
++        let px = fallible_buf(bytes, "output frame")?;
++        Ok(Frame { w, h, px })
++    }
++
++    /// An owned copy of a borrowed view, allocation-fallible like
++    /// [`Frame::try_new`] (the 0-degree rotate path needs this).
++    pub fn try_from_view(view: &FrameView) -> Result<Self, String> {
++        let mut frame = Frame::try_new(view.w, view.h)?;
++        frame.px.copy_from_slice(view.px);
++        Ok(frame)
++    }
++
++    pub fn view(&self) -> FrameView<'_> {
++        FrameView {
++            w: self.w,
++            h: self.h,
++            px: &self.px,
++        }
++    }
++
++    pub fn pixel(&self, x: usize, y: usize) -> [u8; 4] {
++        self.view().pixel(x, y)
++    }
++
++    pub fn set_pixel(&mut self, x: usize, y: usize, p: [u8; 4]) {
++        let i = (y * self.w + x) * 4;
++        self.px[i..i + 4].copy_from_slice(&p);
++    }
++}
++
++/// True for data starting with the JPEG magic (`0xFF 0xD8 0xFF`), the same
++/// check the Kotlin gate performs before calling into the native library.
++pub fn is_jpeg(data: &[u8]) -> bool {
++    data.len() >= 3 && data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF
++}
++
++/// Decodes a JPEG to an RGBA [`Frame`]. Grayscale files are converted;
++/// unsupported colorspaces surface as errors.
++///
++/// Every failure here — a hostile or corrupt header, an oversized frame, or
++/// memory pressure — is an `Err` the Kotlin call sites answer with their
++/// original implementations. Nothing in this function can abort the process:
++/// the decoder's own `decode()` would `vec![0; len]` the pixel buffer and
++/// abort on allocation failure, so headers are parsed first, the gate and a
++/// `try_reserve`d buffer run before any pixel work, and decoding writes into
++/// that buffer via `decode_into`.
++pub fn decode_jpeg(data: &[u8]) -> Result<Frame, String> {
++    // Accept the full JPEG-spec dimension range (u16 per side); the byte
++    // budget below is the effective gate. The library's 16384-per-side
++    // defaults would otherwise silently push every long-strip page to the
++    // Kotlin fallback.
++    let options = DecoderOptions::default()
++        .set_max_width(u16::MAX as usize)
++        .set_max_height(u16::MAX as usize);
++    let mut decoder = JpegDecoder::new_with_options(ZCursor::new(data), options);
++    decoder
++        .decode_headers()
++        .map_err(|e| format!("jpeg decode failed: {e:?}"))?;
++    let info = decoder.info().ok_or("jpeg decode produced no image info")?;
++    let (w, h) = (info.width as usize, info.height as usize);
++    if w == 0 || h == 0 {
++        return Err("jpeg decode produced zero dimensions".into());
++    }
++    check_frame_size(w, h)?;
++    let cs = decoder
++        .output_colorspace()
++        .ok_or("jpeg decode produced no colorspace")?;
++    let comps = components(cs)?;
++
++    let in_len = w
++        .checked_mul(h)
++        .and_then(|px| px.checked_mul(comps))
++        .ok_or_else(|| format!("image too large: {w}x{h}"))?;
++    let mut pixels = fallible_buf(in_len, "decoder output")?;
++    decoder
++        .decode_into(&mut pixels)
++        .map_err(|e| format!("jpeg decode failed: {e:?}"))?;
++
++    let mut out = fallible_buf(w * h * 4, "decoded frame")?;
++    match cs {
++        ColorSpace::RGB => {
++            for i in (0..pixels.len()).step_by(3) {
++                out[i / 3 * 4..i / 3 * 4 + 4]
++                    .copy_from_slice(&[pixels[i], pixels[i + 1], pixels[i + 2], 255]);
++            }
++        }
++        ColorSpace::Luma => {
++            for (i, &g) in pixels.iter().enumerate() {
++                out[i * 4..i * 4 + 4].copy_from_slice(&[g, g, g, 255]);
++            }
++        }
++        ColorSpace::RGBA => {
++            out.copy_from_slice(&pixels);
++        }
++        _ => unreachable!("components() rejected other colorspaces"),
++    }
++    Ok(Frame {
++        w,
++        h,
++        px: out,
++    })
++}
++
++/// Encodes an RGBA frame as a baseline JPEG, the way the reader used to do
++/// with `Bitmap.compress(JPEG, 100)`: transient re-encoded pages, never
++/// archival copies, so quality 95 keeps the files smaller and the next decode
++/// faster with no visible loss over the original quality-100 round trip.
++pub fn encode_jpeg(frame: &Frame) -> Result<Vec<u8>, String> {
++    if frame.w == 0 || frame.h == 0 || frame.w > u16::MAX as usize || frame.h > u16::MAX as usize {
++        return Err(format!("jpeg encode size out of range: {}x{}", frame.w, frame.h));
++    }
++    let mut out = Vec::new();
++    out.try_reserve_exact(frame.px.len() / 12 + 1024)
++        .map_err(|_| "not enough memory to encode page")?;
++    let encoder = jpeg_encoder::Encoder::new(&mut out, 95);
++    encoder
++        .encode(&frame.px, frame.w as u16, frame.h as u16, jpeg_encoder::ColorType::Rgba)
++        .map_err(|e| format!("jpeg encode failed: {e:?}"))?;
++    Ok(out)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn magic_bytes() {
++        assert!(is_jpeg(&[0xFF, 0xD8, 0xFF, 0xE0]));
++        assert!(!is_jpeg(&[0x89, 0x50, 0x4E, 0x47]));
++        assert!(!is_jpeg(&[0xFF, 0xD8]));
++    }
++
++    #[test]
++    fn decode_rejects_garbage() {
++        assert!(decode_jpeg(&[1, 2, 3, 4]).is_err());
++    }
++
++    #[test]
++    fn view_shares_pixels() {
++        let mut f = Frame::new(4, 4);
++        f.set_pixel(3, 2, [1, 2, 3, 4]);
++        let v = f.view();
++        assert_eq!(v.pixel(3, 2), [1, 2, 3, 4]);
++        assert_eq!(v.argb(3, 2), (4u32) << 24 | 1 << 16 | 2 << 8 | 3);
++        assert_eq!(v.try_pixel(9, 9), None);
++    }
++
++    #[test]
++    fn round_trip_solid_color() {
++        let mut frame = Frame::new(64, 48);
++        for y in 0..48 {
++            for x in 0..64 {
++                frame.set_pixel(x, y, [200, 10, 10, 255]);
++            }
++        }
++        let jpeg = encode_jpeg(&frame).unwrap();
++        assert!(is_jpeg(&jpeg));
++        let back = decode_jpeg(&jpeg).unwrap();
++        let p = back.pixel(32, 24);
++        assert_eq!(p[3], 255);
++        assert!((p[0] as i32 - 200).abs() < 12, "r {}", p[0]);
++        assert!((p[1] as i32 - 10).abs() < 12, "g {}", p[1]);
++        assert!((p[2] as i32 - 10).abs() < 12, "b {}", p[2]);
++        assert_eq!((back.w, back.h), (64, 48));
++    }
++}
+diff --git a/rust/tachiris/src/fuzzy.rs b/rust/tachiris/src/fuzzy.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..25517501e76069c0458f6cef9f8c2d89d1c617e2
+--- /dev/null
++++ b/rust/tachiris/src/fuzzy.rs
+@@ -0,0 +1,421 @@
++//! Smart search ranking: the Rust port of `exh/smartsearch/SmartLibrarySearchEngine`
++//! over `mihon/feature/migration/list/search/BaseSmartSearchEngine`.
++//!
++//! A migration or merge "smart search" cleans the title, derives query
++//! variants, filters the library by containment and ranks what survived by
++//! normalized Levenshtein distance against cleaned titles. On big libraries
++//! that is a full-library string-distance pass, exactly the kind of work a
++//! low-end phone hates doing in Kotlin with a regex per candidate.
++//!
++//! Faithfulness notes: lengths are measured in UTF-16 code units (what
++//! `String.length` counts) and the case-insensitive containment follows the
++//! Java `regionMatches(ignoreCase)` single-character upper/lower fold, so
++//! results match the Kotlin engine on real titles.
++
++/// Lowercases like `String.toLowerCase()`: Unicode-aware, expanding
++/// characters that lower to more than one character (e.g. `İ`).
++fn to_lowercase(s: &str) -> String {
++    s.chars().flat_map(|c| c.to_lowercase()).collect()
++}
++
++fn utf16_len(s: &str) -> usize {
++    s.chars().map(|c| c.len_utf16()).sum()
++}
++
++/// Case-insensitive containment in the Java `regionMatches(ignoreCase)`
++/// sense: characters match if equal, or if their single-character upper or
++/// lower case forms match.
++fn contains_ignore_case(haystack: &str, needle: &str) -> bool {
++    if needle.is_empty() {
++        return true;
++    }
++    let h: Vec<char> = haystack.chars().collect();
++    let n: Vec<char> = needle.chars().collect();
++    if n.len() > h.len() {
++        return false;
++    }
++    let eq_ignore = |a: char, b: char| -> bool {
++        if a == b {
++            return true;
++        }
++        let (au, bu) = (
++            a.to_uppercase().next().unwrap_or(a),
++            b.to_uppercase().next().unwrap_or(b),
++        );
++        if au == bu {
++            return true;
++        }
++        let (al, bl) = (
++            a.to_lowercase().next().unwrap_or(a),
++            b.to_lowercase().next().unwrap_or(b),
++        );
++        al == bl
++    };
++    'outer: for start in 0..=(h.len() - n.len()) {
++        for k in 0..n.len() {
++            if !eq_ignore(h[start + k], n[k]) {
++                continue 'outer;
++            }
++        }
++        return true;
++    }
++    false
++}
++
++/// `removeTextInBrackets`: drops everything inside (and the brackets
++/// themselves); `forward` reads the string backwards, which recovers content
++/// from titles whose brackets are mismatched at one end.
++fn remove_text_in_brackets(text: &str, forward: bool) -> String {
++    let chars: Vec<char> = if forward {
++        text.chars().collect()
++    } else {
++        text.chars().rev().collect()
++    };
++    let (opening, closing): (&str, &str) = if forward {
++        ("([{", ")]}>")
++    } else {
++        (")]}>", "([{")
++    };
++    let mut depth = 0i32;
++    let mut out: Vec<char> = Vec::new();
++    for &c in &chars {
++        if opening.contains(c) {
++            depth += 1;
++        } else if closing.contains(c) {
++            // Avoid depth going negative on mismatched closing.
++            if depth > 0 {
++                depth -= 1;
++            }
++        } else if depth == 0 {
++            // The Kotlin version prepends when reading backward, which is
++            // the reverse of this processing order.
++            out.push(c);
++        }
++    }
++    if forward {
++        out.into_iter().collect()
++    } else {
++        out.into_iter().rev().collect()
++    }
++}
++
++/// Strips `- часть` / `- глава` chapter references (the Cyrillic regex,
++/// `- часть digits` or `- глава digits`), replacing each match with a space.
++fn strip_chapter_references(text: &str) -> String {
++    let words = ["- часть ", "- глава "];
++    let mut out: Vec<char> = Vec::with_capacity(text.len());
++    let chars: Vec<char> = text.chars().collect();
++    let mut i = 0usize;
++    'outer: while i < chars.len() {
++        for w in words {
++            let wc: Vec<char> = w.chars().collect();
++            if chars[i..].starts_with(&wc) {
++                // Consume the bracket, the space and the following ASCII digits.
++                let mut j = i + wc.len();
++                while j < chars.len() && chars[j].is_ascii_digit() {
++                    j += 1;
++                }
++                out.push(' ');
++                i = j;
++                continue 'outer;
++            }
++        }
++        out.push(chars[i]);
++        i += 1;
++    }
++    out.into_iter().collect()
++}
++
++/// `cleanDeepSearchTitle`: lowercase, unbracket, strip chapter refs and
++/// non-title characters, collapse whitespace.
++pub fn clean_title(title: &str) -> String {
++    let pre = to_lowercase(title);
++
++    let mut cleaned = remove_text_in_brackets(&pre, true);
++    if utf16_len(&cleaned) <= 5 {
++        cleaned = remove_text_in_brackets(&pre, false);
++    }
++
++    cleaned = strip_chapter_references(&cleaned)
++        .trim()
++        .to_string();
++
++    // `titleRegex` = [^a-zA-Z0-9- ]: keep ASCII letters, digits, dash, space.
++    let cleaned_eng: String = cleaned
++        .chars()
++        .map(|c| {
++            if c.is_ascii_alphanumeric() || c == '-' || c == ' ' {
++                c
++            } else {
++                ' '
++            }
++        })
++        .collect();
++
++    // `titleCyrillicRegex` = [^\p{L}0-9- ]: keep Unicode letters instead.
++    cleaned = if utf16_len(&cleaned_eng) <= 5 {
++        cleaned
++            .chars()
++            .map(|c| {
++                if c.is_alphabetic() || c.is_ascii_digit() || c == '-' || c == ' ' {
++                    c
++                } else {
++                    ' '
++                }
++            })
++            .collect()
++    } else {
++        cleaned_eng
++    };
++
++    cleaned
++        .trim()
++        .replace(" - ", " ")
++        .replace_multi_space()
++}
++
++trait ReplaceMultiSpace {
++    fn replace_multi_space(self) -> String;
++}
++
++impl ReplaceMultiSpace for String {
++    /// `Regex(" +")` replace with " ": collapse runs of spaces.
++    fn replace_multi_space(self) -> String {
++        let mut out = String::with_capacity(self.len());
++        let mut in_space = false;
++        for c in self.chars() {
++            if c == ' ' {
++                if !in_space {
++                    out.push(' ');
++                    in_space = true;
++                }
++            } else {
++                out.push(c);
++                in_space = false;
++            }
++        }
++        out
++    }
++}
++
++/// `getDeepSearchQueries`: the whole cleaned title, its two longest words,
++/// the longest word, the first two words and the first word, deduplicated.
++fn deep_queries(cleaned: &str) -> Vec<String> {
++    let split: Vec<&str> = cleaned.split(' ').filter(|s| !s.is_empty()).collect();
++    if split.is_empty() {
++        return Vec::new();
++    }
++    let mut sorted_by_largest: Vec<&str> = split.clone();
++    sorted_by_largest.sort_by(|a, b| b.len().cmp(&a.len()));
++
++    let mut queries: Vec<String> = Vec::new();
++    let variants: Vec<Vec<String>> = vec![
++        vec![cleaned.to_string()],
++        sorted_by_largest.iter().take(2).map(|s| s.to_string()).collect(),
++        sorted_by_largest.iter().take(1).map(|s| s.to_string()).collect(),
++        split.iter().take(2).map(|s| s.to_string()).collect(),
++        split.iter().take(1).map(|s| s.to_string()).collect(),
++    ];
++    for v in variants {
++        let q = v.join(" ").trim().to_string();
++        if !queries.contains(&q) {
++            queries.push(q);
++        }
++    }
++    queries
++}
++
++/// Normalized Levenshtein similarity, UTF-16 code units as the alphabet:
++/// `1 - distance / max(len(a), len(b))`, and 1.0 for two empty strings.
++fn normalized_similarity(a: &str, b: &str) -> f64 {
++    let a: Vec<u16> = a.encode_utf16().collect();
++    let b: Vec<u16> = b.encode_utf16().collect();
++    let max = a.len().max(b.len());
++    if max == 0 {
++        return 1.0;
++    }
++    // Two rolling rows; u16 distances cannot overflow a u32 row type.
++    let mut prev: Vec<u32> = (0..=b.len() as u32).collect();
++    let mut cur: Vec<u32> = vec![0; b.len() + 1];
++    for (i, ca) in a.iter().enumerate() {
++        cur[0] = i as u32 + 1;
++        for (j, cb) in b.iter().enumerate() {
++            let cost = if ca == cb { 0 } else { 1 };
++            cur[j + 1] = (cur[j] + 1).min(prev[j + 1] + 1).min(prev[j] + cost);
++        }
++        std::mem::swap(&mut prev, &mut cur);
++    }
++    let dist = prev[b.len()] as f64;
++    1.0 - dist / max as f64
++}
++
++/// `SmartLibrarySearchEngine.smartSearch`: the best library entry for
++/// `title`, or `None` when nothing clears `threshold`.
++///
++/// Mirrors `BaseSmartSearchEngine.deepSearch` with the library filter action:
++/// candidates are the entries whose `ogTitle` contains the query
++/// case-insensitively; distances compare the cleaned query title against the
++/// cleaned candidate title; a single query with a single candidate is
++/// distance 1.0 (always eligible). Ties keep the first, like
++/// `maxByOrNull`.
++pub fn smart_library_search(title: &str, og_titles: &[&str], threshold: f64) -> Option<(usize, f64)> {
++    let cleaned = clean_title(title);
++    let queries = deep_queries(&cleaned);
++    let cleaned_titles: Vec<String> = og_titles.iter().map(|t| clean_title(t)).collect();
++
++    let mut best: Option<(usize, f64)> = None;
++    for query in &queries {
++        let candidates: Vec<usize> = og_titles
++            .iter()
++            .enumerate()
++            .filter(|(_, t)| contains_ignore_case(t, query))
++            .map(|(i, _)| i)
++            .collect();
++        let compute_distance = queries.len() > 1 || candidates.len() > 1;
++        for idx in candidates {
++            let distance = if compute_distance {
++                normalized_similarity(&cleaned, &cleaned_titles[idx])
++            } else {
++                1.0
++            };
++            if distance >= threshold {
++                let better = match best {
++                    None => true,
++                    Some((_, d)) => distance > d,
++                };
++                if better {
++                    best = Some((idx, distance));
++                }
++            }
++        }
++    }
++    best
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn clean_strips_brackets_and_casing() {
++        // Bracketed text is dropped entirely, like the Kotlin engine.
++        assert_eq!(clean_title("Solo Leveling (Novel)"), "solo leveling");
++        assert_eq!(clean_title("[Tower of God] Vol. 3"), "vol 3");
++    }
++
++    #[test]
++    fn clean_keeps_dash_and_digits() {
++        assert_eq!(clean_title("Re-Monster 2"), "re-monster 2");
++    }
++
++    #[test]
++    fn clean_strips_chapter_refs() {
++        // "- часть 42" is dropped, then the ASCII-only regex blanks the
++        // Cyrillic remainder (length > 5): the Kotlin engine does the same.
++        assert_eq!(clean_title("Врата Стали - часть 42"), "");
++        assert_eq!(clean_title("Врата Стали - глава 7"), "");
++    }
++
++    #[test]
++    fn clean_collapses_spaces() {
++        assert_eq!(clean_title("  one   two  "), "one two");
++    }
++
++    #[test]
++    fn clean_short_title_uses_letter_regex() {
++        // Cyrillic title is all letters; the ASCII regex would blank it, the
++        // short-title branch keeps it.
++        assert_eq!(clean_title("Врата"), "врата");
++    }
++
++    #[test]
++    fn bracket_removal_unmatched() {
++        // An unclosed bracket swallows the rest forward; an unmatched close
++        // is ignored and the text survives, as in Kotlin.
++        assert_eq!(remove_text_in_brackets("(one", true), "");
++        assert_eq!(remove_text_in_brackets("one)", true), "one");
++    }
++
++    #[test]
++    fn contains_case_insensitive() {
++        assert!(contains_ignore_case("One Piece", "piece"));
++        assert!(contains_ignore_case("One Piece", "ONE"));
++        assert!(!contains_ignore_case("One Piece", "piecez"));
++        assert!(contains_ignore_case("Врата Стали", "СТАЛИ"));
++        assert!(contains_ignore_case("whatever", ""));
++    }
++
++    #[test]
++    fn similarity_identical() {
++        assert!((normalized_similarity("solo leveling", "solo leveling") - 1.0).abs() < 1e-9);
++    }
++
++    #[test]
++    fn similarity_known_distance() {
++        // "abc" vs "abd": distance 1, max 3 -> 1 - 1/3.
++        assert!((normalized_similarity("abc", "abd") - (1.0 - 1.0 / 3.0)).abs() < 1e-9);
++        // Empty vs empty is a perfect match.
++        assert!((normalized_similarity("", "") - 1.0).abs() < 1e-9);
++        // "ab" vs "": distance 2, max 2 -> 0.
++        assert!((normalized_similarity("ab", "") - 0.0).abs() < 1e-9);
++    }
++
++    #[test]
++    fn smart_search_exact_title() {
++        let titles = ["Solo Leveling", "One Piece", "Berserk"];
++        let (idx, dist) = smart_library_search("Solo Leveling", &titles, 0.7).unwrap();
++        assert_eq!(idx, 0);
++        assert!(dist >= 0.99);
++    }
++
++    #[test]
++    fn smart_search_fuzzy_match() {
++        let titles = ["Solo Leveling (Novel)", "One Piece", "Berserk"];
++        let (idx, _) = smart_library_search("[Solo Leveling] Novel", &titles, 0.7).unwrap();
++        assert_eq!(idx, 0);
++    }
++
++    #[test]
++    fn smart_search_no_match() {
++        let titles = ["One Piece", "Berserk"];
++        assert!(smart_library_search("zzzz qqqq", &titles, 0.7).is_none());
++    }
++
++    #[test]
++    fn smart_search_single_candidate_is_perfect() {
++        // A query equal to the title: similarity 1.0.
++        let titles = ["Only Manga Here"];
++        let (idx, dist) = smart_library_search("only manga here", &titles, 0.7).unwrap();
++        assert_eq!(idx, 0);
++        assert!((dist - 1.0).abs() < 1e-9);
++    }
++
++    #[test]
++    fn deep_queries_variants() {
++        let qs = deep_queries("one two three");
++        assert_eq!(
++            qs,
++            vec![
++                "one two three".to_string(),
++                "three one".to_string(), // two longest, sorted by length desc
++                "three".to_string(),     // longest
++                "one two".to_string(),   // first two
++                "one".to_string(),       // first
++            ]
++        );
++    }
++}
++
++#[cfg(test)]
++#[allow(dead_code)]
++mod debug_shims {
++    use super::*;
++    #[test]
++    fn debug_clean() {
++        println!("clean('[Solo Leveling] Novel') = {:?}", clean_title("[Solo Leveling] Novel"));
++        println!("clean('Solo Leveling (Novel)') = {:?}", clean_title("Solo Leveling (Novel)"));
++        println!("clean('One Piece') = {:?}", clean_title("One Piece"));
++        println!("clean('Berserk') = {:?}", clean_title("Berserk"));
++        println!("queries(novel) = {:?}", deep_queries("novel"));
++    }
++}
+diff --git a/rust/tachiris/src/imageops.rs b/rust/tachiris/src/imageops.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ddb82b299918aca5082c5eb234c661a9be646016
+--- /dev/null
++++ b/rust/tachiris/src/imageops.rs
+@@ -0,0 +1,668 @@
++//! Ports of the reader's `ImageUtil` Kotlin transforms. Each function mirrors
++//! the exact integer math and sampling of the Kotlin original, including its
++//! quirks (the split stretch when side padding is set), so pages render the
++//! same as before, only faster.
++//!
++//! The view-based cores work on borrowed pixels ([`FrameView`]), which lets
++//! the JNI layer feed a decoder's direct `ByteBuffer` straight in for
++//! merging without a copy; the JPEG-byte wrappers decode first.
++
++use crate::frame::{decode_jpeg, encode_jpeg, Frame, FrameView};
++
++/// `ImageUtil.splitInHalf(imageSource, side, sidePadding)`:
++/// half of the page the reading order shows first, re-encoded as JPEG.
++///
++/// The Kotlin version draws the `w/2`-wide source half into a
++/// `w/2 + sidePadding`-wide destination, which stretches the half when the SY
++/// split-page center margin is on. `Canvas.drawBitmap` with the default paint
++/// samples nearest-neighbour, so this does too.
++pub fn split_in_half(data: &[u8], right_side: bool, side_padding: i32) -> Result<Vec<u8>, String> {
++    let frame = decode_jpeg(data)?;
++    split_view(&frame.view(), right_side, side_padding)
++}
++
++pub fn split_view(view: &FrameView, right_side: bool, side_padding: i32) -> Result<Vec<u8>, String> {
++    let w2 = view.w / 2;
++    let src_x0 = if right_side { view.w - w2 } else { 0 };
++    let dst_w = w2 + side_padding.max(0) as usize;
++    if dst_w == 0 || w2 == 0 {
++        return Err("split destination is empty".into());
++    }
++    let mut out = Frame::try_new(dst_w, view.h)?;
++    for y in 0..view.h {
++        for dx in 0..dst_w {
++            // Nearest-neighbour source pixel for this destination pixel.
++            let sx = dx * w2 / dst_w;
++            out.set_pixel(dx, y, view.pixel(src_x0 + sx, y));
++        }
++    }
++    encode_jpeg(&out)
++}
++
++/// `ImageUtil.rotateImage(imageSource, degrees)` for the ±90° the reader uses
++/// (any quarter turn works). Rotation is an exact pixel remap.
++pub fn rotate_quarter(data: &[u8], quarter_turns: i32) -> Result<Vec<u8>, String> {
++    let frame = decode_jpeg(data)?;
++    rotate_view(&frame.view(), quarter_turns)
++}
++
++pub fn rotate_view(view: &FrameView, quarter_turns: i32) -> Result<Vec<u8>, String> {
++    let turns = quarter_turns.rem_euclid(4) as u32;
++    let mut out = match turns {
++        0 => return encode_jpeg(&Frame::try_from_view(view)?),
++        2 => Frame::try_new(view.w, view.h)?,
++        _ => Frame::try_new(view.h, view.w)?,
++    };
++    for y in 0..view.h {
++        for x in 0..view.w {
++            let (dx, dy) = match turns {
++                1 => (view.h - 1 - y, x),             // 90° clockwise
++                2 => (view.w - 1 - x, view.h - 1 - y), // 180°
++                _ => (y, view.w - 1 - x),             // 270°, i.e. -90°
++            };
++            out.set_pixel(dx, dy, view.pixel(x, y));
++        }
++    }
++    encode_jpeg(&out)
++}
++
++/// `ImageUtil.splitAndMerge(imageSource, upperSide)`: the two halves of a
++/// double page stacked vertically for strip readers.
++pub fn split_and_merge(data: &[u8], upper_right: bool) -> Result<Vec<u8>, String> {
++    let fram

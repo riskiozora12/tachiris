@@ -1,12 +1,12 @@
-# Build TachiyomiSY+Mihon+Rust (debug) dari patch gabungan.
-# Repo ini hanya host build sementara: workflow clone TachiyomiSY upstream
-# pada commit terpaku, apply gabung-rust.patch, build .so Rust, assembleDebug.
-name: Build TachiRis (release unsigned)
+name: Build TachiRis (release unsigned + emulator test)
 
 on:
   workflow_dispatch:
   push:
     branches: [gabung-rust]
+    paths:
+      - 'gabung-rust110.patch.part*'
+      - '.github/workflows/build-gabung-rust.yml'
 
 permissions:
   contents: write
@@ -36,10 +36,20 @@ jobs:
         working-directory: app-src
         run: |
           set -euo pipefail
-          cat ../host/gabung-rust.patch.part* > /tmp/gabung-rust.patch
+          cat ../host/gabung-rust110.patch.part* > /tmp/gabung-rust.patch
           git apply --stat /tmp/gabung-rust.patch | tail -3
           git apply /tmp/gabung-rust.patch
-          git status --short | head -20
+          grep -n 'versionName = ' app/build.gradle.kts | head -2
+
+      - name: Guard panic abort (wajib tidak ada)
+        working-directory: app-src
+        run: |
+          set -euo pipefail
+          if grep -REn '^[[:space:]]*panic[[:space:]]*=[[:space:]]*"abort"' rust/*/Cargo.toml; then
+            echo "panic=abort terlarang: catch_unwind JNI akan mati" >&2
+            exit 1
+          fi
+          echo "panic guard OK"
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -56,58 +66,134 @@ jobs:
             platform-tools
             ndk;28.0.13004108
 
-      - name: Set up Rust + target arm64
+      - name: Set up Rust + targets
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
 
-      - name: Build .so Rust arm64
+      - name: Rust tests (termasuk gate dimensi)
+        working-directory: app-src
+        run: |
+          set -o pipefail
+          cargo test --manifest-path rust/tachiris/Cargo.toml 2>&1 | tee /tmp/build.log
+          cargo test --manifest-path rust/metadatautil/Cargo.toml 2>&1 | tee -a /tmp/build.log
+
+      - name: Build .so Rust dari source (arm64, armv7, x86_64)
         working-directory: app-src
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.0.13004108
         run: |
           set -euo pipefail
           NDK_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK_BIN/aarch64-linux-android26-clang"
-          export CC_aarch64_linux_android="$NDK_BIN/aarch64-linux-android26-clang"
-          export AR_aarch64_linux_android="$NDK_BIN/llvm-ar"
-          cargo build --release --target aarch64-linux-android \
-            --manifest-path rust/metadatautil/Cargo.toml 2>&1 | tee /tmp/build.log
-          export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$NDK_BIN/armv7a-linux-androideabi26-clang"
-          export CC_armv7_linux_androideabi="$NDK_BIN/armv7a-linux-androideabi26-clang"
-          export AR_armv7_linux_androideabi="$NDK_BIN/llvm-ar"
-          cargo build --release --target armv7-linux-androideabi \
-            --manifest-path rust/metadatautil/Cargo.toml 2>&1 | tee -a /tmp/build.log
-          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a
-          cp rust/metadatautil/target/aarch64-linux-android/release/libmetadatautil_rs.so \
-            app/src/main/jniLibs/arm64-v8a/
-          cp rust/metadatautil/target/armv7-linux-androideabi/release/libmetadatautil_rs.so \
-            app/src/main/jniLibs/armeabi-v7a/
-          ls -l app/src/main/jniLibs/arm64-v8a/ app/src/main/jniLibs/armeabi-v7a/
+          build_abi() {
+            target="$1"; abi="$2"; clang="$3"; envname="$4"
+            export "CARGO_TARGET_${envname}_LINKER=$NDK_BIN/$clang"
+            export "CC_$(echo "$target" | tr '-' '_')=$NDK_BIN/$clang"
+            export "AR_$(echo "$target" | tr '-' '_')=$NDK_BIN/llvm-ar"
+            for crate in metadatautil tachiris; do
+              cargo build --release --target "$target" \
+                --manifest-path "rust/$crate/Cargo.toml" 2>&1 | tee -a /tmp/build.log
+            done
+            mkdir -p "app/src/main/jniLibs/$abi"
+            cp "rust/metadatautil/target/$target/release/libmetadatautil_rs.so" "app/src/main/jniLibs/$abi/"
+            cp "rust/tachiris/target/$target/release/libtachiris_rs.so" "app/src/main/jniLibs/$abi/"
+            ls -l "app/src/main/jniLibs/$abi/"
+          }
+          build_abi aarch64-linux-android arm64-v8a aarch64-linux-android26-clang AARCH64_LINUX_ANDROID
+          build_abi armv7-linux-androideabi armeabi-v7a armv7a-linux-androideabi26-clang ARMV7_LINUX_ANDROIDEABI
+          build_abi x86_64-linux-android x86_64 x86_64-linux-android26-clang X86_64_LINUX_ANDROID
+          # 16 KB page alignment check for arm64 native libs we built
+          for so in app/src/main/jniLibs/arm64-v8a/libmetadatautil_rs.so app/src/main/jniLibs/arm64-v8a/libtachiris_rs.so; do
+            "$NDK_BIN/llvm-readelf" -l "$so" | grep -E 'LOAD' | head -4
+          done
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Build app (release R8, unsigned)
+      - name: Build app (foss R8, unsigned, arm64+arm32)
         working-directory: app-src
         run: |
           set -o pipefail
           ./gradlew assembleFoss --max-workers=2 2>&1 | tee /tmp/build.log
+          ls -l app/build/outputs/apk/foss/
+
+      - name: Build emulator variant (debug x86_64, khusus tes)
+        working-directory: app-src
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug -PtachirisAbi=x86_64 --max-workers=2 2>&1 | tee -a /tmp/build.log
+          ls -l app/build/outputs/apk/debug/
 
       - name: Publish build log on failure
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ls -l /tmp/build.log || echo "no gradle log" > /tmp/build.log
+          ls -l /tmp/build.log || echo "no log" > /tmp/build.log
+          grep -E 'error:|e: |FAILED|FAILURE|panic' /tmp/build.log | tail -100 > build-errors.txt || true
           tail -c 2000000 /tmp/build.log > build-log.txt
           gh release delete gabung-rust-log --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
-          gh release create gabung-rust-log build-log.txt --repo "$GITHUB_REPOSITORY" \
+          gh release create gabung-rust-log build-log.txt build-errors.txt --repo "$GITHUB_REPOSITORY" \
             --title "gabung-rust build log (${GITHUB_SHA::7})" \
             --notes "Log gagal build host commit $GITHUB_SHA"
 
-      - name: Upload APK artifact
+      - name: Upload unsigned APK artifact
         uses: actions/upload-artifact@v7
         with:
           name: tachiris-unsigned-${{ github.sha }}
           path: app-src/app/build/outputs/apk/foss/*.apk
+
+      - name: Upload emulator APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: tachiris-emulator-${{ github.sha }}
+          path: app-src/app/build/outputs/apk/debug/*.apk
+
+  emulator:
+    name: Emulator test x86_64
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download emulator APK
+        uses: actions/download-artifact@v7
+        with:
+          name: tachiris-emulator-${{ github.sha }}
+          path: emu-apk
+
+      - name: Run emulator test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            set -e
+            ls -l emu-apk/
+            APK=$(ls emu-apk/*.apk | head -1)
+            adb install -r "$APK"
+            adb shell pm list packages | grep eu.kanade.tachiyomi.sy.rust
+            adb logcat -c
+            adb shell am start -n eu.kanade.tachiyomi.sy.rust.debug/eu.kanade.tachiyomi.ui.main.MainActivity || adb shell monkey -p eu.kanade.tachiyomi.sy.rust.debug -c android.intent.category.LAUNCHER 1
+            sleep 25
+            adb shell pidof eu.kanade.tachiyomi.sy.rust.debug > pid.txt || true
+            cat pid.txt
+            adb exec-out screencap -p > emulator-screen.png || true
+            adb logcat -d > emulator-logcat.txt || true
+            grep -E 'FATAL EXCEPTION|AndroidRuntime.*FATAL|Fatal signal' emulator-logcat.txt > emulator-fatal.txt || true
+            cat emulator-fatal.txt
+            test -s pid.txt
+            test ! -s emulator-fatal.txt
+
+      - name: Upload emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tachiris-emulator-evidence-${{ github.sha }}
+          path: |
+            emulator-screen.png
+            emulator-logcat.txt
+            emulator-fatal.txt
+            pid.txt
+          if-no-files-found: ignore
