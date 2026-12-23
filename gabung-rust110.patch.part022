@@ -1,4 +1,12 @@
-stanceof Map) || !((Map<?, ?>) v).containsKey("$utf16")) {
+  return true;
++            }
++        }
++        return false;
++    }
++
++    /** The string a {"$utf16": [code units]} marker stands for, or null when v is not one. */
++    private static String utf16(Object v) {
++        if (!(v instanceof Map) || !((Map<?, ?>) v).containsKey("$utf16")) {
 +            return null;
 +        }
 +        Object units = ((Map<?, ?>) v).get("$utf16");

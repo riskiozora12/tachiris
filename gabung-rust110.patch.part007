@@ -1006,7 +1006,7 @@ index c26feff3b41a42398912928716356b7b68070c6a..9becbbbb149cc034d747dfea9698f684
 diff --git a/data/src/main/java/tachiyomi/data/history/HistoryRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/history/HistoryRepositoryImpl.kt
 old mode 100644
 new mode 100755
-index fc31e19b4961395e7ff7a8704342fe485eb398db..f754256249083a76230de128036afb6e5a71c10b
+index fc31e19b4961395e7ff7a8704342fe485eb398db..3eab0d8f3af21b5825e1e485c597799c2e034d70
 --- a/data/src/main/java/tachiyomi/data/history/HistoryRepositoryImpl.kt
 +++ b/data/src/main/java/tachiyomi/data/history/HistoryRepositoryImpl.kt
 @@ -1,5 +1,6 @@
@@ -1016,7 +1016,11 @@ index fc31e19b4961395e7ff7a8704342fe485eb398db..f754256249083a76230de128036afb6e
  import app.cash.sqldelight.async.coroutines.awaitAsList
  import app.cash.sqldelight.async.coroutines.awaitAsOne
  import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
-@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
+@@ -8,9 +9,11 @@ import dev.zacsweers.metro.ContributesBinding
+ import dev.zacsweers.metro.Inject
+ import dev.zacsweers.metro.SingleIn
+ import kotlinx.coroutines.flow.Flow
++import kotlin.time.Instant
  import logcat.LogPriority
  import tachiyomi.core.common.util.system.logcat
  import tachiyomi.data.Database
@@ -1024,7 +1028,7 @@ index fc31e19b4961395e7ff7a8704342fe485eb398db..f754256249083a76230de128036afb6e
  import tachiyomi.data.subscribeToList
  import tachiyomi.domain.history.model.History
  import tachiyomi.domain.history.model.HistoryUpdate
-@@ -31,6 +33,18 @@ class HistoryRepositoryImpl(
+@@ -31,6 +34,18 @@ class HistoryRepositoryImpl(
              .subscribeToList()
      }
  
@@ -1043,7 +1047,7 @@ index fc31e19b4961395e7ff7a8704342fe485eb398db..f754256249083a76230de128036afb6e
      override suspend fun getLastHistory(): HistoryWithRelations? {
          return database.historyViewQueries
              .getLatestHistory(HistoryMapper::mapHistoryWithRelations)
-@@ -132,6 +146,31 @@ class HistoryRepositoryImpl(
+@@ -132,6 +147,31 @@ class HistoryRepositoryImpl(
          database.historyQueries.deleteHistoryByChapterIds(chapterIds = chapterIds, actionTimeSeconds = actionTimeSeconds)
      }
  
@@ -1054,12 +1058,12 @@ index fc31e19b4961395e7ff7a8704342fe485eb398db..f754256249083a76230de128036afb6e
 +    // reported number, never the deletion set).
 +    override suspend fun deleteOldHistory(cutoffMs: Long, removedAtMs: Long?): Long {
 +        return try {
-+            val removed = database.historyQueries.countOldHistory(cutoffMs).awaitAsOne()
++            val removed = database.historyQueries.countOldHistory(Instant.fromEpochMilliseconds(cutoffMs)).awaitAsOne()
 +            database.transaction {
 +                removedAtMs?.let {
-+                    database.historyQueries.queuePendingHistoryDeletionsOlderThan(cutoffMs = cutoffMs, removedAtMs = it)
++                    database.historyQueries.queuePendingHistoryDeletionsOlderThan(cutoffMs = Instant.fromEpochMilliseconds(cutoffMs), removedAtMs = Instant.fromEpochMilliseconds(it))
 +                }
-+                database.historyQueries.deleteOldHistory(cutoffMs)
++                database.historyQueries.deleteOldHistory(Instant.fromEpochMilliseconds(cutoffMs))
 +            }
 +            removed
 +        } catch (e: Exception) {
@@ -1069,7 +1073,7 @@ index fc31e19b4961395e7ff7a8704342fe485eb398db..f754256249083a76230de128036afb6e
 +    }
 +
 +    override suspend fun countOldHistory(cutoffMs: Long): Long {
-+        return database.historyQueries.countOldHistory(cutoffMs).awaitAsOne()
++        return database.historyQueries.countOldHistory(Instant.fromEpochMilliseconds(cutoffMs)).awaitAsOne()
 +    }
 +
      override suspend fun getPendingHistoryDeletions(): List<PendingHistoryDeletion> {
@@ -1899,7 +1903,7 @@ index aba59bb0fb3e39c90e6f8df5a457c5691331ebd1..61abe6cd2ae123926b123988264936f0
 diff --git a/data/src/main/sqldelight/tachiyomi/data/history.sq b/data/src/main/sqldelight/tachiyomi/data/history.sq
 old mode 100644
 new mode 100755
-index a5df598c9d60210b09463ff46dfd17022858d509..33cac165425fc34896c16e1c7b2b43656387e080
+index a5df598c9d60210b09463ff46dfd17022858d509..41a63bbcee8696e294935cc893cd1132dff1ae85
 --- a/data/src/main/sqldelight/tachiyomi/data/history.sq
 +++ b/data/src/main/sqldelight/tachiyomi/data/history.sq
 @@ -15,6 +15,11 @@ CREATE TABLE history(
@@ -1927,21 +1931,21 @@ index a5df598c9d60210b09463ff46dfd17022858d509..33cac165425fc34896c16e1c7b2b4365
 +SELECT count(*)
 +FROM history
 +WHERE read_at IS NOT NULL
-+AND read_at < CAST(:cutoffMs AS INTEGER);
++AND read_at < :cutoffMs;
 +
 +queuePendingHistoryDeletionsOlderThan:
 +INSERT OR IGNORE INTO pending_history_deletion(source_id, manga_url, chapter_url, removed_at_ms)
-+SELECT manga.source_id, manga.remote_url, chapter.remote_url, CAST(:removedAtMs AS INTEGER)
++SELECT manga.source_id, manga.remote_url, chapter.remote_url, :removedAtMs
 +FROM history
 +JOIN chapter ON chapter.id = history.chapter_id
 +JOIN manga ON manga.id = history.manga_id
 +WHERE history.read_at IS NOT NULL
-+AND history.read_at < CAST(:cutoffMs AS INTEGER);
++AND history.read_at < :cutoffMs;
 +
 +deleteOldHistory:
 +DELETE FROM history
 +WHERE read_at IS NOT NULL
-+AND read_at < CAST(:cutoffMs AS INTEGER);
++AND read_at < :cutoffMs;
 diff --git a/data/src/main/sqldelight/tachiyomi/data/manga.sq b/data/src/main/sqldelight/tachiyomi/data/manga.sq
 old mode 100644
 new mode 100755
@@ -2094,6 +2098,4 @@ index 764173813cdc82ef575a3ef98762bcffd2c7707e..8aea7a29029041ea600ee477a3b0b6f6
      state_cover_last_modified, state_initialized,
 @@ -249,6 +298,8 @@ insertReturningId:
  INSERT INTO manga(
-     source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
-     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
-+    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rati
+     source_id, remote_url, remote_title, remote_author, rem

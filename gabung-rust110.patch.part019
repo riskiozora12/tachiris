@@ -1,4 +1,8 @@
- name="onboarding_permission_analytics_description">Uygulama özelliklerini geliştirmek için anonimleştirilmiş kullanım verileri gönder.</string>
+ırmayı devre dışı bırak</string>
+     <string name="invalid_backup_file_json">JSON yedekleri desteklenmiyor</string>
+     <string name="invalid_backup_file_unknown">Yedek dosyası bozuk</string>
+@@ -785,9 +744,6 @@
+     <string name="onboarding_permission_analytics_description">Uygulama özelliklerini geliştirmek için anonimleştirilmiş kullanım verileri gönder.</string>
      <string name="pref_firebase">Kullanım İstatistikleri ve Çökme Kayıtları</string>
      <string name="action_sort_random">Rastgele</string>
 -    <string name="ext_remove">Kaldır</string>
@@ -1537,9 +1541,4 @@ index 6496ee78c9a97aec3eb4f766b45e3ca60ba1baf3..808f72ee5b2c280edbd5cf70cce91e25
 diff --git a/presentation-core/src/main/res/values/colors.xml b/presentation-core/src/main/res/values/colors.xml
 index d95de2c4ad9e98cd03b428776a2c5e4836b4c919..7a00484edeed9e2bfd5bd798b07c55a4e4751775 100755
 --- a/presentation-core/src/main/res/values/colors.xml
-+++ b/presentation-core/src/main/res/values/colors.xml
-@@ -26,6 +26,6 @@
-     <color name="md_black_1000_12">#1F000000</color>
-     <color name="md_white_1000_12">#1FFFFFFF</color>
- 
--    <color name="ic_launcher_background">#232B30</colo
++++ b

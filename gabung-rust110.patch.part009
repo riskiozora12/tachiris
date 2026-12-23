@@ -1,4 +1,8 @@
-e">التطبيق غير متوفر</string>
+جع</string>
+-    <string name="action_open_log">فتح السجل</string>
+     <string name="action_restore">إستعادة</string>
+     <string name="loading">جار التحميل…</string>
+     <string name="app_not_available">التطبيق غير متوفر</string>
 @@ -66,7 +63,6 @@
      <string name="pref_category_advanced">اﻹعدادات المتقدمة</string>
      <string name="pref_category_about">حول التطبيق</string>
@@ -1127,8 +1131,4 @@ index 1f5fba5cee9ed59c9168e1904615706db24351d2..2055e960ab12871b49a8f26b37b885ef
      <string name="action_reset">পুন:স্থাপন</string>
 -    <string name="action_undo">পূর্বাবস্থায় ফিরুন</string>
 -    <string name="action_open_log">লগ খুলুন</string>
-     <string name="action_restore">পুনরুদ্ধার করুন</string>
-     <string name="loading">লোড হচ্ছে…</string>
-     <string name="app_not_available">অ্যাপটি অনুপলব্ধ</string>
-@@ -68,7 +65,6 @@
-     <
+     <string name="action_restore">প�

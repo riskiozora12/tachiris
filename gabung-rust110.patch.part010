@@ -1,4 +1,8 @@
-string name="pref_category_advanced">অ্যাডভান্সড</string>
+��নরুদ্ধার করুন</string>
+     <string name="loading">লোড হচ্ছে…</string>
+     <string name="app_not_available">অ্যাপটি অনুপলব্ধ</string>
+@@ -68,7 +65,6 @@
+     <string name="pref_category_advanced">অ্যাডভান্সড</string>
      <string name="pref_category_about">সম্বন্ধে</string>
      <string name="pref_library_columns">প্রতি সারিতে আইটেম</string>
 -    <string name="portrait">প্রতিকৃতি</string>
@@ -1278,8 +1282,4 @@ index f6f01415dfdf329065e8a21cd063768df3989d74..cce8eda06133c5e5df5040a9da4f6041
 -    <string name="manga_display_interval_title">Schätzt alle</string>
 -    <string name="manga_display_modified_interval_title">Aktualisiert alle</string>
      <string name="track_delete_text">Dies wird das lokale Tracking entfernen.</string>
-     <string name="track_delete_remote_text">Auch aus %s entfernen</string>
-     <string name="action_ok">OK</string>
-@@ -728,10 +690,8 @@
-     <string name="pref_onboarding_guide">Einführungstour</string>
-     <string name="onboarding_guides_new_user">Neu bei %s? Wir empfehlen dir, unseren Einstiegsleitf
+     <string name="track_delete_remote_text">Auch aus %s entfernen</string
