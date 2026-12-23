@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<changelog bulletedList="true">
+    <changelogversion versionName="1.1.0" changeDate="December 23, 2026">
+        <changelogtext>[b]Update besar: jauh lebih ringan di HP kentang[/b]</changelogtext>
+        <changelogtext>Mesin gambar Rust: split, rotasi, gabung halaman, strip webtoon, dan latar halaman diproses native dengan cadangan Kotlin otomatis</changelogtext>
+        <changelogtext>Perpustakaan tidak lagi dimuat dua kali dan query-nya jauh lebih ramping</changelogtext>
+        <changelogtext>Update perpustakaan hemat kuota dan baterai: tidak ada lagi pengambilan data ganda per manga</changelogtext>
+        <changelogtext>Startup lebih cepat: pekerjaan berat ditunda sampai layar pertama tampil, splash tanpa jeda</changelogtext>
+        <changelogtext>Instant Resume: buka aplikasi langsung ke halaman terakhir yang dibaca, bisa dimatikan di Pengaturan Pembaca</changelogtext>
+        <changelogtext>Riwayat dimuat per halaman dan database dirawat otomatis saat idle supaya tidak membengkak</changelogtext>
+        <changelogtext>Firebase dibuang; laporan crash tetap lokal di aplikasi</changelogtext>
+    </changelogversion>
+    <changelogversion versionName="1.0.1" changeDate="December 22, 2026">
+        <changelogtext>[b]Tombol Percayai semua[/b] untuk ekstensi yang belum terpercaya, sekali tekan dengan konfirmasi</changelogtext>
+        <changelogtext>Store Keiyoushi sudah terpasang dan aktif sejak instalasi pertama</changelogtext>
+        <changelogtext>Repo ekstensi lain bisa dinyalakan atau dimatikan dari pengaturan store</changelogtext>
+        <changelogtext>Update ekstensi dicek otomatis di latar belakang dari store yang aktif dan diberitahukan; tombol Perbarui semua memperbaruinya satu-satu lewat installer sistem supaya ekstensi tidak hilang bila aplikasi dihapus</changelogtext>
+        <changelogtext>Installer Shizuku bisa dipilih di Pengaturan Lanjutan: update ekstensi diam-diam tanpa prompt tapi tetap terpasang di sistem; bila Shizuku mati, kembali ke installer sistem</changelogtext>
+        <changelogtext>Link GitHub kita ada di Tentang, dan update TachiRis bisa dicek serta dipasang langsung dari dalam aplikasi</changelogtext>
+        <changelogtext>Filter bahasa ekstensi tidak kosong lagi sebelum store dimuat</changelogtext>
+        <changelogtext>Tombol Atur ulang di filter feed sumber sekarang benar-benar memuat ulang filter dari ekstensi</changelogtext>
+        <changelogtext>Lebih ringan di HP kentang: katalog ekstensi tidak diunduh ulang terus-menerus, ikon ekstensi lebih kecil, animasi daftar dimatikan</changelogtext>
+    </changelogversion>
+    <changelogversion versionName="1.0.0" changeDate="December 22, 2026">
+        <changelogtext>[b]Rilis pertama TachiRis[/b]</changelogtext>
+        <changelogtext>Nama dan logo TR baru, tanpa branding lama</changelogtext>
+        <changelogtext>Build release teroptimasi, ukuran APK lebih kecil, tersedia versi 64-bit dan 32-bit</changelogtext>
+        <changelogtext>Sebagian logika berjalan di Rust, dengan cadangan otomatis bila gagal dimuat</changelogtext>
+        <changelogtext>Restore backup .tachibk tetap didukung</changelogtext>
+    </changelogversion>
+</changelog>

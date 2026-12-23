@@ -1,0 +1,113 @@
+CREATE VIEW historyView AS
+SELECT
+    history.id AS id,
+    manga.id AS mangaId,
+    chapter.id AS chapterId,
+    manga.remote_title AS title,
+    manga.remote_cover AS thumbnailUrl,
+    manga.source_id AS sourceId,
+    manga.user_favorite_at IS NOT NULL AS favorite,
+    manga.state_cover_last_modified AS coverLastModified,
+    chapter.remote_number AS chapterNumber,
+    history.read_at AS readAt,
+    history.read_duration AS readDuration,
+    max_read.read_at AS maxReadAt,
+    max_read.chapter_id AS maxReadAtChapterId,
+    -- SY -->
+    manga.user_title AS userTitle,
+    manga.user_thumbnail_url AS userThumbnailUrl
+    -- SY <--
+FROM manga
+JOIN chapter
+ON manga.id = chapter.manga_id
+JOIN history
+ON chapter.id = history.chapter_id
+JOIN (
+    SELECT manga_id, chapter_id, MAX(read_at) AS read_at
+    FROM history
+    GROUP BY manga_id
+) AS max_read
+ON chapter.manga_id = max_read.manga_id;
+
+history:
+SELECT
+id,
+mangaId,
+chapterId,
+title,
+thumbnailUrl,
+sourceId,
+favorite,
+coverLastModified,
+chapterNumber,
+readAt,
+readDuration,
+-- SY -->
+userTitle,
+userThumbnailUrl
+-- SY <--
+FROM historyView
+WHERE historyView.readAt IS NOT NULL
+AND maxReadAtChapterId = historyView.chapterId
+AND lower(historyView.title) LIKE ('%' || :query || '%')
+ORDER BY readAt DESC;
+
+-- Item 4/P1: paged variants of the query above — the History screen loads the table in
+-- LIMIT/OFFSET windows instead of materializing every row at once. Keep the WHERE/ORDER
+-- identical to `history` so pages are windows of the same result set.
+historyCount:
+SELECT count(*)
+FROM historyView
+WHERE historyView.readAt IS NOT NULL
+AND maxReadAtChapterId = historyView.chapterId
+AND lower(historyView.title) LIKE ('%' || :query || '%');
+
+historyPaged:
+SELECT
+id,
+mangaId,
+chapterId,
+title,
+thumbnailUrl,
+sourceId,
+favorite,
+coverLastModified,
+chapterNumber,
+readAt,
+readDuration,
+-- SY -->
+userTitle,
+userThumbnailUrl
+-- SY <--
+FROM historyView
+WHERE historyView.readAt IS NOT NULL
+AND maxReadAtChapterId = historyView.chapterId
+AND lower(historyView.title) LIKE ('%' || :query || '%')
+ORDER BY readAt DESC
+LIMIT :limit OFFSET :offset;
+
+getLatestHistory:
+SELECT
+history.id AS id,
+manga.id AS mangaId,
+chapter.id AS chapterId,
+manga.remote_title AS title,
+manga.remote_cover AS thumbnailUrl,
+manga.source_id AS sourceId,
+manga.user_favorite_at IS NOT NULL AS favorite,
+manga.state_cover_last_modified AS coverLastModified,
+chapter.remote_number AS chapterNumber,
+history.read_at AS readAt,
+history.read_duration AS readDuration,
+-- SY -->
+manga.user_title AS userTitle,
+manga.user_thumbnail_url AS userThumbnailUrl
+-- SY <--
+FROM history
+JOIN manga
+ON manga.id = history.manga_id
+JOIN chapter
+ON chapter.id = history.chapter_id
+WHERE history.read_at IS NOT NULL
+ORDER BY history.read_at DESC
+LIMIT 1;

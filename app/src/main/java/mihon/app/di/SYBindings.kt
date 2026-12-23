@@ -1,0 +1,63 @@
+package mihon.app.di
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.preference.PreferenceManager
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
+import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.tachiyomi.core.security.SecurityPreferences
+import eu.kanade.tachiyomi.util.storage.CbzCrypto
+import tachiyomi.data.Database
+import tachiyomi.data.manga.FavoritesEntryRepositoryImpl
+import tachiyomi.data.manga.MangaMergeRepositoryImpl
+import tachiyomi.data.source.FeedSavedSearchRepositoryImpl
+import tachiyomi.domain.manga.repository.FavoritesEntryRepository
+import tachiyomi.domain.manga.repository.MangaMergeRepository
+import tachiyomi.domain.source.repository.FeedSavedSearchRepository
+import tachiyomi.source.local.LocalSourceAllowHiddenFiles
+import xyz.nulldev.ts.api.http.serializer.FilterSerializer
+
+/**
+ * SY-specific file
+ * Metro bindings for SY specific repositories and singletons.
+ */
+@BindingContainer
+object SYBindings {
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun providesSharedPreferences(context: Context): SharedPreferences =
+        PreferenceManager.getDefaultSharedPreferences(context)
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun providesLocalSourceAllowHiddenFiles(sourcePreferences: SourcePreferences): LocalSourceAllowHiddenFiles =
+        LocalSourceAllowHiddenFiles { sourcePreferences.allowLocalSourceHiddenFolders.get() }
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun providesFilterSerializer(): FilterSerializer = FilterSerializer()
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun providesMangaMergeRepository(database: Database): MangaMergeRepository =
+        MangaMergeRepositoryImpl(database)
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun providesFavoritesEntryRepository(database: Database): FavoritesEntryRepository =
+        FavoritesEntryRepositoryImpl(database)
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun providesFeedSavedSearchRepository(database: Database): FeedSavedSearchRepository =
+        FeedSavedSearchRepositoryImpl(database)
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun providesCbzCrypto(securityPreferences: SecurityPreferences): CbzCrypto =
+        CbzCrypto(securityPreferences)
+}

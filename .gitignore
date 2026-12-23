@@ -1,0 +1,35 @@
+# Build files
+.gradle
+.kotlin
+build
+
+# IDE files
+*.iml
+.idea/*
+!.idea/icon.png
+/captures
+
+# Configuration files
+local.properties
+
+# macOS specific files
+.DS_Store
+
+# SY ignores
+google-services.json
+/app/src/main/assets/client_secrets.json
+*.apk
+
+# Signing and secrets (never commit)
+*.keystore
+*.jks
+*.p12
+keystore.properties
+local.properties
+.env
+*.env
+
+# Native build output (rebuilt from rust/ source)
+app/src/main/jniLibs/**/*.so
+rust/target/
+target/

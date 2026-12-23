@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<changelog bulletedList="true">
+    <changelogversion versionName="1.0.1" changeDate="December 22, 2026">
+        <changelogtext>[b]Tombol Percayai semua[/b] untuk ekstensi yang belum terpercaya, sekali tekan dengan konfirmasi</changelogtext>
+        <changelogtext>Store Keiyoushi sudah terpasang dan aktif sejak instalasi pertama</changelogtext>
+        <changelogtext>Repo ekstensi lain bisa dinyalakan atau dimatikan dari pengaturan store</changelogtext>
+        <changelogtext>Update ekstensi dicek otomatis di latar belakang dari store yang aktif dan diberitahukan; tombol Perbarui semua memperbaruinya satu-satu lewat installer sistem supaya ekstensi tidak hilang bila aplikasi dihapus</changelogtext>
+        <changelogtext>Installer Shizuku bisa dipilih di Pengaturan Lanjutan: update ekstensi diam-diam tanpa prompt tapi tetap terpasang di sistem; bila Shizuku mati, kembali ke installer sistem</changelogtext>
+        <changelogtext>Link GitHub kita ada di Tentang, dan update TachiRis bisa dicek serta dipasang langsung dari dalam aplikasi</changelogtext>
+        <changelogtext>Filter bahasa ekstensi tidak kosong lagi sebelum store dimuat</changelogtext>
+        <changelogtext>Tombol Atur ulang di filter feed sumber sekarang benar-benar memuat ulang filter dari ekstensi</changelogtext>
+        <changelogtext>Lebih ringan di HP kentang: katalog ekstensi tidak diunduh ulang terus-menerus, ikon ekstensi lebih kecil, animasi daftar dimatikan</changelogtext>
+    </changelogversion>
+    <changelogversion versionName="1.0.0" changeDate="December 22, 2026">
+        <changelogtext>[b]Rilis pertama TachiRis[/b]</changelogtext>
+        <changelogtext>Nama dan logo TR baru, tanpa branding lama</changelogtext>
+        <changelogtext>Build release teroptimasi, ukuran APK lebih kecil, tersedia versi 64-bit dan 32-bit</changelogtext>
+        <changelogtext>Sebagian logika berjalan di Rust, dengan cadangan otomatis bila gagal dimuat</changelogtext>
+        <changelogtext>Restore backup .tachibk tetap didukung</changelogtext>
+    </changelogversion>
+</changelog>

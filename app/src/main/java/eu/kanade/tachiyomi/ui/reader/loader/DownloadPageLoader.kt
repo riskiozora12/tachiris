@@ -1,0 +1,74 @@
+package eu.kanade.tachiyomi.ui.reader.loader
+
+import android.content.Context
+import com.hippo.unifile.UniFile
+import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.download.DownloadProvider
+import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
+import eu.kanade.tachiyomi.util.storage.CbzCrypto
+import mihon.core.archive.archiveReader
+import tachiyomi.domain.manga.model.Manga
+
+/**
+ * Loader used to load a chapter from the downloaded chapters.
+ */
+internal class DownloadPageLoader(
+    private val context: Context,
+    private val chapter: ReaderChapter,
+    private val manga: Manga,
+    private val source: Source,
+    private val downloadManager: DownloadManager,
+    private val downloadProvider: DownloadProvider,
+    // SY -->
+    private val readerPreferences: ReaderPreferences,
+    private val cbzCrypto: CbzCrypto,
+    // SY <--
+) : PageLoader() {
+
+    private var archivePageLoader: ArchivePageLoader? = null
+
+    override var isLocal: Boolean = true
+
+    override suspend fun getPages(): List<ReaderPage> {
+        val dbChapter = chapter.chapter
+        val chapterPath = downloadProvider.findChapterDir(
+            dbChapter.name,
+            dbChapter.scanlator,
+            dbChapter.url,
+            /* SY --> */ manga.ogTitle, /* SY <-- */
+            source,
+        )
+        return if (chapterPath?.isFile == true) {
+            getPagesFromArchive(chapterPath)
+        } else {
+            getPagesFromDirectory()
+        }
+    }
+
+    override fun recycle() {
+        super.recycle()
+        archivePageLoader?.recycle()
+    }
+
+    private suspend fun getPagesFromArchive(file: UniFile): List<ReaderPage> {
+        val loader = ArchivePageLoader(file.archiveReader(context, /* SY --> */cbzCrypto::getDecryptedPasswordCbz/* SY <-- */), /* SY --> */context, readerPreferences/* SY <-- */).also { archivePageLoader = it }
+        return loader.getPages()
+    }
+
+    private suspend fun getPagesFromDirectory(): List<ReaderPage> {
+        val files = downloadManager.getPageFiles(source, manga, chapter.chapter)
+        return files.mapIndexed { index, file ->
+            ReaderPage(index) { file.openInputStream() }.apply {
+                status = Page.State.Ready
+            }
+        }
+    }
+
+    override suspend fun loadPage(page: ReaderPage) {
+        archivePageLoader?.loadPage(page)
+    }
+}

@@ -1,0 +1,92 @@
+package eu.kanade.tachiyomi.extension
+
+import android.content.Context
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkerParameters
+import eu.kanade.tachiyomi.util.system.PeriodicScheduleGuard
+import eu.kanade.tachiyomi.util.system.workManager
+import logcat.LogPriority
+import mihon.app.di.appGraph
+import tachiyomi.core.common.util.system.logcat
+import java.util.concurrent.TimeUnit
+
+/**
+ * SY-specific file
+ *
+ * Periodically checks enabled stores for extension updates. Extensions
+ * stay system-installed and survive deleting the app: with Shizuku chosen
+ * and ready they update silently here, otherwise the user is notified and
+ * updates through the system installer ("Update all" button), which
+ * prompts per extension. Bounded: one run at a time, network +
+ * battery-not-low constraints, exponential backoff.
+ */
+class ExtensionAutoUpdateWorker(
+    private val context: Context,
+    workerParams: WorkerParameters,
+) : CoroutineWorker(context, workerParams) {
+
+    override suspend fun doWork(): Result {
+        val graph = context.appGraph
+        if (!graph.sourcePreferences.autoUpdateExtensions.get()) {
+            return Result.success()
+        }
+        return try {
+            val waiting = graph.extensionManager.checkExtensionUpdatesInBackground()
+            logcat(LogPriority.INFO) { "Extension update check: $waiting updates waiting" }
+            Result.success()
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "Extension update check failed" }
+            // Bounded retry through WorkManager backoff, never a tight loop
+            if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
+        }
+    }
+
+    companion object {
+        private const val TAG = "extension_auto_update"
+        private const val MAX_ATTEMPTS = 3
+
+        // Item 3/S4: everything this schedule is built from. If any of it ever changes in code,
+        // the signature changes and the schedule gets re-enqueued on the next guarded call.
+        private const val SCHEDULE_SIGNATURE = "12h|1h|CONNECTED|batteryNotLow|EXPONENTIAL-30m"
+
+        // Item 3/S4: guarded by PeriodicScheduleGuard — with an unchanged schedule this is a
+        // no-op, so per-launch callers (MainActivity) and per-action callers (ExtensionStores
+        // screens) stop resetting the periodic work every time.
+        fun setupTask(context: Context, force: Boolean = false) {
+            val lastSchedule = PeriodicScheduleGuard.signaturePref(context.appGraph.preferenceStore, TAG)
+            val enabled = context.appGraph.sourcePreferences.autoUpdateExtensions.get()
+            val signature = if (enabled) SCHEDULE_SIGNATURE else ""
+            if (!PeriodicScheduleGuard.shouldEnqueue(lastSchedule, signature, force)) return
+
+            if (!enabled) {
+                context.workManager.cancelUniqueWork(TAG)
+            } else {
+                val constraints = Constraints(
+                    requiredNetworkType = NetworkType.CONNECTED,
+                    requiresBatteryNotLow = true,
+                )
+                val request = PeriodicWorkRequestBuilder<ExtensionAutoUpdateWorker>(
+                    12,
+                    TimeUnit.HOURS,
+                    1,
+                    TimeUnit.HOURS,
+                )
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
+                    .setConstraints(constraints)
+                    .addTag(TAG)
+                    .build()
+                context.workManager.enqueueUniquePeriodicWork(
+                    TAG,
+                    ExistingPeriodicWorkPolicy.UPDATE,
+                    request,
+                )
+            }
+            PeriodicScheduleGuard.markEnqueued(lastSchedule, signature)
+        }
+    }
+}

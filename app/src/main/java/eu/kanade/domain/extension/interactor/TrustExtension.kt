@@ -1,0 +1,87 @@
+package eu.kanade.domain.extension.interactor
+
+import android.content.pm.PackageInfo
+import androidx.core.content.pm.PackageInfoCompat
+import dev.zacsweers.metro.Inject
+import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.tachiyomi.extension.model.Extension
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import mihon.domain.extension.model.ExtensionStore
+import mihon.domain.extension.repository.ExtensionStoreRepository
+import tachiyomi.core.common.preference.getAndSet
+
+@Inject
+class TrustExtension(
+    private val repository: ExtensionStoreRepository,
+    private val preferences: SourcePreferences,
+) {
+
+    fun isTrusted(pkgInfo: PackageInfo, fingerprints: List<String>, stores: List<ExtensionStore>): Boolean {
+        val trustedFingerprints = stores.mapTo(HashSet()) { it.signingKey }
+        val key = "${pkgInfo.packageName}:${PackageInfoCompat.getLongVersionCode(pkgInfo)}:${fingerprints.last()}"
+        return trustedFingerprints.any { fingerprints.contains(it) } || key in preferences.trustedExtensions.get()
+    }
+
+    fun trust(pkgName: String, versionCode: Long, signatureHash: String) {
+        preferences.trustedExtensions.getAndSet { exts ->
+            // Remove previously trusted versions
+            val removed = exts.filterNot { it.startsWith("$pkgName:") }.toMutableSet()
+
+            removed.also { it += "$pkgName:$versionCode:$signatureHash" }
+        }
+    }
+
+    // SY -->
+    /**
+     * Trusts every given extension in one preference write, so the reload
+     * triggered by the trust change runs once instead of once per extension.
+     */
+    fun trustAll(extensions: List<Extension.NotLoaded>) {
+        val untrusted = extensions.mapNotNull { extension ->
+            val reason = extension.reason as? Extension.NotLoaded.Reason.Untrusted ?: return@mapNotNull null
+            extension to reason.signatureHash
+        }
+        if (untrusted.isEmpty()) return
+
+        preferences.trustedExtensions.getAndSet { exts ->
+            val pkgNames = untrusted.mapTo(HashSet()) { it.first.pkgName }
+            val removed = exts
+                .filterNot { entry -> pkgNames.any { entry.startsWith("$it:") } }
+                .toMutableSet()
+
+            removed.also {
+                untrusted.forEach { (extension, signatureHash) ->
+                    it += "${extension.pkgName}:${extension.versionCode}:$signatureHash"
+                }
+            }
+        }
+    }
+    // SY <--
+
+    fun revokeAll() {
+        preferences.trustedExtensions.delete()
+    }
+
+    /**
+     * Emits whenever what counts as trusted changes, either because a store was added or removed or
+     * because an extension was trusted or had its trust revoked. Both sources replay their current
+     * value, which is dropped.
+     */
+    fun changes(): Flow<Unit> {
+        return merge(
+            // Stores are rewritten whenever their index is refreshed, so only their keys matter here
+            repository.getAllAsFlow()
+                .map { stores -> stores.mapTo(HashSet()) { it.signingKey } }
+                .distinctUntilChanged()
+                .drop(1),
+            preferences.trustedExtensions.changes()
+                .distinctUntilChanged()
+                .drop(1),
+        )
+            .map {}
+    }
+}

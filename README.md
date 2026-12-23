@@ -45,15 +45,25 @@ be turned off in settings).
 
 ## Building
 
-This repository is the build host. The `gabung-rust` branch contains
-the merge patch (`gabung-rust.patch.part*`) and the GitHub Actions
-workflows in `.github/workflows/`:
+This repository contains the complete TachiRis source code (version
+1.1.0): the Android app (Kotlin/Jetpack Compose) and the Rust crates
+under `rust/` (`metadatautil` and the image hot-path crate), connected
+over JNI with Kotlin fallbacks.
 
-1. The workflow clones TachiyomiSY at a pinned commit.
-2. The combined SY + Mihon + Rust patch is applied.
-3. The Rust library is built for arm64-v8a and armeabi-v7a.
-4. The release APKs are built, signed, and published as the
-   `tachiris.apk` and `tachiris-arm32.apk` release assets.
+Requirements: JDK 25, Android SDK, NDK 28, and a Rust toolchain with
+the `aarch64-linux-android` and `armv7-linux-androideabi` targets.
+
+1. Build the Rust libraries for both ABIs and place the resulting
+   `.so` files under `app/src/main/jniLibs/<abi>/` (see
+   `rust/build.sh`). Prebuilt native libraries are not committed.
+2. Build the app: `./gradlew assembleFoss` produces the optimized
+   (R8 + baseline profile) APKs, split per ABI.
+3. Sign with your own keystore. The release signing key is private
+   and is not part of this repository, so self-built APKs will not
+   update over the official builds.
+
+The `gabung-rust` branch keeps the earlier patch-based build host for
+reference; `main` is the full source tree.
 
 ## License
 

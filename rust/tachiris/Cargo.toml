@@ -1,0 +1,24 @@
+[package]
+name = "tachiris-rs"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+publish = false
+description = "TachiRis native hot paths: reader image transforms, webtoon strip slicing and smart-search ranking"
+
+[lib]
+name = "tachiris_rs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+zune-jpeg = { version = "0.5", default-features = false, features = ["x86", "std"] }
+jpeg-encoder = "0.7"
+jni = "0.21"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+strip = true
+# panic = "abort" is deliberately NOT set: the JNI bridge catches unwinding
+# panics, an abort would take the whole app process down with it.

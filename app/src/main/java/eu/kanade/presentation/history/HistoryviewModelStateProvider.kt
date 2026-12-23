@@ -1,0 +1,111 @@
+package eu.kanade.presentation.history
+
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import eu.kanade.tachiyomi.ui.history.HistoryViewModel
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import tachiyomi.domain.history.model.HistoryWithRelations
+import tachiyomi.domain.manga.model.MangaCover
+import kotlin.random.Random
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+
+// Item 4/P1: the screen's list now arrives through LazyPagingItems instead of State.list, so the
+// provider only carries the state the screen still reads (search query + dialog) and the row
+// examples moved to [buildPreviewItems] for the preview composable to feed into the paged API.
+class HistoryviewModelStateProvider : PreviewParameterProvider<HistoryViewModel.State> {
+
+    private val multiPage = HistoryViewModel.State(
+        searchQuery = null,
+        dialog = null,
+    )
+
+    private val shortRecent = HistoryViewModel.State(
+        searchQuery = null,
+        dialog = null,
+    )
+
+    private val shortFuture = HistoryViewModel.State(
+        searchQuery = null,
+        dialog = null,
+    )
+
+    private val empty = HistoryViewModel.State(
+        searchQuery = null,
+        dialog = null,
+    )
+
+    private val loadingWithSearchQuery = HistoryViewModel.State(
+        searchQuery = "Example Search Query",
+    )
+
+    private val loading = HistoryViewModel.State(
+        searchQuery = null,
+        dialog = null,
+    )
+
+    override val values: Sequence<HistoryViewModel.State> = sequenceOf(
+        multiPage,
+        shortRecent,
+        shortFuture,
+        empty,
+        loadingWithSearchQuery,
+        loading,
+    )
+
+    companion object {
+        /** The rows the preview composable feeds into the paged API. */
+        internal fun buildPreviewItems(): List<HistoryUiModel> {
+            return listOf(HistoryUiModelExamples.headerToday)
+                .plus(HistoryUiModelExamples.items().take(3))
+                .plus(HistoryUiModelExamples.header { it.minus(1.days) })
+                .plus(HistoryUiModelExamples.items().take(1))
+                .plus(HistoryUiModelExamples.header { it.minus(2.days) })
+                .plus(HistoryUiModelExamples.items().take(7))
+        }
+    }
+
+    private object HistoryUiModelExamples {
+        val headerToday = header()
+        val headerTomorrow =
+            HistoryUiModel.Header(Clock.System.now().plus(1.days).toLocalDateTime(TimeZone.currentSystemDefault()).date)
+
+        fun header(instantBuilder: (Instant) -> Instant = { it }) =
+            HistoryUiModel.Header(
+                instantBuilder(Clock.System.now()).toLocalDateTime(TimeZone.currentSystemDefault()).date,
+            )
+
+        fun items() = sequence {
+            var count = 1
+            while (true) {
+                yield(randItem { it.copy(/* SY --> */ogTitle = /* SY <-- */ "Example Title $count") })
+                count += 1
+            }
+        }
+
+        fun randItem(historyBuilder: (HistoryWithRelations) -> HistoryWithRelations = { it }) =
+            HistoryUiModel.Item(
+                historyBuilder(
+                    HistoryWithRelations(
+                        id = Random.nextLong(),
+                        chapterId = Random.nextLong(),
+                        mangaId = Random.nextLong(),
+                        // SY -->
+                        ogTitle = "Test Title",
+                        // SY <--
+                        chapterNumber = Random.nextDouble(),
+                        readAt = Clock.System.now(),
+                        readDuration = Random.nextLong(),
+                        coverData = MangaCover(
+                            mangaId = Random.nextLong(),
+                            sourceId = Random.nextLong(),
+                            isMangaFavorite = Random.nextBoolean(),
+                            /* SY --> */ ogUrl /* SY <-- */ = "https://example.com/cover.png",
+                            lastModified = Instant.fromEpochMilliseconds(Random.nextLong()),
+                        ),
+                    ),
+                ),
+            )
+    }
+}

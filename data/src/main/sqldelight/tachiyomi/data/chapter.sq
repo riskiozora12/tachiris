@@ -1,0 +1,314 @@
+import tachiyomi.domain.chapter.model.ChapterStats;
+import tachiyomi.domain.chapter.model.ChapterThumbnail;
+import kotlin.Boolean;
+import kotlin.Int;
+import kotlin.String;
+import kotlin.collections.List;
+import kotlin.time.Instant;
+import kotlinx.serialization.json.JsonObject;
+
+CREATE TABLE chapter(
+    id INTEGER NOT NULL PRIMARY KEY,
+    manga_id INTEGER NOT NULL,
+    remote_url TEXT NOT NULL,
+    remote_name TEXT NOT NULL,
+    remote_scanlators TEXT AS List<String> NOT NULL,
+    remote_volume TEXT,
+    remote_number TEXT,
+    remote_date_upload INTEGER AS Instant,
+    remote_order INTEGER NOT NULL,
+    remote_memo BLOB AS JsonObject NOT NULL,
+    remote_language TEXT,
+    remote_content_access INTEGER NOT NULL,
+    remote_unlock_at INTEGER AS Instant,
+    remote_note TEXT,
+    remote_thumbnail TEXT AS ChapterThumbnail,
+    remote_stats TEXT AS ChapterStats NOT NULL,
+    remote_has_music INTEGER AS Boolean NOT NULL,
+    user_read INTEGER AS Boolean NOT NULL,
+    user_bookmark INTEGER AS Boolean NOT NULL,
+    user_last_page_read INTEGER AS Int NOT NULL,
+    state_date_fetch INTEGER AS Instant NOT NULL,
+    -- SY -->
+    state_last_modified_at INTEGER NOT NULL DEFAULT 0,
+    state_version INTEGER NOT NULL DEFAULT 0,
+    state_is_syncing INTEGER NOT NULL DEFAULT 0,
+    -- SY <--
+    UNIQUE(manga_id, remote_url),
+    FOREIGN KEY(manga_id) REFERENCES manga (id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX chapter_state_date_fetch_index ON chapter(state_date_fetch);
+CREATE INDEX chapter_unread_state_date_fetch_index ON chapter(state_date_fetch) WHERE user_read = 0;
+
+-- SY -->
+CREATE INDEX chapter_remote_url_index ON chapter(remote_url);
+CREATE INDEX chapter_manga_id_state_last_modified_at_index ON chapter(manga_id, state_last_modified_at);
+-- SY <--
+
+-- SY -->
+CREATE TRIGGER update_last_modified_at_chapter
+AFTER UPDATE ON chapter
+FOR EACH ROW
+WHEN new.state_is_syncing = 0 AND old.state_is_syncing = 0
+BEGIN
+  UPDATE chapter
+  SET state_last_modified_at = strftime('%s', 'now')
+  WHERE id = new.id;
+END;
+
+CREATE TRIGGER update_chapter_version AFTER UPDATE ON chapter
+WHEN new.state_is_syncing = 0 AND (
+    new.user_read != old.user_read OR
+    new.user_bookmark != old.user_bookmark OR
+    new.user_last_page_read != old.user_last_page_read
+)
+BEGIN
+    UPDATE chapter SET state_version = state_version + 1
+    WHERE id = new.id;
+END;
+-- SY <--
+
+getChapterById:
+SELECT
+    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
+    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch,
+    -- SY -->
+    state_last_modified_at, state_version, state_is_syncing
+    -- SY <--
+FROM chapter
+WHERE id = :id;
+
+getChaptersByMangaId:
+SELECT
+    C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlators, C.remote_volume, C.remote_number,
+    C.remote_date_upload, C.remote_order, C.remote_memo, C.remote_language, C.remote_content_access, C.remote_unlock_at,
+    C.remote_note, C.remote_thumbnail, C.remote_stats, C.remote_has_music, C.user_read, C.user_bookmark, C.user_last_page_read, C.state_date_fetch,
+    -- SY -->
+    C.state_last_modified_at, C.state_version, C.state_is_syncing
+    -- SY <--
+FROM chapter C
+WHERE C.manga_id = :mangaId
+AND (
+    :applyScanlatorFilter = 0
+    -- A chapter without scanlators is excluded through the empty name
+    OR EXISTS (
+        SELECT 1
+        FROM chapter EC
+        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+        WHERE EC.id = C.id
+        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+    )
+);
+
+getChaptersByMangaIds:
+-- The unique index's order, which getChaptersByMangaId returns too, so backups keep their chapter order
+SELECT
+    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
+    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch,
+    -- SY -->
+    state_last_modified_at, state_version, state_is_syncing
+    -- SY <--
+FROM chapter
+WHERE manga_id IN :mangaIds
+ORDER BY manga_id, remote_url;
+
+getChapterSummaryByMangaId:
+SELECT count(*) AS total, max(CAST(remote_number AS REAL)) AS latestChapterNumber
+FROM chapter
+WHERE manga_id = :mangaId;
+
+getScanlatorsByMangaId:
+SELECT DISTINCT remote_scanlators
+FROM chapter
+WHERE manga_id = :mangaId;
+
+getBookmarkedChaptersByMangaId:
+SELECT
+    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
+    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch,
+    -- SY -->
+    state_last_modified_at, state_version, state_is_syncing
+    -- SY <--
+FROM chapter
+WHERE manga_id = :mangaId
+AND user_bookmark;
+
+getChapterByUrlAndMangaId:
+SELECT
+    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
+    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch,
+    -- SY -->
+    state_last_modified_at, state_version, state_is_syncing
+    -- SY <--
+FROM chapter
+WHERE manga_id = :mangaId
+AND remote_url = :remoteUrl;
+
+removeChaptersWithIds:
+DELETE FROM chapter
+WHERE id IN :chapterIds;
+
+insertReturningId:
+INSERT INTO chapter(
+    manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
+    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch,
+    -- SY -->
+    state_last_modified_at, state_version, state_is_syncing
+    -- SY <--
+)
+VALUES (
+    :mangaId, :remoteUrl, :remoteName, :remoteScanlators, :remoteVolume, :remoteNumber,
+    :remoteDateUpload, :remoteOrder, :remoteMemo, :remoteLanguage, :remoteContentAccess, :remoteUnlockAt,
+    :remoteNote, :remoteThumbnail, :remoteStats, :remoteHasMusic, :userRead, :userBookmark, :userLastPageRead, :stateDateFetch,
+    -- SY -->
+    CASE WHEN :stateLastModifiedAt = 0 AND :stateIsSyncing = 0 THEN strftime('%s', 'now') ELSE :stateLastModifiedAt END,
+    :stateVersion, :stateIsSyncing
+    -- SY <--
+)
+-- Two syncs of the same entry can race; the chapter the other one already stored is skipped rather
+-- than failing the whole batch
+ON CONFLICT(manga_id, remote_url) DO NOTHING
+RETURNING id;
+
+update:
+UPDATE chapter
+SET user_read = coalesce(:userRead, user_read),
+    user_bookmark = coalesce(:userBookmark, user_bookmark),
+    user_last_page_read = coalesce(:userLastPageRead, user_last_page_read),
+    state_date_fetch = coalesce(:stateDateFetch, state_date_fetch)
+WHERE id = :id;
+
+updateFromBackup:
+UPDATE chapter
+SET user_read = coalesce(:userRead, user_read),
+    user_bookmark = coalesce(:userBookmark, user_bookmark),
+    user_last_page_read = coalesce(:userLastPageRead, user_last_page_read),
+    remote_memo = coalesce(:remoteMemo, remote_memo),
+    -- SY -->
+    state_last_modified_at = coalesce(:stateLastModifiedAt, state_last_modified_at),
+    state_version = coalesce(:stateVersion, state_version),
+    state_is_syncing = coalesce(:stateIsSyncing, state_is_syncing)
+    -- SY <--
+WHERE id = :id;
+
+updateRemote:
+UPDATE chapter
+SET remote_name = :remoteName,
+    remote_scanlators = :remoteScanlators,
+    remote_volume = :remoteVolume,
+    remote_number = :remoteNumber,
+    remote_order = :remoteOrder,
+    remote_date_upload = coalesce(:remoteDateUpload, remote_date_upload),
+    remote_memo = :remoteMemo,
+    remote_language = :remoteLanguage,
+    remote_content_access = :remoteContentAccess,
+    remote_unlock_at = :remoteUnlockAt,
+    remote_note = :remoteNote,
+    remote_thumbnail = :remoteThumbnail,
+    remote_stats = :remoteStats,
+    remote_has_music = :remoteHasMusic
+WHERE id = :id;
+
+-- SY -->
+getChapterByUrl:
+SELECT
+    id, manga_id, remote_url, remote_name, remote_scanlators, remote_volume, remote_number,
+    remote_date_upload, remote_order, remote_memo, remote_language, remote_content_access, remote_unlock_at,
+    remote_note, remote_thumbnail, remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch,
+    -- SY -->
+    state_last_modified_at, state_version, state_is_syncing
+    -- SY <--
+FROM chapter
+WHERE remote_url = :remoteUrl;
+
+-- Returns the chapters a merged entry shows, deduped per its sort mode (MergeSettings.CHAPTER_SORT_*).
+-- chapter_number_value is remote_number as a double (-1 when unknown, as Chapter.chapterNumber),
+-- only for the dedup comparisons; it is not part of the result.
+getDedupedMergedChapters:
+WITH refs AS (
+    SELECT manga_id, chapter_priority
+    FROM merged_entry
+    WHERE merge_id = :mergeId
+),
+base AS (
+    SELECT
+        C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlators, C.remote_volume,
+        C.remote_number, C.remote_date_upload, C.remote_order, C.remote_memo, C.remote_language,
+        C.remote_content_access, C.remote_unlock_at, C.remote_note, C.remote_thumbnail,
+        C.remote_stats, C.remote_has_music, C.user_read, C.user_bookmark, C.user_last_page_read,
+        C.state_date_fetch, C.state_last_modified_at, C.state_version, C.state_is_syncing,
+        CASE
+            WHEN C.remote_number IS NULL OR C.remote_number IN ('', 'nan') THEN -1
+            ELSE CAST(C.remote_number AS REAL)
+        END AS chapter_number_value,
+        R.chapter_priority
+    FROM chapter C
+    JOIN refs R
+    ON R.manga_id = C.manga_id
+    WHERE :applyScanlatorFilter = 0
+    OR EXISTS (
+        SELECT 1
+        FROM chapter EC
+        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+        WHERE EC.id = C.id
+        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+    )
+)
+SELECT
+    B.id, B.manga_id, B.remote_url, B.remote_name, B.remote_scanlators, B.remote_volume,
+    B.remote_number, B.remote_date_upload, B.remote_order, B.remote_memo, B.remote_language,
+    B.remote_content_access, B.remote_unlock_at, B.remote_note, B.remote_thumbnail,
+    B.remote_stats, B.remote_has_music, B.user_read, B.user_bookmark, B.user_last_page_read,
+    B.state_date_fetch, B.state_last_modified_at, B.state_version, B.state_is_syncing
+FROM base B
+WHERE :sortMode <= 1
+OR (:sortMode = 2 AND (
+    B.chapter_number_value < 0
+    OR NOT EXISTS (
+        SELECT 1
+        FROM base B2
+        WHERE B2.chapter_number_value = B.chapter_number_value
+        AND B2.manga_id != B.manga_id
+        AND (
+            B2.chapter_priority < B.chapter_priority
+            OR (B2.chapter_priority = B.chapter_priority AND B2.manga_id < B.manga_id)
+        )
+    )
+))
+OR (:sortMode = 3 AND B.manga_id = (
+    SELECT B2.manga_id
+    FROM base B2
+    GROUP BY B2.manga_id
+    ORDER BY COUNT(*) DESC, B2.manga_id
+    LIMIT 1
+))
+OR (:sortMode = 4 AND B.manga_id = (
+    SELECT B2.manga_id
+    FROM base B2
+    WHERE B2.chapter_number_value >= 0
+    GROUP BY B2.manga_id
+    ORDER BY MAX(B2.chapter_number_value) DESC, B2.manga_id
+    LIMIT 1
+))
+-- chapter_priority first so PRIORITY mode comes back interleaved by source priority
+ORDER BY B.chapter_priority, B.manga_id, B.remote_order;
+
+getScanlatorsByMergeId:
+SELECT DISTINCT remote_scanlators
+FROM chapter
+WHERE manga_id IN (
+    SELECT manga_id FROM merged_entry WHERE merge_id = :mergeId
+);
+
+resetIsSyncing:
+UPDATE chapter
+SET state_is_syncing = 0
+WHERE state_is_syncing = 1;
+-- SY <--
