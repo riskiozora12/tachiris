@@ -19,6 +19,7 @@ jobs:
   build:
     name: Build app
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - name: Clone host repo (patch)
         uses: actions/checkout@v7
@@ -114,8 +115,10 @@ jobs:
         working-directory: app-src
         run: |
           set -o pipefail
-          ./gradlew assembleFoss --max-workers=2 2>&1 | tee /tmp/build.log
+          ./gradlew assembleFoss --max-workers=2 2>&1 | tee -a /tmp/build.log
           ls -l app/build/outputs/apk/foss/
+          [ "$(ls app/build/outputs/apk/foss/*.apk | wc -l)" -eq 2 ]
+          for apk in app/build/outputs/apk/foss/*.apk; do unzip -l "$apk" | grep -E 'lib/(arm64-v8a|armeabi-v7a)/libtachiris_rs\.so'; unzip -l "$apk" | grep -E 'lib/(arm64-v8a|armeabi-v7a)/libmetadatautil_rs\.so'; done
 
       - name: Build emulator variant (debug x86_64, khusus tes)
         working-directory: app-src
@@ -123,6 +126,9 @@ jobs:
           set -o pipefail
           ./gradlew assembleDebug -PtachirisAbi=x86_64 --max-workers=2 2>&1 | tee -a /tmp/build.log
           ls -l app/build/outputs/apk/debug/
+          [ "$(ls app/build/outputs/apk/debug/*.apk | wc -l)" -eq 1 ]
+          unzip -l app/build/outputs/apk/debug/*.apk | grep 'lib/x86_64/libtachiris_rs.so'
+          unzip -l app/build/outputs/apk/debug/*.apk | grep 'lib/x86_64/libmetadatautil_rs.so'
 
       - name: Publish build log on failure
         if: failure()
@@ -141,18 +147,25 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: tachiris-unsigned-${{ github.sha }}
+          overwrite: true
+          if-no-files-found: error
           path: app-src/app/build/outputs/apk/foss/*.apk
 
       - name: Upload emulator APK artifact
         uses: actions/upload-artifact@v7
         with:
           name: tachiris-emulator-${{ github.sha }}
+          overwrite: true
+          if-no-files-found: error
           path: app-src/app/build/outputs/apk/debug/*.apk
 
   emulator:
     name: Emulator test x86_64
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - name: Download emulator APK
         uses: actions/download-artifact@v7
@@ -160,40 +173,85 @@ jobs:
           name: tachiris-emulator-${{ github.sha }}
           path: emu-apk
 
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Write emulator test script
+        run: |
+          cat > emu-test.sh <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          PKG=eu.kanade.tachiyomi.sy.rust.debug
+          ACT=eu.kanade.tachiyomi.ui.main.MainActivity
+          CAPTURED=0
+          capture() {
+            adb exec-out screencap -p > emulator-screen.png 2>/dev/null || true
+            adb logcat -d -b main,system,crash > emulator-logcat.txt 2>/dev/null || true
+            grep -E "FATAL EXCEPTION|Fatal signal|SIGSEGV|SIGABRT|UnsatisfiedLinkError|ANR in $PKG|Process: $PKG" emulator-logcat.txt > emulator-fatal.txt || true
+            adb shell dumpsys activity exit-info "$PKG" > exit-info.txt 2>/dev/null || true
+          }
+          trap '[ "$CAPTURED" = 1 ] || capture' EXIT
+          set -e
+          ls -l emu-apk/
+          shopt -s nullglob; APKS=(emu-apk/*.apk)
+          [ "${#APKS[@]}" -eq 1 ] || { echo "APK harus tepat 1, dapat ${#APKS[@]}"; exit 1; }
+          case "${APKS[0]}" in *x86_64*) ;; *) echo "APK bukan x86_64: ${APKS[0]}"; exit 1;; esac
+          adb wait-for-device
+          adb install -r "${APKS[0]}" | tee install.txt
+          grep -qx Success install.txt
+          adb shell pm path "$PKG"
+          adb logcat -c
+          adb shell am start -W -n "$PKG/$ACT" | tee start.txt
+          grep -q '^Status: ok' start.txt
+          PID=""
+          for _ in $(seq 1 30); do
+            PID=$(adb shell pidof "$PKG" | tr -d '\r' || true)
+            [ -n "$PID" ] && break; sleep 2
+          done
+          [ -n "$PID" ] || { echo "proses tidak hidup sesudah 60 dtk"; exit 1; }
+          sleep 15
+          adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | tee focus.txt
+          grep -q "$PKG" focus.txt
+          adb shell pidof "$PKG" | tr -d '\r' > pid.txt || true
+          capture; CAPTURED=1
+          cat pid.txt emulator-fatal.txt
+          test -s pid.txt
+          test ! -s emulator-fatal.txt
+          test -s emulator-screen.png
+          [ "$(head -c4 emulator-screen.png | od -An -tx1 | tr -d ' \n')" = 89504e47 ]
+          EOS
+          chmod +x emu-test.sh
+
       - name: Run emulator test
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          force-avd-creation: true
+          emulator-boot-timeout: 600
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: |
-            set -e
-            ls -l emu-apk/
-            APK=$(ls emu-apk/*.apk | head -1)
-            adb install -r "$APK"
-            adb shell pm list packages | grep eu.kanade.tachiyomi.sy.rust
-            adb logcat -c
-            adb shell am start -n eu.kanade.tachiyomi.sy.rust.debug/eu.kanade.tachiyomi.ui.main.MainActivity || adb shell monkey -p eu.kanade.tachiyomi.sy.rust.debug -c android.intent.category.LAUNCHER 1
-            sleep 25
-            adb shell pidof eu.kanade.tachiyomi.sy.rust.debug > pid.txt || true
-            cat pid.txt
-            adb exec-out screencap -p > emulator-screen.png || true
-            adb logcat -d > emulator-logcat.txt || true
-            grep -E 'FATAL EXCEPTION|AndroidRuntime.*FATAL|Fatal signal' emulator-logcat.txt > emulator-fatal.txt || true
-            cat emulator-fatal.txt
-            test -s pid.txt
-            test ! -s emulator-fatal.txt
+          disable-spellchecker: true
+          script: bash emu-test.sh
 
       - name: Upload emulator evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: tachiris-emulator-evidence-${{ github.sha }}
+          overwrite: true
           path: |
             emulator-screen.png
             emulator-logcat.txt
             emulator-fatal.txt
             pid.txt
-          if-no-files-found: ignore
+            install.txt
+            start.txt
+            focus.txt
+            exit-info.txt
+          if-no-files-found: warn
