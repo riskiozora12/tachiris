@@ -1,4 +1,4 @@
-ring name="status">स्थिति</string>
+    <string name="status">स्थिति</string>
      <string name="error_category_exists">इस नाम के साथ एक श्रेणी पहले से मौजूद है!</string>
 -    <string name="snack_categories_deleted">श्रेणियाँ हटाई गयी</string>
      <string name="dialog_with_checkbox_remove_description">यह इस अध्याय की पठन तिथि को निकाल देगा क्या आप निश्चित है?</string>
@@ -1307,4 +1307,4 @@ index a68c83fbb482515cae30d1cc91a3a8bb829215d8..e907577adc0a1652432465b8b6daafd5
      <string name="copy">コピー</string>
 -    <string name="download_queue_error">章のダウンロードに失敗しました。「ダウンロード」にて再試行してください</string>
      <string name="notification_new_chapters">新しい章が見つかりました</string>
-     <string name="notification_cover_update_failed">表紙を更新できませんでした</stri
+     <string name="notification_cover_update_failed">表紙を更新できませんでし�

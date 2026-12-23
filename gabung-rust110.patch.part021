@@ -1,4 +1,4 @@
-e = decode_jpeg(data)?;
+et frame = decode_jpeg(data)?;
 +    split_and_merge_view(&frame.view(), upper_right)
 +}
 +
@@ -2510,4 +2510,4 @@ index 0000000000000000000000000000000000000000..c852fdb7e3a8a24c37ee7e5b9f088eee
 +    /** The string a {"$utf16": [code units]} marker stands for, or null when v is not one. */
 +    private static String utf16(Object v) {
 +        if (!(v instanceof Map) || !((Map<?, ?>) v).containsKey("$utf16")) {
-+            ret
++        

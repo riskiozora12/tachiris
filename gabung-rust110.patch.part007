@@ -1,4 +1,4 @@
-ScrimAlpha = if (dark) MAX_SCRIM_ALPHA_DARK else MAX_SCRIM_ALPHA_LIGHT
+val maxScrimAlpha = if (dark) MAX_SCRIM_ALPHA_DARK else MAX_SCRIM_ALPHA_LIGHT
 +
 +    Box(
 +        modifier = Modifier
@@ -2097,4 +2097,4 @@ index 764173813cdc82ef575a3ef98762bcffd2c7707e..8aea7a29029041ea600ee477a3b0b6f6
      source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
      remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
 +    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
-+    remote_reading_mode, remote_external_links, remote_extra_info, rem
++    remote_reading_mode, remote_external_links, remote_extra_in

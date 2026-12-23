@@ -1,4 +1,4 @@
-gen</string>
+">Loslegen</string>
 -    <string name="onboarding_storage_selection_required">Es muss ein Ordner ausgewählt sein</string>
      <string name="onboarding_heading">Willkommen!</string>
      <string name="onboarding_guides_returning_user">%s reinstalliert?</string>
@@ -1257,4 +1257,4 @@ index 6d826fe1949a396f81d965d2ba7cf37ae41f8b5b..4aae62eec3af4350a89eae823ba00722
 @@ -787,7 +749,6 @@
      <string name="onboarding_permission_analytics">اجازه دادن به تحلیل‌ها</string>
      <string name="label_used">استفاده شده</string>
-     <string name="unknown_title">عنوان نام
+     <string name="unknown_title">عنوان

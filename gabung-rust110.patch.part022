@@ -1,4 +1,4 @@
-urn null;
+    return null;
 +        }
 +        Object units = ((Map<?, ?>) v).get("$utf16");
 +        if (((Map<?, ?>) v).size() != 1 || !(units instanceof List)) {

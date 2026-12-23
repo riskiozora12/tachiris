@@ -1,4 +1,4 @@
->
+sources>
 diff --git a/rust/README.md b/rust/README.md
 new file mode 100644
 index 0000000000000000000000000000000000000000..065d04de6567febfca7b60b772386c5a580c2efe
@@ -2975,4 +2975,4 @@ index 0000000000000000000000000000000000000000..ddb82b299918aca5082c5eb234c661a9
 +/// `ImageUtil.splitAndMerge(imageSource, upperSide)`: the two halves of a
 +/// double page stacked vertically for strip readers.
 +pub fn split_and_merge(data: &[u8], upper_right: bool) -> Result<Vec<u8>, String> {
-+    let fram
++    l

@@ -1,4 +1,4 @@
-cker_error">Geen bestandskiezer-app gevonden</string>
+file_picker_error">Geen bestandskiezer-app gevonden</string>
 -    <string name="myanimelist_relogin">Log alstublieft opnieuw in op MAL</string>
      <string name="pref_viewer_nav">Tikzones</string>
      <string name="edge_nav">Rand</string>
@@ -1384,4 +1384,4 @@ index 92b2521eff32fb837648bdc37d26176ae023e29b..e1e5a45e5fc7d334fcc2aff180a63b15
 -    <string name="source_unsupported">Источник не поддерживается</string>
      <string name="unread">Не прочитано</string>
      <string name="date">Дата</string>
-     <string name="local_fil
+     <string name="lo

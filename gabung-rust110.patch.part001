@@ -1,4 +1,4 @@
-       TextButton(onClick = { showConfirmation = false }) {
+              TextButton(onClick = { showConfirmation = false }) {
 +                        Text(text = stringResource(MR.strings.action_cancel))
 +                    }
 +                },
@@ -2025,4 +2025,4 @@ index cf9497581b15a981ae9ed6f692ee8347c1e5f499..9e7087ccb9c1ffe5636c2f93d4a5fb34
 +                if (pixels.size != width * height) return null
 +                strips.add(Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888))
 +            }
-+            re
++       

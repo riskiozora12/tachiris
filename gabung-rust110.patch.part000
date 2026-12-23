@@ -90,7 +90,7 @@ index 0000000000000000000000000000000000000000..4fa2dafe280cf9140d7bfe5572dbf71c
 +            --title "TachiyomiSY Rust debug (${GITHUB_SHA::7})" \
 +            --notes "Build debug branch gabung-rust, commit $GITHUB_SHA. applicationId berbeda dari TachiyomiSY terpasang, aman install berdampingan."
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index 187085214c91a447c62ccac5348b2dae7d29fb48..f3bb96f7b1fb478728f15628682d85e68804a378 100644
+index 187085214c91a447c62ccac5348b2dae7d29fb48..34467ece9c6584a734d482fd0eb3118f5fe3490b 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
 @@ -22,21 +22,24 @@ plugins {
@@ -192,7 +192,7 @@ index 187085214c91a447c62ccac5348b2dae7d29fb48..f3bb96f7b1fb478728f15628682d85e6
 +// TACHIRIS_BUILD_RUST=1 to rebuild as part of every build; otherwise run
 +// ./gradlew :app:buildRust directly.
 +val buildRust = tasks.register<Exec>("buildRust") {
-+    workingDir = rootProject.layout.projectDirectory.dir("rust")
++    workingDir = rootProject.layout.projectDirectory.dir("rust").asFile
 +    commandLine("sh", "build.sh")
 +}
 +if (System.getenv("TACHIRIS_BUILD_RUST") == "1") {
@@ -2119,4 +2119,4 @@ index f67fb04de23fa779f07440293f9a5af14bd734c6..83c02425aff2e364abaf53ad9e6dee21
 +                title = { Text(text = stringResource(MR.strings.db_maintenance_confirm_title)) },
 +                text = { Text(text = stringResource(MR.strings.db_maintenance_confirm_text)) },
 +                dismissButton = {
-+             
++      

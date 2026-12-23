@@ -1,4 +1,4 @@
-но подржане. \nДодирните да сазнате више.</string>
+�нично подржане. \nДодирните да сазнате више.</string>
      <string name="track_remove_date_conf_title">Уклони датум?</string>
      <string name="track_remove_start_date_conf_text">Овим уклањате претходно изабран почетни датум од %s</string>
      <string name="track_remove_finish_date_conf_text">Овим уклањате претходно изабран завршени датум од %s</string>
@@ -1114,4 +1114,4 @@ index 54cabf5de4cc3212d7f309ffa75216a21cd79e2b..86731de614b9e847ab5f91857bcea2e1
      <string name="invalid_backup_file_json">JSON yedekleri desteklenmiyor</string>
      <string name="invalid_backup_file_unknown">Yedek dosyası bozuk</string>
 @@ -785,9 +744,6 @@
-     <string name="onboarding_permission_analytics_description">Uygulama özelliklerini
+     <string name="onboarding_permission_analytics_description">Uygulama özelli

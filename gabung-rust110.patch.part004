@@ -1,4 +1,4 @@
-ontracts
+ResultContracts
  import androidx.activity.viewModels
  import androidx.compose.foundation.background
  import androidx.compose.foundation.focusable
@@ -1764,4 +1764,4 @@ index 732b8e963ee58dae52809302833df999da752e4c..61b13ec6c530475b4730c54bf3fd246e
 +    <path android:fillColor="#000000" android:fillType="evenOdd" android:pathData="M175,290 L500,290 L500,390 L405,390 L405,700 L337,755 L270,700 L270,390 L175,390 Z"/>
 +    <path android:fillColor="#000000" android:fillType="evenOdd" android:pathData="M540,290 L725,290 A127.5,127.5 0 0 1 725,545 L640,545 L640,700 L590,755 L540,700 Z M640,385 L695,385 A65,32.5 0 0 1 695,450 L640,450 Z"/>
 +    <path android:fillColor="#000000" android:fillType="evenOdd" android:pathData="M630,505 L740,505 L860,770 L725,770 Z"/>
-+    <path android:fillColor="#000000" android:fillType="evenOdd" an
++    <path android:fillColor="#000000" android:fillType="even

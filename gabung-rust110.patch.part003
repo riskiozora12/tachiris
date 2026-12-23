@@ -1,4 +1,4 @@
- }
+        }
 +                        activeSession?.let { (_, sessionId) ->
 +                            val _ = runCatching { packageInstaller.abandonSession(sessionId) }
 +                        }
@@ -2068,4 +2068,4 @@ index 017880f603c1b0664dcf92d82a7b362afc7a4a6a..ec28dd788dfdb7906e405f07acfc14ef
  import android.widget.Toast
 +import androidx.activity.compose.rememberLauncherForActivityResult
  import androidx.activity.enableEdgeToEdge
-+import androidx.activity.result.contract.ActivityResultC
++import androidx.activity.result.contract.Activity

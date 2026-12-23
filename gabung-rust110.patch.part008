@@ -1,4 +1,4 @@
-ote_trackers, remote_stats,
+fo, remote_trackers, remote_stats,
      user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
      state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
      state_cover_last_modified, state_initialized,
@@ -2207,4 +2207,4 @@ index 97a734e1a381a869748e10189c6ae3c6c13e5c1a..88c16eec9b6a18d8ae32b30b6e20ba16
      <string name="loading">جار التحميل…</string>
      <string name="app_not_available">التطبيق غير متوفر</string>
 @@ -66,7 +63,6 @@
-     <string
+     
