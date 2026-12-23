@@ -1609,9 +1609,255 @@ index 0000000000000000000000000000000000000000..8e61a56cdb2b55b449b8504fac5a80a2
 +        assert_eq!(half.h, h, "{w}x{h}: split height");
 +    }
 +}
+diff --git a/rust/tachiris/tests/fixtures/manga_420.jpg b/rust/tachiris/tests/fixtures/manga_420.jpg
+new file mode 100644
+index 0000000000000000000000000000000000000000..0628a2296b97ec99483e6f2f033724587ada6115
+GIT binary patch
+literal 36028
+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
+F{sn-C=$QZj
+
+literal 0
+HcmV?d00001
+
+diff --git a/rust/tachiris/tests/fixtures/manga_baseline.jpg b/rust/tachiris/tests/fixtures/manga_baseline.jpg
+new file mode 100644
+index 0000000000000000000000000000000000000000..0628a2296b97ec99483e6f2f033724587ada6115
+GIT binary patch
+literal 36028
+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
+F{sn-C=$QZj
+
+literal 0
+HcmV?d00001
+
+diff --git a/rust/tachiris/tests/fixtures/manga_gray.jpg b/rust/tachiris/tests/fixtures/manga_gray.jpg
+new file mode 100644
+index 0000000000000000000000000000000000000000..fbdb64ce6e8b0ffc99bc834ff065412802ee4544
+GIT binary patch
+literal 30114
+zcmeHQYgAO%6+XyA7*z0qR#uWpu_}U=)L_!s#kxg<Jkp2(e3VFL86~`o6ckB`^{h(N
+zRFXy15QS8xiZX)L(dZ~*;tf7PiFSNoh+x)$22cnN%)r29?wr#-5dY;*T8NMA3k&An
+zz0ZDp=W%D9v(G;K8{R-XBj$zABMuIPIKU6#^<*w_9A>}le;wg+a&fX>t}ZUlE^e+0
+zg`2CJn_`5=2!;D7cQ?0@qeqVN@bnz*sTeV4>=@6n@Y$1pN!(qX4m&>U;4qr-b3_Tk
+zogMlw^26mY%+bl&Ww@)G!W|fNo@AJVqvJ3qM`vdzC*b}Y(23J%=P|$jU9ij8*Om?U
+zNgFrw?^}1fPMUM1!Yk@($8Vm0Gkt@bV*G?(P4u2TWvcHqzra~9y!iW<X3u>&WL{`k
+zctmu}!bOXh{5f{{iukt@5|ffwugO@O`OaUnvftadY4iL4*s^W=$9bRZ*qL9jr)clK
+zV$J@N($9__(;YuicC!4;*>mSBt1euuzIMIl#@Dsq+^lQ7edoKT=9atnT02eVu5L?D
+zuhhruh^rkof!Lz=Z1KfkL;w+ZcnJ8Lv`o2+lSQXE*>QrCzr4nY$A36E5XZ?^^_-OX
+za<aLF-Z;cbQ#&WO#?iB8v9*?(ES%g|2#u1VJ4KY<r9IBd4%yhJGss_v)(yG6>oaY!
+zM)romRuL)-e_#hQISEK*4MnI7VZ;W4{p`sfLF5AuZ&ZKmzE=4gIq6N;v`2C>x95yj
+z_HGsA>`?ioXp4rE-PXp%Y-EO#1sAcWO03bGT(NZ=;KZdomy>6&axyB$R>H~M^}P!@
+z$&L%<<fBA*Yx%9O;iOAg=f_FKp(0K$1k$s4LNe`Bp7x>*weX_*&Rb}#R_g?the08B
+zr0nO!G*a2o6j`Tcn~fV)y|Zel<dTbaAzs+Nus`BBf#d3v@*YaD6yw|rB7g`W0*Jt)
+zfq=GJ#91?(e8g#0oG`|D_d#1x@HZWLG=}%bVlq%Ga)L8rID?2Yt~e8nGv~O{fGZ$F
+zwPK{LD|qY{>Cj+A01-e0o=^lt2o%70HjLE6fJY4F#E97cKh{@UUH*i=DTZQ3@iZqG
+zvxYH#7<-7Zni$)PF}E0_Jd`orVsheRu^xv;A_9m2BJc}9K!y!HxX~21(Be*H++&S#
+zu!9i?EBf921-v%~Yl_jz32rXMO|Q5~7&lepCUo2!kI4jvKKX*J1izmk0*C-2fCxMq
+z2w*li%yWks{4fzBrg$9e<dv8W?k5DzVKz9-QioanFbg7PXT)rlnEi9;vyx&qxS#Ol
+zWUv+-Q4S)22p|GKj)1oM2q(^$^>W?7DGE^m@`R~^Ifaw{)JS1s$I?G>a``ZAYP0Xu
+z>gHsFp@qGj1IH|=Sc66@k8cyqE7ejKoXij=G#tOl$*1vfq=O!gbeIN3oR8?`dV#$`
+zZD%7@y)#xBrQ>S(bJ4nKud*Zd1CXqvO-&#<&@TDfDk!}YN>@SY<PdnG2VHPlM1Ybt
+zYI1w0e@&YqXO*b~l9zdBLAveuqnx~O2TqjO%t=}d80EYb)a_t!sD$l&q_ShlCD2e#
+zn+%{~p$`;z^LZ!$X6=A;BGRI3nfvfl>}{a_*1&FqGhUns=2Ssi%Sn$H_`dj{!JMj+
+z*3urYAlh)~B$&4j%mb}ut-+uz4Yc*JIBKf`=ltKI%^=DI;_uJiN*n$yaZ=z2x)y`3
+z>$OZ#rI!Ask}_z|(;(~sAXVT7R9FR0tI1{x9Z(I@8qho$$fcmGzyrvTWjq}WRqQ^+
+z5+m7CaO`4~N3S2~+6YHw0L-^OwnJBRANVH%|BJxikHj3ke8niA6s_9|g$9jXn-a(Y
+zKZskcmi7ozI%t~#en#8tcr19fos*MEcbH-skkwK;?Wab44%G2L&9zhQl{)oXP6C$$
+zYyxWn*v91u=6Td~8yt@X$BRyh%^!ks=fSudyKx`1u*4R&RIptJ(|wC+b1rSFctCtV
+zfh7%ROO-$jkjDiG<}hj!9}u%!Sdx+ffYyRSv17q>Fk~_()jgc7j>)#z^zyY-Sxb9@
+zf@tbLfd+?&R2zYIz1GrYH&Mfhzi87(dDM%7IRfeiP`%aFZ7c7gmuCQP3-H$DSXYAy
+znQRegDJ&FLJq3cE17a;Fi5hMDDYaBANU@x>d-<?>fVd!mlRP!M8mT-Et`vZy@ZeZX
+zjx_;{J;4?U){r2&5?aoD!33SFZd#jlIVh-Q3qe6hn0S1YQPNNeoN5p3wrQb727*6+
+z23zr7rLK}Tt7+5gAP{^ws+TV)B`DTD%ZJ^7D$I8WMzyWDP}D7=&2zy>@GuFCd_^s7
+zr6#zkD-E_TXkja;44LXJrCIEHJ`|e-#Z<P^Lh;yXqqI#l?HgbW2S!nbbo6${tMy{@
+zs~{07Ik{wlWs6?E2!p@^P#)81ozueNJ>>n=Ql7=G00#N5a55F#i3<~-F>^9g!y-XS
+z`8&NvwUkFq?{cE6$?5z`F#ALHd#I5VjkdDgV4hAN+(2zz(s8m~ZQB?oPRyj2P7d4z
+zt$!|o#T(>LIr-i%xHDBS2Y>|VR?8w)TO>|)dazfi#mh&I(#v0prW8&NYqaOS2WilJ
+zr%<aROAgn|71RWEa-?MVIcV6IpxsXqtlnAjANBGXY7#hE9;td7I?T?+EEM!42j5u<
+zY)}!Cs3oww^An@A36!R?%Dt-bEo>RUFoBbUk<a+*<uV|sm@a5tICKxl^{=)iZ_SXQ
+zZ)n)doU}z(o>1FIk19_3Zuqp`gdRs_YA+lYnkhqTs1o~Xy1&rNpTWn{kg{)O<-s6T
+z&;jZ7`MTLL_o62+iO9GA-#33(>57tT8dV#7%$vzc#4f)za1Z}h3_M!+UdeVK0drk3
+zJk4PJ<pa6~n1HwV;YswD;vSyz!3PN4!N&Hp^+s%L*x0bK-HZNT-elN!u<!hQeTU!t
+EFDm2WyZ`_I
+
+literal 0
+HcmV?d00001
+
+diff --git a/rust/tachiris/tests/fixtures/manga_prog.jpg b/rust/tachiris/tests/fixtures/manga_prog.jpg
+new file mode 100644
+index 0000000000000000000000000000000000000000..f5f0a254eb4096839d7f9085aa0c12a480c56528
+GIT binary patch
+literal 17384
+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
+J131ce69CNvQyTyP
+
+literal 0
+HcmV?d00001
+
 diff --git a/rust/tachiris/tests/real_jpegs.rs b/rust/tachiris/tests/real_jpegs.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..17de48095a8a70174c6ddf7f62b2a732c8abf190
+index 0000000000000000000000000000000000000000..b6a9521f51846b247d7a9c476885c3b198ba700f
 --- /dev/null
 +++ b/rust/tachiris/tests/real_jpegs.rs
 @@ -0,0 +1,71 @@
@@ -1624,7 +1870,7 @@ index 0000000000000000000000000000000000000000..17de48095a8a70174c6ddf7f62b2a732
 +
 +
 +fn load(name: &str) -> Vec<u8> {
-+    std::fs::read(format!("/tmp/{name}")).expect(name)
++    std::fs::read(format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"))).expect(name)
 +}
 +
 +#[test]
@@ -2264,414 +2510,4 @@ index 0000000000000000000000000000000000000000..c852fdb7e3a8a24c37ee7e5b9f088eee
 +    /** The string a {"$utf16": [code units]} marker stands for, or null when v is not one. */
 +    private static String utf16(Object v) {
 +        if (!(v instanceof Map) || !((Map<?, ?>) v).containsKey("$utf16")) {
-+            return null;
-+        }
-+        Object units = ((Map<?, ?>) v).get("$utf16");
-+        if (((Map<?, ?>) v).size() != 1 || !(units instanceof List)) {
-+            return null;
-+        }
-+        StringBuilder sb = new StringBuilder();
-+        for (Object u : (List<?>) units) {
-+            if (!(u instanceof Long || u instanceof Integer)) {
-+                return null;
-+            }
-+            long unit = ((Number) u).longValue();
-+            if (unit < 0 || unit > 0xffff) {
-+                return null;
-+            }
-+            sb.append((char) unit);
-+        }
-+        return sb.toString();
-+    }
-+
-+    private static void quote(StringBuilder out, String s) {
-+        out.append('"');
-+        for (int i = 0; i < s.length(); i++) {
-+            char c = s.charAt(i);
-+            switch (c) {
-+                case '"': out.append("\\\""); break;
-+                case '\\': out.append("\\\\"); break;
-+                case '\n': out.append("\\n"); break;
-+                case '\t': out.append("\\t"); break;
-+                case '\r': out.append("\\r"); break;
-+                default:
-+                    if (c < 0x20 || Character.isSurrogate(c)) {
-+                        // Escaped surrogates keep lone halves intact through any UTF-8 layer.
-+                        out.append(String.format("\\u%04x", (int) c));
-+                    } else {
-+                        out.append(c);
-+                    }
-+            }
-+        }
-+        out.append('"');
-+    }
-+
-+    // ---- convert ----
-+
-+    private static double number(Object v) {
-+        if (v instanceof Number) {
-+            return ((Number) v).doubleValue();
-+        }
-+        if (v instanceof Map && ((Map<?, ?>) v).containsKey("$num")) {
-+            switch (String.valueOf(((Map<?, ?>) v).get("$num"))) {
-+                case "NaN": return Double.NaN;
-+                case "Infinity": return Double.POSITIVE_INFINITY;
-+                case "-Infinity": return Double.NEGATIVE_INFINITY;
-+                case "-0": return -0.0;
-+                default: break;
-+            }
-+        }
-+        throw new Mismatch("not a number: " + v);
-+    }
-+
-+    private static long integer(Object v, long min, long max) {
-+        if (v instanceof Long || v instanceof Integer) {
-+            long n = ((Number) v).longValue();
-+            if (n >= min && n <= max) {
-+                return n;
-+            }
-+        }
-+        throw new Mismatch("not an integer in range: " + v);
-+    }
-+
-+    /** Converts a parsed JSON value to {@code type}. */
-+    @SuppressWarnings("unchecked")
-+    public static Object convert(Object v, Type type) {
-+        if (type instanceof WildcardType) {
-+            WildcardType w = (WildcardType) type;
-+            if (w.getLowerBounds().length > 0) {
-+                throw new Mismatch("unsupported wildcard " + type);
-+            }
-+            Type[] upper = w.getUpperBounds();
-+            return convert(v, upper.length > 0 ? upper[0] : Object.class);
-+        }
-+        if (type instanceof ParameterizedType) {
-+            ParameterizedType p = (ParameterizedType) type;
-+            Class<?> raw = (Class<?>) p.getRawType();
-+            Type[] args = p.getActualTypeArguments();
-+            if (Optional.class.equals(raw)) {
-+                return v == null ? Optional.empty() : Optional.of(convert(v, args[0]));
-+            }
-+            if (v == null) {
-+                return null;
-+            }
-+            if (Map.class.isAssignableFrom(raw)) {
-+                if (!(v instanceof Map)) {
-+                    throw new Mismatch("not an object");
-+                }
-+                Map<String, Object> out = new LinkedHashMap<>();
-+                for (Map.Entry<?, ?> e : ((Map<?, ?>) v).entrySet()) {
-+                    out.put((String) e.getKey(), convert(e.getValue(), args[1]));
-+                }
-+                return out;
-+            }
-+            if (Set.class.isAssignableFrom(raw)) {
-+                if (!(v instanceof List)) {
-+                    throw new Mismatch("not an array");
-+                }
-+                if (raw == SortedSet.class || raw == NavigableSet.class || raw == TreeSet.class) {
-+                    TreeSet<Object> out = new TreeSet<>();
-+                    Object prev = null;
-+                    for (Object x : (List<?>) v) {
-+                        Object item = convert(x, args[0]);
-+                        try {
-+                            out.add(item);
-+                            if (prev != null && ((Comparable<Object>) prev).compareTo(item) >= 0) {
-+                                throw new Mismatch(
-+                                    "sorted set elements repeat or are not in natural order (custom comparators are not supported)");
-+                            }
-+                        } catch (NullPointerException | ClassCastException e) {
-+                            throw new Mismatch("invalid element for " + raw.getSimpleName() + ": " + e.getMessage());
-+                        }
-+                        prev = item;
-+                    }
-+                    return out;
-+                }
-+                if (raw == LinkedHashSet.class) {
-+                    Set<Object> out = new LinkedHashSet<>();
-+                    for (Object x : (List<?>) v) {
-+                        out.add(convert(x, args[0]));
-+                    }
-+                    if (out.size() != ((List<?>) v).size()) {
-+                        throw new Mismatch("duplicate elements in a set");
-+                    }
-+                    return out;
-+                }
-+                throw new Mismatch("unsupported set type " + type);
-+            }
-+            if (Iterable.class.isAssignableFrom(raw)) {
-+                if (!(v instanceof List)) {
-+                    throw new Mismatch("not an array");
-+                }
-+                List<Object> out = new ArrayList<>();
-+                for (Object x : (List<?>) v) {
-+                    out.add(convert(x, args[0]));
-+                }
-+                return out;
-+            }
-+            throw new Mismatch("unsupported type " + type);
-+        }
-+        if (type instanceof GenericArrayType) {
-+            return array(v, ((GenericArrayType) type).getGenericComponentType());
-+        }
-+        Class<?> c = (Class<?>) type;
-+        if (c.isArray()) {
-+            return array(v, c.getComponentType());
-+        }
-+        if (v == null) {
-+            if (c.isPrimitive()) {
-+                throw new Mismatch("null for " + c);
-+            }
-+            return null;
-+        }
-+        if (c == String.class || c == CharSequence.class) {
-+            String units = utf16(v);
-+            if (units != null) {
-+                return units;
-+            }
-+            if (!(v instanceof String)) {
-+                throw new Mismatch("not a string");
-+            }
-+            return v;
-+        }
-+        if (c == int.class || c == Integer.class) {
-+            return (int) integer(v, Integer.MIN_VALUE, Integer.MAX_VALUE);
-+        }
-+        if (c == long.class || c == Long.class) {
-+            return integer(v, Long.MIN_VALUE, Long.MAX_VALUE);
-+        }
-+        if (c == short.class || c == Short.class) {
-+            return (short) integer(v, Short.MIN_VALUE, Short.MAX_VALUE);
-+        }
-+        if (c == byte.class || c == Byte.class) {
-+            return (byte) integer(v, Byte.MIN_VALUE, Byte.MAX_VALUE);
-+        }
-+        if (c == double.class || c == Double.class) {
-+            return number(v);
-+        }
-+        if (c == float.class || c == Float.class) {
-+            return (float) number(v);
-+        }
-+        if (c == boolean.class || c == Boolean.class) {
-+            if (!(v instanceof Boolean)) {
-+                throw new Mismatch("not a boolean");
-+            }
-+            return v;
-+        }
-+        if (c == Object.class) {
-+            return v;
-+        }
-+        throw new Mismatch("unsupported type " + c);
-+    }
-+
-+    /**
-+     * Writes {@code source} into the caller's own array, list, set or map, so the call's change is
-+     * seen by whoever passed it. What the original could not change (an immutable collection)
-+     * stays as it is.
-+     */
-+    @SuppressWarnings({"unchecked", "rawtypes"})
-+    public static void writeBack(Object target, Object source) {
-+        if (target == null || source == null) {
-+            return;
-+        }
-+        try {
-+            if (target.getClass().isArray() && source.getClass().isArray()) {
-+                int n = Math.min(Array.getLength(target), Array.getLength(source));
-+                for (int i = 0; i < n; i++) {
-+                    Array.set(target, i, Array.get(source, i));
-+                }
-+            } else if (target instanceof Map && source instanceof Map) {
-+                Map copy = new java.util.LinkedHashMap((Map) source);
-+                ((Map) target).clear();
-+                ((Map) target).putAll(copy);
-+            } else if (target instanceof java.util.Collection && source instanceof java.util.Collection) {
-+                List copy = new java.util.ArrayList((java.util.Collection) source);
-+                ((java.util.Collection) target).clear();
-+                ((java.util.Collection) target).addAll(copy);
-+            }
-+        } catch (UnsupportedOperationException e) {
-+            // An immutable collection: the original could not change it either.
-+        }
-+    }
-+
-+    private static Class<?> rawType(Type type) {
-+        if (type instanceof WildcardType) {
-+            WildcardType w = (WildcardType) type;
-+            if (w.getLowerBounds().length > 0) {
-+                throw new Mismatch("unsupported wildcard " + type);
-+            }
-+            Type[] upper = w.getUpperBounds();
-+            return rawType(upper.length > 0 ? upper[0] : Object.class);
-+        }
-+        if (type instanceof Class) {
-+            return (Class<?>) type;
-+        }
-+        if (type instanceof ParameterizedType) {
-+            return (Class<?>) ((ParameterizedType) type).getRawType();
-+        }
-+        if (type instanceof GenericArrayType) {
-+            Class<?> elem = rawType(((GenericArrayType) type).getGenericComponentType());
-+            return Array.newInstance(elem, 0).getClass();
-+        }
-+        throw new Mismatch("unsupported type " + type);
-+    }
-+
-+    private static Object array(Object v, Type component) {
-+        if (!(v instanceof List)) {
-+            throw new Mismatch("not an array");
-+        }
-+        List<?> list = (List<?>) v;
-+        Class<?> raw = rawType(component);
-+        Object out = Array.newInstance(raw, list.size());
-+        for (int i = 0; i < list.size(); i++) {
-+            Array.set(out, i, convert(list.get(i), component));
-+        }
-+        return out;
-+    }
-+}
-diff --git a/source-api/src/main/java/rustanything/RustAnythingWire.java b/source-api/src/main/java/rustanything/RustAnythingWire.java
-new file mode 100644
-index 0000000000000000000000000000000000000000..0aee02598743cb817976475f4d76cbe68467cb03
---- /dev/null
-+++ b/source-api/src/main/java/rustanything/RustAnythingWire.java
-@@ -0,0 +1,226 @@
-+package rustanything;
-+
-+import java.io.ByteArrayOutputStream;
-+import java.nio.charset.StandardCharsets;
-+import java.util.ArrayList;
-+import java.util.LinkedHashMap;
-+import java.util.List;
-+import java.util.Map;
-+import java.util.function.IntFunction;
-+import java.util.function.Supplier;
-+
-+/** Generated by rust-anything: the binary wire to the Rust port. Little endian; nullable values start with 0 for null. */
-+public final class RustAnythingWire {
-+    private RustAnythingWire() {}
-+
-+    public static final class Writer {
-+        private byte[] buf = new byte[64];
-+        private int n;
-+
-+        private void ensure(int more) {
-+            if (n + more > buf.length) {
-+                buf = java.util.Arrays.copyOf(buf, Math.max(buf.length * 2, n + more));
-+            }
-+        }
-+
-+        public void tag(int t) {
-+            ensure(1);
-+            buf[n++] = (byte) t;
-+        }
-+
-+        public void len(int v) {
-+            ensure(4);
-+            for (int i = 0; i < 4; i++) {
-+                buf[n++] = (byte) (v >>> (8 * i));
-+            }
-+        }
-+
-+        public void i64(long v) {
-+            ensure(8);
-+            for (int i = 0; i < 8; i++) {
-+                buf[n++] = (byte) (v >>> (8 * i));
-+            }
-+        }
-+
-+        public void f64(double v) {
-+            i64(Double.doubleToRawLongBits(v));
-+        }
-+
-+        public void bool(boolean v) {
-+            tag(v ? 1 : 0);
-+        }
-+
-+        public void str(CharSequence s) {
-+            if (s == null) {
-+                tag(0);
-+                return;
-+            }
-+            byte[] b = s.toString().getBytes(StandardCharsets.UTF_8);
-+            tag(1);
-+            len(b.length);
-+            ensure(b.length);
-+            System.arraycopy(b, 0, buf, n, b.length);
-+            n += b.length;
-+        }
-+
-+        public byte[] bytes() {
-+            return java.util.Arrays.copyOf(buf, n);
-+        }
-+    }
-+
-+    public static final class Reader {
-+        private final byte[] b;
-+        private int i;
-+
-+        public Reader(byte[] b) {
-+            this.b = b;
-+        }
-+
-+        public int tag() {
-+            return b[i++] & 0xff;
-+        }
-+
-+        public int len() {
-+            int v = 0;
-+            for (int k = 0; k < 4; k++) {
-+                v |= (b[i++] & 0xff) << (8 * k);
-+            }
-+            return v;
-+        }
-+
-+        public long i64() {
-+            long v = 0;
-+            for (int k = 0; k < 8; k++) {
-+                v |= (long) (b[i++] & 0xff) << (8 * k);
-+            }
-+            return v;
-+        }
-+
-+        public double f64() {
-+            return Double.longBitsToDouble(i64());
-+        }
-+
-+        public boolean bool() {
-+            return tag() != 0;
-+        }
-+
-+        public String str() {
-+            if (tag() == 0) {
-+                return null;
-+            }
-+            int n = len();
-+            String s = new String(b, i, n, StandardCharsets.UTF_8);
-+            i += n;
-+            return s;
-+        }
-+
-+        public <T> ArrayList<T> list(Supplier<T> item) {
-+            if (tag() == 0) {
-+                return null;
-+            }
-+            int n = len();
-+            ArrayList<T> out = new ArrayList<>(n);
-+            for (int k = 0; k < n; k++) {
-+                out.add(item.get());
-+            }
-+            return out;
-+        }
-+
-+        @SuppressWarnings("unchecked")
-+        public <T> java.util.TreeSet<T> treeSet(Supplier<T> item) {
-+            if (tag() == 0) {
-+                return null;
-+            }
-+            int n = len();
-+            java.util.TreeSet<T> out = new java.util.TreeSet<>();
-+            T prev = null;
-+            for (int k = 0; k < n; k++) {
-+                T elem = item.get();
-+                out.add(elem);
-+                if (prev != null && (
++            ret

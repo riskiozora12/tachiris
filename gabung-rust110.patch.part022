@@ -1,4 +1,414 @@
-(Comparable<Object>) prev).compareTo(elem) >= 0) {
+urn null;
++        }
++        Object units = ((Map<?, ?>) v).get("$utf16");
++        if (((Map<?, ?>) v).size() != 1 || !(units instanceof List)) {
++            return null;
++        }
++        StringBuilder sb = new StringBuilder();
++        for (Object u : (List<?>) units) {
++            if (!(u instanceof Long || u instanceof Integer)) {
++                return null;
++            }
++            long unit = ((Number) u).longValue();
++            if (unit < 0 || unit > 0xffff) {
++                return null;
++            }
++            sb.append((char) unit);
++        }
++        return sb.toString();
++    }
++
++    private static void quote(StringBuilder out, String s) {
++        out.append('"');
++        for (int i = 0; i < s.length(); i++) {
++            char c = s.charAt(i);
++            switch (c) {
++                case '"': out.append("\\\""); break;
++                case '\\': out.append("\\\\"); break;
++                case '\n': out.append("\\n"); break;
++                case '\t': out.append("\\t"); break;
++                case '\r': out.append("\\r"); break;
++                default:
++                    if (c < 0x20 || Character.isSurrogate(c)) {
++                        // Escaped surrogates keep lone halves intact through any UTF-8 layer.
++                        out.append(String.format("\\u%04x", (int) c));
++                    } else {
++                        out.append(c);
++                    }
++            }
++        }
++        out.append('"');
++    }
++
++    // ---- convert ----
++
++    private static double number(Object v) {
++        if (v instanceof Number) {
++            return ((Number) v).doubleValue();
++        }
++        if (v instanceof Map && ((Map<?, ?>) v).containsKey("$num")) {
++            switch (String.valueOf(((Map<?, ?>) v).get("$num"))) {
++                case "NaN": return Double.NaN;
++                case "Infinity": return Double.POSITIVE_INFINITY;
++                case "-Infinity": return Double.NEGATIVE_INFINITY;
++                case "-0": return -0.0;
++                default: break;
++            }
++        }
++        throw new Mismatch("not a number: " + v);
++    }
++
++    private static long integer(Object v, long min, long max) {
++        if (v instanceof Long || v instanceof Integer) {
++            long n = ((Number) v).longValue();
++            if (n >= min && n <= max) {
++                return n;
++            }
++        }
++        throw new Mismatch("not an integer in range: " + v);
++    }
++
++    /** Converts a parsed JSON value to {@code type}. */
++    @SuppressWarnings("unchecked")
++    public static Object convert(Object v, Type type) {
++        if (type instanceof WildcardType) {
++            WildcardType w = (WildcardType) type;
++            if (w.getLowerBounds().length > 0) {
++                throw new Mismatch("unsupported wildcard " + type);
++            }
++            Type[] upper = w.getUpperBounds();
++            return convert(v, upper.length > 0 ? upper[0] : Object.class);
++        }
++        if (type instanceof ParameterizedType) {
++            ParameterizedType p = (ParameterizedType) type;
++            Class<?> raw = (Class<?>) p.getRawType();
++            Type[] args = p.getActualTypeArguments();
++            if (Optional.class.equals(raw)) {
++                return v == null ? Optional.empty() : Optional.of(convert(v, args[0]));
++            }
++            if (v == null) {
++                return null;
++            }
++            if (Map.class.isAssignableFrom(raw)) {
++                if (!(v instanceof Map)) {
++                    throw new Mismatch("not an object");
++                }
++                Map<String, Object> out = new LinkedHashMap<>();
++                for (Map.Entry<?, ?> e : ((Map<?, ?>) v).entrySet()) {
++                    out.put((String) e.getKey(), convert(e.getValue(), args[1]));
++                }
++                return out;
++            }
++            if (Set.class.isAssignableFrom(raw)) {
++                if (!(v instanceof List)) {
++                    throw new Mismatch("not an array");
++                }
++                if (raw == SortedSet.class || raw == NavigableSet.class || raw == TreeSet.class) {
++                    TreeSet<Object> out = new TreeSet<>();
++                    Object prev = null;
++                    for (Object x : (List<?>) v) {
++                        Object item = convert(x, args[0]);
++                        try {
++                            out.add(item);
++                            if (prev != null && ((Comparable<Object>) prev).compareTo(item) >= 0) {
++                                throw new Mismatch(
++                                    "sorted set elements repeat or are not in natural order (custom comparators are not supported)");
++                            }
++                        } catch (NullPointerException | ClassCastException e) {
++                            throw new Mismatch("invalid element for " + raw.getSimpleName() + ": " + e.getMessage());
++                        }
++                        prev = item;
++                    }
++                    return out;
++                }
++                if (raw == LinkedHashSet.class) {
++                    Set<Object> out = new LinkedHashSet<>();
++                    for (Object x : (List<?>) v) {
++                        out.add(convert(x, args[0]));
++                    }
++                    if (out.size() != ((List<?>) v).size()) {
++                        throw new Mismatch("duplicate elements in a set");
++                    }
++                    return out;
++                }
++                throw new Mismatch("unsupported set type " + type);
++            }
++            if (Iterable.class.isAssignableFrom(raw)) {
++                if (!(v instanceof List)) {
++                    throw new Mismatch("not an array");
++                }
++                List<Object> out = new ArrayList<>();
++                for (Object x : (List<?>) v) {
++                    out.add(convert(x, args[0]));
++                }
++                return out;
++            }
++            throw new Mismatch("unsupported type " + type);
++        }
++        if (type instanceof GenericArrayType) {
++            return array(v, ((GenericArrayType) type).getGenericComponentType());
++        }
++        Class<?> c = (Class<?>) type;
++        if (c.isArray()) {
++            return array(v, c.getComponentType());
++        }
++        if (v == null) {
++            if (c.isPrimitive()) {
++                throw new Mismatch("null for " + c);
++            }
++            return null;
++        }
++        if (c == String.class || c == CharSequence.class) {
++            String units = utf16(v);
++            if (units != null) {
++                return units;
++            }
++            if (!(v instanceof String)) {
++                throw new Mismatch("not a string");
++            }
++            return v;
++        }
++        if (c == int.class || c == Integer.class) {
++            return (int) integer(v, Integer.MIN_VALUE, Integer.MAX_VALUE);
++        }
++        if (c == long.class || c == Long.class) {
++            return integer(v, Long.MIN_VALUE, Long.MAX_VALUE);
++        }
++        if (c == short.class || c == Short.class) {
++            return (short) integer(v, Short.MIN_VALUE, Short.MAX_VALUE);
++        }
++        if (c == byte.class || c == Byte.class) {
++            return (byte) integer(v, Byte.MIN_VALUE, Byte.MAX_VALUE);
++        }
++        if (c == double.class || c == Double.class) {
++            return number(v);
++        }
++        if (c == float.class || c == Float.class) {
++            return (float) number(v);
++        }
++        if (c == boolean.class || c == Boolean.class) {
++            if (!(v instanceof Boolean)) {
++                throw new Mismatch("not a boolean");
++            }
++            return v;
++        }
++        if (c == Object.class) {
++            return v;
++        }
++        throw new Mismatch("unsupported type " + c);
++    }
++
++    /**
++     * Writes {@code source} into the caller's own array, list, set or map, so the call's change is
++     * seen by whoever passed it. What the original could not change (an immutable collection)
++     * stays as it is.
++     */
++    @SuppressWarnings({"unchecked", "rawtypes"})
++    public static void writeBack(Object target, Object source) {
++        if (target == null || source == null) {
++            return;
++        }
++        try {
++            if (target.getClass().isArray() && source.getClass().isArray()) {
++                int n = Math.min(Array.getLength(target), Array.getLength(source));
++                for (int i = 0; i < n; i++) {
++                    Array.set(target, i, Array.get(source, i));
++                }
++            } else if (target instanceof Map && source instanceof Map) {
++                Map copy = new java.util.LinkedHashMap((Map) source);
++                ((Map) target).clear();
++                ((Map) target).putAll(copy);
++            } else if (target instanceof java.util.Collection && source instanceof java.util.Collection) {
++                List copy = new java.util.ArrayList((java.util.Collection) source);
++                ((java.util.Collection) target).clear();
++                ((java.util.Collection) target).addAll(copy);
++            }
++        } catch (UnsupportedOperationException e) {
++            // An immutable collection: the original could not change it either.
++        }
++    }
++
++    private static Class<?> rawType(Type type) {
++        if (type instanceof WildcardType) {
++            WildcardType w = (WildcardType) type;
++            if (w.getLowerBounds().length > 0) {
++                throw new Mismatch("unsupported wildcard " + type);
++            }
++            Type[] upper = w.getUpperBounds();
++            return rawType(upper.length > 0 ? upper[0] : Object.class);
++        }
++        if (type instanceof Class) {
++            return (Class<?>) type;
++        }
++        if (type instanceof ParameterizedType) {
++            return (Class<?>) ((ParameterizedType) type).getRawType();
++        }
++        if (type instanceof GenericArrayType) {
++            Class<?> elem = rawType(((GenericArrayType) type).getGenericComponentType());
++            return Array.newInstance(elem, 0).getClass();
++        }
++        throw new Mismatch("unsupported type " + type);
++    }
++
++    private static Object array(Object v, Type component) {
++        if (!(v instanceof List)) {
++            throw new Mismatch("not an array");
++        }
++        List<?> list = (List<?>) v;
++        Class<?> raw = rawType(component);
++        Object out = Array.newInstance(raw, list.size());
++        for (int i = 0; i < list.size(); i++) {
++            Array.set(out, i, convert(list.get(i), component));
++        }
++        return out;
++    }
++}
+diff --git a/source-api/src/main/java/rustanything/RustAnythingWire.java b/source-api/src/main/java/rustanything/RustAnythingWire.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..0aee02598743cb817976475f4d76cbe68467cb03
+--- /dev/null
++++ b/source-api/src/main/java/rustanything/RustAnythingWire.java
+@@ -0,0 +1,226 @@
++package rustanything;
++
++import java.io.ByteArrayOutputStream;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.function.IntFunction;
++import java.util.function.Supplier;
++
++/** Generated by rust-anything: the binary wire to the Rust port. Little endian; nullable values start with 0 for null. */
++public final class RustAnythingWire {
++    private RustAnythingWire() {}
++
++    public static final class Writer {
++        private byte[] buf = new byte[64];
++        private int n;
++
++        private void ensure(int more) {
++            if (n + more > buf.length) {
++                buf = java.util.Arrays.copyOf(buf, Math.max(buf.length * 2, n + more));
++            }
++        }
++
++        public void tag(int t) {
++            ensure(1);
++            buf[n++] = (byte) t;
++        }
++
++        public void len(int v) {
++            ensure(4);
++            for (int i = 0; i < 4; i++) {
++                buf[n++] = (byte) (v >>> (8 * i));
++            }
++        }
++
++        public void i64(long v) {
++            ensure(8);
++            for (int i = 0; i < 8; i++) {
++                buf[n++] = (byte) (v >>> (8 * i));
++            }
++        }
++
++        public void f64(double v) {
++            i64(Double.doubleToRawLongBits(v));
++        }
++
++        public void bool(boolean v) {
++            tag(v ? 1 : 0);
++        }
++
++        public void str(CharSequence s) {
++            if (s == null) {
++                tag(0);
++                return;
++            }
++            byte[] b = s.toString().getBytes(StandardCharsets.UTF_8);
++            tag(1);
++            len(b.length);
++            ensure(b.length);
++            System.arraycopy(b, 0, buf, n, b.length);
++            n += b.length;
++        }
++
++        public byte[] bytes() {
++            return java.util.Arrays.copyOf(buf, n);
++        }
++    }
++
++    public static final class Reader {
++        private final byte[] b;
++        private int i;
++
++        public Reader(byte[] b) {
++            this.b = b;
++        }
++
++        public int tag() {
++            return b[i++] & 0xff;
++        }
++
++        public int len() {
++            int v = 0;
++            for (int k = 0; k < 4; k++) {
++                v |= (b[i++] & 0xff) << (8 * k);
++            }
++            return v;
++        }
++
++        public long i64() {
++            long v = 0;
++            for (int k = 0; k < 8; k++) {
++                v |= (long) (b[i++] & 0xff) << (8 * k);
++            }
++            return v;
++        }
++
++        public double f64() {
++            return Double.longBitsToDouble(i64());
++        }
++
++        public boolean bool() {
++            return tag() != 0;
++        }
++
++        public String str() {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            String s = new String(b, i, n, StandardCharsets.UTF_8);
++            i += n;
++            return s;
++        }
++
++        public <T> ArrayList<T> list(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            ArrayList<T> out = new ArrayList<>(n);
++            for (int k = 0; k < n; k++) {
++                out.add(item.get());
++            }
++            return out;
++        }
++
++        @SuppressWarnings("unchecked")
++        public <T> java.util.TreeSet<T> treeSet(Supplier<T> item) {
++            if (tag() == 0) {
++                return null;
++            }
++            int n = len();
++            java.util.TreeSet<T> out = new java.util.TreeSet<>();
++            T prev = null;
++            for (int k = 0; k < n; k++) {
++                T elem = item.get();
++                out.add(elem);
++                if (prev != null && ((Comparable<Object>) prev).compareTo(elem) >= 0) {
 +                    throw new IllegalArgumentException(
 +                        "sorted set elements repeat or are not in natural order (custom comparators are not supported)");
 +                }
