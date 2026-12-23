@@ -1,4 +1,5 @@
-    return null;
+stanceof Map) || !((Map<?, ?>) v).containsKey("$utf16")) {
++            return null;
 +        }
 +        Object units = ((Map<?, ?>) v).get("$utf16");
 +        if (((Map<?, ?>) v).size() != 1 || !(units instanceof List)) {

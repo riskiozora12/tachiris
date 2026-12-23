@@ -1,4 +1,5 @@
- نامشخص</string>
+�اده شده</string>
+     <string name="unknown_title">عنوان نامشخص</string>
 -    <string name="help_translate">کمک به ترجمه</string>
      <string name="migrationConfigScreen.selectPinnedLabel">انتخاب منابع سنجاق‌شده</string>
      <string name="dual_page_view_wide">وقتی عریض است</string>
@@ -1360,6 +1361,4 @@ index 2e014dc9d87a1c17d952445c06ce1808fa879ed1..6a03ba4f696952e85b746487add419ae
      <string name="delete_downloads_for_manga">डाउनलोड किए गए अध्याय हटाएं?</string>
      <string name="display_mode_chapter">अध्याय %1$s</string>
      <string name="chapter_downloading_progress">डाउनलोड किया जा रहा है (%1$d/%2$d)</string>
-@@ -193,7 +182,6 @@
-     <string name="title">शीर्षक</string>
- 
+@@ -193

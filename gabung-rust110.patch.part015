@@ -1,4 +1,5 @@
-rijos ištrintos</string>
+stuoja!</string>
+-    <string name="snack_categories_deleted">Kategorijos ištrintos</string>
      <string name="custom_filter">Pasirinktinas filtras</string>
      <string name="picture_saved">Viršelis išsaugotas</string>
      <string name="track_status">Būsena</string>
@@ -1254,5 +1255,4 @@ index f3985878b3bb9b89dfb8bb447295fb481b20aedd..2f2b29379f8e9712515c0b971230ffcc
      <string name="channel_errors">Fouten</string>
 @@ -419,7 +399,6 @@
      <string name="spen_previous_page">Vorige pagina</string>
-     <string name="migration_help_guide">Bronmigratiegids</string>
-     <string name="
+     <string name=

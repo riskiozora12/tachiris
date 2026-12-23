@@ -1,4 +1,4 @@
-klerini geliştirmek için anonimleştirilmiş kullanım verileri gönder.</string>
+ name="onboarding_permission_analytics_description">Uygulama özelliklerini geliştirmek için anonimleştirilmiş kullanım verileri gönder.</string>
      <string name="pref_firebase">Kullanım İstatistikleri ve Çökme Kayıtları</string>
      <string name="action_sort_random">Rastgele</string>
 -    <string name="ext_remove">Kaldır</string>
@@ -1542,7 +1542,4 @@ index d95de2c4ad9e98cd03b428776a2c5e4836b4c919..7a00484edeed9e2bfd5bd798b07c55a4
      <color name="md_black_1000_12">#1F000000</color>
      <color name="md_white_1000_12">#1FFFFFFF</color>
  
--    <color name="ic_launcher_background">#232B30</color>
-+    <color name="ic_launcher_background">#0B0E11</color>
- 
- </re
+-    <color name="ic_launcher_background">#232B30</colo

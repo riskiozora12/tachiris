@@ -1,4 +1,6 @@
-<string name="pref_category_advanced">اﻹعدادات المتقدمة</string>
+e">التطبيق غير متوفر</string>
+@@ -66,7 +63,6 @@
+     <string name="pref_category_advanced">اﻹعدادات المتقدمة</string>
      <string name="pref_category_about">حول التطبيق</string>
      <string name="pref_library_columns">العناصر لكل صف</string>
 -    <string name="portrait">طوليٌّ</string>
@@ -1129,4 +1131,4 @@ index 1f5fba5cee9ed59c9168e1904615706db24351d2..2055e960ab12871b49a8f26b37b885ef
      <string name="loading">লোড হচ্ছে…</string>
      <string name="app_not_available">অ্যাপটি অনুপলব্ধ</string>
 @@ -68,7 +65,6 @@
-     <string name="pref_category_advanced">অ্যাডভান্স�
+     <

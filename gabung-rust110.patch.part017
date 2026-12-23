@@ -1,4 +1,6 @@
-cal_filter_order_by">Сортировать по</string>
+ng>
+     <string name="date">Дата</string>
+     <string name="local_filter_order_by">Сортировать по</string>
 @@ -514,7 +492,6 @@
      <string name="action_track">Отслеживать</string>
      <string name="pref_tablet_ui_mode">Планшетный интерфейс</string>
@@ -1218,4 +1220,4 @@ index dcbe06ad26713ac9a0a38a1ab75957641231cd56..e48a79a2c7f40d810664d8b4e3c92773
      <string name="pref_library_update_show_tab_badge">Прокажи број непрочитаних на икони ажурирања</string>
      <string name="wish_list">Листа жеља</string>
      <string name="enhanced_services_not_installed">Доступно, али извор није преузет: %s</string>
--    <string name="fdroid_warning">F-Droid верзије нису зв�
+-   

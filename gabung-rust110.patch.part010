@@ -1,4 +1,4 @@
-��</string>
+string name="pref_category_advanced">অ্যাডভান্সড</string>
      <string name="pref_category_about">সম্বন্ধে</string>
      <string name="pref_library_columns">প্রতি সারিতে আইটেম</string>
 -    <string name="portrait">প্রতিকৃতি</string>
@@ -1282,5 +1282,4 @@ index f6f01415dfdf329065e8a21cd063768df3989d74..cce8eda06133c5e5df5040a9da4f6041
      <string name="action_ok">OK</string>
 @@ -728,10 +690,8 @@
      <string name="pref_onboarding_guide">Einführungstour</string>
-     <string name="onboarding_guides_new_user">Neu bei %s? Wir empfehlen dir, unseren Einstiegsleitfaden anzusehen.</string>
-     <string name="onboarding_action_finish
+     <string name="onboarding_guides_new_user">Neu bei %s? Wir empfehlen dir, unseren Einstiegsleitf
