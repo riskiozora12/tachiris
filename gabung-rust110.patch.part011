@@ -1,4 +1,12 @@
->OK</string>
+">Intervall einstellen</string>
+-    <string name="action_sort_next_updated">Nächste erwartete Aktualisierung</string>
+     <string name="pref_update_only_in_release_period">Nächsten Veröffentlichungszeitpunkt vorhersagen</string>
+     <string name="skipped_reason_not_in_release_period">Übersprungen, da heute keine Veröffentlichung erwartet wurde</string>
+-    <string name="manga_display_interval_title">Schätzt alle</string>
+-    <string name="manga_display_modified_interval_title">Aktualisiert alle</string>
+     <string name="track_delete_text">Dies wird das lokale Tracking entfernen.</string>
+     <string name="track_delete_remote_text">Auch aus %s entfernen</string>
+     <string name="action_ok">OK</string>
 @@ -728,10 +690,8 @@
      <string name="pref_onboarding_guide">Einführungstour</string>
      <string name="onboarding_guides_new_user">Neu bei %s? Wir empfehlen dir, unseren Einstiegsleitfaden anzusehen.</string>
@@ -1250,11 +1258,4 @@ index 6d826fe1949a396f81d965d2ba7cf37ae41f8b5b..4aae62eec3af4350a89eae823ba00722
      <string name="pref_reset_viewer_flags_summary">حالت مطالعه و جهت‌گیری تمام سری‌ها را بازنشانی می‌کند</string>
      <string name="manga_interval_custom_amount">بسامد به‌روزرسانی سفارشی:</string>
 -    <string name="copied_to_clipboard_plain">در بریده‌دان رونوشت شد</string>
-     <string name="webview_data_deleted">داده‌های نمای وب پاک شد</string>
-     <string name="migrationListScreen.noMatchFoundText">هیچ جایگزینی یافت نشد</string>
--    <string name="pref_display_profile">نمایه نمایش سفارشی</string>
-     <string name="chapter_not_found">چپتر یافت نشد</string>
--    <string name="source_unsupported">منبع پشتیبانی نمی‌شود</string>
-     <string name="migrationConfigScreen.removeDownloadsTitle">حذف فایل‌های دانلودی مورد جاری پس از انتقال</string>
-     <string name="pref_flash_style_white_black">سفید و سیاه</string>
-     <string name="migrationListScreenTitleWithProg
+     <string name

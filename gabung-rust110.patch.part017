@@ -1,4 +1,13 @@
-�впадений не найдено</string>
+�еносу источников</string>
+     <string name="file_picker_error">Приложение для выбора файлов не найдено</string>
+-    <string name="myanimelist_relogin">Пожалуйста, авторизуйтесь в MyAnimeList снова</string>
+     <string name="pref_viewer_nav">Зоны касания</string>
+     <string name="edge_nav">По краям</string>
+     <string name="kindlish_nav">Kindle-подобная</string>
+@@ -467,7 +446,6 @@
+     <string name="automatic_background">Автоматически</string>
+     <string name="cancel_all_for_series">Отменить всё для этой серии</string>
+     <string name="error_no_match">Совпадений не найдено</string>
 -    <string name="source_unsupported">Источник не поддерживается</string>
      <string name="unread">Не прочитано</string>
      <string name="date">Дата</string>
@@ -1213,10 +1222,4 @@ index dcbe06ad26713ac9a0a38a1ab75957641231cd56..e48a79a2c7f40d810664d8b4e3c92773
 @@ -569,7 +545,6 @@
      <string name="pref_browse_summary">Извори, додаци, глобална претрага</string>
      <string name="pref_backup_summary">Ручне и аутоматске резервне копије</string>
-     <string name="auto_download_while_reading">Преузми аутоматски током читања</string>
--    <string name="copied_to_clipboard_plain">Копирано</string>
-     <string name="pref_reset_viewer_flags_success">Сва подешавања читача су ресетована</string>
-     <string name="pref_invalidate_download_cache_summary">Присили апликацију да поново провери преузета поглавља</string>
-     <string name="not_installed">Није инсталирано</string>
-@@ -578,7 +553,6 @@
-     <string name="pref_library_update_show_tab_badge">Прокажи број непрочитаних на икони ажурира
+    

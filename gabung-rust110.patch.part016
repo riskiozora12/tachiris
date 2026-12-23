@@ -1,4 +1,15 @@
-<string name="channel_progress">Voortgang</string>
+verted">Tikken omkeren</string>
+-    <string name="unknown_status">Onbekende status</string>
+     <string name="unknown_author">Onbekende auteur</string>
+     <string name="download_insufficient_space">Kon hoofdstukken niet downloaden omdat er te weinig opslagruimte is</string>
+     <string name="action_global_search_query">Overal zoeken naar \"%1$s\"</string>
+@@ -393,7 +374,6 @@
+     <string name="pref_category_reading_mode">Leesmodus</string>
+     <string name="pref_category_theme">Thema</string>
+     <string name="action_sort_date_added">Datum toegevoegd</string>
+-    <string name="no_pinned_sources">Je hebt geen vastgepinde bronnen</string>
+     <string name="channel_complete">Voltooid</string>
+     <string name="channel_progress">Voortgang</string>
      <string name="channel_errors">Fouten</string>
 @@ -419,7 +399,6 @@
      <string name="spen_previous_page">Vorige pagina</string>
@@ -1376,13 +1387,4 @@ index 92b2521eff32fb837648bdc37d26176ae023e29b..e1e5a45e5fc7d334fcc2aff180a63b15
      <string name="channel_errors">Ошибки</string>
 @@ -419,7 +399,6 @@
      <string name="spen_previous_page">Предыдущая страница</string>
-     <string name="migration_help_guide">Руководство по переносу источников</string>
-     <string name="file_picker_error">Приложение для выбора файлов не найдено</string>
--    <string name="myanimelist_relogin">Пожалуйста, авторизуйтесь в MyAnimeList снова</string>
-     <string name="pref_viewer_nav">Зоны касания</string>
-     <string name="edge_nav">По краям</string>
-     <string name="kindlish_nav">Kindle-подобная</string>
-@@ -467,7 +446,6 @@
-     <string name="automatic_background">Автоматически</string>
-     <string name="cancel_all_for_series">Отменить всё для этой серии</string>
-     <string name="error_no_match">С�
+     <string name="migration_help_guide">Руководство по пе�

@@ -1,4 +1,13 @@
-��敗しました。「ダウンロード」にて再試行してください</string>
+�います！</string>
+-    <string name="snack_categories_deleted">カテゴリーが削除されました</string>
+     <string name="dialog_with_checkbox_remove_description">この章の読書日時を削除してもよろしいですか？</string>
+     <string name="dialog_with_checkbox_reset">この項目の章をすべてリセット</string>
+     <string name="snack_add_to_library">ライブラリに追加しますか？</string>
+@@ -231,12 +217,9 @@
+     <string name="migration_dialog_what_to_include">移行するデータを選択</string>
+     <string name="migrate">移行</string>
+     <string name="copy">コピー</string>
+-    <string name="download_queue_error">章のダウンロードに失敗しました。「ダウンロード」にて再試行してください</string>
      <string name="notification_new_chapters">新しい章が見つかりました</string>
      <string name="notification_cover_update_failed">表紙を更新できませんでした</string>
      <string name="notification_first_add_to_library">まずは項目をライブラリに追加してください</string>
@@ -1240,15 +1249,4 @@ index a10cf56851d42fc5ce4412215e8adb0d14917b12..feac7b5f37cde8b996ccde4243b9a3a8
      <string name="delete_downloads_for_manga">Ištrinti atsisiųstus skyrius?</string>
      <string name="unknown">Nežinoma</string>
      <string name="unknown_author">Nežinomas autorius</string>
--    <string name="unknown_status">Nežinoma būsena</string>
-     <string name="cancelled">Nebepublikuojamas</string>
-     <string name="description_placeholder">Nėra aprašymo</string>
-     <string name="pref_incognito_mode">Inkognito režimas</string>
-@@ -564,7 +539,6 @@
-     <string name="username">Vartotojo vardas</string>
-     <string name="local_filter_order_by">Rūšiuoti pagal</string>
-     <string name="add_to_library">Pridėti į biblioteką</string>
--    <string name="manga_removed_library">Pašalinti iš bibliotekos</string>
-     <string name="manga_info_collapse">Mažiau</string>
-     <string name="download_unread">Dar neskaitytus</string>
-     <string name="custom_cover">Individualus viršeli
+-   

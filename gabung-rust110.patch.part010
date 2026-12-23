@@ -1,4 +1,14 @@
-��ুন</string>
+/string>
+     <string name="action_sort_alpha">বর্ণানুক্রমে</string>
+     <string name="action_sort_total">মোট অধ্যায়</string>
+     <string name="action_sort_last_read">সর্বশেষ পঠিত</string>
+@@ -56,8 +55,6 @@
+     <string name="action_share">শেয়ার</string>
+     <string name="action_save">সংরক্ষণ করুন</string>
+     <string name="action_reset">পুন:স্থাপন</string>
+-    <string name="action_undo">পূর্বাবস্থায় ফিরুন</string>
+-    <string name="action_open_log">লগ খুলুন</string>
+     <string name="action_restore">পুনরুদ্ধার করুন</string>
      <string name="loading">লোড হচ্ছে…</string>
      <string name="app_not_available">অ্যাপটি অনুপলব্ধ</string>
 @@ -68,7 +65,6 @@
@@ -1275,12 +1285,4 @@ index f6f01415dfdf329065e8a21cd063768df3989d74..cce8eda06133c5e5df5040a9da4f6041
      <string name="pref_double_tap_zoom">Zum Zoomen doppeltippen</string>
 -    <string name="intervals_header">Intervalle</string>
      <string name="action_filter_interval_custom">Benutzerdefiniertes Aktualisierungsintervall</string>
--    <string name="action_set_interval">Intervall einstellen</string>
--    <string name="action_sort_next_updated">Nächste erwartete Aktualisierung</string>
-     <string name="pref_update_only_in_release_period">Nächsten Veröffentlichungszeitpunkt vorhersagen</string>
-     <string name="skipped_reason_not_in_release_period">Übersprungen, da heute keine Veröffentlichung erwartet wurde</string>
--    <string name="manga_display_interval_title">Schätzt alle</string>
--    <string name="manga_display_modified_interval_title">Aktualisiert alle</string>
-     <string name="track_delete_text">Dies wird das lokale Tracking entfernen.</string>
-     <string name="track_delete_remote_text">Auch aus %s entfernen</string>
-     <string name="action_ok"
+-    <string name="action_set_interval

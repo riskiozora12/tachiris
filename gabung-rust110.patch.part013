@@ -1,4 +1,14 @@
-ring name="display_mode_chapter">अध्याय %1$s</string>
+ीं है</string>
+     <string name="local_source">स्थानीय स्रोत</string>
+     <string name="other_source">अन्य</string>
+     <string name="action_global_search_hint">वैश्विक खोज …</string>
+@@ -170,7 +160,6 @@
+     <string name="ongoing">चल रही है</string>
+     <string name="unknown">अज्ञात</string>
+     <string name="licensed">लाइसेंस प्राप्त</string>
+-    <string name="remove_from_library">लाइब्रेरी से निकालें</string>
+     <string name="delete_downloads_for_manga">डाउनलोड किए गए अध्याय हटाएं?</string>
+     <string name="display_mode_chapter">अध्याय %1$s</string>
      <string name="chapter_downloading_progress">डाउनलोड किया जा रहा है (%1$d/%2$d)</string>
 @@ -193,7 +182,6 @@
      <string name="title">शीर्षक</string>
@@ -1300,13 +1310,4 @@ index a68c83fbb482515cae30d1cc91a3a8bb829215d8..e907577adc0a1652432465b8b6daafd5
 @@ -216,7 +203,6 @@
      <string name="track_status">ステータス</string>
      <string name="track_type">タイプ</string>
-     <string name="error_category_exists">この名前が既に存在しています！</string>
--    <string name="snack_categories_deleted">カテゴリーが削除されました</string>
-     <string name="dialog_with_checkbox_remove_description">この章の読書日時を削除してもよろしいですか？</string>
-     <string name="dialog_with_checkbox_reset">この項目の章をすべてリセット</string>
-     <string name="snack_add_to_library">ライブラリに追加しますか？</string>
-@@ -231,12 +217,9 @@
-     <string name="migration_dialog_what_to_include">移行するデータを選択</string>
-     <string name="migrate">移行</string>
-     <string name="copy">コピー</string>
--    <string name="download_queue_error">章のダウンロードに�
+     <string name="error_category_exists">この名前が既に存在し�

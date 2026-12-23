@@ -1,4 +1,16 @@
-     return strips
+ze < 2 || info[0] <= 0) return null
++            val count = info[0]
++            val width = info[1]
++            val strips = ArrayList<Bitmap>(count)
++            for (i in 0 until count) {
++                val height = info[2 + i]
++                val pixels = RustNative.bridge { slot ->
++                    TachirisRsNative.n_nextStrip(handle, slot)
++                } ?: return null
++                if (pixels.size != width * height) return null
++                strips.add(Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888))
++            }
++            return strips
 +        } finally {
 +            TachirisRsNative.n_endStrips(handle)
 +        }
@@ -788,10 +800,10 @@ index 0000000000000000000000000000000000000000..704a14b5b83ebbcdfd691597de43022b
 +}
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/data/maintenance/DatabaseMaintenanceWorker.kt b/app/src/main/java/eu/kanade/tachiyomi/data/maintenance/DatabaseMaintenanceWorker.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..b09e87c2e85f2435116162038550f71f2cedc4b8
+index 0000000000000000000000000000000000000000..e5b58b7b1ec3200c878b2cf169869eb8a6bb0148
 --- /dev/null
 +++ b/app/src/main/java/eu/kanade/tachiyomi/data/maintenance/DatabaseMaintenanceWorker.kt
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,130 @@
 +package eu.kanade.tachiyomi.data.maintenance
 +
 +import android.content.Context
@@ -850,8 +862,9 @@ index 0000000000000000000000000000000000000000..b09e87c2e85f2435116162038550f71f
 +            // app is visible, so that combination waits (retry keeps the request alive). VACUUM's
 +            // brief exclusive phase can otherwise stall the reading UI for up to busy_timeout.
 +            val pm = context.powerManager
-+            val appHidden = !ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.STARTED)
-+            val allowed = !pm.isInteractive || (pm.isCharging && appHidden)
++            val appHidden = !ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
++            val batteryManager = context.getSystemService(android.os.BatteryManager::class.java)
++            val allowed = !pm.isInteractive || (batteryManager?.isCharging == true && appHidden)
 +            if (!allowed) {
 +                return Result.retry()
 +            }
@@ -2138,13 +2151,4 @@ index 5b8322b13eeed49ef29529ecd5f89f2c8f6d6ab8..c21fe2a573295f62dd2aa3f49c472422
 @@ -32,6 +32,8 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
  
      private val packageActionReceiver = object : BroadcastReceiver() {
-         override fun onReceive(context: Context, intent: Intent) {
-+            val reportedSessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
-+            if (reportedSessionId != -1 && reportedSessionId != activeSession?.second) return
-             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-             when (status) {
-                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-@@ -54,6 +56,9 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
-                         logcat(LogPriority.INFO) {
-                             "The system installer asked for an action it didn't provide: $intent"
-                 
+         override fun onRecei

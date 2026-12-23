@@ -1,4 +1,21 @@
-val maxScrimAlpha = if (dark) MAX_SCRIM_ALPHA_DARK else MAX_SCRIM_ALPHA_LIGHT
+
++            ending = launch {
++                // The state only says that the gesture ended, but a finished one has popped the back stack by now
++                if (navigator.current != motion.startRoute) {
++                    motion.commit.animateTo(1f, tween(CLOSING_DURATION_MILLIS, easing = LinearEasing))
++                    // Stays faded out until the transition removes it
++                    if (motion.closing) return@launch
++                } else {
++                    settle(motion, transition)
++                }
++                motion.reset()
++            }
++        }
++    }
++
++    val view = LocalView.current
++    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
++    val maxScrimAlpha = if (dark) MAX_SCRIM_ALPHA_DARK else MAX_SCRIM_ALPHA_LIGHT
 +
 +    Box(
 +        modifier = Modifier
@@ -2089,13 +2106,4 @@ index 764173813cdc82ef575a3ef98762bcffd2c7707e..8aea7a29029041ea600ee477a3b0b6f6
  WHERE M.user_favorite_at IS NOT NULL
 @@ -173,6 +220,8 @@ getUpcomingManga:
  SELECT
-     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
-     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
-+    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
-+    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
-     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
-     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
-     state_cover_last_modified, state_initialized,
-@@ -249,6 +298,8 @@ insertReturningId:
- INSERT INTO manga(
-     source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
+     id, source_id, remote_url, remote_title, remot

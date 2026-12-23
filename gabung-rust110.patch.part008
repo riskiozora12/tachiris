@@ -1,4 +1,13 @@
-
+e_author, remote_artist, remote_description,
+     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
++    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
++    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
+     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
+     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
+     state_cover_last_modified, state_initialized,
+@@ -249,6 +298,8 @@ insertReturningId:
+ INSERT INTO manga(
+     source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
      remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
 +    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating,
 +    remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
@@ -2193,16 +2202,4 @@ index 97a734e1a381a869748e10189c6ae3c6c13e5c1a..88c16eec9b6a18d8ae32b30b6e20ba16
 --- a/i18n/src/commonMain/moko-resources/ar/strings.xml
 +++ b/i18n/src/commonMain/moko-resources/ar/strings.xml
 @@ -16,7 +16,6 @@
-     <string name="action_filter">فرز بحسب</string>
-     <string name="action_filter_bookmarked">المحفوظة</string>
-     <string name="action_filter_unread">غير مقروءة</string>
--    <string name="action_filter_empty">إزالة الفرز</string>
-     <string name="action_sort_alpha">أبجديًا</string>
-     <string name="action_sort_total">عدد الفصول</string>
-     <string name="action_sort_last_read">آخر ما قرأت</string>
-@@ -54,8 +53,6 @@
-     <string name="action_share">مشاركة</string>
-     <string name="action_save">حفظ</string>
-     <string name="action_reset">إعادة تعيين</string>
--    <string name="action_undo">تراجع</string>
--    <string name
+     <string 

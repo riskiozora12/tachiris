@@ -1,4 +1,16 @@
-="action_open_log">فتح السجل</string>
+name="action_filter">فرز بحسب</string>
+     <string name="action_filter_bookmarked">المحفوظة</string>
+     <string name="action_filter_unread">غير مقروءة</string>
+-    <string name="action_filter_empty">إزالة الفرز</string>
+     <string name="action_sort_alpha">أبجديًا</string>
+     <string name="action_sort_total">عدد الفصول</string>
+     <string name="action_sort_last_read">آخر ما قرأت</string>
+@@ -54,8 +53,6 @@
+     <string name="action_share">مشاركة</string>
+     <string name="action_save">حفظ</string>
+     <string name="action_reset">إعادة تعيين</string>
+-    <string name="action_undo">تراجع</string>
+-    <string name="action_open_log">فتح السجل</string>
      <string name="action_restore">إستعادة</string>
      <string name="loading">جار التحميل…</string>
      <string name="app_not_available">التطبيق غير متوفر</string>
@@ -1120,14 +1132,4 @@ index 1f5fba5cee9ed59c9168e1904615706db24351d2..2055e960ab12871b49a8f26b37b885ef
      <string name="action_filter">বিশোধন</string>
      <string name="action_filter_bookmarked">বুকমার্ককৃত</string>
      <string name="action_filter_unread">অপঠিত</string>
--    <string name="action_filter_empty">ফিল্টার সরান</string>
-     <string name="action_sort_alpha">বর্ণানুক্রমে</string>
-     <string name="action_sort_total">মোট অধ্যায়</string>
-     <string name="action_sort_last_read">সর্বশেষ পঠিত</string>
-@@ -56,8 +55,6 @@
-     <string name="action_share">শেয়ার</string>
-     <string name="action_save">সংরক্ষণ করুন</string>
-     <string name="action_reset">পুন:স্থাপন</string>
--    <string name="action_undo">পূর্বাবস্থায় ফিরুন</string>
--    <string name="action_open_log">লগ খুলুন</string>
-     <string name="action_restore">পুনরুদ্ধার ক�
+-    <string name="action_filter_empty">ফিল্টার সরান<

@@ -1,4 +1,18 @@
-;
+n rotate_view(view: &FrameView, quarter_turns: i32) -> Result<Vec<u8>, String> {
++    let turns = quarter_turns.rem_euclid(4) as u32;
++    let mut out = match turns {
++        0 => return encode_jpeg(&Frame::try_from_view(view)?),
++        2 => Frame::try_new(view.w, view.h)?,
++        _ => Frame::try_new(view.h, view.w)?,
++    };
++    for y in 0..view.h {
++        for x in 0..view.w {
++            let (dx, dy) = match turns {
++                1 => (view.h - 1 - y, x),             // 90° clockwise
++                2 => (view.w - 1 - x, view.h - 1 - y), // 180°
++                _ => (y, view.w - 1 - x),             // 270°, i.e. -90°
++            };
++            out.set_pixel(dx, dy, view.pixel(x, y));
 +        }
 +    }
 +    encode_jpeg(&out)
@@ -2494,22 +2508,4 @@ index 0000000000000000000000000000000000000000..c852fdb7e3a8a24c37ee7e5b9f088eee
 +    public static String message(String s) {
 +        StringBuilder sb = new StringBuilder();
 +        for (int i = 0; i < s.length(); i++) {
-+            char c = s.charAt(i);
-+            if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
-+                sb.append(c).append(s.charAt(++i));
-+            } else {
-+                sb.append(Character.isSurrogate(c) ? (char) 0xFFFD : c);
-+            }
-+        }
-+        return sb.toString();
-+    }
-+
-+    private static boolean hasLoneSurrogate(String s) {
-+        for (int i = 0; i < s.length(); i++) {
-+            char c = s.charAt(i);
-+            if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
-+                i++;
-+            } else if (Character.isSurrogate(c)) {
-+                return true;
-+            }
-+
++            char c = s.charA

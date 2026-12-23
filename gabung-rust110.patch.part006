@@ -1,4 +1,15 @@
-`>%OO;jd4Y#*8PE$qDbH>$)!ScpPJlJ$W4$B5`<NjlsJ+<vK!P_9LbNy?wA?
+(z(Oj3K&FM>KyI3+r$>g2A)vP(e)(;iS;x5S
+z>CN_#o(uI!c=}b7`Ii^hb?`hX^xJp9!)pyLoaeH$JDjwr5VAbtz$tL{Y?o`7n#5BT
+zH8x-X1HhC1b5{wuiR}F!P%o6YVUvPNumGwd!hq$g3~VRdUfMLEZvei0ic5174B8dr
+zQ#;6}yo?<85(E@L8Nr9q;{ip*cEB!U3;;6ljmKftiw3X$U62f^Gy?qch<=#<evf}S
+z&ZV!nV#*`bFMI^q!JCj3bk*ap1a_mx1BymDvp@<}A-cN@{`#~*JQnVtSg<@IkpR0g
+z{0SxN_xbl;@Sy7Ty9oG4C2N|d<hX$f(Y}yNnN@kj$EJJCndy=)e|dzG?{|Uc{bMfd
+z?dqsr|Mw+rnx-tcE+pdc+$O;bo5PzfnaiSiE{0KdcS1Rr4<I}Fp*7=;5l-q3o}{Tw
+zEED?DeuZcxyf^@|<q@-varyY+vOJ=U;{xiN|1i=Eu(z3b!hf#apc=+?vlXJd_k>p=
+zs&M=QyhW!ua*f{dq=S@PZwFTR$A;uOS0~l;yQ!G$m8Mv@9wcM%%3Fe`Uoogpgfm@I
+zVfy6}XMD<K`UgGw`pQxsp*)+1k&|Hd@@#SyK%M;mfE`p(HpuhBHQ~ciss+%(T4~L7
+z-7$xG4Fl{9EMIA0n&Fl*3uJn?r4i1Z>yjx?d4#HV_|-@+2Jw&@vIF=lL%X9@I3C2K
+zU__x9`>%OO;jd4Y#*8PE$qDbH>$)!ScpPJlJ$W4$B5`<NjlsJ+<vK!P_9LbNy?wA?
 zmcxPXq15FOs-ocyr2DgvJddQ00{AsmFev7^5RJo=FAFwr5wteRUMDP+RcUB|Kd+L$
 zawO!QQXz!AK2JRH1o3#JU?s2}hsK5m)~#Ph`@8S@o7D~fS)K=pD7>`|9$#mKo(&R0
 z3jMUHQV9l1J6AyclG_2BVYUGnt|>}GRsgTy4;dGubz$Io5R1W!Zwh8zX0c+OL0hvN
@@ -1708,20 +1719,3 @@ index 0000000000000000000000000000000000000000..b3ad13ae9239efeea9225ef1ceff3857
 +                return@collect
 +            }
 +            if (motion.event == null || ending?.isActive == true) return@collect
-+            ending = launch {
-+                // The state only says that the gesture ended, but a finished one has popped the back stack by now
-+                if (navigator.current != motion.startRoute) {
-+                    motion.commit.animateTo(1f, tween(CLOSING_DURATION_MILLIS, easing = LinearEasing))
-+                    // Stays faded out until the transition removes it
-+                    if (motion.closing) return@launch
-+                } else {
-+                    settle(motion, transition)
-+                }
-+                motion.reset()
-+            }
-+        }
-+    }
-+
-+    val view = LocalView.current
-+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-+    

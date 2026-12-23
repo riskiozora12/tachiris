@@ -1,4 +1,13 @@
-        }
+ve(context: Context, intent: Intent) {
++            val reportedSessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
++            if (reportedSessionId != -1 && reportedSessionId != activeSession?.second) return
+             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+             when (status) {
+                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+@@ -54,6 +56,9 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
+                         logcat(LogPriority.INFO) {
+                             "The system installer asked for an action it didn't provide: $intent"
+                         }
 +                        activeSession?.let { (_, sessionId) ->
 +                            val _ = runCatching { packageInstaller.abandonSession(sessionId) }
 +                        }
@@ -697,7 +706,7 @@ index 2ff22b22f7894a5f31887d4da40035df85ba8b91..9218089ce20437489c4407c343d75ea7
                      )
                  }
 diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/feed/FeedViewModel.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/feed/FeedViewModel.kt
-index 59680995424234a5c44e6351753ede4d2c45994a..dcb5ea6c462009e18cbd65ab4a82f24f1b5eec6b 100644
+index 59680995424234a5c44e6351753ede4d2c45994a..9616edeb9a9ddce11a09c89a27078090d44dd0d8 100644
 --- a/app/src/main/java/eu/kanade/tachiyomi/ui/browse/feed/FeedViewModel.kt
 +++ b/app/src/main/java/eu/kanade/tachiyomi/ui/browse/feed/FeedViewModel.kt
 @@ -52,6 +52,7 @@ import tachiyomi.domain.source.model.SavedSearch
@@ -742,7 +751,7 @@ index 59680995424234a5c44e6351753ede4d2c45994a..dcb5ea6c462009e18cbd65ab4a82f24f
 +     */
      fun init() {
 +        val stale = System.currentTimeMillis() - lastFetchStartedAt >= STALE_AFTER.inWholeMilliseconds
-+        val busy = state.isLoadingItems
++        val busy = mutableState.value.isLoadingItems
 +        if (!stale || busy) return
 +        forceRefresh()
 +    }
@@ -2057,15 +2066,4 @@ index 264e62ce907b548ea13695eee0b63b3fd640e87e..faf9dc530c1495fe47daef477018a2fe
 +
      enum class Stage {
          Available,
-         Downloading,
-diff --git a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt
-index 017880f603c1b0664dcf92d82a7b362afc7a4a6a..ec28dd788dfdb7906e405f07acfc14efa6049104 100644
---- a/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt
-+++ b/app/src/main/java/eu/kanade/tachiyomi/ui/reader/ReaderActivity.kt
-@@ -14,7 +14,9 @@ import android.view.View
- import android.view.ViewConfiguration
- import android.view.WindowManager
- import android.widget.Toast
-+import androidx.activity.compose.rememberLauncherForActivityResult
- import androidx.activity.enableEdgeToEdge
-+import androidx.activity.result.contract.Activity
+   

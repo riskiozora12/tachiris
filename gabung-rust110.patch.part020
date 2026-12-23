@@ -1,4 +1,22 @@
-/values/colors.xml
+rentOnChange(it) }
++    }
+     OutlinedTextField(
+         modifier = Modifier
+             .fillMaxWidth()
+             .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
+         label = { Text(text = label) },
+-        value = value,
+-        onValueChange = onChange,
+-        singleLine = true,
++        state = state,
++        lineLimits = TextFieldLineLimits.SingleLine,
+     )
+ }
+ 
+diff --git a/presentation-core/src/main/res/values/colors.xml b/presentation-core/src/main/res/values/colors.xml
+index d95de2c4ad9e98cd03b428776a2c5e4836b4c919..7a00484edeed9e2bfd5bd798b07c55a4e4751775 100755
+--- a/presentation-core/src/main/res/values/colors.xml
++++ b/presentation-core/src/main/res/values/colors.xml
 @@ -26,6 +26,6 @@
      <color name="md_black_1000_12">#1F000000</color>
      <color name="md_white_1000_12">#1FFFFFFF</color>
@@ -2960,18 +2978,4 @@ index 0000000000000000000000000000000000000000..ddb82b299918aca5082c5eb234c661a9
 +    rotate_view(&frame.view(), quarter_turns)
 +}
 +
-+pub fn rotate_view(view: &FrameView, quarter_turns: i32) -> Result<Vec<u8>, String> {
-+    let turns = quarter_turns.rem_euclid(4) as u32;
-+    let mut out = match turns {
-+        0 => return encode_jpeg(&Frame::try_from_view(view)?),
-+        2 => Frame::try_new(view.w, view.h)?,
-+        _ => Frame::try_new(view.h, view.w)?,
-+    };
-+    for y in 0..view.h {
-+        for x in 0..view.w {
-+            let (dx, dy) = match turns {
-+                1 => (view.h - 1 - y, x),             // 90° clockwise
-+                2 => (view.w - 1 - x, view.h - 1 - y), // 180°
-+                _ => (y, view.w - 1 - x),             // 270°, i.e. -90°
-+            };
-+            out.set_pixel(dx, dy, view.pixel(x, y))
++pub f

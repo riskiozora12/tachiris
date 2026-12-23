@@ -1,4 +1,10 @@
-ња</string>
+ <string name="auto_download_while_reading">Преузми аутоматски током читања</string>
+-    <string name="copied_to_clipboard_plain">Копирано</string>
+     <string name="pref_reset_viewer_flags_success">Сва подешавања читача су ресетована</string>
+     <string name="pref_invalidate_download_cache_summary">Присили апликацију да поново провери преузета поглавља</string>
+     <string name="not_installed">Није инсталирано</string>
+@@ -578,7 +553,6 @@
+     <string name="pref_library_update_show_tab_badge">Прокажи број непрочитаних на икони ажурирања</string>
      <string name="wish_list">Листа жеља</string>
      <string name="enhanced_services_not_installed">Доступно, али извор није преузет: %s</string>
 -    <string name="fdroid_warning">F-Droid верзије нису званично подржане. \nДодирните да сазнате више.</string>
@@ -1104,13 +1110,4 @@ index 54cabf5de4cc3212d7f309ffa75216a21cd79e2b..86731de614b9e847ab5f91857bcea2e1
 -    <string name="onboarding_storage_selection_required">Bir klasör seçilmelidir</string>
      <string name="onboarding_heading">Hoş geldiniz!</string>
      <string name="onboarding_guides_returning_user">%s\'u yeniden mi yüklüyorsunuz?</string>
--    <string name="onboarding_action_skip">Atla</string>
-     <string name="onboarding_action_next">Sonraki</string>
-     <string name="onboarding_description">Hadi bazı şeyleri ayarlayalım. Bunları daha sonra ayarlardan da değiştirebilirsiniz.</string>
-     <string name="no_location_set">Depolama konumu ayarlanmadı</string>
-@@ -763,7 +723,6 @@
-     <string name="pref_flash_duration">Işık çakma süresi</string>
-     <string name="pref_flash_duration_summary">%1$s ms</string>
-     <string name="pref_flash_page_interval">Işık çakma aralığı</string>
--    <string name="pref_display_profile">Özel görünüm profili</string>
-     <string name="pref_webtoon_disable_zoom_out">Uzaklaştırmayı devre dışı bırak</
+-    <string name="on

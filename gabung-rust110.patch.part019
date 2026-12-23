@@ -1,4 +1,13 @@
-string>
+boarding_action_skip">Atla</string>
+     <string name="onboarding_action_next">Sonraki</string>
+     <string name="onboarding_description">Hadi bazı şeyleri ayarlayalım. Bunları daha sonra ayarlardan da değiştirebilirsiniz.</string>
+     <string name="no_location_set">Depolama konumu ayarlanmadı</string>
+@@ -763,7 +723,6 @@
+     <string name="pref_flash_duration">Işık çakma süresi</string>
+     <string name="pref_flash_duration_summary">%1$s ms</string>
+     <string name="pref_flash_page_interval">Işık çakma aralığı</string>
+-    <string name="pref_display_profile">Özel görünüm profili</string>
+     <string name="pref_webtoon_disable_zoom_out">Uzaklaştırmayı devre dışı bırak</string>
      <string name="invalid_backup_file_json">JSON yedekleri desteklenmiyor</string>
      <string name="invalid_backup_file_unknown">Yedek dosyası bozuk</string>
 @@ -785,9 +744,6 @@
@@ -1523,22 +1532,4 @@ index 6496ee78c9a97aec3eb4f766b45e3ca60ba1baf3..808f72ee5b2c280edbd5cf70cce91e25
 +    LaunchedEffect(state) {
 +        snapshotFlow { state.text.toString() }
 +            .drop(1)
-+            .collect { currentOnChange(it) }
-+    }
-     OutlinedTextField(
-         modifier = Modifier
-             .fillMaxWidth()
-             .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
-         label = { Text(text = label) },
--        value = value,
--        onValueChange = onChange,
--        singleLine = true,
-+        state = state,
-+        lineLimits = TextFieldLineLimits.SingleLine,
-     )
- }
- 
-diff --git a/presentation-core/src/main/res/values/colors.xml b/presentation-core/src/main/res/values/colors.xml
-index d95de2c4ad9e98cd03b428776a2c5e4836b4c919..7a00484edeed9e2bfd5bd798b07c55a4e4751775 100755
---- a/presentation-core/src/main/res/values/colors.xml
-+++ b/presentation-core/src/main/res
++            .collect { cur

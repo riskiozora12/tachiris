@@ -1,4 +1,9 @@
-Odd" android:pathData="M492,640 L532,640 L532,775 L512,742 L492,775 Z"/>
+:viewportHeight="1024">
++  <group android:scaleX="0.72" android:scaleY="0.72" android:translateX="143.36" android:translateY="143.36">
++    <path android:fillColor="#000000" android:fillType="evenOdd" android:pathData="M175,290 L500,290 L500,390 L405,390 L405,700 L337,755 L270,700 L270,390 L175,390 Z"/>
++    <path android:fillColor="#000000" android:fillType="evenOdd" android:pathData="M540,290 L725,290 A127.5,127.5 0 0 1 725,545 L640,545 L640,700 L590,755 L540,700 Z M640,385 L695,385 A65,32.5 0 0 1 695,450 L640,450 Z"/>
++    <path android:fillColor="#000000" android:fillType="evenOdd" android:pathData="M630,505 L740,505 L860,770 L725,770 Z"/>
++    <path android:fillColor="#000000" android:fillType="evenOdd" android:pathData="M492,640 L532,640 L532,775 L512,742 L492,775 Z"/>
 +  </group>
  </vector>
 diff --git a/app/src/main/res/mipmap-hdpi/ic_launcher.png b/app/src/main/res/mipmap-hdpi/ic_launcher.png
@@ -1555,15 +1560,4 @@ zrU84>aN?0J$9}}4x38kDfNI$~^~6ACfmBV9R)8ACaUl|e`_~w>cS1B0-o<uYxmo$5
 zc}|J9{v8*}%Si(-<3BNxlVVo+C+R`4A|k}-w_@UX(hb_YRq(`mBUCrYGNl!m|4EmR
 z9PF1zR9;S0>H9`t8|+;pxX!<?yk^%BwgVY^_**G5C_>0$wtH3@QsF|h_Zb_S8sNOo
 z_~j9m=LRWtU++IQf{Wv>LJkg8UbAZi4@lKPTMAlJ@;>-DRag8rI4;EE@VDm-w!BMd
-z6`~;h{+=|Pd6LVt13dZ%E3Q03wdOH(z(Oj3K&FM>KyI3+r$>g2A)vP(e)(;iS;x5S
-z>CN_#o(uI!c=}b7`Ii^hb?`hX^xJp9!)pyLoaeH$JDjwr5VAbtz$tL{Y?o`7n#5BT
-zH8x-X1HhC1b5{wuiR}F!P%o6YVUvPNumGwd!hq$g3~VRdUfMLEZvei0ic5174B8dr
-zQ#;6}yo?<85(E@L8Nr9q;{ip*cEB!U3;;6ljmKftiw3X$U62f^Gy?qch<=#<evf}S
-z&ZV!nV#*`bFMI^q!JCj3bk*ap1a_mx1BymDvp@<}A-cN@{`#~*JQnVtSg<@IkpR0g
-z{0SxN_xbl;@Sy7Ty9oG4C2N|d<hX$f(Y}yNnN@kj$EJJCndy=)e|dzG?{|Uc{bMfd
-z?dqsr|Mw+rnx-tcE+pdc+$O;bo5PzfnaiSiE{0KdcS1Rr4<I}Fp*7=;5l-q3o}{Tw
-zEED?DeuZcxyf^@|<q@-varyY+vOJ=U;{xiN|1i=Eu(z3b!hf#apc=+?vlXJd_k>p=
-zs&M=QyhW!ua*f{dq=S@PZwFTR$A;uOS0~l;yQ!G$m8Mv@9wcM%%3Fe`Uoogpgfm@I
-zVfy6}XMD<K`UgGw`pQxsp*)+1k&|Hd@@#SyK%M;mfE`p(HpuhBHQ~ciss+%(T4~L7
-z-7$xG4Fl{9EMIA0n&Fl*3uJn?r4i1Z>yjx?d4#HV_|-@+2Jw&@vIF=lL%X9@I3C2K
-zU__x9
+z6`~;h{+=|Pd6LVt13dZ%E3Q03wdOH
