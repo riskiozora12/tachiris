@@ -1,4 +1,4 @@
- на икони ажурирања</string>
+ња</string>
      <string name="wish_list">Листа жеља</string>
      <string name="enhanced_services_not_installed">Доступно, али извор није преузет: %s</string>
 -    <string name="fdroid_warning">F-Droid верзије нису званично подржане. \nДодирните да сазнате више.</string>
@@ -1113,4 +1113,4 @@ index 54cabf5de4cc3212d7f309ffa75216a21cd79e2b..86731de614b9e847ab5f91857bcea2e1
      <string name="pref_flash_duration_summary">%1$s ms</string>
      <string name="pref_flash_page_interval">Işık çakma aralığı</string>
 -    <string name="pref_display_profile">Özel görünüm profili</string>
-     <string name="pref_webtoon_disable_zoom_out">Uzaklaşt
+     <string name="pref_webtoon_disable_zoom_out">Uzaklaştırmayı devre dışı bırak</

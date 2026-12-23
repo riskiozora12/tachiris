@@ -1,4 +1,4 @@
-om_cover">Individualus viršelis</string>
+s</string>
 @@ -581,7 +555,6 @@
      <string name="status">Būsena</string>
      <string name="score">Rezultatas</string>
@@ -1254,4 +1254,5 @@ index f3985878b3bb9b89dfb8bb447295fb481b20aedd..2f2b29379f8e9712515c0b971230ffcc
      <string name="pref_category_theme">Thema</string>
      <string name="action_sort_date_added">Datum toegevoegd</string>
 -    <string name="no_pinned_sources">Je hebt geen vastgepinde bronnen</string>
-     <string name="channel_co
+     <string name="channel_complete">Voltooid</string>
+     

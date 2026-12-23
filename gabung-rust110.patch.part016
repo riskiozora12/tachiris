@@ -1,5 +1,4 @@
-mplete">Voltooid</string>
-     <string name="channel_progress">Voortgang</string>
+<string name="channel_progress">Voortgang</string>
      <string name="channel_errors">Fouten</string>
 @@ -419,7 +399,6 @@
      <string name="spen_previous_page">Vorige pagina</string>
@@ -1386,4 +1385,4 @@ index 92b2521eff32fb837648bdc37d26176ae023e29b..e1e5a45e5fc7d334fcc2aff180a63b15
 @@ -467,7 +446,6 @@
      <string name="automatic_background">Автоматически</string>
      <string name="cancel_all_for_series">Отменить всё для этой серии</string>
-     <s
+     <string name="error_no_match">С�

@@ -1,4 +1,4 @@
-pixel(dx, dy, view.pixel(x, y));
+;
 +        }
 +    }
 +    encode_jpeg(&out)
@@ -2510,4 +2510,6 @@ index 0000000000000000000000000000000000000000..c852fdb7e3a8a24c37ee7e5b9f088eee
 +            if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
 +                i++;
 +            } else if (Character.isSurrogate(c)) {
-+              
++                return true;
++            }
++

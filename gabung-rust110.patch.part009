@@ -1,5 +1,4 @@
-جع</string>
--    <string name="action_open_log">فتح السجل</string>
+="action_open_log">فتح السجل</string>
      <string name="action_restore">إستعادة</string>
      <string name="loading">جار التحميل…</string>
      <string name="app_not_available">التطبيق غير متوفر</string>
@@ -1131,4 +1130,4 @@ index 1f5fba5cee9ed59c9168e1904615706db24351d2..2055e960ab12871b49a8f26b37b885ef
      <string name="action_reset">পুন:স্থাপন</string>
 -    <string name="action_undo">পূর্বাবস্থায় ফিরুন</string>
 -    <string name="action_open_log">লগ খুলুন</string>
-     <string name="action_restore">প�
+     <string name="action_restore">পুনরুদ্ধার ক�

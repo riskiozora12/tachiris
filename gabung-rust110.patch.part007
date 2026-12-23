@@ -1006,7 +1006,7 @@ index c26feff3b41a42398912928716356b7b68070c6a..9becbbbb149cc034d747dfea9698f684
 diff --git a/data/src/main/java/tachiyomi/data/history/HistoryRepositoryImpl.kt b/data/src/main/java/tachiyomi/data/history/HistoryRepositoryImpl.kt
 old mode 100644
 new mode 100755
-index fc31e19b4961395e7ff7a8704342fe485eb398db..3eab0d8f3af21b5825e1e485c597799c2e034d70
+index fc31e19b4961395e7ff7a8704342fe485eb398db..ba49cf735cc9199e7c617baefa63b1da0d41e32b
 --- a/data/src/main/java/tachiyomi/data/history/HistoryRepositoryImpl.kt
 +++ b/data/src/main/java/tachiyomi/data/history/HistoryRepositoryImpl.kt
 @@ -1,5 +1,6 @@
@@ -1061,7 +1061,7 @@ index fc31e19b4961395e7ff7a8704342fe485eb398db..3eab0d8f3af21b5825e1e485c597799c
 +            val removed = database.historyQueries.countOldHistory(Instant.fromEpochMilliseconds(cutoffMs)).awaitAsOne()
 +            database.transaction {
 +                removedAtMs?.let {
-+                    database.historyQueries.queuePendingHistoryDeletionsOlderThan(cutoffMs = Instant.fromEpochMilliseconds(cutoffMs), removedAtMs = Instant.fromEpochMilliseconds(it))
++                    database.historyQueries.queuePendingHistoryDeletionsOlderThan(cutoffMs = Instant.fromEpochMilliseconds(cutoffMs), removedAtMs = it)
 +                }
 +                database.historyQueries.deleteOldHistory(Instant.fromEpochMilliseconds(cutoffMs))
 +            }
@@ -2098,4 +2098,4 @@ index 764173813cdc82ef575a3ef98762bcffd2c7707e..8aea7a29029041ea600ee477a3b0b6f6
      state_cover_last_modified, state_initialized,
 @@ -249,6 +298,8 @@ insertReturningId:
  INSERT INTO manga(
-     source_id, remote_url, remote_title, remote_author, rem
+     source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,

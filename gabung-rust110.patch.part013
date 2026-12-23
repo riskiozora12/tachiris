@@ -1,5 +1,4 @@
-टाएं?</string>
-     <string name="display_mode_chapter">अध्याय %1$s</string>
+ring name="display_mode_chapter">अध्याय %1$s</string>
      <string name="chapter_downloading_progress">डाउनलोड किया जा रहा है (%1$d/%2$d)</string>
 @@ -193,7 +182,6 @@
      <string name="title">शीर्षक</string>
@@ -1310,4 +1309,4 @@ index a68c83fbb482515cae30d1cc91a3a8bb829215d8..e907577adc0a1652432465b8b6daafd5
      <string name="migration_dialog_what_to_include">移行するデータを選択</string>
      <string name="migrate">移行</string>
      <string name="copy">コピー</string>
--    <string name="download_queue_erro
+-    <string name="download_queue_error">章のダウンロードに�

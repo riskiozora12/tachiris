@@ -1,4 +1,4 @@
-/presentation-core/src/main/res/values/colors.xml
+/values/colors.xml
 @@ -26,6 +26,6 @@
      <color name="md_black_1000_12">#1F000000</color>
      <color name="md_white_1000_12">#1FFFFFFF</color>
@@ -2974,4 +2974,4 @@ index 0000000000000000000000000000000000000000..ddb82b299918aca5082c5eb234c661a9
 +                2 => (view.w - 1 - x, view.h - 1 - y), // 180°
 +                _ => (y, view.w - 1 - x),             // 270°, i.e. -90°
 +            };
-+            out.set_
++            out.set_pixel(dx, dy, view.pixel(x, y))
