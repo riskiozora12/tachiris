@@ -25,7 +25,12 @@ class NetworkPreferences(
         isDebugBuild,
     )
 
-    val dohProvider: Preference<Int> = preferenceStore.getInt("doh_provider", -1)
+    // SY -->
+    // Cloudflare DoH on by default. The default only applies while the key
+    // is absent (fresh install / never touched); a provider the user picked
+    // explicitly, including "Disabled" (-1), is stored and keeps winning.
+    val dohProvider: Preference<Int> = preferenceStore.getInt("doh_provider", PREF_DOH_CLOUDFLARE)
+    // SY <--
 
     val defaultUserAgent: Preference<String> = preferenceStore.getString(
         "default_user_agent",

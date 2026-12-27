@@ -33,7 +33,10 @@ class MigrationJobFactory(
                             }
                             false
                         }
-                        ran || prev
+                        // All migrations must succeed: the completion listener records the
+                        // new version code, so a failed migration must keep the chain false
+                        // and be retried on the next launch instead of being marked done.
+                        ran && prev
                     }
                 } else {
                     logcat {

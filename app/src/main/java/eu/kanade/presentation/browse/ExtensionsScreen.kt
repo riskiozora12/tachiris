@@ -1,14 +1,18 @@
 package eu.kanade.presentation.browse
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.calculateBottomPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,15 +20,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,10 +63,12 @@ import mihon.core.navigation.LocalNavigator
 import mihon.domain.extension.model.ExtensionStore
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.Info
 import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.icons.materialsymbols.rounded.SelectAll
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.VerifiedUser
 import tachiyomi.core.common.i18n.stringResource
@@ -81,7 +90,6 @@ fun ExtensionScreen(
     state: ExtensionsViewModel.State,
     contentPadding: PaddingValues,
     searchQuery: String?,
-    onLongClickItem: (Extension) -> Unit,
     onClickItemCancel: (Extension) -> Unit,
     onOpenWebView: (Extension.Available) -> Unit,
     onInstallExtension: (Extension.Available) -> Unit,
@@ -93,6 +101,11 @@ fun ExtensionScreen(
     // SY <--
     onOpenExtension: (Extension.Loaded) -> Unit,
     onClickUpdateAll: () -> Unit,
+    // SY -->
+    onInstallExtensions: (List<Extension.Available>) -> Unit,
+    onUninstallExtensions: (List<Extension.Installed>) -> Unit,
+    onUpdateExtensions: (List<Extension.Installed>) -> Unit,
+    // SY <--
     onRefresh: () -> Unit,
 ) {
     val navigator = LocalNavigator.current
@@ -126,7 +139,6 @@ fun ExtensionScreen(
                 ExtensionContent(
                     state = state,
                     contentPadding = contentPadding,
-                    onLongClickItem = onLongClickItem,
                     onClickItemCancel = onClickItemCancel,
                     onOpenWebView = onOpenWebView,
                     onInstallExtension = onInstallExtension,
@@ -138,6 +150,11 @@ fun ExtensionScreen(
                     // SY <--
                     onOpenExtension = onOpenExtension,
                     onClickUpdateAll = onClickUpdateAll,
+                    // SY -->
+                    onInstallExtensions = onInstallExtensions,
+                    onUninstallExtensions = onUninstallExtensions,
+                    onUpdateExtensions = onUpdateExtensions,
+                    // SY <--
                 )
             }
         }
@@ -148,7 +165,6 @@ fun ExtensionScreen(
 private fun ExtensionContent(
     state: ExtensionsViewModel.State,
     contentPadding: PaddingValues,
-    onLongClickItem: (Extension) -> Unit,
     onClickItemCancel: (Extension) -> Unit,
     onOpenWebView: (Extension.Available) -> Unit,
     onInstallExtension: (Extension.Available) -> Unit,
@@ -160,6 +176,11 @@ private fun ExtensionContent(
     // SY <--
     onOpenExtension: (Extension.Loaded) -> Unit,
     onClickUpdateAll: () -> Unit,
+    // SY -->
+    onInstallExtensions: (List<Extension.Available>) -> Unit,
+    onUninstallExtensions: (List<Extension.Installed>) -> Unit,
+    onUpdateExtensions: (List<Extension.Installed>) -> Unit,
+    // SY <--
 ) {
     val context = LocalContext.current
     var notLoadedState by remember { mutableStateOf<Extension.NotLoaded?>(null) }
@@ -168,118 +189,189 @@ private fun ExtensionContent(
     // SY <--
     val installGranted = rememberRequestPackageInstallsPermissionState(initialValue = true)
 
-    FastScrollLazyColumn(
-        contentPadding = contentPadding + topSmallPaddingValues,
-    ) {
-        if (!installGranted && state.installer?.requiresSystemPermission == true) {
-            item(key = "extension-permissions-warning") {
-                WarningBanner(
-                    textRes = MR.strings.ext_permission_install_apps_warning,
-                    modifier = Modifier.clickable {
-                        context.launchRequestPackageInstallsPermission()
-                    },
-                )
-            }
-        }
+    // SY -->
+    var selectedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showBatchUninstallDialog by remember { mutableStateOf(false) }
+    val selectionMode = selectedKeys.isNotEmpty()
+    val selectedItems = state.items.values.flatten().filter { it.key in selectedKeys }
+    val actionable = selectedItems.filter { it.installStep.isCompleted() }.map { it.extension }
+    val installable = actionable.filterIsInstance<Extension.Available>()
+        .filter { it.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS }
+    val updatable = actionable.filterIsInstance<Extension.Installed>().filter { it.hasUpdate }
+    val uninstallable = actionable.filterIsInstance<Extension.Installed>()
 
-        state.items.forEach { (header, items) ->
-            item(
-                contentType = "header",
-                key = header.key,
-            ) {
-                when (header) {
-                    is ExtensionUiModel.Header.Resource -> {
-                        val action: @Composable RowScope.() -> Unit =
-                            // SY -->
-                            if (header.textRes == MR.strings.ext_not_loaded && state.untrustedCount > 0) {
-                                {
-                                    Button(onClick = { showTrustAllDialog = true }) {
-                                        Text(
-                                            text = stringResource(SYMR.strings.ext_trust_all),
-                                            style = LocalTextStyle.current.copy(
-                                                color = MaterialTheme.colorScheme.onPrimary,
-                                            ),
-                                        )
-                                    }
-                                }
-                            } else
-                            // SY <--
-                            if (header.textRes == MR.strings.ext_updates_pending) {
-                                {
-                                    Button(onClick = { onClickUpdateAll() }) {
-                                        Text(
-                                            text = stringResource(MR.strings.ext_update_all),
-                                            style = LocalTextStyle.current.copy(
-                                                color = MaterialTheme.colorScheme.onPrimary,
-                                            ),
-                                        )
-                                    }
-                                }
-                            } else {
-                                {}
-                            }
-                        ExtensionHeader(
-                            textRes = header.textRes,
-                            action = action,
-                        )
-                    }
-                    is ExtensionUiModel.Header.Text -> {
-                        ExtensionHeader(
-                            text = header.text,
-                        )
-                    }
+    // Drop keys whose item left the list (search filter, or it moved to
+    // another section after installing), so the count stays honest.
+    LaunchedEffect(state.items) {
+        val visibleKeys = state.items.values.flatten().mapTo(mutableSetOf()) { it.key }
+        if (!visibleKeys.containsAll(selectedKeys)) {
+            selectedKeys = selectedKeys intersect visibleKeys
+        }
+    }
+    val toggleSelection = { key: String ->
+        selectedKeys = if (key in selectedKeys) selectedKeys - key else selectedKeys + key
+    }
+    BackHandler(enabled = selectionMode) { selectedKeys = emptySet() }
+    // SY <--
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        FastScrollLazyColumn(
+            contentPadding = contentPadding + topSmallPaddingValues +
+                // SY -->
+                if (selectionMode) PaddingValues(bottom = 132.dp) else PaddingValues(0.dp),
+            // SY <--
+        ) {
+            if (!installGranted && state.installer?.requiresSystemPermission == true) {
+                item(key = "extension-permissions-warning") {
+                    WarningBanner(
+                        textRes = MR.strings.ext_permission_install_apps_warning,
+                        modifier = Modifier.clickable {
+                            context.launchRequestPackageInstallsPermission()
+                        },
+                    )
                 }
             }
 
-            items(
-                items = items,
-                contentType = { "item" },
-                key = { it.key },
-            ) { item ->
-                ExtensionItem(
-                    item = item,
-                    onClickItem = {
-                        when (it) {
-                            is Extension.Available -> onInstallExtension(it)
-                            is Extension.Loaded -> onOpenExtension(it)
-                            is Extension.NotLoaded -> {
-                                notLoadedState = it
-                            }
-                        }
-                    },
-                    onLongClickItem = onLongClickItem,
-                    onClickItemSecondaryAction = {
-                        when (it) {
-                            is Extension.Available -> onOpenWebView(it)
-                            is Extension.Loaded -> onOpenExtension(it)
-                            is Extension.NotLoaded -> {
-                                notLoadedState = it
-                            }
-                        }
-                    },
-                    onClickItemCancel = onClickItemCancel,
-                    onClickItemAction = {
-                        when (it) {
-                            is Extension.Available -> onInstallExtension(it)
-                            is Extension.Loaded -> {
-                                if (it.hasUpdate) {
-                                    onUpdateExtension(it)
+            state.items.forEach { (header, items) ->
+                item(
+                    contentType = "header",
+                    key = header.key,
+                ) {
+                    when (header) {
+                        is ExtensionUiModel.Header.Resource -> {
+                            val action: @Composable RowScope.() -> Unit =
+                                // SY -->
+                                if (header.textRes == MR.strings.ext_not_loaded && state.untrustedCount > 0) {
+                                    {
+                                        Button(onClick = { showTrustAllDialog = true }) {
+                                            Text(
+                                                text = stringResource(SYMR.strings.ext_trust_all),
+                                                style = LocalTextStyle.current.copy(
+                                                    color = MaterialTheme.colorScheme.onPrimary,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                } else
+                                // SY <--
+                                if (header.textRes == MR.strings.ext_updates_pending) {
+                                    {
+                                        Button(onClick = { onClickUpdateAll() }) {
+                                            Text(
+                                                text = stringResource(MR.strings.ext_update_all),
+                                                style = LocalTextStyle.current.copy(
+                                                    color = MaterialTheme.colorScheme.onPrimary,
+                                                ),
+                                            )
+                                        }
+                                    }
                                 } else {
-                                    onOpenExtension(it)
+                                    {}
+                                }
+                            ExtensionHeader(
+                                textRes = header.textRes,
+                                action = action,
+                            )
+                        }
+                        is ExtensionUiModel.Header.Text -> {
+                            ExtensionHeader(
+                                text = header.text,
+                            )
+                        }
+                    }
+                }
+
+                items(
+                    items = items,
+                    contentType = { "item" },
+                    key = { it.key },
+                ) { item ->
+                    ExtensionItem(
+                        item = item,
+                        // SY -->
+                        selected = item.key in selectedKeys,
+                        selectionMode = selectionMode,
+                        // SY <--
+                        onClickItem = { extension ->
+                            // SY -->
+                            if (selectionMode) {
+                                toggleSelection(item.key)
+                            } else
+                            // SY <--
+                            when (extension) {
+                                is Extension.Available -> onInstallExtension(extension)
+                                is Extension.Loaded -> onOpenExtension(extension)
+                                is Extension.NotLoaded -> {
+                                    notLoadedState = extension
                                 }
                             }
-                            is Extension.NotLoaded -> {
-                                if (it.hasUpdate) {
-                                    onUpdateExtension(it)
-                                } else {
+                        },
+                        // SY -->
+                        onLongClickItem = { toggleSelection(item.key) },
+                        // SY <--
+                        onClickItemSecondaryAction = {
+                            when (it) {
+                                is Extension.Available -> onOpenWebView(it)
+                                is Extension.Loaded -> onOpenExtension(it)
+                                is Extension.NotLoaded -> {
                                     notLoadedState = it
                                 }
                             }
-                        }
-                    },
-                )
+                        },
+                        onClickItemCancel = onClickItemCancel,
+                        onClickItemAction = {
+                            when (it) {
+                                is Extension.Available -> onInstallExtension(it)
+                                is Extension.Loaded -> {
+                                    if (it.hasUpdate) {
+                                        onUpdateExtension(it)
+                                    } else {
+                                        onOpenExtension(it)
+                                    }
+                                }
+                                is Extension.NotLoaded -> {
+                                    if (it.hasUpdate) {
+                                        onUpdateExtension(it)
+                                    } else {
+                                        notLoadedState = it
+                                    }
+                                }
+                            }
+                        },
+                    )
+                }
             }
         }
+        // SY -->
+        if (selectionMode) {
+            ExtensionSelectionBar(
+                selectedCount = selectedItems.size,
+                installCount = installable.size,
+                updateCount = updatable.size,
+                uninstallCount = uninstallable.size,
+                onSelectAll = {
+                    selectedKeys = state.items.values.flatten().mapTo(mutableSetOf()) { it.key }
+                },
+                onClearSelection = { selectedKeys = emptySet() },
+                onInstall = {
+                    onInstallExtensions(installable)
+                    selectedKeys = emptySet()
+                },
+                onUpdate = {
+                    onUpdateExtensions(updatable)
+                    selectedKeys = emptySet()
+                },
+                onUninstall = { showBatchUninstallDialog = true },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = MaterialTheme.padding.medium)
+                    .padding(
+                        bottom = contentPadding.calculateBottomPadding() +
+                            MaterialTheme.padding.small,
+                    ),
+            )
+        }
+        // SY <--
     }
     notLoadedState?.let { extension ->
         val dismiss = { notLoadedState = null }
@@ -338,12 +430,148 @@ private fun ExtensionContent(
             onDismissRequest = { showTrustAllDialog = false },
         )
     }
+    if (showBatchUninstallDialog) {
+        AlertDialog(
+            title = {
+                Text(text = stringResource(MR.strings.ext_uninstall))
+            },
+            text = {
+                Text(
+                    text = stringResource(
+                        SYMR.strings.ext_uninstall_selected_confirmation,
+                        uninstallable.size,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onUninstallExtensions(uninstallable)
+                        showBatchUninstallDialog = false
+                        selectedKeys = emptySet()
+                    },
+                ) {
+                    Text(text = stringResource(MR.strings.ext_uninstall))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBatchUninstallDialog = false }) {
+                    Text(text = stringResource(MR.strings.action_cancel))
+                }
+            },
+            onDismissRequest = { showBatchUninstallDialog = false },
+        )
+    }
     // SY <--
 }
+
+// SY -->
+@Composable
+private fun ExtensionSelectionBar(
+    selectedCount: Int,
+    installCount: Int,
+    updateCount: Int,
+    uninstallCount: Int,
+    onSelectAll: () -> Unit,
+    onClearSelection: () -> Unit,
+    onInstall: () -> Unit,
+    onUpdate: () -> Unit,
+    onUninstall: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 6.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(MaterialTheme.padding.small),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onClearSelection) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Close,
+                        contentDescription = stringResource(MR.strings.action_cancel),
+                    )
+                }
+                Text(
+                    text = stringResource(SYMR.strings.ext_selected_count, selectedCount),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                IconButton(onClick = onSelectAll) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.SelectAll,
+                        contentDescription = stringResource(MR.strings.action_select_all),
+                    )
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (installCount > 0) {
+                    TextButton(
+                        onClick = onInstall,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Download,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(SYMR.strings.ext_install_count, installCount),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                if (updateCount > 0) {
+                    TextButton(
+                        onClick = onUpdate,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(SYMR.strings.ext_update_count, updateCount),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                if (uninstallCount > 0) {
+                    TextButton(
+                        onClick = onUninstall,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Delete,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(SYMR.strings.ext_uninstall_count, uninstallCount),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+// SY <--
 
 @Composable
 private fun ExtensionItem(
     item: ExtensionUiModel.Item,
+    // SY -->
+    selected: Boolean,
+    selectionMode: Boolean,
+    // SY <--
     onClickItem: (Extension) -> Unit,
     onLongClickItem: (Extension) -> Unit,
     onClickItemCancel: (Extension) -> Unit,
@@ -358,20 +586,34 @@ private fun ExtensionItem(
     }
 
     BaseBrowseItem(
-        modifier = modifier,
+        // SY -->
+        modifier = if (selected) {
+            modifier.background(MaterialTheme.colorScheme.secondaryContainer)
+        } else {
+            modifier
+        },
+        // SY <--
         onClickItem = { onClickItem(extension) },
         onLongClickItem = { onLongClickItem(extension) },
         icon = {
             ExtensionItemIcon(extension = extension, installStep = installStep)
         },
         action = {
-            ExtensionItemActions(
-                extension = extension,
-                installStep = installStep,
-                onClickItemCancel = onClickItemCancel,
-                onClickItemAction = onClickItemAction,
-                onClickItemSecondaryAction = onClickItemSecondaryAction,
-            )
+            // SY -->
+            if (selectionMode) {
+                Checkbox(checked = selected, onCheckedChange = null)
+            } else {
+                // SY <--
+                ExtensionItemActions(
+                    extension = extension,
+                    installStep = installStep,
+                    onClickItemCancel = onClickItemCancel,
+                    onClickItemAction = onClickItemAction,
+                    onClickItemSecondaryAction = onClickItemSecondaryAction,
+                )
+                // SY -->
+            }
+            // SY <--
         },
     ) {
         ExtensionItemContent(

@@ -363,7 +363,10 @@ class DownloadManager(
 
         if (cache.getDownloadCount(manga) == 0) {
             val mangaFolder = provider.getMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source).getOrNull()
-            if (mangaFolder != null && !mangaFolder.listFiles().isNullOrEmpty()) {
+            // Only an empty folder may be removed here. A non-empty folder while the cache
+            // reports zero downloads is a cache/disk mismatch: deleting it would destroy
+            // chapter files the cache simply failed to count.
+            if (mangaFolder != null && mangaFolder.listFiles().isNullOrEmpty()) {
                 mangaFolder.delete()
                 cache.removeManga(manga)
             } else {

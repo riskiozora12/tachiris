@@ -176,6 +176,16 @@ fun AboutScreen() {
                     },
                 )
             }
+
+            item {
+                TextPreferenceWidget(
+                    title = "Saweria",
+                    subtitle = "saweria.co/Riskiozora",
+                    onPreferenceClick = {
+                        uriHandler.openUri("https://saweria.co/Riskiozora")
+                    },
+                )
+            }
             // SY <--
 
             item {
@@ -198,7 +208,7 @@ fun AboutScreen() {
 
 // SY -->
 /**
- * Checks our GitHub release for a newer TachiRis and prompts when found.
+ * Checks our GitHub release for a newer TachiRust and prompts when found.
  */
 private suspend fun checkVersion(
     context: Context,

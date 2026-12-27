@@ -442,6 +442,11 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="ext_redundant">Redundant</string>
     <string name="ext_trust_all">Trust all</string>
     <string name="ext_trust_all_confirmation">Trust all %d untrusted extensions? They will be loaded right away. Only do this for extensions from a store you trust.</string>
+    <string name="ext_selected_count">%d selected</string>
+    <string name="ext_install_count">Install (%d)</string>
+    <string name="ext_update_count">Update (%d)</string>
+    <string name="ext_uninstall_count">Uninstall (%d)</string>
+    <string name="ext_uninstall_selected_confirmation">Uninstall %d extensions? Android will ask you to confirm each system-installed one.</string>
     <string name="ext_store_enabled">Enabled</string>
     <string name="ext_auto_update">Auto-update extensions</string>
     <string name="ext_auto_update_summary">Check enabled stores in the background and notify when extension updates are waiting. Extensions stay installed on the system; updating asks per extension, unless the Shizuku installer is chosen and ready</string>
@@ -711,5 +716,5 @@ When this option is disabled, the gestures still work the same way, but those in
     <!-- Humanize time -->
     <string name="humanize_fallback">moments ago</string>
     <string name="app_auto_check_update">Check for app updates automatically</string>
-    <string name="app_auto_check_update_summary">Check GitHub for a newer TachiRis in the background</string>
+    <string name="app_auto_check_update_summary">Check GitHub for a newer TachiRust in the background</string>
 </resources>

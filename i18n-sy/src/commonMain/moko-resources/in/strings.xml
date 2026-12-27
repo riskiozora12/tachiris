@@ -608,5 +608,5 @@
     <string name="ext_auto_update">Update ekstensi otomatis</string>
     <string name="ext_auto_update_summary">Cek store yang aktif di latar belakang dan beri tahu bila ada update ekstensi. Ekstensi tetap terpasang di sistem; memperbarui akan bertanya per ekstensi, kecuali installer Shizuku dipilih dan siap</string>
     <string name="app_auto_check_update">Cek update aplikasi otomatis</string>
-    <string name="app_auto_check_update_summary">Cek GitHub untuk TachiRis yang lebih baru di latar belakang</string>
+    <string name="app_auto_check_update_summary">Cek GitHub untuk TachiRust yang lebih baru di latar belakang</string>
 </resources>

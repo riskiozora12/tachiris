@@ -1,0 +1,32 @@
+name: Publish TachiRust signed assets
+on:
+  workflow_dispatch:
+  push:
+    branches: ['publish-*']
+    paths: ['signed-parts-v120/**']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Assemble, verify, publish v1.2.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat signed-parts-v120/tachiris.apk.part* > tachiris.apk
+          cat signed-parts-v120/tachiris-arm32.apk.part* > tachiris-arm32.apk
+          sha256sum -c signed-parts-v120/sha256.txt
+          ls -l tachiris.apk tachiris-arm32.apk
+          if gh release view v1.2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v1.2.0 tachiris.apk tachiris-arm32.apk \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create v1.2.0 tachiris.apk tachiris-arm32.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --target main \
+              --title "TachiRust 1.2.0" \
+              --notes-file signed-parts-v120/release-notes-v120.md
+          fi

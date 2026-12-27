@@ -54,7 +54,7 @@ interface MangaRepository {
     /**
      * Item 4/P2: retention — trims the library_removal sync log. A row is removed only when it is
      * older than [cutoffSeconds] AND older than [consumedBeforeSeconds] (the last successful sync's
-     * start time; pass Long.MAX_VALUE when SyncYomi has never synced). Returns the number of rows
+     * start time; 0 when SyncYomi has never synced, which trims nothing). Returns the number of rows
      * removed.
      */
     suspend fun trimOldLibraryRemovals(cutoffSeconds: Long, consumedBeforeSeconds: Long): Long

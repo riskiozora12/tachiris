@@ -47,7 +47,7 @@ class BasePreferences(
     )
 
     // SY -->
-    /** Automatically check GitHub for a newer TachiRis. */
+    /** Automatically check GitHub for a newer TachiRust. */
     val autoCheckAppUpdate: Preference<Boolean> = preferenceStore.getBoolean(
         "auto_check_app_update",
         true,

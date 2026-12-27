@@ -180,8 +180,11 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
 
     private fun getAppDataFileList(drive: Drive): MutableList<File> {
         try {
-            // Search for the existing file by name in the appData folder
-            val query = "mimeType='application/x-gzip' and name = '$remoteFileName'"
+            // Search for the existing file by name in the appData folder.
+            // No mimeType filter: uploads are stored as application/octet-stream,
+            // so filtering on application/x-gzip never matched our own file and
+            // every push created a duplicate instead of updating/pulling.
+            val query = "name = '$remoteFileName' and trashed = false"
             val fileList = drive.files()
                 .list()
                 .setSpaces("appDataFolder")

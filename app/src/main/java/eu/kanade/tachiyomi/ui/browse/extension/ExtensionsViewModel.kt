@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
@@ -191,29 +191,65 @@ class ExtensionsViewModel(
 
     // SY -->
     private var updateAllJob: Job? = null
+    private var batchJob: Job? = null
+
+    /**
+     * Runs install/update flows one extension at a time through the system
+     * installer: each extension gets its own Android prompt, and prompts
+     * must not pile up or cancel each other. Extensions stay
+     * system-installed, so they are not lost when the app is deleted.
+     * A batch started while another is running queues behind it.
+     */
+    private fun enqueueBatch(
+        extensions: List<Extension>,
+        action: (Extension) -> Flow<InstallStep>,
+    ): Job {
+        val previous = batchJob
+        val job = viewModelScope.launch(Dispatchers.IO) {
+            previous?.join()
+            for (extension in extensions) {
+                withTimeoutOrNull(5.minutes) {
+                    action(extension)
+                        .onEach { addDownloadState(extension, it) }
+                        .firstOrNull {
+                            it == InstallStep.Installed || it == InstallStep.Error || it == InstallStep.Idle
+                        }
+                }
+                removeDownloadState(extension)
+            }
+        }
+        batchJob = job
+        return job
+    }
+
+    fun installExtensions(extensions: List<Extension.Available>) {
+        enqueueBatch(extensions.distinctBy { it.pkgName }) { extension ->
+            extensionManager.installExtension(extension as Extension.Available)
+        }
+    }
+
+    fun updateExtensions(extensions: List<Extension.Installed>) {
+        enqueueBatch(extensions.distinctBy { it.pkgName }) { extension ->
+            extensionManager.updateExtension(extension as Extension.Installed)
+        }
+    }
+
+    fun uninstallExtensions(extensions: List<Extension.Installed>) {
+        // System-installed ones each get their own Android uninstall prompt,
+        // stacked by the system; privately installed ones go right away.
+        extensions.distinctBy { it.pkgName }.forEach { uninstallExtension(it) }
+    }
     // SY <--
 
     fun updateAllExtensions() {
         // SY -->
-        // One at a time through the system installer: each extension gets
-        // its own Android prompt, and prompts must not pile up or cancel
-        // each other. Extensions stay system-installed, so they are not
-        // lost when the app is deleted.
         if (updateAllJob?.isActive == true) return
-        updateAllJob = viewModelScope.launch(Dispatchers.IO) {
-            val updates = state.value.items.values.flatten()
-                .map { it.extension }
-                .filterIsInstance<Extension.Installed>()
-                .filter { it.hasUpdate }
-                .distinctBy { it.pkgName }
-            for (extension in updates) {
-                withTimeoutOrNull(5.minutes) {
-                    extensionManager.updateExtension(extension)
-                        .onEach { addDownloadState(extension, it) }
-                        .first { it == InstallStep.Installed || it == InstallStep.Error || it == InstallStep.Idle }
-                }
-                removeDownloadState(extension)
-            }
+        val updates = state.value.items.values.flatten()
+            .map { it.extension }
+            .filterIsInstance<Extension.Installed>()
+            .filter { it.hasUpdate }
+        updateAllJob = enqueueBatch(updates.distinctBy { it.pkgName }) { extension ->
+            extensionManager.updateExtension(extension as Extension.Installed)
         }
         // SY <--
     }

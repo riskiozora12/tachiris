@@ -73,9 +73,11 @@ class DatabaseMaintenance(
         // R1 — library_removal sync log
         val removalsTrimmed = if (maintenancePreferences.trimLibraryRemovals.get()) {
             val cutoffSeconds = epochSeconds() - MaintenancePreferences.LIBRARY_REMOVAL_HORIZON_DAYS.days.inWholeSeconds
+            // Never synced (lastPushedAt = 0) means no removal has been consumed yet,
+            // so nothing may be trimmed: removed_at < 0 is never true. Passing
+            // Long.MAX_VALUE here dropped tombstones the server had never seen,
+            // resurrecting removed manga on the next sync.
             val consumedBefore = syncPreferences.lastPushedAt.get()
-                .takeIf { it > 0 }
-                ?: Long.MAX_VALUE // SyncYomi has never synced: nothing is being consumed, age gate only
             runCatching { mangaRepository.trimOldLibraryRemovals(cutoffSeconds, consumedBefore) }
                 .onFailure { logcat(LogPriority.ERROR, it) { "Maintenance: library_removal trim failed" } }
                 .getOrDefault(0L)

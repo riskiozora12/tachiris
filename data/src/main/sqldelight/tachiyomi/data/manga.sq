@@ -611,8 +611,8 @@ WHERE state_is_syncing = 1;
 -- successful sync. Rows strictly older than that checkpoint were already consumed; rows below
 -- the age cutoff are of no use to anyone. An unconsumed row (removed_at >= checkpoint) is never
 -- deleted no matter how old, so trimming cannot lose a removal the server has not seen yet.
--- When SyncYomi has never synced (lastPushedAt = 0), nothing is consumed, so the age cutoff is
--- the only gate and rows older than it are safe to drop.
+-- When SyncYomi has never synced (lastPushedAt = 0), nothing is consumed yet, so the
+-- consumedBeforeSeconds gate (removed_at < 0) blocks every trim until a sync succeeds.
 countOldLibraryRemovals:
 SELECT count(*)
 FROM library_removal

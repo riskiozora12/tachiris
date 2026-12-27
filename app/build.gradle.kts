@@ -23,7 +23,7 @@ plugins {
 }
 
 // SY -->
-// Firebase removed for the TachiRis build: the google-services/crashlytics
+// Firebase removed for the TachiRust build: the google-services/crashlytics
 // plugins only applied on Release tasks, and they made assembleRelease fail
 // without the gitignored app/google-services.json. Release builds now need
 // nothing beyond the source.
@@ -38,8 +38,8 @@ android {
         applicationId = "eu.kanade.tachiyomi.sy.rust"
         // SY <--
 
-        versionCode = 89
-        versionName = "1.1.0"
+        versionCode = 90
+        versionName = "1.2.0"
 
         buildConfigField("String", "UPSTREAM_VERSION", """"0.21.3"""")
 

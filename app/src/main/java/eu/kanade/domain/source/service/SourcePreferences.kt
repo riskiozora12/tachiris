@@ -94,6 +94,12 @@ class SourcePreferences(
         false,
     )
 
+    /** Whether our own extension store has been seeded once (added in 1.2.0). */
+    val seededOwnExtensionStore: Preference<Boolean> = preferenceStore.getBoolean(
+        Preference.appStateKey("seeded_own_extension_store"),
+        false,
+    )
+
     /** Check enabled stores for extension updates in the background and notify. */
     val autoUpdateExtensions: Preference<Boolean> = preferenceStore.getBoolean(
         "auto_update_extensions",

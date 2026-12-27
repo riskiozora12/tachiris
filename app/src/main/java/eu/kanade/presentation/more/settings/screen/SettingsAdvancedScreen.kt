@@ -21,7 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.window.DialogProperties
@@ -640,8 +640,10 @@ data object SettingsAdvancedScreen : SearchableSettings {
     ) {
         val context = LocalContext.current
         val options = remember { context.resources.getStringArray(R.array.clean_up_downloads).toList() }
+        // Destructive options start unchecked: the user must opt in to deleting
+        // read chapters and non-library entries instead of opting out.
         val selection = remember {
-            options.toMutableStateList()
+            mutableStateListOf<String>()
         }
         AlertDialog(
             onDismissRequest = onDismissRequest,
@@ -652,7 +654,11 @@ data object SettingsAdvancedScreen : SearchableSettings {
                         item {
                             LabeledCheckbox(
                                 label = option,
+                                // Orphaned downloads (index 0) are always cleaned and
+                                // cannot be unchecked; show that honestly as disabled
+                                // instead of a toggle that does nothing.
                                 checked = index == 0 || selection.contains(option),
+                                enabled = index != 0,
                                 onCheckedChange = {
                                     when (it) {
                                         true -> selection.add(option)

@@ -591,7 +591,7 @@ class MainActivity : BaseActivity() {
         val navigator = LocalNavigator.current
 
         // SY -->
-        // TachiRis app updates from our own GitHub release. Silent on any
+        // TachiRust app updates from our own GitHub release. Silent on any
         // failure; the checker throttles itself for the GitHub rate limit.
         LaunchedEffect(Unit) {
             if (!preferences.autoCheckAppUpdate.get()) return@LaunchedEffect
@@ -614,7 +614,7 @@ class MainActivity : BaseActivity() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logcat(LogPriority.INFO, e) { "TachiRis update check failed" }
+                logcat(LogPriority.INFO, e) { "TachiRust update check failed" }
             }
         }
         // SY <--

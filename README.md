@@ -1,8 +1,8 @@
-# TachiRis
+# TachiRust
 
-TachiRis is a lightweight manga reader for Android, built with a Rust core for the heavy image work. It is made to stay fast and smooth on modest hardware while keeping a full feature set.
+TachiRust is a lightweight manga reader for Android, built with a Rust core for the heavy image work. It is made to stay fast and smooth on modest hardware while keeping a full feature set.
 
-## Why TachiRis
+## Why TachiRust
 
 - **Measured speed where it matters** — the library query runs 2.11× faster in our own testing, and library updates use half the network requests (565 instead of 1,120 per 560 titles in a verified simulation). Figures are from our tests and simulation, not device benchmarks.
 - **Instant Resume** — reopen the app straight at the last page you read. It can be switched off, and safe fallbacks handle corrupted state.
@@ -39,7 +39,7 @@ The app checks for its own updates from this repository, so installing once is e
 
 1. Download the APK for your device from Releases.
 2. Allow installing from your browser or file manager when Android asks.
-3. Open TachiRis, add your extension repositories in Settings, and install the sources you want.
+3. Open TachiRust, add your extension repositories in Settings, and install the sources you want.
 
 ## Build from source
 
@@ -55,4 +55,4 @@ The Rust core is built from source as part of the Gradle build; no prebuilt nati
 
 ## License
 
-TachiRis is free and open source software, licensed under the [Apache License 2.0](LICENSE).
+TachiRust is free and open source software, licensed under the [Apache License 2.0](LICENSE).

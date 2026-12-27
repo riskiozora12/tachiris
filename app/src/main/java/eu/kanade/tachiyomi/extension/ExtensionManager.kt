@@ -328,15 +328,25 @@ class ExtensionManager(
 
     // SY -->
     /**
-     * Seeds the built-in stores once: Keiyoushi active, Yuzono present but
-     * switched off. Stores the user already added are left as they are, and
-     * a failed fetch (e.g. offline first launch) retries on the next launch.
+     * Seeds the built-in stores once: Keiyoushi active, Yuzono and our own
+     * TachiRust store present but switched off. Stores the user already
+     * added are left as they are, and a failed fetch (e.g. offline first
+     * launch) retries on the next launch. Our own store has its own
+     * one-shot flag so installs upgrading from before it existed (built-ins
+     * already seeded) still get it added once, while deleting it afterwards
+     * is respected.
      */
     private suspend fun seedBuiltInStores() {
-        if (preferences.seededExtensionStores.get()) return
+        val seedBuiltIns = !preferences.seededExtensionStores.get()
+        val seedOwnStore = !preferences.seededOwnExtensionStore.get()
+        if (!seedBuiltIns && !seedOwnStore) return
         val existing = extensionStoreRepository.getAll()
-        var allSeeded = true
+        var builtInsSeeded = true
+        var ownStoreSeeded = true
         for ((indexUrl, enabledByDefault) in BUILT_IN_STORES) {
+            val isOwnStore = indexUrl == OWN_STORE_INDEX_URL
+            if (isOwnStore && !seedOwnStore) continue
+            if (!isOwnStore && !seedBuiltIns) continue
             val alreadyThere = existing.any { store ->
                 store.indexUrl == indexUrl ||
                     BUILT_IN_STORE_MARKERS[indexUrl]?.any { it in store.indexUrl } == true
@@ -344,17 +354,32 @@ class ExtensionManager(
             if (alreadyThere) continue
             val inserted = extensionStoreRepository.insert(indexUrl).isSuccess
             if (!inserted) {
-                allSeeded = false
+                if (isOwnStore) ownStoreSeeded = false else builtInsSeeded = false
                 continue
             }
             if (!enabledByDefault) {
+                // A store index can redirect (legacy index_v2), in which
+                // case it is stored under the target URL; disable that
+                // address too so the seeded-off state cannot slip off.
+                val storedUrl = extensionStoreRepository.getAll().firstOrNull { store ->
+                    store.indexUrl == indexUrl ||
+                        BUILT_IN_STORE_MARKERS[indexUrl]?.any { it in store.indexUrl } == true
+                }?.indexUrl
                 preferences.disabledExtensionStores.set(
-                    preferences.disabledExtensionStores.get() + indexUrl,
+                    preferences.disabledExtensionStores.get() + setOfNotNull(indexUrl, storedUrl),
                 )
             }
         }
-        if (allSeeded) {
+        var seededAny = false
+        if (seedBuiltIns && builtInsSeeded) {
             preferences.seededExtensionStores.set(true)
+            seededAny = true
+        }
+        if (seedOwnStore && ownStoreSeeded) {
+            preferences.seededOwnExtensionStore.set(true)
+            seededAny = true
+        }
+        if (seededAny) {
             findAvailableExtensions(force = true)
         }
     }
@@ -657,10 +682,15 @@ class ExtensionManager(
         private const val CATALOG_FRESH_MS = 15 * 60 * 1000L
         private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
 
+        /** Our own extension store, seeded switched off; the user enables it. */
+        private const val OWN_STORE_INDEX_URL =
+            "https://raw.githubusercontent.com/riskiozora12/tachirust-extensions/repo/index.json"
+
         /** Built-in stores as index URL to enabled-by-default. Verified live 22 Dec 2026. */
         private val BUILT_IN_STORES = listOf(
             "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb" to true,
             "https://raw.githubusercontent.com/komikku-app/extensions/repo/index.pb" to false,
+            OWN_STORE_INDEX_URL to false,
         )
 
         /** URL fragments that mean the user already added that store under another address. */
@@ -669,6 +699,8 @@ class ExtensionManager(
                 listOf("keiyoushi/extensions"),
             "https://raw.githubusercontent.com/komikku-app/extensions/repo/index.pb" to
                 listOf("komikku-app/extensions", "yuzono/manga-repo", "cuong-tran/manga-repo"),
+            OWN_STORE_INDEX_URL to
+                listOf("riskiozora12/tachirust-extensions"),
         )
     }
     // SY <--

@@ -42,6 +42,7 @@ import tachiyomi.domain.manga.interactor.GetMergedManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.i18n.MR
+import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -76,19 +77,13 @@ class BackupCreator(
 
     suspend fun backup(uri: Uri, options: BackupOptions): String {
         var file: UniFile? = null
+        var tempFile: File? = null
         try {
+            val dir = if (isAutoBackup) UniFile.fromUri(context, uri) else null
             file = if (isAutoBackup) {
-                // Get dir of file and create
-                val dir = UniFile.fromUri(context, uri)
-
-                // Delete older backups
-                dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
-                    .orEmpty()
-                    .sortedByDescending { it.name }
-                    .drop(MAX_AUTO_BACKUPS - 1)
-                    .forEach { it.delete() }
-
-                // Create new file to place backup
+                // Create new file to place backup. Older backups are only pruned
+                // after the new one is written and validated (see below), so a
+                // failed backup never leaves fewer backups than before.
                 dir?.createFile(getFilename())
             } else {
                 UniFile.fromUri(context, uri)
@@ -108,51 +103,68 @@ class BackupCreator(
                     options,
                 )
 
+            // Write to a temp file first and only overwrite the destination once
+            // the backup is complete and validated. Truncating the destination up
+            // front destroyed the previous backup whenever encoding failed.
+            val tmp = File.createTempFile("backup-", ".tachibk", context.cacheDir)
+                .also { tempFile = it }
+            FileOutputStream(tmp).sink().gzip().buffer().use {
+                val writer = BackupWriter(it, parser)
+                val sourceIds = mutableSetOf<Long>()
+                backupManga.collect { manga ->
+                    writer.writeEntry(manga)
+                    sourceIds += manga.source
+                }
+                writer.writeMetadata(
+                    Backup(
+                        backupManga = emptyList(),
+                        backupCategories = backupCategories(options),
+                        backupSources = backupSources(sourceIds),
+                        backupPreferences = backupAppPreferences(options),
+                        backupExtensionStores = backupExtensionStores(options),
+                        backupSourcePreferences = backupSourcePreferences(options),
+                        // SY -->
+                        backupSavedSearches = backupSavedSearches(options),
+                        backupFeeds = backupFeeds(options),
+                        backupSourceCategories = backupSourceCategories(options),
+                        // SY <--
+                    ),
+                )
+                if (writer.isEmpty) {
+                    throw IllegalStateException(context.stringResource(MR.strings.empty_backup_error))
+                }
+            }
+            // Make sure it's a valid backup file before touching the destination
+            backupFileValidator.validate(Uri.fromFile(tmp))
+
             file.openOutputStream()
                 .also {
                     // Force overwrite old file
                     (it as? FileOutputStream)?.channel?.truncate(0)
                 }
-                .sink().gzip().buffer().use {
-                    val writer = BackupWriter(it, parser)
-                    val sourceIds = mutableSetOf<Long>()
-                    backupManga.collect { manga ->
-                        writer.writeEntry(manga)
-                        sourceIds += manga.source
-                    }
-                    writer.writeMetadata(
-                        Backup(
-                            backupManga = emptyList(),
-                            backupCategories = backupCategories(options),
-                            backupSources = backupSources(sourceIds),
-                            backupPreferences = backupAppPreferences(options),
-                            backupExtensionStores = backupExtensionStores(options),
-                            backupSourcePreferences = backupSourcePreferences(options),
-                            // SY -->
-                            backupSavedSearches = backupSavedSearches(options),
-                            backupFeeds = backupFeeds(options),
-                            backupSourceCategories = backupSourceCategories(options),
-                            // SY <--
-                        ),
-                    )
-                    if (writer.isEmpty) {
-                        throw IllegalStateException(context.stringResource(MR.strings.empty_backup_error))
-                    }
+                .use { output ->
+                    tmp.inputStream().use { input -> input.copyTo(output) }
                 }
-            val fileUri = file.uri
-
-            // Make sure it's a valid backup file
-            backupFileValidator.validate(fileUri)
 
             if (isAutoBackup) {
+                // Prune older backups only now that the new one exists
+                dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
+                    .orEmpty()
+                    .sortedByDescending { it.name }
+                    .drop(MAX_AUTO_BACKUPS)
+                    .forEach { it.delete() }
                 backupPreferences.lastAutoBackupTimestamp.set(Clock.System.now().toEpochMilliseconds())
             }
 
-            return fileUri.toString()
+            return file.uri.toString()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
-            file?.delete()
+            // Only an auto-backup file was newly created by us; a manual backup
+            // destination is the user's existing file and must survive failures.
+            if (isAutoBackup) file?.delete()
             throw e
+        } finally {
+            tempFile?.delete()
         }
     }
 
