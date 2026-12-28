@@ -52,6 +52,7 @@ import eu.kanade.tachiyomi.ui.manga.notes.MangaNotesScreen
 import eu.kanade.tachiyomi.ui.manga.track.TrackInfoDialog
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
+import eu.kanade.tachiyomi.ui.recommendations.DuplicateMergeScreen
 import eu.kanade.tachiyomi.ui.recommendations.LocalRecommendationsScreen
 import eu.kanade.tachiyomi.ui.stats.StatsScreen
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
@@ -178,6 +179,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     // SY -->
     entry<LocalRecommendationsRoute> {
         LocalRecommendationsScreen()
+    }
+    entry<DuplicateMergeRoute> {
+        DuplicateMergeScreen()
     }
     // SY <--
 

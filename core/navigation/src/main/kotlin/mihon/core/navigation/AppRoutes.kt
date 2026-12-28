@@ -117,6 +117,9 @@ data object StatsRoute : NavKey
 // SY -->
 @Serializable
 data object LocalRecommendationsRoute : NavKey
+
+@Serializable
+data object DuplicateMergeRoute : NavKey
 // SY <--
 
 @Serializable
