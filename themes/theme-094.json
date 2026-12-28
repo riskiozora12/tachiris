@@ -1,0 +1,39 @@
+{
+ "id": "theme-094",
+ "name": "Ocean Harbor",
+ "category": "Ocean",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#111D1F",
+  "surface": "#1E2E30",
+  "surface_variant": "#2B3940",
+  "primary": "#5E8AD1",
+  "accent": "#4E51E0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D4E51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "stars",
+  "seed": 1093,
+  "gradient": [
+   "#0B181A",
+   "#232F47",
+   "#1A1629"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-094.jpg",
+ "size_bytes_estimate": 1800
+}

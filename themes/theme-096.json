@@ -1,0 +1,39 @@
+{
+ "id": "theme-096",
+ "name": "Kota Subway",
+ "category": "Kota",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#121C0F",
+  "surface": "#212D1C",
+  "surface_variant": "#2B3D29",
+  "primary": "#5ED175",
+  "accent": "#4EE0A0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#42513D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "diagonal",
+  "seed": 1095,
+  "gradient": [
+   "#0D160A",
+   "#22442B",
+   "#152622"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-096.jpg",
+ "size_bytes_estimate": 1800
+}

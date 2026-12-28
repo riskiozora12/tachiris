@@ -1,0 +1,39 @@
+{
+ "id": "theme-026",
+ "name": "Tropis Palm",
+ "category": "Tropis",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#0F181C",
+  "surface": "#1C282D",
+  "surface_variant": "#29333D",
+  "primary": "#5E77D1",
+  "accent": "#624EE0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D4B51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "diagonal",
+  "seed": 1025,
+  "gradient": [
+   "#0A1316",
+   "#222844",
+   "#1B1526"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-026.jpg",
+ "size_bytes_estimate": 1800
+}

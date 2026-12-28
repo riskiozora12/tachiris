@@ -1,0 +1,39 @@
+{
+ "id": "theme-134",
+ "name": "Tropis Island 2",
+ "category": "Tropis",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1C111F",
+  "surface": "#2D1E30",
+  "surface_variant": "#402B40",
+  "primary": "#D15EAF",
+  "accent": "#E04E81",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#4D3D51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "stars",
+  "seed": 1133,
+  "gradient": [
+   "#170B1A",
+   "#47233B",
+   "#291618"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-134.jpg",
+ "size_bytes_estimate": 1800
+}

@@ -1,0 +1,39 @@
+{
+ "id": "theme-057",
+ "name": "Espresso Walnut",
+ "category": "Espresso",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#122218",
+  "surface": "#203426",
+  "surface_variant": "#2D4338",
+  "primary": "#5ED1BC",
+  "accent": "#4EC6E0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D5144"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "aurora",
+  "seed": 1056,
+  "gradient": [
+   "#0D1D12",
+   "#254A46",
+   "#18232C"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-057.jpg",
+ "size_bytes_estimate": 1800
+}

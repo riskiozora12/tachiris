@@ -1,0 +1,39 @@
+{
+ "id": "theme-138",
+ "name": "Bambu Forest 2",
+ "category": "Bambu",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#162816",
+  "surface": "#243A24",
+  "surface_variant": "#314935",
+  "primary": "#5ED192",
+  "accent": "#4EE0C5",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D513D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "rain",
+  "seed": 1137,
+  "gradient": [
+   "#10230F",
+   "#28513D",
+   "#1B3132"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-138.jpg",
+ "size_bytes_estimate": 1800
+}

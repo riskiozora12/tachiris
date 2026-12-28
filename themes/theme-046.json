@@ -1,0 +1,39 @@
+{
+ "id": "theme-046",
+ "name": "Ocean Abyss",
+ "category": "Ocean",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1A1C0F",
+  "surface": "#2B2D1C",
+  "surface_variant": "#373D29",
+  "primary": "#8AD15E",
+  "accent": "#52E04E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#4E513D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "diagonal",
+  "seed": 1045,
+  "gradient": [
+   "#15160A",
+   "#2D4422",
+   "#152618"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-046.jpg",
+ "size_bytes_estimate": 1800
+}

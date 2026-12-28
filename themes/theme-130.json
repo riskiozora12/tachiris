@@ -1,0 +1,39 @@
+{
+ "id": "theme-130",
+ "name": "Ocean Deep 2",
+ "category": "Ocean",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1A2514",
+  "surface": "#293722",
+  "surface_variant": "#33462F",
+  "primary": "#5ED16C",
+  "accent": "#4EE094",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#44513D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "petals",
+  "seed": 1129,
+  "gradient": [
+   "#14200E",
+   "#274E2E",
+   "#1A2F29"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-130.jpg",
+ "size_bytes_estimate": 1800
+}

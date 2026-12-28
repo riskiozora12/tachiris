@@ -1,0 +1,39 @@
+{
+ "id": "theme-054",
+ "name": "Bambu Leaf",
+ "category": "Bambu",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#181F11",
+  "surface": "#28301E",
+  "surface_variant": "#32402B",
+  "primary": "#64D15E",
+  "accent": "#4EE07B",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#48513D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "stars",
+  "seed": 1053,
+  "gradient": [
+   "#131A0B",
+   "#234724",
+   "#162920"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-054.jpg",
+ "size_bytes_estimate": 1800
+}

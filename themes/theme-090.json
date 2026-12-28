@@ -1,0 +1,39 @@
+{
+ "id": "theme-090",
+ "name": "Bambu Pond",
+ "category": "Bambu",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#251414",
+  "surface": "#372222",
+  "surface_variant": "#46332F",
+  "primary": "#D1915E",
+  "accent": "#E0C44E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#513D3D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "petals",
+  "seed": 1089,
+  "gradient": [
+   "#200E0E",
+   "#4E3A27",
+   "#2E2F1A"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-090.jpg",
+ "size_bytes_estimate": 1800
+}

@@ -1,0 +1,39 @@
+{
+ "id": "theme-091",
+ "name": "Desert Night",
+ "category": "Desert",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#0F1C12",
+  "surface": "#1C2D21",
+  "surface_variant": "#293D32",
+  "primary": "#5ED1B3",
+  "accent": "#4ED1E0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D5142"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "gradient",
+  "seed": 1090,
+  "gradient": [
+   "#0A160D",
+   "#22443E",
+   "#152026"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-091.jpg",
+ "size_bytes_estimate": 1800
+}
