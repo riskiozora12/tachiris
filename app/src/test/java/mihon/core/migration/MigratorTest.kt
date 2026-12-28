@@ -16,6 +16,7 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -72,7 +73,8 @@ class MigratorTest {
         val execute = strategy(emptyList())
 
         val result = execute.await()
-        assertFalse(result)
+        // Empty chain on upgrade succeeds so the new version is recorded.
+        assertTrue(result)
 
         verify(exactly = 0) { migrationJobFactory.create(any()) }
     }

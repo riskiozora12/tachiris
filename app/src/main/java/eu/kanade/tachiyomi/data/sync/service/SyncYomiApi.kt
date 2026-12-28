@@ -47,7 +47,7 @@ private val CLIENT_HEADER_NAMES = setOf(
 )
 private const val CLIENT_HEADER_PREFIX = "X-Sync-"
 
-private const val APP_NAME = "TachiRis"
+private const val APP_NAME = "TachiRust"
 
 internal fun syncAppVersion(versionName: String, previewRevision: String?): String =
     previewRevision?.let { "r$it" } ?: versionName

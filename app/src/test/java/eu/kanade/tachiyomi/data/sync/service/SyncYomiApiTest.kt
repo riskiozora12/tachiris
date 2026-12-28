@@ -339,7 +339,7 @@ class SyncYomiApiTest {
 
         assertEquals(4, server.requests.size)
         server.requests.forEach {
-            assertEquals("TachiyomiSY", it.headers["X-App-Name"])
+            assertEquals("TachiRust", it.headers["X-App-Name"])
             assertEquals("1.13.2", it.headers["X-App-Version"])
         }
     }
