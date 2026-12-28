@@ -116,6 +116,12 @@ class SourcePreferences(
         Preference.appStateKey("last_extension_update_check"),
         0,
     )
+
+    /** Package names of extensions the user hid from the Extensions tab. */
+    val hiddenExtensions: Preference<Set<String>> = preferenceStore.getStringSet(
+        Preference.appStateKey("hidden_extensions"),
+        emptySet(),
+    )
     // SY <--
 
     val globalSearchFilterState: Preference<Boolean> = preferenceStore.getBoolean(

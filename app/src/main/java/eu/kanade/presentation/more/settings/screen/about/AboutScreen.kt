@@ -79,6 +79,7 @@ fun AboutScreen() {
     var autoCheckUpdate by remember { mutableStateOf(basePreferences.autoCheckAppUpdate.get()) }
     var updatesUnmeteredOnly by remember { mutableStateOf(basePreferences.updatesUnmeteredOnly.get()) }
     var batterySaverUpdates by remember { mutableStateOf(basePreferences.batterySaverUpdates.get()) }
+    var powerSavingMode by remember { mutableStateOf(basePreferences.powerSavingMode.get()) }
     // SY <--
 
     Scaffold(
@@ -180,6 +181,31 @@ fun AboutScreen() {
                         // The extension worker's network constraint is part
                         // of its schedule; re-enqueue so it applies now.
                         eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker.setupTask(context)
+                    },
+                )
+            }
+
+            item {
+                SwitchPreferenceWidget(
+                    title = stringResource(SYMR.strings.power_saving_mode),
+                    subtitle = stringResource(SYMR.strings.power_saving_mode_summary),
+                    checked = powerSavingMode,
+                    onCheckedChanged = {
+                        powerSavingMode = it
+                        eu.kanade.domain.base.PowerSavingMode.setEnabled(
+                            enabled = it,
+                            base = basePreferences,
+                            source = context.appGraph.sourcePreferences,
+                            library = context.appGraph.libraryPreferences,
+                            download = context.appGraph.downloadPreferences,
+                            ui = context.appGraph.uiPreferences,
+                        )
+                        // Keep the neighbouring switches honest after the profile flips them.
+                        autoCheckUpdate = basePreferences.autoCheckAppUpdate.get()
+                        updatesUnmeteredOnly = basePreferences.updatesUnmeteredOnly.get()
+                        batterySaverUpdates = basePreferences.batterySaverUpdates.get()
+                        eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker.setupTask(context)
+                        eu.kanade.tachiyomi.data.library.LibraryUpdateWorker.setupTask(context)
                     },
                 )
             }

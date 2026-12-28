@@ -78,5 +78,17 @@ class BasePreferences(
         "battery_saver_updates",
         false,
     )
+
+    /** One-button power-saving profile; see PowerSavingMode. */
+    val powerSavingMode: Preference<Boolean> = preferenceStore.getBoolean(
+        "power_saving_mode",
+        false,
+    )
+
+    /** Settings as they were before power-saving mode was switched on. */
+    val powerSavingSnapshot: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("power_saving_snapshot"),
+        "",
+    )
     // SY <--
 }

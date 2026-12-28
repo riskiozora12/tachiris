@@ -71,6 +71,8 @@ import mihon.icons.materialsymbols.rounded.Refresh
 import mihon.icons.materialsymbols.rounded.SelectAll
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.VerifiedUser
+import mihon.icons.materialsymbols.roundedfilled.Visibility
+import mihon.icons.materialsymbols.roundedfilled.VisibilityOff
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
@@ -110,6 +112,8 @@ fun ExtensionScreen(
     uninstallQueue: ExtensionsViewModel.UninstallQueue? = null,
     onSkipUninstall: () -> Unit = {},
     onStopUninstallQueue: () -> Unit = {},
+    onHideExtensions: (List<Extension>) -> Unit = {},
+    onUnhideExtensions: (List<Extension>) -> Unit = {},
     // SY <--
     onRefresh: () -> Unit,
 ) {
@@ -162,6 +166,8 @@ fun ExtensionScreen(
                     uninstallQueue = uninstallQueue,
                     onSkipUninstall = onSkipUninstall,
                     onStopUninstallQueue = onStopUninstallQueue,
+                    onHideExtensions = onHideExtensions,
+                    onUnhideExtensions = onUnhideExtensions,
                     // SY <--
                 )
             }
@@ -191,6 +197,8 @@ private fun ExtensionContent(
     uninstallQueue: ExtensionsViewModel.UninstallQueue? = null,
     onSkipUninstall: () -> Unit = {},
     onStopUninstallQueue: () -> Unit = {},
+    onHideExtensions: (List<Extension>) -> Unit = {},
+    onUnhideExtensions: (List<Extension>) -> Unit = {},
     // SY <--
 ) {
     val context = LocalContext.current
@@ -210,6 +218,8 @@ private fun ExtensionContent(
         .filter { it.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS }
     val updatable = actionable.filterIsInstance<Extension.Installed>().filter { it.hasUpdate }
     val uninstallable = actionable.filterIsInstance<Extension.Installed>()
+    val hideable = selectedItems.filter { !it.hidden }.map { it.extension }
+    val unhideable = selectedItems.filter { it.hidden }.map { it.extension }
 
     // Drop keys whose item left the list (search filter, or it moved to
     // another section after installing), so the count stays honest.
@@ -384,6 +394,8 @@ private fun ExtensionContent(
                 installCount = installable.size,
                 updateCount = updatable.size,
                 uninstallCount = uninstallable.size,
+                hideCount = hideable.size,
+                unhideCount = unhideable.size,
                 onSelectAll = {
                     selectedKeys = state.items.values.flatten().mapTo(mutableSetOf()) { it.key }
                 },
@@ -397,6 +409,14 @@ private fun ExtensionContent(
                     selectedKeys = emptySet()
                 },
                 onUninstall = { showBatchUninstallDialog = true },
+                onHide = {
+                    onHideExtensions(hideable)
+                    selectedKeys = emptySet()
+                },
+                onUnhide = {
+                    onUnhideExtensions(unhideable)
+                    selectedKeys = emptySet()
+                },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = MaterialTheme.padding.medium)
@@ -552,11 +572,15 @@ private fun ExtensionSelectionBar(
     installCount: Int,
     updateCount: Int,
     uninstallCount: Int,
+    hideCount: Int,
+    unhideCount: Int,
     onSelectAll: () -> Unit,
     onClearSelection: () -> Unit,
     onInstall: () -> Unit,
     onUpdate: () -> Unit,
     onUninstall: () -> Unit,
+    onHide: () -> Unit,
+    onUnhide: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -587,14 +611,13 @@ private fun ExtensionSelectionBar(
                     )
                 }
             }
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (installCount > 0) {
                     TextButton(
-                        onClick = onInstall,
-                        modifier = Modifier.weight(1f),
+                        onClick = onInstall
                     ) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Download,
@@ -609,8 +632,7 @@ private fun ExtensionSelectionBar(
                 }
                 if (updateCount > 0) {
                     TextButton(
-                        onClick = onUpdate,
-                        modifier = Modifier.weight(1f),
+                        onClick = onUpdate
                     ) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Refresh,
@@ -623,10 +645,35 @@ private fun ExtensionSelectionBar(
                         )
                     }
                 }
+                if (hideCount > 0) {
+                    TextButton(onClick = onHide) {
+                        Icon(
+                            imageVector = MaterialSymbols.RoundedFilled.VisibilityOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(SYMR.strings.ext_hide_count, hideCount),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                if (unhideCount > 0) {
+                    TextButton(onClick = onUnhide) {
+                        Icon(
+                            imageVector = MaterialSymbols.RoundedFilled.Visibility,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(SYMR.strings.ext_unhide_count, unhideCount),
+                            maxLines = 1,
+                        )
+                    }
+                }
                 if (uninstallCount > 0) {
                     TextButton(
-                        onClick = onUninstall,
-                        modifier = Modifier.weight(1f),
+                        onClick = onUninstall
                     ) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Delete,

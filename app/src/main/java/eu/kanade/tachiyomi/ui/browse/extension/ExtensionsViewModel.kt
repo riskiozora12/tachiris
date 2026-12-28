@@ -41,7 +41,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.sy.SYMR
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -69,9 +71,33 @@ class ExtensionsViewModel(
 
     private val isRefreshing = MutableStateFlow(false)
 
-    private fun extensionMapper(map: Map<String, InstallStep>): (Extension) -> ExtensionUiModel.Item = {
-        ExtensionUiModel.Item(it, map[it.pkgName] ?: InstallStep.Idle)
+    private fun extensionMapper(
+        map: Map<String, InstallStep>,
+        hidden: Set<String>,
+    ): (Extension) -> ExtensionUiModel.Item = {
+        ExtensionUiModel.Item(it, map[it.pkgName] ?: InstallStep.Idle, it.pkgName in hidden)
     }
+
+    // SY -->
+    private val _showHidden = MutableStateFlow(false)
+    val showHidden: StateFlow<Boolean> = _showHidden.asStateFlow()
+
+    val hiddenCount = preferences.hiddenExtensions.changes()
+        .map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), 0)
+
+    fun toggleShowHidden() {
+        _showHidden.update { !it }
+    }
+
+    fun hideExtensions(extensions: List<Extension>) {
+        preferences.hiddenExtensions.getAndSet { it + extensions.map { ext -> ext.pkgName } }
+    }
+
+    fun unhideExtensions(extensions: List<Extension>) {
+        preferences.hiddenExtensions.getAndSet { it - extensions.map { ext -> ext.pkgName }.toSet() }
+    }
+    // SY <--
 
     // SY -->
     private data class ItemsResult(
@@ -88,34 +114,55 @@ class ExtensionsViewModel(
             .map { searchQueryPredicate(it ?: "") },
         currentDownloads,
         getExtensions.subscribe(),
-    ) { predicate, downloads, (_updates, _loaded, _available, _notLoaded) ->
+        // SY -->
+        preferences.hiddenExtensions.changes(),
+        _showHidden,
+        // SY <--
+    ) { predicate, downloads, (_updates, _loaded, _available, _notLoaded), hidden, showHidden ->
+        // SY -->
+        val visible: (Extension) -> Boolean = { predicate(it) && it.pkgName !in hidden }
+        val mapper = extensionMapper(downloads, hidden)
+        // SY <--
         val groups = buildMap {
-            val updates = _updates.filter(predicate).map(extensionMapper(downloads))
+            val updates = _updates.filter(visible).map(mapper)
             if (updates.isNotEmpty()) {
                 put(ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending), updates)
             }
 
-            val notLoaded = _notLoaded.filter(predicate).map(extensionMapper(downloads))
+            val notLoaded = _notLoaded.filter(visible).map(mapper)
             if (notLoaded.isNotEmpty()) {
                 put(ExtensionUiModel.Header.Resource(MR.strings.ext_not_loaded), notLoaded)
             }
 
-            val loaded = _loaded.filter(predicate).map(extensionMapper(downloads))
+            val loaded = _loaded.filter(visible).map(mapper)
             if (loaded.isNotEmpty()) {
                 put(ExtensionUiModel.Header.Resource(MR.strings.ext_installed), loaded)
             }
 
             val languagesWithExtensions = _available
-                .filter(predicate)
+                .filter(visible)
                 .groupBy { it.lang }
                 .toSortedMap(LocaleHelper.comparator)
                 .map { (lang, exts) ->
                     ExtensionUiModel.Header.Text(lang, LocaleHelper.getSourceDisplayName(lang, context)) to
-                        exts.map(extensionMapper(downloads))
+                        exts.map(mapper)
                 }
             if (languagesWithExtensions.isNotEmpty()) {
                 putAll(languagesWithExtensions)
             }
+
+            // SY -->
+            if (showHidden && hidden.isNotEmpty()) {
+                val hiddenItems = (_updates + _notLoaded + _loaded + _available)
+                    .distinctBy { it.pkgName }
+                    .filter { predicate(it) && it.pkgName in hidden }
+                    .sortedBy { it.name.lowercase() }
+                    .map(mapper)
+                if (hiddenItems.isNotEmpty()) {
+                    put(ExtensionUiModel.Header.Resource(SYMR.strings.ext_hidden), hiddenItems)
+                }
+            }
+            // SY <--
         }
         // SY -->
         ItemsResult(
@@ -414,6 +461,9 @@ object ExtensionUiModel {
     data class Item(
         val extension: Extension,
         val installStep: InstallStep,
+        // SY -->
+        val hidden: Boolean = false,
+        // SY <--
     ) {
         val key: String
             get() = when (extension) {

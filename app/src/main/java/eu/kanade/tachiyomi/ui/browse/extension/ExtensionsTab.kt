@@ -19,6 +19,7 @@ import mihon.core.navigation.ExtensionStoresRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.WebViewRoute
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -30,6 +31,8 @@ fun extensionsTab(
     val updatesCount by extensionsViewModel.updatesCount.collectAsStateWithLifecycle()
     // SY -->
     val uninstallQueue by extensionsViewModel.uninstallQueue.collectAsStateWithLifecycle()
+    val hiddenCount by extensionsViewModel.hiddenCount.collectAsStateWithLifecycle()
+    val showHidden by extensionsViewModel.showHidden.collectAsStateWithLifecycle()
     // SY <--
     var showUnsupportedDialog by remember { mutableStateOf(false) }
     val installExtension = { extension: Extension.Available ->
@@ -53,6 +56,17 @@ fun extensionsTab(
                 title = stringResource(MR.strings.extensionStores),
                 onClick = { navigator.push(ExtensionStoresRoute) },
             ),
+            // SY -->
+            AppBar.OverflowAction(
+                title = if (showHidden) {
+                    stringResource(SYMR.strings.ext_hide_hidden)
+                } else {
+                    stringResource(SYMR.strings.ext_show_hidden) +
+                        if (hiddenCount > 0) " ($hiddenCount)" else ""
+                },
+                onClick = { extensionsViewModel.toggleShowHidden() },
+            ),
+            // SY <--
         ),
         content = { contentPadding, _ ->
             val state by extensionsViewModel.state.collectAsStateWithLifecycle()
@@ -92,6 +106,8 @@ fun extensionsTab(
                 onUpdateExtensions = extensionsViewModel::updateExtensions,
                 uninstallQueue = uninstallQueue,
                 onSkipUninstall = extensionsViewModel::skipUninstallQueue,
+                onHideExtensions = extensionsViewModel::hideExtensions,
+                onUnhideExtensions = extensionsViewModel::unhideExtensions,
                 onStopUninstallQueue = extensionsViewModel::stopUninstallQueue,
                 // SY <--
                 onRefresh = extensionsViewModel::findAvailableExtensions,

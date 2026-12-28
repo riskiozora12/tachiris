@@ -446,6 +446,11 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="ext_install_count">Install (%d)</string>
     <string name="ext_update_count">Update (%d)</string>
     <string name="ext_uninstall_count">Uninstall (%d)</string>
+    <string name="ext_hide_count">Hide (%d)</string>
+    <string name="ext_unhide_count">Unhide (%d)</string>
+    <string name="ext_hidden">Hidden</string>
+    <string name="ext_show_hidden">Show hidden extensions</string>
+    <string name="ext_hide_hidden">Hide hidden extensions</string>
     <string name="ext_uninstall_selected_confirmation">Uninstall %d extensions? Android will ask you to confirm each system-installed one.</string>
     <string name="ext_store_enabled">Enabled</string>
     <string name="ext_auto_update">Auto-update extensions</string>
@@ -755,6 +760,8 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="updates_unmetered_only_summary">Background app and extension update checks, including silent extension installs, wait for Wi-Fi or another unmetered network instead of spending mobile data. Manual checks still work anytime</string>
     <string name="battery_saver_updates">Battery-saving updates</string>
     <string name="battery_saver_updates_summary">Check for updates less often, and let extension auto-update run only while charging</string>
+    <string name="power_saving_mode">Power-saving mode</string>
+    <string name="power_saving_mode_summary">One switch: background updates wait for Wi-Fi and charging, library updates run at most daily, downloads slow down and stay on Wi-Fi, auto-downloads stop. Switching it off restores your previous settings</string>
     <string name="pref_low_ram_reader">Low-RAM reader profile</string>
     <string name="pref_low_ram_reader_summary">Decode webtoon pages as RGB565 strips with a smaller memory budget. Uses about half the page memory; colours can band slightly. Takes effect for pages loaded after switching</string>
     <string name="pref_show_battery_clock">Show clock and battery in reader</string>
