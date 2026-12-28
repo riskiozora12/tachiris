@@ -1,0 +1,39 @@
+{
+ "id": "theme-190",
+ "name": "Ocean Storm 2",
+ "category": "Ocean",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#222514",
+  "surface": "#333722",
+  "surface_variant": "#3E462F",
+  "primary": "#88D15E",
+  "accent": "#4FE04E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#4E513D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "petals",
+  "seed": 1189,
+  "gradient": [
+   "#1D200E",
+   "#334E27",
+   "#1A2F1E"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-190.jpg",
+ "size_bytes_estimate": 1800
+}

@@ -1,0 +1,39 @@
+{
+ "id": "theme-148",
+ "name": "Sakura Petal 2",
+ "category": "Sakura",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#282616",
+  "surface": "#3A3724",
+  "surface_variant": "#474931",
+  "primary": "#A6D15E",
+  "accent": "#75E04E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#514F3D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "rain",
+  "seed": 1147,
+  "gradient": [
+   "#23210F",
+   "#3F5128",
+   "#1C321B"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-148.jpg",
+ "size_bytes_estimate": 1800
+}

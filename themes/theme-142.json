@@ -1,0 +1,39 @@
+{
+ "id": "theme-142",
+ "name": "Ocean Tide 2",
+ "category": "Ocean",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#22121F",
+  "surface": "#342031",
+  "surface_variant": "#432D3C",
+  "primary": "#D15E89",
+  "accent": "#E04E50",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#513D4E"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "waves",
+  "seed": 1141,
+  "gradient": [
+   "#1D0D1A",
+   "#4A2531",
+   "#2C1C18"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-142.jpg",
+ "size_bytes_estimate": 1800
+}

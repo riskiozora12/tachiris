@@ -1,0 +1,39 @@
+{
+ "id": "theme-165",
+ "name": "Espresso Amber 2",
+ "category": "Espresso",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#141625",
+  "surface": "#222537",
+  "surface_variant": "#302F46",
+  "primary": "#845ED1",
+  "accent": "#B34EE0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D4051"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "circles",
+  "seed": 1164,
+  "gradient": [
+   "#0E1120",
+   "#36274E",
+   "#2E1A2F"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-165.jpg",
+ "size_bytes_estimate": 1800
+}

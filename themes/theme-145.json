@@ -1,0 +1,39 @@
+{
+ "id": "theme-145",
+ "name": "Aurora Peak 2",
+ "category": "Aurora",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#251414",
+  "surface": "#372222",
+  "surface_variant": "#46342F",
+  "primary": "#D1975E",
+  "accent": "#E0CB4E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#513D3D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "circles",
+  "seed": 1144,
+  "gradient": [
+   "#200E0E",
+   "#4E3C27",
+   "#2D2F1A"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-145.jpg",
+ "size_bytes_estimate": 1800
+}

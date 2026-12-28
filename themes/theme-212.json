@@ -1,0 +1,39 @@
+{
+ "id": "theme-212",
+ "name": "Charcoal Copper 2",
+ "category": "Charcoal",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#121922",
+  "surface": "#202834",
+  "surface_variant": "#2D3343",
+  "primary": "#635ED1",
+  "accent": "#8A4EE0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D4551"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "waves",
+  "seed": 1211,
+  "gradient": [
+   "#0D131D",
+   "#29254A",
+   "#25182C"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-212.jpg",
+ "size_bytes_estimate": 1800
+}

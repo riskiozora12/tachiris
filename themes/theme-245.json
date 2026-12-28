@@ -1,0 +1,39 @@
+{
+ "id": "theme-245",
+ "name": "Galaxy Nebula 3",
+ "category": "Galaxy",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#212514",
+  "surface": "#323722",
+  "surface_variant": "#3D462F",
+  "primary": "#82D15E",
+  "accent": "#4EE054",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#4D513D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "circles",
+  "seed": 1244,
+  "gradient": [
+   "#1C200E",
+   "#314E27",
+   "#1A2F20"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-245.jpg",
+ "size_bytes_estimate": 1800
+}

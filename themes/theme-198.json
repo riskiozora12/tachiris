@@ -1,0 +1,39 @@
+{
+ "id": "theme-198",
+ "name": "Bambu Stone 2",
+ "category": "Bambu",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1F2816",
+  "surface": "#2F3A24",
+  "surface_variant": "#394931",
+  "primary": "#62D15E",
+  "accent": "#4EE07D",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#47513D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "rain",
+  "seed": 1197,
+  "gradient": [
+   "#19230F",
+   "#285129",
+   "#1B3228"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-198.jpg",
+ "size_bytes_estimate": 1800
+}

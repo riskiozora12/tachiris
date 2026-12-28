@@ -1,0 +1,39 @@
+{
+ "id": "theme-236",
+ "name": "Charcoal Smoke 2",
+ "category": "Charcoal",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#160F1C",
+  "surface": "#261C2D",
+  "surface_variant": "#38293D",
+  "primary": "#D15ECB",
+  "accent": "#E04EA4",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#483D51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "diagonal",
+  "seed": 1235,
+  "gradient": [
+   "#110A16",
+   "#442240",
+   "#26151B"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-236.jpg",
+ "size_bytes_estimate": 1800
+}

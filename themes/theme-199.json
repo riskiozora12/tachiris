@@ -1,0 +1,39 @@
+{
+ "id": "theme-199",
+ "name": "Desert Stone 2",
+ "category": "Desert",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#11141F",
+  "surface": "#1E2230",
+  "surface_variant": "#2B2C40",
+  "primary": "#7B5ED1",
+  "accent": "#A84EE0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D4151"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "grid",
+  "seed": 1198,
+  "gradient": [
+   "#0B0E1A",
+   "#2F2347",
+   "#261629"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-199.jpg",
+ "size_bytes_estimate": 1800
+}

@@ -1,0 +1,39 @@
+{
+ "id": "theme-228",
+ "name": "Kota Roof 2",
+ "category": "Kota",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1A1628",
+  "surface": "#29243A",
+  "surface_variant": "#3B3149",
+  "primary": "#B05ED1",
+  "accent": "#E04ED4",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#423D51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "rain",
+  "seed": 1227,
+  "gradient": [
+   "#140F23",
+   "#482851",
+   "#321B2B"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-228.jpg",
+ "size_bytes_estimate": 1800
+}

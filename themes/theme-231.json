@@ -1,0 +1,39 @@
+{
+ "id": "theme-231",
+ "name": "Gunung Snow 2",
+ "category": "Gunung",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1C0F1A",
+  "surface": "#2D1C2B",
+  "surface_variant": "#3D2937",
+  "primary": "#D15E8C",
+  "accent": "#E04E55",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#513D4F"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "gradient",
+  "seed": 1230,
+  "gradient": [
+   "#160A15",
+   "#44222E",
+   "#261815"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-231.jpg",
+ "size_bytes_estimate": 1800
+}

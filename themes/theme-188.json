@@ -1,0 +1,39 @@
+{
+ "id": "theme-188",
+ "name": "Charcoal Violet 2",
+ "category": "Charcoal",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#162820",
+  "surface": "#243A30",
+  "surface_variant": "#314943",
+  "primary": "#5ECBD1",
+  "accent": "#4EA5E0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D5148"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "rain",
+  "seed": 1187,
+  "gradient": [
+   "#0F231A",
+   "#284C51",
+   "#1B2332"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-188.jpg",
+ "size_bytes_estimate": 1800
+}

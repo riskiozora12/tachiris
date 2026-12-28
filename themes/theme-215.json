@@ -1,0 +1,39 @@
+{
+ "id": "theme-215",
+ "name": "Hutan Leaf 2",
+ "category": "Hutan",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1B1425",
+  "surface": "#2B2237",
+  "surface_variant": "#3D2F46",
+  "primary": "#C85ED1",
+  "accent": "#E04EB6",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#463D51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "circles",
+  "seed": 1214,
+  "gradient": [
+   "#160E20",
+   "#4D274E",
+   "#2F1A24"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-215.jpg",
+ "size_bytes_estimate": 1800
+}

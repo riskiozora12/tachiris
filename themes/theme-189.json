@@ -1,0 +1,39 @@
+{
+ "id": "theme-189",
+ "name": "Espresso Cinnamon 2",
+ "category": "Espresso",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1D111F",
+  "surface": "#2E1E30",
+  "surface_variant": "#402B3F",
+  "primary": "#D15EAA",
+  "accent": "#E04E7A",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#4E3D51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "grid",
+  "seed": 1188,
+  "gradient": [
+   "#170B1A",
+   "#472339",
+   "#291617"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-189.jpg",
+ "size_bytes_estimate": 1800
+}

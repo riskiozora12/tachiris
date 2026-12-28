@@ -1,0 +1,39 @@
+{
+ "id": "theme-178",
+ "name": "Ocean Pearl 2",
+ "category": "Ocean",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#161C28",
+  "surface": "#242B3A",
+  "surface_variant": "#313549",
+  "primary": "#6C5ED1",
+  "accent": "#954EE0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D4451"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "rain",
+  "seed": 1177,
+  "gradient": [
+   "#0F1623",
+   "#302851",
+   "#2C1B32"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-178.jpg",
+ "size_bytes_estimate": 1800
+}

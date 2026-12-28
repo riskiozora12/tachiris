@@ -1,0 +1,39 @@
+{
+ "id": "theme-205",
+ "name": "Aurora Valley 2",
+ "category": "Aurora",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#25141C",
+  "surface": "#37222C",
+  "surface_variant": "#462F36",
+  "primary": "#D15E5E",
+  "accent": "#E0844E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#513D46"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "circles",
+  "seed": 1204,
+  "gradient": [
+   "#200E16",
+   "#4E2927",
+   "#2F271A"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-205.jpg",
+ "size_bytes_estimate": 1800
+}

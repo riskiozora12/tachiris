@@ -1,0 +1,39 @@
+{
+ "id": "theme-144",
+ "name": "Kota Rain 2",
+ "category": "Kota",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#11141F",
+  "surface": "#1E2330",
+  "surface_variant": "#2B2D40",
+  "primary": "#755ED1",
+  "accent": "#A14EE0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D4251"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "stars",
+  "seed": 1143,
+  "gradient": [
+   "#0B0F1A",
+   "#2D2347",
+   "#251629"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-144.jpg",
+ "size_bytes_estimate": 1800
+}

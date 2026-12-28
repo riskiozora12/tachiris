@@ -1,0 +1,39 @@
+{
+ "id": "theme-247",
+ "name": "Desert Dusk 3",
+ "category": "Desert",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#221216",
+  "surface": "#342024",
+  "surface_variant": "#432D2E",
+  "primary": "#D17C5E",
+  "accent": "#E0A94E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#513D41"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "aurora",
+  "seed": 1246,
+  "gradient": [
+   "#1D0D10",
+   "#4A3125",
+   "#2C2918"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-247.jpg",
+ "size_bytes_estimate": 1800
+}

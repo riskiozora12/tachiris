@@ -1,0 +1,39 @@
+{
+ "id": "theme-252",
+ "name": "Kota Neon 3",
+ "category": "Kota",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#22121E",
+  "surface": "#34202F",
+  "surface_variant": "#432D3A",
+  "primary": "#D15E7E",
+  "accent": "#E05A4E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#513D4C"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "waves",
+  "seed": 1251,
+  "gradient": [
+   "#1D0D19",
+   "#4A252D",
+   "#2C1E18"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-252.jpg",
+ "size_bytes_estimate": 1800
+}

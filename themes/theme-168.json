@@ -1,0 +1,39 @@
+{
+ "id": "theme-168",
+ "name": "Kota Dusk 2",
+ "category": "Kota",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#231628",
+  "surface": "#34243A",
+  "surface_variant": "#473149",
+  "primary": "#D15EB8",
+  "accent": "#E04E8D",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#4C3D51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "rain",
+  "seed": 1167,
+  "gradient": [
+   "#1D0F23",
+   "#512846",
+   "#321B20"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-168.jpg",
+ "size_bytes_estimate": 1800
+}

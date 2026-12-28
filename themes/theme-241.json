@@ -1,0 +1,39 @@
+{
+ "id": "theme-241",
+ "name": "Aurora Forest 3",
+ "category": "Aurora",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#0F0F1C",
+  "surface": "#1D1C2D",
+  "surface_variant": "#2D293D",
+  "primary": "#985ED1",
+  "accent": "#CD4EE0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D3D51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "gradient",
+  "seed": 1240,
+  "gradient": [
+   "#0A0A16",
+   "#362244",
+   "#261524"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-241.jpg",
+ "size_bytes_estimate": 1800
+}

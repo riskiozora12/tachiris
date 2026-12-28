@@ -1,0 +1,39 @@
+{
+ "id": "theme-179",
+ "name": "Hutan River 2",
+ "category": "Hutan",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1F1111",
+  "surface": "#301E1F",
+  "surface_variant": "#402E2B",
+  "primary": "#D18E5E",
+  "accent": "#E0C04E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#513D3E"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "grid",
+  "seed": 1178,
+  "gradient": [
+   "#1A0B0C",
+   "#473523",
+   "#282916"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-179.jpg",
+ "size_bytes_estimate": 1800
+}

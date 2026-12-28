@@ -1,0 +1,39 @@
+{
+ "id": "theme-183",
+ "name": "Gunung Cliff 2",
+ "category": "Gunung",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#162628",
+  "surface": "#24373A",
+  "surface_variant": "#314249",
+  "primary": "#5E8DD1",
+  "accent": "#4E56E0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D4F51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "mountains",
+  "seed": 1182,
+  "gradient": [
+   "#0F2123",
+   "#283651",
+   "#201B32"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-183.jpg",
+ "size_bytes_estimate": 1800
+}

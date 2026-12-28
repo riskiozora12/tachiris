@@ -1,0 +1,39 @@
+{
+ "id": "theme-227",
+ "name": "Hutan Fog 2",
+ "category": "Hutan",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#132212",
+  "surface": "#213420",
+  "surface_variant": "#2D4330",
+  "primary": "#5ED18F",
+  "accent": "#4EE0C1",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3E513D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "aurora",
+  "seed": 1226,
+  "gradient": [
+   "#0D1D0D",
+   "#254A37",
+   "#182B2C"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-227.jpg",
+ "size_bytes_estimate": 1800
+}

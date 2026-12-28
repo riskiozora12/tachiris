@@ -1,0 +1,39 @@
+{
+ "id": "theme-192",
+ "name": "Kota Skyline 2",
+ "category": "Kota",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#221216",
+  "surface": "#342025",
+  "surface_variant": "#432D2F",
+  "primary": "#D1765E",
+  "accent": "#E0A24E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#513D42"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "waves",
+  "seed": 1191,
+  "gradient": [
+   "#1D0D11",
+   "#4A2F25",
+   "#2C2818"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-192.jpg",
+ "size_bytes_estimate": 1800
+}

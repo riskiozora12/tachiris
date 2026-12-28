@@ -1,0 +1,39 @@
+{
+ "id": "theme-153",
+ "name": "Espresso Cocoa 2",
+ "category": "Espresso",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#281C16",
+  "surface": "#3A2B24",
+  "surface_variant": "#493E31",
+  "primary": "#D1BD5E",
+  "accent": "#C4E04E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#51443D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "mountains",
+  "seed": 1152,
+  "gradient": [
+   "#23160F",
+   "#514C28",
+   "#28321B"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-153.jpg",
+ "size_bytes_estimate": 1800
+}

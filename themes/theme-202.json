@@ -1,0 +1,39 @@
+{
+ "id": "theme-202",
+ "name": "Ocean Current 2",
+ "category": "Ocean",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1C1222",
+  "surface": "#2D2034",
+  "surface_variant": "#3F2D43",
+  "primary": "#D15EC1",
+  "accent": "#E04E98",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#4A3D51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "waves",
+  "seed": 1201,
+  "gradient": [
+   "#170D1D",
+   "#4A2543",
+   "#2C181D"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-202.jpg",
+ "size_bytes_estimate": 1800
+}

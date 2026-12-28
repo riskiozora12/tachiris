@@ -1,0 +1,39 @@
+{
+ "id": "theme-246",
+ "name": "Bambu Rain 3",
+ "category": "Bambu",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#0F151C",
+  "surface": "#1C252D",
+  "surface_variant": "#29303D",
+  "primary": "#5E61D1",
+  "accent": "#7E4EE0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D4751"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "diagonal",
+  "seed": 1245,
+  "gradient": [
+   "#0A1016",
+   "#232244",
+   "#1E1526"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-246.jpg",
+ "size_bytes_estimate": 1800
+}

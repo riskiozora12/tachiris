@@ -1,0 +1,39 @@
+{
+ "id": "theme-243",
+ "name": "Gunung Sunset 3",
+ "category": "Gunung",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#162821",
+  "surface": "#243A31",
+  "surface_variant": "#314944",
+  "primary": "#5EC6D1",
+  "accent": "#4E9DE0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D5149"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "mountains",
+  "seed": 1242,
+  "gradient": [
+   "#0F231B",
+   "#284A51",
+   "#1B2232"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-243.jpg",
+ "size_bytes_estimate": 1800
+}
