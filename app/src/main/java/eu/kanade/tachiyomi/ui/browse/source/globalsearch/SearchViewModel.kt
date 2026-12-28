@@ -8,9 +8,12 @@ import androidx.lifecycle.viewModelScope
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import mihon.domain.manga.model.toDomainManga
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.domain.manga.interactor.GetManga
@@ -53,7 +57,11 @@ abstract class SearchViewModel(
         state.update(function)
     }
 
-    private val coroutineDispatcher = Dispatchers.IO.limitedParallelism(5)
+    // SY -->
+    // Searches are network-bound waits on different hosts, so 5 in flight
+    // left most sources queued behind the slowest ones.
+    private val coroutineDispatcher = Dispatchers.IO.limitedParallelism(12)
+    // SY <--
     private var searchJob: Job? = null
 
     private val enabledLanguages = sourcePreferences.enabledLanguages.get()
@@ -200,59 +208,106 @@ abstract class SearchViewModel(
                 updateItems(
                     sources
                         .associateWith { existingResults[it] ?: SearchItemResult.Loading },
+                    replace = true,
                 )
             } else {
                 updateItems(
                     sources
                         .associateWith { SearchItemResult.Loading },
+                    replace = true,
                 )
             }
 
-            sources.map { source ->
-                async {
-                    if (state.value.items[source] !is SearchItemResult.Loading) {
-                        return@async
+            // SY -->
+            // Results are batched before touching state: one re-sort and
+            // recomposition per flush instead of one per source.
+            val results = Channel<Pair<Source, SearchItemResult>>(Channel.UNLIMITED)
+            val flushJob = launch {
+                while (isActive) {
+                    delay(150)
+                    val batch = mutableMapOf<Source, SearchItemResult>()
+                    while (true) {
+                        val next = results.tryReceive().getOrNull() ?: break
+                        batch[next.first] = next.second
                     }
-
-                    try {
-                        val page = withContext(coroutineDispatcher) {
-                            source.getSearchManga(1, query, source.getFilterList())
+                    if (batch.isNotEmpty()) updateItems(batch)
+                }
+            }
+            // SY <--
+            try {
+                sources.map { source ->
+                    async {
+                        if (state.value.items[source] !is SearchItemResult.Loading) {
+                            return@async
                         }
 
-                        val titles = page.mangas
-                            .map { it.toDomainManga(source.id) }
-                            .distinctBy { it.url }
-                            .let { networkToLocalManga(it) }
+                        try {
+                            // SY -->
+                            // One hung source must not hold a slot (and the
+                            // progress bar) forever.
+                            val page = withTimeout(20_000) {
+                                withContext(coroutineDispatcher) {
+                                    source.getSearchManga(1, query, source.getFilterList())
+                                }
+                            }
+                            // SY <--
 
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Success(titles))
-                        }
-                    } catch (e: Exception) {
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Error(e))
+                            val titles = page.mangas
+                                .map { it.toDomainManga(source.id) }
+                                .distinctBy { it.url }
+                                .let { networkToLocalManga(it) }
+
+                            if (isActive) {
+                                results.trySend(source to SearchItemResult.Success(titles))
+                            }
+                        } catch (e: CancellationException) {
+                            // SY -->
+                            // A timeout is this source failing; a cancelled
+                            // search job must stay cancelled.
+                            if (!isActive) throw e
+                            results.trySend(source to SearchItemResult.Error(e))
+                            // SY <--
+                        } catch (e: Exception) {
+                            if (isActive) {
+                                results.trySend(source to SearchItemResult.Error(e))
+                            }
                         }
                     }
                 }
+                    .awaitAll()
+            } finally {
+                // SY -->
+                flushJob.cancel()
+                val batch = mutableMapOf<Source, SearchItemResult>()
+                while (true) {
+                    val next = results.tryReceive().getOrNull() ?: break
+                    batch[next.first] = next.second
+                }
+                if (batch.isNotEmpty()) updateItems(batch)
+                results.close()
+                // SY <--
             }
-                .awaitAll()
         }
     }
 
-    private fun updateItems(items: Map<Source, SearchItemResult>) {
-        state.update {
-            it.copy(
-                items = items.sorted(),
-            )
-        }
-    }
-
-    private fun updateItem(source: Source, result: SearchItemResult) {
+    private fun updateItems(items: Map<Source, SearchItemResult>, replace: Boolean = false) {
         state.update { currentState ->
-            val key = currentState.items.keys.find { it.id == source.id } ?: return@update currentState
-            val newItems = currentState.items + (key to result)
+            // SY -->
+            // Merge by source id so batched results update the existing
+            // rows; the initial call replaces the whole map so stale
+            // sources from a previous filter do not linger.
+            val merged = if (replace) {
+                items
+            } else {
+                val byId = items.entries.associateBy { it.key.id }
+                currentState.items.mapValues { (source, result) ->
+                    byId[source.id]?.value ?: result
+                }
+            }
             currentState.copy(
-                items = newItems.sorted(),
+                items = merged.sorted(),
             )
+            // SY <--
         }
     }
 
