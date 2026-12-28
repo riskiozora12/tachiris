@@ -23,6 +23,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.source.service.SourcePreferences.DataSaver
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.browse.SourceUiModel
+import eu.kanade.tachiyomi.extension.ExtensionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,12 +33,14 @@ import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.core.navigation.SmartSearchConfig
+import mihon.domain.extension.model.ContentWarning
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.Pin
@@ -60,6 +63,7 @@ class SourcesViewModel(
     private val setSourceCategories: SetSourceCategories,
     private val createSourceCategory: CreateSourceCategory,
     private val sourcePreferences: SourcePreferences,
+    private val extensionManager: ExtensionManager,
     @Assisted val smartSearchConfig: SmartSearchConfig?,
     // SY <--
 ) : ViewModel() {
@@ -99,11 +103,18 @@ class SourcesViewModel(
         combine(
             sourcePreferences.dataSaver.changes(),
             uiPreferences.useNewSourceNavigation.changes(),
-        ) { dataSaver, useNewSourceNavigation ->
-            Pair(dataSaver != DataSaver.NONE, useNewSourceNavigation)
+            extensionManager.loadedExtensionsFlow.map { extensions ->
+                buildMap {
+                    extensions.forEach { extension ->
+                        extension.sources.forEach { put(it.id, extension.contentWarning) }
+                    }
+                }
+            },
+        ) { dataSaver, useNewSourceNavigation, contentWarnings ->
+            Triple(dataSaver != DataSaver.NONE, useNewSourceNavigation, contentWarnings)
         },
         // SY <--
-    ) { sources, dialog, showLatest, categoryInputs, (dataSaverEnabled, useNewSourceNavigation) ->
+    ) { sources, dialog, showLatest, categoryInputs, (dataSaverEnabled, useNewSourceNavigation, contentWarnings) ->
         State(
             dialog = dialog,
             isLoading = false,
@@ -121,6 +132,7 @@ class SourcesViewModel(
             dataSaverEnabled = dataSaverEnabled,
             showPin = smartSearchConfig == null,
             useNewSourceNavigation = useNewSourceNavigation,
+            contentWarnings = contentWarnings,
             // SY <--
         )
     }
@@ -282,6 +294,7 @@ class SourcesViewModel(
         val showLatest: Boolean = false,
         val dataSaverEnabled: Boolean = false,
         val useNewSourceNavigation: Boolean = false,
+        val contentWarnings: Map<Long, ContentWarning> = emptyMap(),
         // SY <--
     ) {
         val isEmpty = items.isEmpty()

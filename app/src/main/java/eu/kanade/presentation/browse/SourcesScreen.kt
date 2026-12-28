@@ -39,9 +39,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.components.BaseSourceItem
+import eu.kanade.presentation.browse.components.ExtensionPill
+import eu.kanade.presentation.browse.components.label
 import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import mihon.domain.extension.model.ContentWarning
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Add
 import mihon.icons.materialsymbols.rounded.Close
@@ -158,6 +161,7 @@ fun SourcesScreen(
                             // SY -->
                             showLatest = state.showLatest,
                             showPin = state.showPin,
+                            contentWarning = state.contentWarnings[model.source.id],
                             selected = model.source.id in selectedIds,
                             selectionMode = selectionMode,
                             // SY <--
@@ -435,6 +439,7 @@ private fun SourceItem(
     showPin: Boolean,
     selected: Boolean = false,
     selectionMode: Boolean = false,
+    contentWarning: ContentWarning? = null,
     // SY <--
     onClickItem: (Source, Listing) -> Unit,
     onLongClickItem: (Source) -> Unit,
@@ -458,6 +463,11 @@ private fun SourceItem(
                 Checkbox(checked = selected, onCheckedChange = null)
             } else {
                 // SY <--
+            // SY -->
+            contentWarning?.label?.let { label ->
+                ExtensionPill(text = stringResource(label.title), color = label.color)
+            }
+            // SY <--
             if (source.supportsLatest /* SY --> */ && showLatest /* SY <-- */) {
                 TextButton(onClick = { onClickItem(source, Listing.Latest) }) {
                     Text(
