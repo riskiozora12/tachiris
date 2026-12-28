@@ -131,20 +131,13 @@ class BackupCreator(
                     ),
                 )
                 if (writer.isEmpty) {
-                    throw IllegalStateException(context.stringResource(MR.strings.empty_backup_error))
+                    throw EmptyBackupException(context.stringResource(MR.strings.empty_backup_error))
                 }
             }
             // Make sure it's a valid backup file before touching the destination
             backupFileValidator.validate(Uri.fromFile(tmp))
 
-            file.openOutputStream()
-                .also {
-                    // Force overwrite old file
-                    (it as? FileOutputStream)?.channel?.truncate(0)
-                }
-                .use { output ->
-                    tmp.inputStream().use { input -> input.copyTo(output) }
-                }
+            writeValidatedBackup(tmp, file)
 
             if (isAutoBackup) {
                 // Prune older backups only now that the new one exists
@@ -165,6 +158,80 @@ class BackupCreator(
             throw e
         } finally {
             tempFile?.delete()
+        }
+    }
+
+    /**
+     * Puts the validated temp backup in place without destroying the previous
+     * backup first. A plain-file destination gets a temp sibling + rename, so
+     * the old file is replaced in one step. A SAF document destination cannot
+     * have siblings created next to it (the grant covers only that document),
+     * so the old content is copied aside first and restored if the write
+     * fails partway.
+     */
+    private fun writeValidatedBackup(tmp: File, file: UniFile) {
+        val uri = file.uri
+        if (uri.scheme == "file" && uri.path != null) {
+            val dest = File(uri.path!!)
+            val sibling = File(dest.parentFile, dest.name + ".tmp-" + System.nanoTime())
+            try {
+                tmp.inputStream().use { input ->
+                    FileOutputStream(sibling).use { output ->
+                        input.copyTo(output)
+                        output.fd.sync()
+                    }
+                }
+                if (!sibling.renameTo(dest)) {
+                    // Some filesystems refuse rename-over; only then fall back
+                    // to replacing the destination in place.
+                    sibling.inputStream().use { input ->
+                        FileOutputStream(dest).use { output -> input.copyTo(output) }
+                    }
+                }
+            } finally {
+                sibling.delete()
+            }
+            return
+        }
+
+        var oldCopy: File? = null
+        try {
+            if (file.length() > 0) {
+                val copy = File.createTempFile("backup-old-", ".tachibk", context.cacheDir)
+                oldCopy = copy
+                file.openInputStream().use { input ->
+                    copy.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+            try {
+                file.openOutputStream()
+                    .also {
+                        // Force overwrite old file
+                        (it as? FileOutputStream)?.channel?.truncate(0)
+                    }
+                    .use { output ->
+                        tmp.inputStream().use { input -> input.copyTo(output) }
+                    }
+                if (file.length() != tmp.length()) {
+                    throw IllegalStateException("Backup write incomplete: ${file.length()} of ${tmp.length()} bytes")
+                }
+            } catch (e: Exception) {
+                // Roll the previous backup back; a half-written destination
+                // must never be what remains.
+                val previousCopy = oldCopy
+                if (previousCopy != null) {
+                    runCatching {
+                        file.openOutputStream()
+                            .also { (it as? FileOutputStream)?.channel?.truncate(0) }
+                            .use { output ->
+                                previousCopy.inputStream().use { input -> input.copyTo(output) }
+                            }
+                    }.onFailure { logcat(LogPriority.ERROR, it) { "Failed to restore previous backup" } }
+                }
+                throw e
+            }
+        } finally {
+            oldCopy?.delete()
         }
     }
 
@@ -233,3 +300,6 @@ class BackupCreator(
         }
     }
 }
+
+/** The library has nothing to back up; callers that snapshot before a risky operation may proceed. */
+class EmptyBackupException(message: String) : IllegalStateException(message)

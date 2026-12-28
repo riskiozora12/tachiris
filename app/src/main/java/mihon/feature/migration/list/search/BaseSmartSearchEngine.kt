@@ -50,12 +50,11 @@ abstract class BaseSmartSearchEngine<T>(
                     val candidates = searchAction(builtQuery)
                     candidates
                         .map {
-                            val distance = if (queries.size > 1 || candidates.size > 1) {
-                                calculateDistance(it)
-                            } else {
-                                1.0
-                            }
-                            SearchEntry(it, distance)
+                            // SY -->
+                            // Always score the candidate: a lone result with a
+                            // completely different title must not pass as a match.
+                            SearchEntry(it, calculateDistance(it))
+                            // SY <--
                         }
                         .filter { it.distance >= eligibleThreshold }
                 }

@@ -78,7 +78,7 @@ data object SettingsTrackingScreen : SearchableSettings {
     @Composable
     override fun RowScope.AppBarAction() {
         val uriHandler = LocalUriHandler.current
-        IconButton(onClick = { uriHandler.openUri("https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug") }) {
+        IconButton(onClick = { uriHandler.openUri("https://github.com/riskiozora12/tachiris") }) {
             Icon(
                 imageVector = MaterialSymbols.AutoMirroredRounded.Help,
                 contentDescription = stringResource(MR.strings.tracking_guide),

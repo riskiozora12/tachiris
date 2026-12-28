@@ -56,7 +56,7 @@ internal class GuidesStep(
     }
 }
 
-const val GETTING_STARTED_URL = "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug"
+const val GETTING_STARTED_URL = "https://github.com/riskiozora12/tachiris"
 
 @PreviewLightDark
 @Composable

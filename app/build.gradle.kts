@@ -38,8 +38,8 @@ android {
         applicationId = "eu.kanade.tachiyomi.sy.rust"
         // SY <--
 
-        versionCode = 90
-        versionName = "1.2.0"
+        versionCode = 100
+        versionName = "2.0.0"
 
         buildConfigField("String", "UPSTREAM_VERSION", """"0.21.3"""")
 
@@ -112,6 +112,17 @@ android {
 
     packaging {
         jniLibs {
+            // SY -->
+            // Compress the native libraries inside the APK (legacy packaging):
+            // the .so files are deflated in the APK and extracted to the app's
+            // lib directory at install time, which needs
+            // android:extractNativeLibs="true" in the manifest. The download
+            // shrinks a lot (the Rust core is the biggest part of the APK);
+            // the installed size grows by roughly the uncompressed .so size
+            // and installs take slightly longer. Loading is unchanged:
+            // System.loadLibrary finds the extracted libraries as before.
+            useLegacyPackaging = true
+            // SY <--
             keepDebugSymbols += listOf(
                 "libandroidx.graphics.path",
                 "libarchive-jni",

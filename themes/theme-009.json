@@ -1,0 +1,39 @@
+{
+ "id": "theme-009",
+ "name": "Espresso Rust",
+ "category": "Espresso",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1F1511",
+  "surface": "#30241E",
+  "surface_variant": "#40362B",
+  "primary": "#D1BB5E",
+  "accent": "#C6E04E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#51443D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "grid",
+  "seed": 1008,
+  "gradient": [
+   "#1A100B",
+   "#474323",
+   "#212916"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-009.jpg",
+ "size_bytes_estimate": 1800
+}

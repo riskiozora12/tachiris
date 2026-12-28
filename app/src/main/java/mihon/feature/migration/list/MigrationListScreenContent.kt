@@ -56,6 +56,9 @@ import mihon.icons.materialsymbols.rounded.CopyAll
 import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.MoreVert
 import tachiyomi.domain.manga.model.Manga
+// SY -->
+import tachiyomi.i18n.sy.SYMR
+// SY <--
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.components.BadgeGroup
@@ -73,6 +76,9 @@ fun MigrationListScreenContent(
     finishedCount: Int,
     onItemClick: (Manga) -> Unit,
     onSearchManually: (MigratingManga) -> Unit,
+    // SY -->
+    onPickCandidate: (MigratingManga, Manga) -> Unit,
+    // SY <--
     onSkip: (Long) -> Unit,
     onMigrate: (Long) -> Unit,
     onCopy: (Long) -> Unit,
@@ -160,6 +166,9 @@ fun MigrationListScreenContent(
                             .fillMaxHeight(),
                         result = result,
                         onItemClick = onItemClick,
+                        // SY -->
+                        onPickCandidate = { candidate -> onPickCandidate(item, candidate) },
+                        // SY <--
                     )
 
                     MigrationListItemAction(
@@ -261,6 +270,9 @@ fun MigrationListItemResult(
     modifier: Modifier,
     result: MigratingManga.SearchResult,
     onItemClick: (Manga) -> Unit,
+    // SY -->
+    onPickCandidate: (Manga) -> Unit = {},
+    // SY <--
 ) {
     Box(modifier.height(IntrinsicSize.Min)) {
         when (result) {
@@ -308,6 +320,49 @@ fun MigrationListItemResult(
                     onClick = { onItemClick(result.manga) },
                 )
             }
+            // SY -->
+            is MigratingManga.SearchResult.Doubtful -> {
+                Column(
+                    Modifier
+                        .widthIn(max = 150.dp)
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = stringResource(SYMR.strings.migration_smart_doubtful_title),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    result.candidates.forEach { candidate ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.small)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable { onPickCandidate(candidate.manga) }
+                                .padding(8.dp),
+                        ) {
+                            Text(
+                                text = candidate.manga.title,
+                                overflow = TextOverflow.Ellipsis,
+                                maxLines = 2,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                            Text(
+                                text = stringResource(
+                                    SYMR.strings.migration_smart_candidate_subtitle,
+                                    candidate.source,
+                                    (candidate.score * 100).toInt(),
+                                ),
+                                overflow = TextOverflow.Ellipsis,
+                                maxLines = 1,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+            // SY <--
         }
     }
 }
@@ -333,7 +388,11 @@ private fun MigrationListItemAction(
                     )
                 }
             }
-            MigratingManga.SearchResult.NotFound, is MigratingManga.SearchResult.Success -> {
+            MigratingManga.SearchResult.NotFound, is MigratingManga.SearchResult.Success,
+            // SY -->
+            is MigratingManga.SearchResult.Doubtful,
+            // SY <--
+            -> {
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.MoreVert,

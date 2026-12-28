@@ -35,6 +35,7 @@ import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.model.MangaUserInfoUpdate
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.manga.model.RemovedManga
+import tachiyomi.domain.manga.model.StaleMangaCandidate
 import tachiyomi.domain.manga.repository.MangaRepository
 import kotlin.time.Clock
 
@@ -184,9 +185,29 @@ class MangaRepositoryImpl(
         return removed
     }
 
-    override suspend fun deleteStaleNonLibraryManga(cutoffSeconds: Long, cutoffMillis: Long): List<RemovedManga> {
+    override suspend fun getStaleNonLibraryMangaCandidates(
+        cutoffSeconds: Long,
+        cutoffMillis: Long,
+    ): List<StaleMangaCandidate> {
+        return database.mangaQueries
+            .selectStaleNonLibraryMangaCandidates(
+                cutoffSeconds = cutoffSeconds,
+                cutoffMillis = cutoffMillis,
+            ) { id, sourceId, remoteTitle ->
+                StaleMangaCandidate(id, sourceId, remoteTitle)
+            }
+            .awaitAsList()
+    }
+
+    override suspend fun deleteStaleNonLibraryManga(
+        cutoffSeconds: Long,
+        cutoffMillis: Long,
+        onlyIds: Collection<Long>,
+    ): List<RemovedManga> {
+        if (onlyIds.isEmpty()) return emptyList()
         return database.mangaQueries
             .deleteStaleNonLibraryManga(
+                ids = onlyIds,
                 cutoffSeconds = cutoffSeconds,
                 cutoffMillis = cutoffMillis,
             ) { sourceId, url, lastModifiedAtSeconds ->

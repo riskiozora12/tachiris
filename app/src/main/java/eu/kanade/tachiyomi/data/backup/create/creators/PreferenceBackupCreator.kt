@@ -63,6 +63,20 @@ class PreferenceBackupCreator(
         if (include) {
             this
         } else {
-            this.filter { !Preference.isPrivate(it.key) }
+            this.filter { !Preference.isPrivate(it.key) && !isSensitiveKey(it.key) }
         }
+
+    companion object {
+        // Credentials stored under plain keys (no __PRIVATE_ prefix) would
+        // otherwise ride along in every .tachibk even with private settings
+        // off — notably the SyncYomi API key. They are treated as private:
+        // only a backup that explicitly includes private settings carries
+        // them, and restoring older backups is unaffected.
+        private val SENSITIVE_KEY_PARTS = listOf("api_key", "password", "secret", "access_token", "refresh_token")
+
+        internal fun isSensitiveKey(key: String): Boolean {
+            val lower = key.lowercase()
+            return SENSITIVE_KEY_PARTS.any { it in lower }
+        }
+    }
 }

@@ -1,0 +1,39 @@
+{
+ "id": "theme-003",
+ "name": "Gunung Sunset",
+ "category": "Gunung",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#201628",
+  "surface": "#30243A",
+  "surface_variant": "#433149",
+  "primary": "#D15EC9",
+  "accent": "#E04EA2",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#493D51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "mountains",
+  "seed": 1002,
+  "gradient": [
+   "#1B0F23",
+   "#51284C",
+   "#321B23"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-003.jpg",
+ "size_bytes_estimate": 1800
+}

@@ -34,6 +34,7 @@ import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.source.service.SourceManager
 import java.io.File
 import java.io.IOException
+import kotlin.time.Instant
 
 /**
  * A [Fetcher] that fetches cover image for [Manga] object.
@@ -48,6 +49,7 @@ import java.io.IOException
 class MangaCoverFetcher(
     private val url: String?,
     private val isLibraryManga: Boolean,
+    private val coverLastModified: Instant? = null,
     private val options: Options,
     private val coverFileLazy: Lazy<File?> = lazy { null },
     private val customCoverFileLazy: Lazy<File?> = lazy { null },
@@ -112,7 +114,13 @@ class MangaCoverFetcher(
         } else {
             null
         }
-        if (libraryCoverCacheFile?.exists() == true && options.diskCachePolicy.readEnabled) {
+        // A cached cover older than the last cover refresh is revalidated
+        // over the network; the old file stays in place as the fallback
+        // when that refresh fails.
+        val cachedCoverStale = libraryCoverCacheFile?.exists() == true &&
+            coverLastModified != null &&
+            libraryCoverCacheFile.lastModified() < coverLastModified.toEpochMilliseconds()
+        if (libraryCoverCacheFile?.exists() == true && options.diskCachePolicy.readEnabled && !cachedCoverStale) {
             return fileLoader(libraryCoverCacheFile)
         }
 
@@ -166,6 +174,10 @@ class MangaCoverFetcher(
             }
         } catch (e: Exception) {
             snapshot?.close()
+            if (cachedCoverStale && libraryCoverCacheFile?.exists() == true) {
+                logcat(LogPriority.WARN, e) { "Cover refresh failed, keeping previous cover" }
+                return fileLoader(libraryCoverCacheFile)
+            }
             throw e
         }
     }
@@ -236,14 +248,20 @@ class MangaCoverFetcher(
 
     private fun writeSourceToCoverCache(input: Source, cacheFile: File) {
         cacheFile.parentFile?.mkdirs()
-        cacheFile.delete()
+        // Write beside the old cover and rename over it, so a failed write
+        // never leaves the manga coverless.
+        val tmpFile = File(cacheFile.parentFile, cacheFile.name + ".tmp-" + System.nanoTime())
         try {
-            cacheFile.sink().buffer().use { output ->
+            tmpFile.sink().buffer().use { output ->
                 output.writeAll(input)
             }
-        } catch (e: Exception) {
-            cacheFile.delete()
-            throw e
+            if (!tmpFile.renameTo(cacheFile)) {
+                tmpFile.inputStream().use { tmpInput ->
+                    cacheFile.outputStream().use { output -> tmpInput.copyTo(output) }
+                }
+            }
+        } finally {
+            tmpFile.delete()
         }
     }
 
@@ -309,6 +327,7 @@ class MangaCoverFetcher(
             return MangaCoverFetcher(
                 url = data.thumbnailUrl,
                 isLibraryManga = data.favorite,
+                coverLastModified = data.coverLastModified,
                 options = options,
                 coverFileLazy = lazy { coverCache.getCoverFile(data.thumbnailUrl) },
                 customCoverFileLazy = lazy { coverCache.getCustomCoverFile(data.id) },
@@ -332,6 +351,7 @@ class MangaCoverFetcher(
             return MangaCoverFetcher(
                 url = data.url,
                 isLibraryManga = data.isMangaFavorite,
+                coverLastModified = data.lastModified,
                 options = options,
                 coverFileLazy = lazy { coverCache.getCoverFile(data.url) },
                 customCoverFileLazy = lazy { coverCache.getCustomCoverFile(data.mangaId) },

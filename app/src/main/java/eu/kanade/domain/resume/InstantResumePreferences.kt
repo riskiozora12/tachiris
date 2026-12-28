@@ -40,6 +40,16 @@ class InstantResumePreferences(
         val page: Int?,
     )
 
+    // The whole snapshot in one value ("manga|chapter|source|page"), so a
+    // write is atomic: four separate keys could be torn by a process kill
+    // mid-write and pair one chapter with another chapter's page.
+    private val snapshotPref = preferenceStore.getString(
+        Preference.appStateKey("instant_resume_snapshot"),
+        "",
+    )
+
+    // Pre-2.0.0 keys, read only as a fallback so an upgrade keeps its
+    // resume position; new writes go to the single snapshot key above.
     private val mangaIdPref = preferenceStore.getLong(Preference.appStateKey("instant_resume_manga"), 0L)
     private val chapterIdPref = preferenceStore.getLong(Preference.appStateKey("instant_resume_chapter"), 0L)
     private val sourceIdPref = preferenceStore.getLong(Preference.appStateKey("instant_resume_source"), 0L)
@@ -52,6 +62,24 @@ class InstantResumePreferences(
      * "old behaviour", exactly as if the feature did not exist.
      */
     fun read(): Snapshot? {
+        val stored = snapshotPref.get()
+        if (stored.isNotEmpty()) {
+            val parts = stored.split("|")
+            if (parts.size != 4) return null // corrupt
+            val mangaId = parts[0].toLongOrNull() ?: return null
+            val chapterId = parts[1].toLongOrNull() ?: return null
+            val sourceId = parts[2].toLongOrNull() ?: return null
+            val storedPage = parts[3].toLongOrNull() ?: return null
+            if (mangaId <= 0L || chapterId <= 0L || sourceId <= 0L) return null
+            if (storedPage < NO_PAGE) return null // corrupt: pages are never negative
+            return Snapshot(
+                mangaId = mangaId,
+                chapterId = chapterId,
+                sourceId = sourceId,
+                page = storedPage.takeIf { it != NO_PAGE }?.toInt(),
+            )
+        }
+        // Legacy fallback (snapshot written before the single-key format).
         val mangaId = mangaIdPref.get()
         val chapterId = chapterIdPref.get()
         val sourceId = sourceIdPref.get()
@@ -67,14 +95,12 @@ class InstantResumePreferences(
     }
 
     fun write(mangaId: Long, chapterId: Long, sourceId: Long, page: Int?) {
-        mangaIdPref.set(mangaId)
-        chapterIdPref.set(chapterId)
-        sourceIdPref.set(sourceId)
-        pagePref.set(page?.toLong() ?: NO_PAGE)
+        snapshotPref.set("$mangaId|$chapterId|$sourceId|${page?.toLong() ?: NO_PAGE}")
     }
 
     /** Removes an unusable snapshot (nothing to resume to) without touching any other data. */
     fun clear() {
+        snapshotPref.set("")
         mangaIdPref.set(0L)
         chapterIdPref.set(0L)
         sourceIdPref.set(0L)

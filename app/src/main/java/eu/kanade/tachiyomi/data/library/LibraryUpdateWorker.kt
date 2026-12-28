@@ -716,7 +716,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         private const val WORK_NAME_AUTO = "LibraryUpdate-auto"
         private const val WORK_NAME_MANUAL = "LibraryUpdate-manual"
 
-        private const val ERROR_LOG_HELP_URL = "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug"
+        private const val ERROR_LOG_HELP_URL = "https://github.com/riskiozora12/tachiris"
 
         /**
          * Key for category to update.

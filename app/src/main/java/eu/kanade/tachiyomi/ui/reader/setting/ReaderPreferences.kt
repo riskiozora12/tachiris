@@ -120,6 +120,19 @@ class ReaderPreferences(
     // user setting (kept across .tachibk restores as one boolean; old backups restore
     // to the default when the key is absent).
     val instantResume: Preference<Boolean> = preferenceStore.getBoolean("pref_instant_resume", true)
+
+    /**
+     * Low-RAM reader profile: webtoon pages decode as RGB565 strips with a
+     * smaller memory budget (about half the page memory). Reader-only; it
+     * does not change covers or the rest of the app. Off by default.
+     */
+    val lowRamReader: Preference<Boolean> = preferenceStore.getBoolean("pref_low_ram_reader", false)
+
+    /** Small clock + battery overlay while reading. Off by default. */
+    val showBatteryClock: Preference<Boolean> = preferenceStore.getBoolean("pref_show_battery_clock", false)
+
+    /** Close the reader after this many minutes; 0 is off. */
+    val sleepTimerMinutes: Preference<Int> = preferenceStore.getInt("pref_sleep_timer_minutes", 0)
     // SY <--
 
     val skipRead: Preference<Boolean> = preferenceStore.getBoolean("skip_read", false)

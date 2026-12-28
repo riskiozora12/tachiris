@@ -1,0 +1,39 @@
+{
+ "id": "theme-004",
+ "name": "Sakura Night",
+ "category": "Sakura",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1F1D11",
+  "surface": "#302E1E",
+  "surface_variant": "#3F402B",
+  "primary": "#A8D15E",
+  "accent": "#78E04E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#514F3D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "stars",
+  "seed": 1003,
+  "gradient": [
+   "#1A180B",
+   "#384723",
+   "#172916"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-004.jpg",
+ "size_bytes_estimate": 1800
+}

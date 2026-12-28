@@ -40,7 +40,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.fragment.app.FragmentActivity
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.more.settings.Preference
-import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
 import eu.kanade.tachiyomi.util.storage.CbzCrypto
@@ -71,12 +70,14 @@ data object SettingsSecurityScreen : SearchableSettings {
     override fun getPreferences(): List<Preference> {
         val context = LocalContext.current
         val securityPreferences = remember { context.appGraph.securityPreferences }
-        val privacyPreferences = remember { context.appGraph.privacyPreferences }
         // SY -->
         val cbzCrypto = remember { context.appGraph.cbzCrypto }
+        // No Firebase group: Analytics/Crashlytics were removed from this
+        // build (FirebaseConfig is a no-op in every build type), so showing
+        // their switches would promise a control that does nothing. The
+        // preferences themselves stay for backup compatibility.
         return listOf(
             getSecurityGroup(securityPreferences, cbzCrypto),
-            getFirebaseGroup(privacyPreferences),
         )
         // SY <--
     }
@@ -380,27 +381,6 @@ data object SettingsSecurityScreen : SearchableSettings {
     }
     // SY <--
 
-    @Composable
-    private fun getFirebaseGroup(
-        privacyPreferences: PrivacyPreferences,
-    ): Preference.PreferenceGroup {
-        return Preference.PreferenceGroup(
-            title = stringResource(MR.strings.pref_firebase),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = privacyPreferences.crashlytics,
-                    title = stringResource(MR.strings.onboarding_permission_crashlytics),
-                    subtitle = stringResource(MR.strings.onboarding_permission_crashlytics_description),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = privacyPreferences.analytics,
-                    title = stringResource(MR.strings.onboarding_permission_analytics),
-                    subtitle = stringResource(MR.strings.onboarding_permission_analytics_description),
-                ),
-                Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.firebase_summary)),
-            ),
-        )
-    }
 }
 
 private val LockAfterValues = listOf(

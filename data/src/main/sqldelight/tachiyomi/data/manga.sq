@@ -664,9 +664,34 @@ AND user_status IS NULL
 AND state_last_modified_at < :cutoffSeconds
 AND coalesce((SELECT max(chapter.state_date_fetch) FROM chapter WHERE chapter.manga_id = manga.id), 0) < :cutoffMillis;
 
+selectStaleNonLibraryMangaCandidates:
+SELECT id, source_id, remote_title
+FROM manga
+WHERE user_favorite_at IS NULL
+AND id NOT IN (SELECT manga_id FROM merged_entry)
+AND id NOT IN (SELECT manga_id FROM manga_track)
+AND id NOT IN (SELECT manga_id FROM history)
+AND NOT EXISTS (
+    SELECT 1
+    FROM chapter
+    WHERE chapter.manga_id = manga.id
+    AND (user_read = 1 OR user_last_page_read != 0 OR user_bookmark = 1)
+)
+AND user_notes = ''
+AND user_title IS NULL
+AND user_author IS NULL
+AND user_artist IS NULL
+AND user_thumbnail_url IS NULL
+AND user_description IS NULL
+AND user_genre IS NULL
+AND user_status IS NULL
+AND state_last_modified_at < :cutoffSeconds
+AND coalesce((SELECT max(chapter.state_date_fetch) FROM chapter WHERE chapter.manga_id = manga.id), 0) < :cutoffMillis;
+
 deleteStaleNonLibraryManga:
 DELETE FROM manga
-WHERE user_favorite_at IS NULL
+WHERE id IN :ids
+AND user_favorite_at IS NULL
 AND id NOT IN (SELECT manga_id FROM merged_entry)
 AND id NOT IN (SELECT manga_id FROM manga_track)
 AND id NOT IN (SELECT manga_id FROM history)

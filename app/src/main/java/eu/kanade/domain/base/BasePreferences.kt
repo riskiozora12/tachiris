@@ -57,5 +57,26 @@ class BasePreferences(
         Preference.appStateKey("last_app_update_check"),
         0,
     )
+
+    /**
+     * Background update work (app update check and extension auto-update,
+     * including silent installs) only runs on an unmetered network, so it
+     * never spends the user's data quota. Manual checks/updates are not
+     * gated. On by default: spending quota unasked was the bug.
+     */
+    val updatesUnmeteredOnly: Preference<Boolean> = preferenceStore.getBoolean(
+        "updates_unmetered_only",
+        true,
+    )
+
+    /**
+     * Battery-saving update mode, off by default. When on, background
+     * update checks run less often and extension auto-update additionally
+     * waits until the device is charging.
+     */
+    val batterySaverUpdates: Preference<Boolean> = preferenceStore.getBoolean(
+        "battery_saver_updates",
+        false,
+    )
     // SY <--
 }

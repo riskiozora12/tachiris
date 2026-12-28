@@ -60,6 +60,13 @@ class MigrateMangaUseCase(
 ) {
     private val enhancedServices by lazy { trackerManager.trackers.filterIsInstance<EnhancedTracker>() }
 
+    /**
+     * SY -->
+     * Returns true only when the target entry was fully saved. On failure
+     * the current entry is left untouched (still in the library / history),
+     * so a failed migration never loses the original.
+     * SY <--
+     */
     suspend operator fun invoke(
         current: Manga,
         target: Manga,
@@ -67,8 +74,8 @@ class MigrateMangaUseCase(
         // SY -->
         throttleFunc: suspend () -> Unit = {},
         // SY <--
-    ) {
-        val targetSource = sourceManager.get(target.source) ?: return
+    ): Boolean {
+        val targetSource = sourceManager.get(target.source) ?: return false
         val currentSource = sourceManager.get(current.source)
         val flags = sourcePreferences.migrationFlags.get()
 
@@ -159,12 +166,6 @@ class MigrateMangaUseCase(
                 .takeIf { it.isNotEmpty() }
                 ?.let { upsertTrack.awaitAll(it) }
 
-            // Delete downloaded
-            if (MigrationFlag.REMOVE_DOWNLOAD in flags && currentSource != null) {
-                // Not awaited, so a slow storage delete doesn't hold up the migration
-                scope.launch { downloadManager.deleteManga(current, currentSource) }
-            }
-
             // SY -->
             // Update custom cover and custom manga info (recheck if they exist)
             if (MigrationFlag.CUSTOM_MANGA_INFO in flags) {
@@ -193,17 +194,39 @@ class MigrateMangaUseCase(
             }
                 .takeIf { replace }
             val targetMangaUpdate = MangaUpdate(target.id) {
-                favoriteAt = current.favoriteAt?.takeIf { replace } ?: Clock.System.now()
+                // SY -->
+                // Replace preserves the original's library state: a library
+                // entry stays in the library (same favorite date), a
+                // history-only entry stays history-only instead of being
+                // silently added to the library. Copy adds the target to
+                // the library without overwriting an existing favorite date.
+                favoriteAt = if (replace) {
+                    target.favoriteAt ?: current.favoriteAt
+                } else {
+                    target.favoriteAt ?: Clock.System.now()
+                }
+                // SY <--
                 chapterFlags = current.chapterFlags
                 viewerFlags = current.viewerFlags
                 if (MigrationFlag.NOTES in flags) notes = current.notes
             }
 
+            // The original is only unfavorited in the same update that saves
+            // the target, after chapters/history/categories/tracks moved.
             updateManga.awaitAll(listOfNotNull(currentMangaUpdate, targetMangaUpdate))
+
+            // Delete downloaded only after the target is saved, so a failed
+            // migration cannot delete the original's downloads.
+            if (MigrationFlag.REMOVE_DOWNLOAD in flags && currentSource != null) {
+                // Not awaited, so a slow storage delete doesn't hold up the migration
+                scope.launch { downloadManager.deleteManga(current, currentSource) }
+            }
+            return true
         } catch (e: Throwable) {
             if (e is CancellationException) {
                 throw e
             }
+            return false
         }
     }
 }

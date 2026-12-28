@@ -25,6 +25,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.i18n.MR
 import java.io.IOException
+import java.text.Normalizer
 
 /**
  * This class is used to provide the directories where the downloads should be saved.
@@ -100,7 +101,17 @@ class DownloadProvider(
      * @param source the source of the manga.
      */
     suspend fun findMangaDir(mangaTitle: String, source: Source): UniFile? = withContext(Dispatchers.IO) {
-        findSourceDir(source)?.findFile(getMangaDirName(mangaTitle))
+        val sourceDir = findSourceDir(source) ?: return@withContext null
+        // A folder created before the non-ASCII filename preference was
+        // toggled carries the other form of the title; look for both so
+        // those downloads are found instead of treated as orphans.
+        sourceDir.findFile(getMangaDirName(mangaTitle))
+            ?: sourceDir.findFile(
+                DiskUtil.buildValidFilename(
+                    mangaTitle,
+                    disallowNonAscii = !libraryPreferences.disallowNonAsciiFilenames.get(),
+                ),
+            )
     }
 
     /**
@@ -209,13 +220,17 @@ class DownloadProvider(
         source: Source,
     ): List<UniFile> {
         val mangaDir = findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source) ?: return emptyList()
-        return mangaDir.listFiles().orEmpty().asList().filter {
-            chapters.find { chp ->
-                getValidChapterDirNames(chp.name, chp.scanlator, chp.url).any { dir ->
-                    mangaDir.findFile(dir) != null
-                }
-            } == null ||
-                it.name?.endsWith(Downloader.TMP_DIR_SUFFIX) == true
+        // The old predicate never compared the file's own name: when no chapter
+        // folder existed it matched every file in the manga folder, and when
+        // one existed it matched none. Compare names directly instead, over
+        // every legacy/non-ASCII name a chapter may have been downloaded as.
+        val validNames = chapters.flatMapTo(HashSet()) { chp ->
+            getValidChapterDirNames(chp.name, chp.scanlator, chp.url).map(::normalizeDirName)
+        }
+        return mangaDir.listFiles().orEmpty().asList().filter { file ->
+            val name = file.name ?: return@filter false
+            // A _tmp folder is a partial download kept for resume, not an orphan.
+            !name.endsWith(Downloader.TMP_DIR_SUFFIX) && normalizeDirName(name) !in validNames
         }
     }
     // SY <--
@@ -352,6 +367,11 @@ class DownloadProvider(
         }
     }
 }
+
+// SAF providers may hand back decomposed (NFD) names for folders created with
+// composed (NFC) non-ASCII titles; compare in one form so they are not orphans.
+internal fun normalizeDirName(name: String): String =
+    Normalizer.normalize(name, Normalizer.Form.NFC).lowercase()
 
 private const val LIST_CHAPTER_DIRS_MIN_CHAPTERS = 50
 

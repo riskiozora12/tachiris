@@ -50,28 +50,42 @@ class ExtensionAutoUpdateWorker(
         private const val TAG = "extension_auto_update"
         private const val MAX_ATTEMPTS = 3
 
-        // Item 3/S4: everything this schedule is built from. If any of it ever changes in code,
-        // the signature changes and the schedule gets re-enqueued on the next guarded call.
-        private const val SCHEDULE_SIGNATURE = "12h|1h|CONNECTED|batteryNotLow|EXPONENTIAL-30m"
-
         // Item 3/S4: guarded by PeriodicScheduleGuard — with an unchanged schedule this is a
         // no-op, so per-launch callers (MainActivity) and per-action callers (ExtensionStores
-        // screens) stop resetting the periodic work every time.
+        // screens) stop resetting the periodic work every time. The signature is built from
+        // everything the schedule is built from, including the user's unmetered-only and
+        // battery-saving choices, so flipping either re-enqueues on the next guarded call.
         fun setupTask(context: Context, force: Boolean = false) {
             val lastSchedule = PeriodicScheduleGuard.signaturePref(context.appGraph.preferenceStore, TAG)
             val enabled = context.appGraph.sourcePreferences.autoUpdateExtensions.get()
-            val signature = if (enabled) SCHEDULE_SIGNATURE else ""
+            val unmeteredOnly = context.appGraph.basePreferences.updatesUnmeteredOnly.get()
+            val batterySaver = context.appGraph.basePreferences.batterySaverUpdates.get()
+            val intervalHours = if (batterySaver) 24L else 12L
+            val signature = if (enabled) {
+                "${intervalHours}h|1h|${if (unmeteredOnly) "UNMETERED" else "CONNECTED"}" +
+                    "|batteryNotLow|${if (batterySaver) "charging|" else ""}EXPONENTIAL-30m"
+            } else {
+                ""
+            }
             if (!PeriodicScheduleGuard.shouldEnqueue(lastSchedule, signature, force)) return
 
             if (!enabled) {
                 context.workManager.cancelUniqueWork(TAG)
             } else {
                 val constraints = Constraints(
-                    requiredNetworkType = NetworkType.CONNECTED,
+                    // Background extension updates (catalog fetches and
+                    // silent APK installs) must not spend mobile data
+                    // unless the user turned the gate off.
+                    requiredNetworkType = if (unmeteredOnly) {
+                        NetworkType.UNMETERED
+                    } else {
+                        NetworkType.CONNECTED
+                    },
                     requiresBatteryNotLow = true,
+                    requiresCharging = batterySaver,
                 )
                 val request = PeriodicWorkRequestBuilder<ExtensionAutoUpdateWorker>(
-                    12,
+                    intervalHours,
                     TimeUnit.HOURS,
                     1,
                     TimeUnit.HOURS,

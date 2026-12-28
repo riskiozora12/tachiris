@@ -1,0 +1,39 @@
+{
+ "id": "theme-016",
+ "name": "Sakura Bloom",
+ "category": "Sakura",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#140F1C",
+  "surface": "#231C2D",
+  "surface_variant": "#34293D",
+  "primary": "#C05ED1",
+  "accent": "#E04EC0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#443D51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "diagonal",
+  "seed": 1015,
+  "gradient": [
+   "#0F0A16",
+   "#412244",
+   "#26151E"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-016.jpg",
+ "size_bytes_estimate": 1800
+}

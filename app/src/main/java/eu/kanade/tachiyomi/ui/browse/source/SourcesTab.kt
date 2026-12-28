@@ -89,6 +89,9 @@ fun sourcesTab(
                 onLongClickCategoryHeader = { categoryId ->
                     navigator.push(GlobalSearchRoute(categoryId = categoryId))
                 },
+                onSetPinned = viewModel::setPinned,
+                onHideSources = viewModel::hideSources,
+                onSetSourcesCategories = viewModel::setSourcesCategories,
                 // SY <--
             )
 

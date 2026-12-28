@@ -71,6 +71,26 @@ class UiPreferences(
 
     val showNavHistory: Preference<Boolean> = preferenceStore.getBoolean("pref_show_history_button", true)
 
+    /** Downloaded theme (see CustomThemeStore). Off or empty id = the untouched default UI. */
+    val customThemeEnabled: Preference<Boolean> = preferenceStore.getBoolean("custom_theme_enabled", false)
+
+    val customThemeId: Preference<String> = preferenceStore.getString("custom_theme_id", "")
+
+    /** Raw JSON of the applied theme, so applying is instant and offline. */
+    val customThemeJson: Preference<String> = preferenceStore.getString("custom_theme_json", "")
+
+    /** Custom photo wallpaper, independent from the theme toggle. */
+    val wallpaperPhotoEnabled: Preference<Boolean> = preferenceStore.getBoolean("wallpaper_photo_enabled", false)
+
+    /** Bumped every time a new photo is picked, so the background reloads it. */
+    val wallpaperPhotoVersion: Preference<Int> = preferenceStore.getInt("wallpaper_photo_version", 0)
+
+    val wallpaperPhotoOpacity: Preference<Int> = preferenceStore.getInt("wallpaper_photo_opacity", 85)
+
+    val wallpaperPhotoBlur: Preference<Int> = preferenceStore.getInt("wallpaper_photo_blur", 0)
+
+    val wallpaperPhotoOverlay: Preference<Int> = preferenceStore.getInt("wallpaper_photo_overlay", 40)
+
     // SY <--
 
     companion object {

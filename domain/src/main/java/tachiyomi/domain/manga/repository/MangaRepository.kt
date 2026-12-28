@@ -9,6 +9,7 @@ import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.model.MangaUserInfoUpdate
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.manga.model.RemovedManga
+import tachiyomi.domain.manga.model.StaleMangaCandidate
 
 interface MangaRepository {
 
@@ -66,7 +67,17 @@ interface MangaRepository {
      * state_date_fetch). The manga row, its blobs and its chapters die together, exactly like the
      * manual Clear database flow; the returned tombstones let the caller inform SyncYomi.
      */
-    suspend fun deleteStaleNonLibraryManga(cutoffSeconds: Long, cutoffMillis: Long): List<RemovedManga>
+    /** Candidates for [deleteStaleNonLibraryManga], so the caller can spare manga with downloads. */
+    suspend fun getStaleNonLibraryMangaCandidates(
+        cutoffSeconds: Long,
+        cutoffMillis: Long,
+    ): List<StaleMangaCandidate>
+
+    suspend fun deleteStaleNonLibraryManga(
+        cutoffSeconds: Long,
+        cutoffMillis: Long,
+        onlyIds: Collection<Long>,
+    ): List<RemovedManga>
 
     /** Item 4/P2: how many manga [deleteStaleNonLibraryManga] would remove right now. */
     suspend fun countStaleNonLibraryManga(cutoffSeconds: Long, cutoffMillis: Long): Long

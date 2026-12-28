@@ -39,6 +39,7 @@ import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.SCALE_TYPE_
 import com.github.chrisbanes.photoview.PhotoView
 import eu.kanade.tachiyomi.data.coil.ImageDecoder
 import eu.kanade.tachiyomi.data.coil.cropBorders
+import eu.kanade.tachiyomi.data.coil.readerLowRam
 import eu.kanade.tachiyomi.data.coil.webtoonStrips
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonStripImageView
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
@@ -406,6 +407,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
             .precision(Precision.INEXACT)
             .cropBorders(config.cropBorders)
             .webtoonStrips(true)
+            // SY -->
+            .readerLowRam(config.lowRam)
+            // SY <--
             .crossfade(false)
             .build()
             .let(context.imageLoader::enqueue)
@@ -495,6 +499,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
         val cropBorders: Boolean = false,
         val zoomStartPosition: ZoomStartPosition = ZoomStartPosition.CENTER,
         val landscapeZoom: Boolean = false,
+        // SY -->
+        val lowRam: Boolean = false,
+        // SY <--
     )
 
     enum class ZoomStartPosition {

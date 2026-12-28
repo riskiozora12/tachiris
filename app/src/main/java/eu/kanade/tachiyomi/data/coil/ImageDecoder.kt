@@ -142,7 +142,13 @@ class ImageDecoder(
                     dstHeight = options.size.heightPx(options.scale) { dec.height },
                     scale = options.scale,
                 )
-                val budgetWidth = sqrt(MAX_PAGE_BYTES.toDouble() / bytesPerPixel * dec.width / dec.height).toInt()
+                // SY -->
+                // Low-RAM profile: a smaller page budget on top of the
+                // RGB565 strips below, so a tall webtoon page cannot claim
+                // the full budget on a device that is already short on RAM.
+                val maxPageBytes = if (options.readerLowRam) LOW_RAM_MAX_PAGE_BYTES else MAX_PAGE_BYTES
+                // SY <--
+                val budgetWidth = sqrt(maxPageBytes.toDouble() / bytesPerPixel * dec.width / dec.height).toInt()
                 val stripWidth = maxOf(viewWidth, min(dec.width / sampleSize, budgetWidth))
                     // Older GPUs can't draw a texture wider than this
                     .coerceAtMost(MAX_STRIP_WIDTH)
@@ -159,7 +165,7 @@ class ImageDecoder(
             // memory, one immutable Bitmap per strip. The Kotlin path below
             // still handles HDR frames and library-less builds.
             if (!isHdr) {
-                decodeStripsNative(frame, stripWidth)?.let { strips ->
+                decodeStripsNative(frame, stripWidth, /* SY --> */ options.readerLowRam /* SY <-- */)?.let { strips ->
                     return@use DecodeResult(image = StripsImage(strips), isSampled = stripWidth < pageWidth)
                 }
             }
@@ -170,7 +176,10 @@ class ImageDecoder(
             val scale = stripWidth.toFloat() / frame.width
 
             // Strips of about the same size in bytes, so each takes about as long to upload
-            val stripRows = (STRIP_BYTES / (stripWidth * bytesPerPixel)).coerceAtLeast(1)
+            // SY -->
+            val stripBytes = if (options.readerLowRam) LOW_RAM_STRIP_BYTES else STRIP_BYTES
+            // SY <--
+            val stripRows = (stripBytes / (stripWidth * bytesPerPixel)).coerceAtLeast(1)
             val bandRows = (stripRows / scale).toInt().coerceIn(1, frame.height)
             val matrix = Matrix().apply { setScale(scale, scale) }
             val band = createBitmap(frame.width, bandRows, config)
@@ -189,7 +198,16 @@ class ImageDecoder(
                     band
                 }
                 // createBitmap returns a mutable bitmap despite its docs, and copy is the only way to an immutable one
-                strip.copy(config, false).also { if (strip !== band) strip.recycle() }
+                val immutable = strip.copy(config, false).also { if (strip !== band) strip.recycle() }
+                // SY -->
+                // Low-RAM profile: keep strips as RGB565 (half the bytes).
+                // Pages with real transparency stay ARGB, RGB565 has no alpha.
+                if (options.readerLowRam && !isHdr && !immutable.hasAlpha()) {
+                    immutable.copy(Bitmap.Config.RGB_565, false).also { immutable.recycle() }
+                } else {
+                    immutable
+                }
+                // SY <--
             }
             band.recycle()
             DecodeResult(image = StripsImage(strips), isSampled = stripWidth < pageWidth)
@@ -202,7 +220,13 @@ class ImageDecoder(
      * buffer, `next` hands out one strip's pixels at a time and `end` releases the plan, so peak
      * memory stays at a single strip instead of a scaled copy of the page.
      */
-    private fun decodeStripsNative(frame: ImageDecoder.Frame, stripWidth: Int): List<Bitmap>? {
+    private fun decodeStripsNative(
+        frame: ImageDecoder.Frame,
+        stripWidth: Int,
+        // SY -->
+        lowRam: Boolean = false,
+        // SY <--
+    ): List<Bitmap>? {
         val buffer = frame.image
         if (!buffer.isDirect) return null
         val handle = RustNative.bridge { slot ->
@@ -221,7 +245,16 @@ class ImageDecoder(
                     TachirisRsNative.n_nextStrip(handle, slot)
                 } ?: return null
                 if (pixels.size != width * height) return null
-                strips.add(Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888))
+                // SY -->
+                // Low-RAM profile: RGB565 strips (half the bytes) unless
+                // the page uses transparency, which RGB565 cannot hold.
+                val stripConfig = if (lowRam && pixels.all { it ushr 24 == 0xFF }) {
+                    Bitmap.Config.RGB_565
+                } else {
+                    Bitmap.Config.ARGB_8888
+                }
+                // SY <--
+                strips.add(Bitmap.createBitmap(pixels, width, height, stripConfig))
             }
             return strips
         } finally {
@@ -268,6 +301,11 @@ class ImageDecoder(
 private const val STRIP_BYTES = 4 * 1024 * 1024
 
 private const val MAX_PAGE_BYTES = 128 * 1024 * 1024
+
+// SY -->
+private const val LOW_RAM_MAX_PAGE_BYTES = 48 * 1024 * 1024
+private const val LOW_RAM_STRIP_BYTES = 2 * 1024 * 1024
+// SY <--
 
 private const val MAX_STRIP_WIDTH = 4096
 

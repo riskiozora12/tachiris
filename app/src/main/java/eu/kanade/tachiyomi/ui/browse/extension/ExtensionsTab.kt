@@ -28,6 +28,9 @@ fun extensionsTab(
     val navigator = LocalNavigator.current
 
     val updatesCount by extensionsViewModel.updatesCount.collectAsStateWithLifecycle()
+    // SY -->
+    val uninstallQueue by extensionsViewModel.uninstallQueue.collectAsStateWithLifecycle()
+    // SY <--
     var showUnsupportedDialog by remember { mutableStateOf(false) }
     val installExtension = { extension: Extension.Available ->
         if (extension.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS) {
@@ -87,6 +90,9 @@ fun extensionsTab(
                 onInstallExtensions = extensionsViewModel::installExtensions,
                 onUninstallExtensions = extensionsViewModel::uninstallExtensions,
                 onUpdateExtensions = extensionsViewModel::updateExtensions,
+                uninstallQueue = uninstallQueue,
+                onSkipUninstall = extensionsViewModel::skipUninstallQueue,
+                onStopUninstallQueue = extensionsViewModel::stopUninstallQueue,
                 // SY <--
                 onRefresh = extensionsViewModel::findAvailableExtensions,
             )

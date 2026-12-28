@@ -63,6 +63,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoBuf
@@ -93,7 +94,7 @@ import tachiyomi.presentation.core.util.collectAsState
 data object SettingsDataScreen : SearchableSettings {
 
     val restorePreferenceKeyString = MR.strings.label_backup
-    const val HELP_URL = "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug"
+    const val HELP_URL = "https://github.com/riskiozora12/tachiris"
 
     @ReadOnlyComposable
     @Composable
@@ -417,6 +418,28 @@ data object SettingsDataScreen : SearchableSettings {
             }
         }
 
+        // SY -->
+        val saveHistoryLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("text/csv"),
+        ) { uri ->
+            uri?.let {
+                scope.launch {
+                    val history = context.appGraph.getHistory.subscribe("").first()
+                    LibraryExporter.exportHistoryToCsv(
+                        context = context,
+                        uri = it,
+                        history = history,
+                        onExportComplete = {
+                            scope.launch(Dispatchers.Main) {
+                                context.toast(SYMR.strings.history_exported)
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        // SY <--
+
         if (showDialog) {
             ColumnSelectionDialog(
                 options = exportOptions,
@@ -435,6 +458,12 @@ data object SettingsDataScreen : SearchableSettings {
                     title = stringResource(MR.strings.library_list),
                     onClick = { showDialog = true },
                 ),
+                // SY -->
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(SYMR.strings.export_history),
+                    onClick = { saveHistoryLauncher.launchOrToast(context, "tachirust_history.csv") },
+                ),
+                // SY <--
             ),
         )
     }

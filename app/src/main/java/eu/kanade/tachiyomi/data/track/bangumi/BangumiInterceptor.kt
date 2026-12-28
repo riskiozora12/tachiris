@@ -30,7 +30,7 @@ class BangumiInterceptor(
         return originalRequest.newBuilder()
             .header(
                 "User-Agent",
-                /* SY --> */ "riskiozora12/TachiRis/v${BuildConfig.VERSION_NAME} (Android) (https://github.com/riskiozora12/makefun-git-forge-01)", /* SY <-- */
+                /* SY --> */ "riskiozora12/TachiRust/v${BuildConfig.VERSION_NAME} (Android) (https://github.com/riskiozora12/tachiris)", /* SY <-- */
             )
             .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
             .build()

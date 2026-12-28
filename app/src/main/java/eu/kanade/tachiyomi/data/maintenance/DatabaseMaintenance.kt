@@ -8,6 +8,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.maintenance.MaintenancePreferences
 import eu.kanade.domain.sync.SyncPreferences
+import eu.kanade.tachiyomi.data.download.DownloadProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
@@ -15,7 +16,9 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.data.Database
 import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.history.service.HistoryTombstones
+import tachiyomi.domain.manga.model.StaleMangaCandidate
 import tachiyomi.domain.manga.repository.MangaRepository
+import tachiyomi.domain.source.service.SourceManager
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 
@@ -48,6 +51,8 @@ class DatabaseMaintenance(
     private val historyTombstones: HistoryTombstones,
     private val syncPreferences: SyncPreferences,
     private val maintenancePreferences: MaintenancePreferences,
+    private val downloadProvider: DownloadProvider,
+    private val sourceManager: SourceManager,
 ) {
 
     data class Result(
@@ -100,7 +105,13 @@ class DatabaseMaintenance(
             val cutoffSeconds = epochSeconds() - maintenancePreferences.trimNonLibraryMangaDays.get().days.inWholeSeconds
             val cutoffMs = epochMillis() - maintenancePreferences.trimNonLibraryMangaDays.get().days.inWholeMilliseconds
             runCatching {
-                val removed = mangaRepository.deleteStaleNonLibraryManga(cutoffSeconds, cutoffMs)
+                // The database does not know about downloaded chapters on
+                // disk: a manga with a non-empty download folder is spared,
+                // however stale its row is.
+                val candidates = mangaRepository.getStaleNonLibraryMangaCandidates(cutoffSeconds, cutoffMs)
+                val deletableIds = candidates.filterNot { candidate -> hasDownloads(candidate) }
+                    .map { it.id }
+                val removed = mangaRepository.deleteStaleNonLibraryManga(cutoffSeconds, cutoffMs, deletableIds)
                 syncPreferences.rememberDeletedManga(removed)
                 removed.size.toLong()
             }
@@ -148,6 +159,12 @@ class DatabaseMaintenance(
             vacuumed = vacuumed,
             vacuumReclaimedBytes = reclaimed,
         )
+    }
+
+    private suspend fun hasDownloads(candidate: StaleMangaCandidate): Boolean {
+        val source = sourceManager.getOrStub(candidate.sourceId)
+        val mangaDir = downloadProvider.findMangaDir(candidate.ogTitle, source) ?: return false
+        return !mangaDir.listFiles().isNullOrEmpty()
     }
 
     /** Runs a periodic pass and records the report preferences. */

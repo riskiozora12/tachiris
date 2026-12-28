@@ -447,11 +447,35 @@ class Downloader(
 
         // Being stopped after the download is moved into place but before it's indexed leaves a finished download
         // on disk that is still queued, and downloading it again would save a second copy next to it
-        if (mangaDir.findFile("$chapterDirname.cbz") != null || mangaDir.findFile(chapterDirname) != null) {
-            mangaDir.findFile(chapterDirname + TMP_DIR_SUFFIX)?.delete()
-            cache.addChapter(chapterDirname, mangaDir, download.manga)
-            download.status = Download.State.DOWNLOADED
-            return
+        val existingCbz = mangaDir.findFile("$chapterDirname.cbz")
+        val existingDir = mangaDir.findFile(chapterDirname)
+        if (existingCbz != null || existingDir != null) {
+            // Mere existence is not a finished download: an empty folder or a
+            // zero-byte archive left by a killed process must not report
+            // DOWNLOADED. Empty leftovers are removed and downloaded again;
+            // a non-empty folder without page images is kept and reported.
+            val cbzValid = existingCbz != null && existingCbz.length() > 0
+            val dirFiles = existingDir?.listFiles().orEmpty()
+            val dirValid = dirFiles.any { it.isFile && it.length() > 0 && ImageUtil.isImage(it.name) }
+            if (cbzValid || dirValid) {
+                mangaDir.findFile(chapterDirname + TMP_DIR_SUFFIX)?.delete()
+                cache.addChapter(chapterDirname, mangaDir, download.manga)
+                download.status = Download.State.DOWNLOADED
+                return
+            }
+            if (existingCbz != null && existingCbz.length() == 0L) existingCbz.delete()
+            if (existingDir != null && dirFiles.isEmpty()) {
+                existingDir.delete()
+            } else if (existingDir != null) {
+                download.status = Download.State.ERROR
+                notifier.onError(
+                    context.stringResource(MR.strings.page_list_empty_error),
+                    download.chapter.name,
+                    download.manga.title,
+                    download.manga.id,
+                )
+                return
+            }
         }
 
         val tmpDir = mangaDir.createDirectory(chapterDirname + TMP_DIR_SUFFIX)!!
@@ -523,8 +547,9 @@ class Downloader(
             // Only rename the directory if it's downloaded
             if (downloadPreferences.saveChaptersAsCBZ.get()) {
                 archiveChapter(mangaDir, chapterDirname, tmpDir)
-            } else {
-                tmpDir.renameTo(chapterDirname)
+            } else if (!tmpDir.renameTo(chapterDirname)) {
+                // Keep the _tmp folder: it holds the complete pages for resume.
+                throw Exception("Failed to rename downloaded chapter folder: $chapterDirname")
             }
             cache.addChapter(chapterDirname, mangaDir, download.manga)
 
@@ -566,6 +591,14 @@ class Downloader(
         // Try to find the image file
         val imageFile = tmpDir.listFiles()?.firstOrNull {
             isDownloadedPageImage(it.name ?: return@firstOrNull false, filename)
+        }?.takeIf { file ->
+            // A page left by a killed process can be truncated or an HTML
+            // error body saved under an image name; only a decodable header
+            // counts as downloaded, anything else is fetched again.
+            val valid = file.length() > 0 &&
+                runCatching { ImageUtil.findImageType { file.openInputStream() } }.getOrNull() != null
+            if (!valid) file.delete()
+            valid
         }
 
         try {
@@ -613,15 +646,37 @@ class Downloader(
                 ?: tmpDir.createFile("$filename.tmp")!!
 
             try {
-                source.getImage(page, file.length(), /* SY --> */ dataSaver /* SY <-- */).use {
+                val existingLength = file.length()
+                source.getImage(page, existingLength, /* SY --> */ dataSaver /* SY <-- */).use {
+                    if (it.code == 206) {
+                        // Appending is only valid when the range starts exactly
+                        // where the partial file ends; a mismatched range would
+                        // silently corrupt the page.
+                        val rangeStart = it.header("Content-Range")
+                            ?.substringAfter("bytes ", "")
+                            ?.substringBefore('-')
+                            ?.toLongOrNull()
+                        if (rangeStart != existingLength) {
+                            file.delete()
+                            throw Exception("Resume range mismatch for page $filename")
+                        }
+                    }
                     it.body.source().saveTo(
                         // If the server supports partial downloads (HTTP 206),
                         // append to the existing file.
                         // Otherwise, start from scratch and overwrite the file.
                         stream = file.openOutputStream(it.code == 206),
                     )
+                    if (file.length() == 0L ||
+                        runCatching { ImageUtil.findImageType { file.openInputStream() } }.getOrNull() == null
+                    ) {
+                        file.delete()
+                        throw Exception("Downloaded page is not a valid image: $filename")
+                    }
                     val extension = getImageExtension(it, file)
-                    file.renameTo("$filename.$extension")
+                    if (!file.renameTo("$filename.$extension")) {
+                        throw Exception("Failed to rename downloaded page: $filename")
+                    }
                 }
             } catch (e: HttpException) {
                 if (e.code == 416) {
@@ -666,8 +721,15 @@ class Downloader(
             }
         } ?: return null
         chapterCache.removeImage(imageUrl)
-        val extension = tmpFile.openInputStream().use { ImageUtil.findImageType(it) } ?: return tmpFile
-        tmpFile.renameTo("$filename.${extension.extension}")
+        val extension = tmpFile.openInputStream().use { ImageUtil.findImageType(it) }
+            ?: run {
+                tmpFile.delete()
+                return null
+            }
+        if (!tmpFile.renameTo("$filename.${extension.extension}")) {
+            tmpFile.delete()
+            return null
+        }
         return tmpFile
     }
 
@@ -707,6 +769,8 @@ class Downloader(
             when {
                 fileName in listOf(COMIC_INFO_FILE, NOMEDIA_FILE) -> false
                 fileName.endsWith(".tmp") -> false
+                it.length() == 0L -> false
+                !ImageUtil.isImage(fileName) -> false
                 // Only count the first split page and not the others
                 fileName.contains("__") && !fileName.endsWith("__001.jpg") -> false
                 else -> true
@@ -755,7 +819,12 @@ class Downloader(
                 writer.write(file)
             }
         }
-        zip.renameTo("$dirname.cbz")
+        if (!zip.renameTo("$dirname.cbz")) {
+            // The pages in tmpDir are the only complete copy; deleting them
+            // after a failed rename destroyed the finished download.
+            zip.delete()
+            throw Exception("Failed to rename chapter archive: $dirname.cbz")
+        }
         tmpDir.delete()
     }
 

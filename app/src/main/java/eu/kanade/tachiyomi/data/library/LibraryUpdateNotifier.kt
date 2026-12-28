@@ -391,7 +391,7 @@ class LibraryUpdateNotifier(
     }
 
     companion object {
-        const val HELP_WARNING_URL = "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug"
+        const val HELP_WARNING_URL = "https://github.com/riskiozora12/tachiris"
     }
 }
 

@@ -55,6 +55,7 @@ import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionUiModel
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
 import mihon.core.navigation.ExtensionStoresRoute
@@ -104,6 +105,9 @@ fun ExtensionScreen(
     onInstallExtensions: (List<Extension.Available>) -> Unit,
     onUninstallExtensions: (List<Extension.Installed>) -> Unit,
     onUpdateExtensions: (List<Extension.Installed>) -> Unit,
+    uninstallQueue: ExtensionsViewModel.UninstallQueue? = null,
+    onSkipUninstall: () -> Unit = {},
+    onStopUninstallQueue: () -> Unit = {},
     // SY <--
     onRefresh: () -> Unit,
 ) {
@@ -153,6 +157,9 @@ fun ExtensionScreen(
                     onInstallExtensions = onInstallExtensions,
                     onUninstallExtensions = onUninstallExtensions,
                     onUpdateExtensions = onUpdateExtensions,
+                    uninstallQueue = uninstallQueue,
+                    onSkipUninstall = onSkipUninstall,
+                    onStopUninstallQueue = onStopUninstallQueue,
                     // SY <--
                 )
             }
@@ -179,6 +186,9 @@ private fun ExtensionContent(
     onInstallExtensions: (List<Extension.Available>) -> Unit,
     onUninstallExtensions: (List<Extension.Installed>) -> Unit,
     onUpdateExtensions: (List<Extension.Installed>) -> Unit,
+    uninstallQueue: ExtensionsViewModel.UninstallQueue? = null,
+    onSkipUninstall: () -> Unit = {},
+    onStopUninstallQueue: () -> Unit = {},
     // SY <--
 ) {
     val context = LocalContext.current
@@ -430,17 +440,32 @@ private fun ExtensionContent(
         )
     }
     if (showBatchUninstallDialog) {
+        // Privately installed ones get no Android prompt, so warn about them
+        // here too, not only in the single private-uninstall dialog.
+        val privateOnes = uninstallable.filter { !context.isPackageInstalled(it.pkgName) }
         AlertDialog(
             title = {
                 Text(text = stringResource(MR.strings.ext_uninstall))
             },
             text = {
-                Text(
-                    text = stringResource(
-                        SYMR.strings.ext_uninstall_selected_confirmation,
-                        uninstallable.size,
-                    ),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+                    Text(
+                        text = stringResource(
+                            SYMR.strings.ext_uninstall_selected_confirmation,
+                            uninstallable.size,
+                        ),
+                    )
+                    if (privateOnes.isNotEmpty()) {
+                        Text(
+                            text = stringResource(
+                                SYMR.strings.ext_uninstall_private_warning,
+                                privateOnes.size,
+                                privateOnes.joinToString(", ") { it.name },
+                            ),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
             },
             confirmButton = {
                 TextButton(
@@ -459,6 +484,36 @@ private fun ExtensionContent(
                 }
             },
             onDismissRequest = { showBatchUninstallDialog = false },
+        )
+    }
+    uninstallQueue?.let { queue ->
+        AlertDialog(
+            title = {
+                Text(
+                    text = stringResource(
+                        SYMR.strings.ext_uninstall_queue_progress,
+                        queue.index,
+                        queue.total,
+                        queue.currentName,
+                    ),
+                )
+            },
+            text = {
+                Text(text = stringResource(SYMR.strings.ext_uninstall_queue_waiting))
+            },
+            confirmButton = {
+                TextButton(onClick = onSkipUninstall) {
+                    Text(text = stringResource(SYMR.strings.ext_uninstall_queue_skip))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onStopUninstallQueue) {
+                    Text(text = stringResource(SYMR.strings.ext_uninstall_queue_stop))
+                }
+            },
+            // The Android prompt sits on top of this; dismissing by tapping
+            // outside must not lose the queue controls.
+            onDismissRequest = {},
         )
     }
     // SY <--

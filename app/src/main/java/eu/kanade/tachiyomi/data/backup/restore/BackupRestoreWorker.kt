@@ -17,6 +17,9 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.backup.create.BackupCreator
+import eu.kanade.tachiyomi.data.backup.create.BackupOptions
+import eu.kanade.tachiyomi.data.backup.create.EmptyBackupException
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isRunning
@@ -30,6 +33,7 @@ import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.i18n.MR
 
 class BackupRestoreWorker(private val context: Context, workerParams: WorkerParameters) :
@@ -40,6 +44,12 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
     @Inject private lateinit var backupRestorerFactory: BackupRestorer.Factory
 
     @Inject private lateinit var notifier: BackupNotifier
+
+    // SY -->
+    @Inject private lateinit var backupCreatorFactory: BackupCreator.Factory
+
+    @Inject private lateinit var storageManager: StorageManager
+    // SY <--
 
     override suspend fun doWork(): Result {
         graph.inject(this)
@@ -57,6 +67,15 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
 
         return try {
             withContext(Dispatchers.IO) {
+                // SY -->
+                // Snapshot the current library before a manual restore
+                // overwrites it, so a bad restore can be rolled back from
+                // the automatic backups folder. Sync restores skip this:
+                // they run often and the server holds the other copy.
+                if (!isSync) {
+                    snapshotBeforeRestore()
+                }
+                // SY <--
                 backupRestorerFactory.create(notifier = notifier, isSync = isSync)
                     .restore(uri, options, /* SY --> */ inputData.replacesMangaCategories() /* SY <-- */)
             }
@@ -74,6 +93,29 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
             context.cancelNotification(Notifications.ID_RESTORE_PROGRESS)
         }
     }
+
+    // SY -->
+    /**
+     * Throws when a snapshot was attempted and failed, aborting the restore
+     * before anything is overwritten. With no automatic backups folder there
+     * is nowhere to snapshot to; the restore proceeds after a warning rather
+     * than locking the user out of restoring at all.
+     */
+    private suspend fun snapshotBeforeRestore() {
+        val dir = storageManager.getAutomaticBackupsDirectory()?.uri
+        if (dir == null) {
+            logcat(LogPriority.WARN) { "Restore without snapshot: no automatic backups folder" }
+            notifier.showBackupError("No automatic backups folder is set; restoring without a snapshot")
+            return
+        }
+        try {
+            backupCreatorFactory.create(isAutoBackup = true).backup(dir, BackupOptions())
+            logcat { "Pre-restore snapshot created" }
+        } catch (e: EmptyBackupException) {
+            logcat { "Pre-restore snapshot skipped: library is empty" }
+        }
+    }
+    // SY <--
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
         return ForegroundInfo(

@@ -13,7 +13,12 @@ class MigrationStrategyFactory(
             old >= new -> NoopMigrationStrategy(false)
             else -> VersionRangeMigrationStrategy(
                 versions = (old + 1)..new,
-                strategy = DefaultMigrationStrategy(factory, migrationCompletedListener, Migrator.scope),
+                strategy = DefaultMigrationStrategy(
+                    factory,
+                    migrationCompletedListener,
+                    Migrator.scope,
+                    /* SY --> */ emptyIsSuccess = true /* SY <-- */,
+                ),
             )
         }
         return strategy

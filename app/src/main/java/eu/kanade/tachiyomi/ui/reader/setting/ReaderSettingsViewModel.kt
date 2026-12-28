@@ -79,6 +79,9 @@ class ReaderSettingsViewModel(
         preferences.readWithVolumeKeysInverted,
         preferences.alwaysShowChapterTransition,
         preferences.showNavigationOverlayOnStart,
+        // SY -->
+        preferences.lowRamReader,
+        // SY <--
     ) {
         GeneralSettings(
             theme = ReaderPreferences.ReaderTheme.fromValue(readerTheme.get()),
@@ -93,6 +96,9 @@ class ReaderSettingsViewModel(
             volumeKeysInverted = readWithVolumeKeysInverted.get(),
             alwaysShowChapterTransition = alwaysShowChapterTransition.get(),
             navigationOverlayOnStart = showNavigationOverlayOnStart.get(),
+            // SY -->
+            lowRamReader = lowRamReader.get(),
+            // SY <--
         )
     }
 

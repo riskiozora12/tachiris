@@ -208,6 +208,9 @@ class PagerPageHolder(
                     isAnimated,
                     Config(
                         zoomDuration = viewer.general.doubleTapAnimDuration,
+                        // SY -->
+                        lowRam = viewer.general.lowRamReader,
+                        // SY <--
                         minimumScaleType = viewer.paged.page.imageScaleType.value,
                         cropBorders = viewer.paged.page.cropBorders,
                         zoomStartPosition = viewer.imageZoomType,
@@ -288,41 +291,57 @@ class PagerPageHolder(
             return imageSource
         }
 
-        scope.launch { progressIndicator?.setProgress(96) }
-        if (imageBitmap.height < imageBitmap.width) {
-            imageSource2.close()
-            page.fullPage = true
-            splitDoublePages()
-            return imageSource
-        }
+        // Frames hold native buffers; close them on every path, including
+        // the wide-page and decode-failure returns below.
+        try {
+            scope.launch { progressIndicator?.setProgress(96) }
+            if (imageBitmap.height < imageBitmap.width) {
+                imageSource2.close()
+                page.fullPage = true
+                splitDoublePages()
+                return imageSource
+            }
 
-        val imageBitmap2 = decodeImage(imageSource2)
-        if (imageBitmap2 == null) {
-            imageSource2.close()
-            extraPage?.fullPage = true
-            page.isolatedPage = true
-            splitDoublePages()
-            logcat(LogPriority.ERROR) { "Cannot combine pages" }
-            return imageSource
-        }
+            val imageBitmap2 = decodeImage(imageSource2)
+            if (imageBitmap2 == null) {
+                imageSource2.close()
+                extraPage?.fullPage = true
+                page.isolatedPage = true
+                splitDoublePages()
+                logcat(LogPriority.ERROR) { "Cannot combine pages" }
+                return imageSource
+            }
 
-        scope.launch { progressIndicator?.setProgress(97) }
-        if (imageBitmap2.height < imageBitmap2.width) {
-            imageSource2.close()
-            extraPage?.fullPage = true
-            page.isolatedPage = true
-            splitDoublePages()
-            return imageSource
-        }
+            try {
+                scope.launch { progressIndicator?.setProgress(97) }
+                if (imageBitmap2.height < imageBitmap2.width) {
+                    imageSource2.close()
+                    extraPage?.fullPage = true
+                    page.isolatedPage = true
+                    splitDoublePages()
+                    return imageSource
+                }
 
-        val isLTR = (viewer !is R2LPagerViewer) xor viewer.config.invertDoublePages
-        val centerMargin = calculateCenterMargin(imageBitmap.height, imageBitmap2.height)
+                val isLTR = (viewer !is R2LPagerViewer) xor viewer.config.invertDoublePages
+                val centerMargin = calculateCenterMargin(imageBitmap.height, imageBitmap2.height)
 
-        imageSource.close()
-        imageSource2.close()
+                imageSource.close()
+                imageSource2.close()
 
-        return ImageUtil.mergeBitmaps(imageBitmap, imageBitmap2, isLTR, centerMargin, viewer.config.pageCanvasColor) {
-            updateProgress(it)
+                return ImageUtil.mergeBitmaps(
+                    imageBitmap,
+                    imageBitmap2,
+                    isLTR,
+                    centerMargin,
+                    viewer.config.pageCanvasColor,
+                ) {
+                    updateProgress(it)
+                }
+            } finally {
+                imageBitmap2.close()
+            }
+        } finally {
+            imageBitmap.close()
         }
     }
 

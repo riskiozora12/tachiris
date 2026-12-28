@@ -348,6 +348,13 @@ class DownloadManager(
             }
         }
 
+        // With no chapters in the database every folder looks unmatched; that
+        // is a missing basis for judging orphans, not proof they are orphans.
+        if (allChapters.isEmpty()) {
+            xLogE("Cleanup skipped, no chapters known for " + /* SY --> */ manga.ogTitle /* SY <-- */)
+            return cleaned
+        }
+
         val filesWithNoChapter = provider.findUnmatchedChapterDirs(allChapters, manga, source)
         cleaned += filesWithNoChapter.size
         cache.removeFolders(filesWithNoChapter.mapNotNull { it.name }, manga)

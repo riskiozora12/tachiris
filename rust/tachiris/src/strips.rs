@@ -27,6 +27,10 @@ use crate::frame::FrameView;
 /// the Kotlin decoder.
 pub const STRIP_BYTES: usize = 4 * 1024 * 1024;
 
+/// Hard cap on one strip's pixels: 16x the strip budget. Real strips are
+/// planned to the budget; only a hostile width/height pair reaches this.
+const MAX_STRIP_PIXELS: usize = STRIP_BYTES / 4 * 16;
+
 /// One sliced strip: `width * height` ARGB colour ints, ready for
 /// `Bitmap.createBitmap(int[], width, height, ARGB_8888)`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -64,8 +68,9 @@ impl StripsPlan {
     fn new(w: usize, h: usize, strip_width: usize) -> StripsPlan {
         debug_assert!(w > 0 && h > 0 && strip_width > 0);
         if strip_width >= w {
-            let rows_per_strip = (STRIP_BYTES / (w * 4)).max(1);
+            let rows_per_strip = (STRIP_BYTES / (w.saturating_mul(4))).max(1);
             let mut specs = Vec::new();
+            let _ = specs.try_reserve_exact(h / rows_per_strip + 1);
             let mut top = 0;
             while top < h {
                 let rows = rows_per_strip.min(h - top);
@@ -83,9 +88,10 @@ impl StripsPlan {
             };
         }
         let scale = strip_width as f32 / w as f32;
-        let strip_rows = (STRIP_BYTES / (strip_width * 4)).max(1);
+        let strip_rows = (STRIP_BYTES / (strip_width.saturating_mul(4))).max(1);
         let band_rows = ((strip_rows as f32 / scale) as i64).clamp(1, h as i64) as usize;
         let mut specs = Vec::new();
+        let _ = specs.try_reserve_exact(h / band_rows + 1);
         let mut top = 0;
         while top < h {
             let rows = band_rows.min(h - top);
@@ -131,7 +137,7 @@ pub struct StripSession {
 impl StripSession {
     /// SAFETY: see the type's safety contract.
     pub unsafe fn new(frame_ptr: *const u8, w: usize, h: usize, strip_width: usize) -> Result<Self, String> {
-        if w == 0 || h == 0 || strip_width == 0 {
+        if w == 0 || h == 0 || strip_width == 0 || w.checked_mul(h).and_then(|px| px.checked_mul(4)).is_none() {
             return Err(format!("bad strip session: {w}x{h} to width {strip_width}"));
         }
         let plan = StripsPlan::new(w, h, strip_width);
@@ -156,7 +162,9 @@ impl StripSession {
         self.plan.specs.iter().map(|s| s.out_h).collect()
     }
 
-    /// Produces the next strip's pixels, or `None` after the last.
+    /// Produces the next strip's pixels, or `None` after the last. `None`
+    /// also on allocation failure: the caller falls back to the Kotlin path
+    /// instead of the process aborting inside the allocator.
     ///
     /// SAFETY: see the type's safety contract.
     pub unsafe fn next_strip(&mut self) -> Option<Vec<u32>> {
@@ -164,7 +172,7 @@ impl StripSession {
         self.next += 1;
         // SAFETY: this strip's rows are within the frame's open lifetime.
         let view = unsafe { self.view() };
-        Some(spec_pixels(&view, spec, self.plan.strip_width, self.plan.scale))
+        spec_pixels(&view, spec, self.plan.strip_width, self.plan.scale)
     }
 
     /// Ends the session: the pointer is not needed anymore.
@@ -194,26 +202,43 @@ pub fn slice_strips(frame: &FrameView, strip_width: usize) -> Vec<Strip> {
         return Vec::new();
     }
     let plan = StripsPlan::new(frame.w, frame.h, strip_width);
-    plan.specs
-        .iter()
-        .map(|&spec| Strip {
-            width: plan.strip_width,
-            height: spec.out_h,
-            pixels: spec_pixels(frame, spec, plan.strip_width, plan.scale),
-        })
-        .collect()
+    let mut strips = Vec::new();
+    if strips.try_reserve_exact(plan.specs.len()).is_err() {
+        return Vec::new();
+    }
+    for &spec in &plan.specs {
+        match spec_pixels(frame, spec, plan.strip_width, plan.scale) {
+            Some(pixels) => strips.push(Strip {
+                width: plan.strip_width,
+                height: spec.out_h,
+                pixels,
+            }),
+            // Allocation failure: no partial page, the caller falls back.
+            None => return Vec::new(),
+        }
+    }
+    strips
 }
 
 /// Renders one strip: a bilinearly scaled band of the frame, or a plain row
 /// copy when there is no scaling.
-fn spec_pixels(frame: &FrameView, spec: StripSpec, strip_width: usize, scale: f32) -> Vec<u32> {
+fn spec_pixels(frame: &FrameView, spec: StripSpec, strip_width: usize, scale: f32) -> Option<Vec<u32>> {
     let StripSpec {
         src_top,
         src_rows,
         out_h,
     } = spec;
     let w = frame.w;
-    let mut pixels = Vec::with_capacity(strip_width * out_h);
+    // A failed Vec allocation aborts the whole app process, which
+    // catch_unwind cannot turn into the Kotlin fallback. Reserve fallibly,
+    // with checked arithmetic, and cap a strip at a sane multiple of the
+    // strip budget so a hostile geometry cannot ask for gigabytes.
+    let count = strip_width.checked_mul(out_h)?;
+    if count > MAX_STRIP_PIXELS {
+        return None;
+    }
+    let mut pixels = Vec::new();
+    pixels.try_reserve_exact(count).ok()?;
 
     if scale >= 1.0 {
         // No scaling: straight row copy.
@@ -223,7 +248,7 @@ fn spec_pixels(frame: &FrameView, spec: StripSpec, strip_width: usize, scale: f3
                 pixels.push((p[3] as u32) << 24 | (p[0] as u32) << 16 | (p[1] as u32) << 8 | p[2] as u32);
             }
         }
-        return pixels;
+        return Some(pixels);
     }
 
     for dy in 0..out_h {
@@ -233,7 +258,7 @@ fn spec_pixels(frame: &FrameView, spec: StripSpec, strip_width: usize, scale: f3
             pixels.push(sample_band(frame, src_top, src_rows, sx, sy));
         }
     }
-    pixels
+    Some(pixels)
 }
 
 /// Bilinear sample of the band starting at `top` with `rows` rows, at
@@ -391,6 +416,25 @@ mod tests {
         // SAFETY: exhausted.
         assert!(unsafe { session.next_strip().is_none() });
         session.end();
+    }
+
+    #[test]
+    fn oversized_strip_is_rejected_not_allocated() {
+        // Width far beyond the strip cap: spec_pixels must refuse instead
+        // of attempting a multi-gigabyte allocation that would abort.
+        let f = frame(10, 10);
+        let spec = StripSpec {
+            src_top: 0,
+            src_rows: 10,
+            out_h: usize::MAX / 2,
+        };
+        assert!(spec_pixels(&f.view(), spec, 10, 0.5).is_none());
+        let spec = StripSpec {
+            src_top: 0,
+            src_rows: 10,
+            out_h: MAX_STRIP_PIXELS,
+        };
+        assert!(spec_pixels(&f.view(), spec, 2, 0.5).is_none());
     }
 
     #[test]

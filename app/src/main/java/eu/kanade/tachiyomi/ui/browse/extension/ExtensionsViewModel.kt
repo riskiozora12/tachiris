@@ -18,10 +18,12 @@ import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
@@ -234,10 +236,70 @@ class ExtensionsViewModel(
         }
     }
 
+    /** Progress of the serial batch-uninstall queue, for the waiting dialog. */
+    data class UninstallQueue(
+        val currentName: String,
+        val index: Int,
+        val total: Int,
+    )
+
+    private val _uninstallQueue = MutableStateFlow<UninstallQueue?>(null)
+    val uninstallQueue: StateFlow<UninstallQueue?> = _uninstallQueue.asStateFlow()
+
+    private var uninstallJob: Job? = null
+    @Volatile private var currentPkgName: String? = null
+    private val skipUninstallFor = MutableStateFlow<String?>(null)
+
+    /**
+     * Batch uninstall, strictly one at a time. Privately installed extensions
+     * are deleted right away (the batch dialog warns about them first, same
+     * as the single private-uninstall dialog). System-installed ones each get
+     * an Android prompt; the next prompt is only launched after the previous
+     * package is actually gone, so prompts never stack. If the user cancels
+     * a prompt the package stays, so the queue waits for Skip (or a timeout)
+     * instead of firing the next prompt over it.
+     */
     fun uninstallExtensions(extensions: List<Extension.Installed>) {
-        // System-installed ones each get their own Android uninstall prompt,
-        // stacked by the system; privately installed ones go right away.
-        extensions.distinctBy { it.pkgName }.forEach { uninstallExtension(it) }
+        val queue = extensions.distinctBy { it.pkgName }
+        if (queue.isEmpty()) return
+        val previous = uninstallJob
+        uninstallJob = viewModelScope.launch(Dispatchers.IO) {
+            previous?.join()
+            try {
+                queue.forEachIndexed { index, extension ->
+                    if (!context.isPackageInstalled(extension.pkgName)) {
+                        uninstallExtension(extension)
+                        return@forEachIndexed
+                    }
+                    skipUninstallFor.value = null
+                    currentPkgName = extension.pkgName
+                    _uninstallQueue.value = UninstallQueue(extension.name, index + 1, queue.size)
+                    uninstallExtension(extension)
+                    withTimeoutOrNull(5.minutes) {
+                        while (context.isPackageInstalled(extension.pkgName) &&
+                            skipUninstallFor.value != extension.pkgName
+                        ) {
+                            delay(400)
+                        }
+                    }
+                }
+            } finally {
+                _uninstallQueue.value = null
+                skipUninstallFor.value = null
+                currentPkgName = null
+            }
+        }
+    }
+
+    /** The user cancelled the system prompt for the current extension; move on. */
+    fun skipUninstallQueue() {
+        skipUninstallFor.value = currentPkgName
+    }
+
+    /** Stops launching further prompts. A prompt already on screen stays the user's to answer. */
+    fun stopUninstallQueue() {
+        uninstallJob?.cancel()
+        _uninstallQueue.value = null
     }
     // SY <--
 

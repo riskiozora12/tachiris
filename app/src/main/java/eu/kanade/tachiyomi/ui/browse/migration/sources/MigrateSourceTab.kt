@@ -40,7 +40,7 @@ fun migrateSourceTab(): TabContent {
                 title = stringResource(MR.strings.migration_help_guide),
                 icon = MaterialSymbols.AutoMirroredRounded.Help,
                 onClick = {
-                    uriHandler.openUri("https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug")
+                    uriHandler.openUri("https://github.com/riskiozora12/tachiris")
                 },
             ),
         ),

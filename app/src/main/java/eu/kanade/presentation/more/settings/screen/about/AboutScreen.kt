@@ -77,6 +77,8 @@ fun AboutScreen() {
     var showWhatsNewDialog by remember { mutableStateOf(false) }
     val basePreferences = remember { context.appGraph.basePreferences }
     var autoCheckUpdate by remember { mutableStateOf(basePreferences.autoCheckAppUpdate.get()) }
+    var updatesUnmeteredOnly by remember { mutableStateOf(basePreferences.updatesUnmeteredOnly.get()) }
+    var batterySaverUpdates by remember { mutableStateOf(basePreferences.batterySaverUpdates.get()) }
     // SY <--
 
     Scaffold(
@@ -168,6 +170,34 @@ fun AboutScreen() {
             }
 
             item {
+                SwitchPreferenceWidget(
+                    title = stringResource(SYMR.strings.updates_unmetered_only),
+                    subtitle = stringResource(SYMR.strings.updates_unmetered_only_summary),
+                    checked = updatesUnmeteredOnly,
+                    onCheckedChanged = {
+                        updatesUnmeteredOnly = it
+                        basePreferences.updatesUnmeteredOnly.set(it)
+                        // The extension worker's network constraint is part
+                        // of its schedule; re-enqueue so it applies now.
+                        eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker.setupTask(context)
+                    },
+                )
+            }
+
+            item {
+                SwitchPreferenceWidget(
+                    title = stringResource(SYMR.strings.battery_saver_updates),
+                    subtitle = stringResource(SYMR.strings.battery_saver_updates_summary),
+                    checked = batterySaverUpdates,
+                    onCheckedChanged = {
+                        batterySaverUpdates = it
+                        basePreferences.batterySaverUpdates.set(it)
+                        eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker.setupTask(context)
+                    },
+                )
+            }
+
+            item {
                 TextPreferenceWidget(
                     title = "GitHub",
                     subtitle = "github.com/riskiozora12/tachiris",
@@ -217,11 +247,14 @@ private suspend fun checkVersion(
 ) {
     withContext(Dispatchers.Main) {
         try {
-            val update = context.appGraph.tachirisUpdateChecker.check(force = true)
-            if (update != null) {
-                onAvailableUpdate(update)
-            } else {
-                context.toast(MR.strings.update_check_no_new_updates)
+            when (val result = context.appGraph.tachirisUpdateChecker.checkWithResult(force = true)) {
+                is eu.kanade.tachiyomi.data.updater.TachiRisUpdateChecker.Result.Available ->
+                    onAvailableUpdate(result.update)
+                // A failed check is not "no new updates": say so, so the
+                // user knows to retry instead of believing they are current.
+                eu.kanade.tachiyomi.data.updater.TachiRisUpdateChecker.Result.Failed ->
+                    context.toast(SYMR.strings.app_update_check_failed)
+                else -> context.toast(MR.strings.update_check_no_new_updates)
             }
         } catch (e: Exception) {
             context.toast(e.message)

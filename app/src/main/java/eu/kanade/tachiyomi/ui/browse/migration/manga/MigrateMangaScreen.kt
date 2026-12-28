@@ -1,11 +1,15 @@
 package eu.kanade.tachiyomi.ui.browse.migration.manga
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
@@ -16,9 +20,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.components.AppBar
+// SY -->
+import eu.kanade.presentation.components.AppBarActions
+// SY <--
 import eu.kanade.presentation.manga.components.BaseMangaListItem
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.collectLatest
@@ -27,8 +35,14 @@ import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.MigrationConfigRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
+// SY -->
+import mihon.icons.materialsymbols.rounded.DoneAll
+// SY <--
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
+// SY -->
+import tachiyomi.i18n.sy.SYMR
+// SY <--
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
@@ -61,6 +75,19 @@ fun MigrateMangaScreen(sourceId: Long) {
         topBar = { scrollBehavior ->
             AppBar(
                 title = state.source!!.name,
+                // SY -->
+                actions = {
+                    AppBarActions(
+                        listOf(
+                            AppBar.Action(
+                                title = stringResource(MR.strings.action_select_all),
+                                icon = MaterialSymbols.Rounded.DoneAll,
+                                onClick = viewModel::selectAllVisible,
+                            ),
+                        ),
+                    )
+                },
+                // SY <--
                 navigateUp = {
                     if (state.selectionMode) {
                         viewModel.clearSelection()
@@ -90,21 +117,51 @@ fun MigrateMangaScreen(sourceId: Long) {
             )
         },
     ) { contentPadding ->
-        if (state.isEmpty) {
-            EmptyScreen(
-                stringRes = MR.strings.empty_screen,
-                modifier = Modifier.padding(contentPadding),
-            )
-            return@Scaffold
-        }
+        Column(Modifier.padding(contentPadding)) {
+            // SY -->
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    selected = state.mode == MigrateMangaViewModel.Mode.Library,
+                    onClick = { viewModel.setMode(MigrateMangaViewModel.Mode.Library) },
+                    label = {
+                        Text(
+                            stringResource(
+                                SYMR.strings.migration_smart_library_count,
+                                state.libraryCount,
+                            ),
+                        )
+                    },
+                )
+                FilterChip(
+                    selected = state.mode == MigrateMangaViewModel.Mode.History,
+                    onClick = { viewModel.setMode(MigrateMangaViewModel.Mode.History) },
+                    label = {
+                        Text(
+                            stringResource(
+                                SYMR.strings.migration_smart_history_count,
+                                state.historyCount,
+                            ),
+                        )
+                    },
+                )
+            }
+            // SY <--
+            if (state.isEmpty) {
+                EmptyScreen(stringRes = MR.strings.empty_screen)
+                return@Column
+            }
 
-        MigrateMangaContent(
-            lazyListState = lazyListState,
-            contentPadding = contentPadding,
-            state = state,
-            onClickItem = viewModel::toggleSelection,
-            onClickCover = { navigator.push(MangaRoute(it.id)) },
-        )
+            MigrateMangaContent(
+                lazyListState = lazyListState,
+                contentPadding = PaddingValues(0.dp),
+                state = state,
+                onClickItem = viewModel::toggleSelection,
+                onClickCover = { navigator.push(MangaRoute(it.id)) },
+            )
+        }
     }
 
     LaunchedEffect(Unit) {

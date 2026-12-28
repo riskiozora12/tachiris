@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.network
 
+import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.dnsoverhttps.DnsOverHttps
@@ -22,7 +23,7 @@ const val PREF_DOH_CONTROLD = 10
 const val PREF_DOH_NJALLA = 11
 const val PREF_DOH_SHECAN = 12
 
-fun OkHttpClient.Builder.dohCloudflare() = dns(
+fun OkHttpClient.Builder.dohCloudflare() = dnsWithFallback(
     DnsOverHttps.Builder().client(build())
         .url("https://cloudflare-dns.com/dns-query".toHttpUrl())
         .bootstrapDnsHosts(
@@ -39,7 +40,7 @@ fun OkHttpClient.Builder.dohCloudflare() = dns(
         .build(),
 )
 
-fun OkHttpClient.Builder.dohGoogle() = dns(
+fun OkHttpClient.Builder.dohGoogle() = dnsWithFallback(
     DnsOverHttps.Builder().client(build())
         .url("https://dns.google/dns-query".toHttpUrl())
         .bootstrapDnsHosts(
@@ -53,7 +54,7 @@ fun OkHttpClient.Builder.dohGoogle() = dns(
 
 // AdGuard "Default" DNS works too but for the sake of making sure no site is blacklisted,
 // we use "Unfiltered"
-fun OkHttpClient.Builder.dohAdGuard() = dns(
+fun OkHttpClient.Builder.dohAdGuard() = dnsWithFallback(
     DnsOverHttps.Builder().client(build())
         .url("https://dns-unfiltered.adguard.com/dns-query".toHttpUrl())
         .bootstrapDnsHosts(
@@ -65,7 +66,7 @@ fun OkHttpClient.Builder.dohAdGuard() = dns(
         .build(),
 )
 
-fun OkHttpClient.Builder.dohQuad9() = dns(
+fun OkHttpClient.Builder.dohQuad9() = dnsWithFallback(
     DnsOverHttps.Builder().client(build())
         .url("https://dns.quad9.net/dns-query".toHttpUrl())
         .bootstrapDnsHosts(
@@ -77,7 +78,7 @@ fun OkHttpClient.Builder.dohQuad9() = dns(
         .build(),
 )
 
-fun OkHttpClient.Builder.dohAliDNS() = dns(
+fun OkHttpClient.Builder.dohAliDNS() = dnsWithFallback(
     DnsOverHttps.Builder().client(build())
         .url("https://dns.alidns.com/dns-query".toHttpUrl())
         .bootstrapDnsHosts(
@@ -89,7 +90,7 @@ fun OkHttpClient.Builder.dohAliDNS() = dns(
         .build(),
 )
 
-fun OkHttpClient.Builder.dohDNSPod() = dns(
+fun OkHttpClient.Builder.dohDNSPod() = dnsWithFallback(
     DnsOverHttps.Builder().client(build())
         .url("https://doh.pub/dns-query".toHttpUrl())
         .bootstrapDnsHosts(
@@ -99,7 +100,7 @@ fun OkHttpClient.Builder.dohDNSPod() = dns(
         .build(),
 )
 
-fun OkHttpClient.Builder.doh360() = dns(
+fun OkHttpClient.Builder.doh360() = dnsWithFallback(
     DnsOverHttps.Builder().client(build())
         .url("https://doh.360.cn/dns-query".toHttpUrl())
         .bootstrapDnsHosts(
@@ -114,7 +115,7 @@ fun OkHttpClient.Builder.doh360() = dns(
         .build(),
 )
 
-fun OkHttpClient.Builder.dohQuad101() = dns(
+fun OkHttpClient.Builder.dohQuad101() = dnsWithFallback(
     DnsOverHttps.Builder().client(build())
         .url("https://dns.twnic.tw/dns-query".toHttpUrl())
         .bootstrapDnsHosts(
@@ -130,9 +131,9 @@ fun OkHttpClient.Builder.dohQuad101() = dns(
  * without ad blocking option
  * Source: https://mullvad.net/en/help/dns-over-https-and-dns-over-tls
  */
-fun OkHttpClient.Builder.dohMullvad() = dns(
+fun OkHttpClient.Builder.dohMullvad() = dnsWithFallback(
     DnsOverHttps.Builder().client(build())
-        .url(" https://dns.mullvad.net/dns-query".toHttpUrl())
+        .url("https://dns.mullvad.net/dns-query".toHttpUrl())
         .bootstrapDnsHosts(
             InetAddress.getByName("194.242.2.2"),
             InetAddress.getByName("2a07:e340::2"),
@@ -145,7 +146,7 @@ fun OkHttpClient.Builder.dohMullvad() = dns(
  * unfiltered option
  * Source: https://controld.com/free-dns/?
  */
-fun OkHttpClient.Builder.dohControlD() = dns(
+fun OkHttpClient.Builder.dohControlD() = dnsWithFallback(
     DnsOverHttps.Builder().client(build())
         .url("https://freedns.controld.com/p0".toHttpUrl())
         .bootstrapDnsHosts(
@@ -161,7 +162,7 @@ fun OkHttpClient.Builder.dohControlD() = dns(
  * Njalla
  * Non logging and uncensored
  */
-fun OkHttpClient.Builder.dohNajalla() = dns(
+fun OkHttpClient.Builder.dohNajalla() = dnsWithFallback(
     DnsOverHttps.Builder().client(build())
         .url("https://dns.njal.la/dns-query".toHttpUrl())
         .bootstrapDnsHosts(
@@ -174,7 +175,7 @@ fun OkHttpClient.Builder.dohNajalla() = dns(
 /**
  * Source: https://shecan.ir/
  */
-fun OkHttpClient.Builder.dohShecan() = dns(
+fun OkHttpClient.Builder.dohShecan() = dnsWithFallback(
     DnsOverHttps.Builder().client(build())
         .url("https://free.shecan.ir/dns-query".toHttpUrl())
         .bootstrapDnsHosts(
@@ -183,3 +184,44 @@ fun OkHttpClient.Builder.dohShecan() = dns(
         )
         .build(),
 )
+
+/**
+ * DoH with a system-DNS safety net. The configured provider stays the
+ * default (Cloudflare unless the user picked another); only when it fails
+ * to resolve — captive portal, ISP blocking the DoH endpoint — does the
+ * lookup fall back to [Dns.SYSTEM], and the provider is skipped for a
+ * cooldown so every request does not pay the DoH timeout first.
+ */
+internal class FallbackDns(
+    private val primary: Dns,
+    private val fallback: Dns = Dns.SYSTEM,
+    private val cooldownMs: Long = DEFAULT_COOLDOWN_MS,
+    private val clock: () -> Long = System::currentTimeMillis,
+) : Dns {
+
+    @Volatile
+    private var primaryCooldownUntilMs = 0L
+
+    override fun lookup(hostname: String): List<InetAddress> {
+        if (clock() < primaryCooldownUntilMs) {
+            return fallback.lookup(hostname)
+        }
+        return try {
+            primary.lookup(hostname)
+        } catch (e: Exception) {
+            primaryCooldownUntilMs = clock() + cooldownMs
+            try {
+                fallback.lookup(hostname)
+            } catch (fallbackError: Exception) {
+                fallbackError.addSuppressed(e)
+                throw fallbackError
+            }
+        }
+    }
+
+    companion object {
+        const val DEFAULT_COOLDOWN_MS = 60_000L
+    }
+}
+
+private fun OkHttpClient.Builder.dnsWithFallback(primary: Dns) = dns(FallbackDns(primary))

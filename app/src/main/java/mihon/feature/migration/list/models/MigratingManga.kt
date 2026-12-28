@@ -27,5 +27,18 @@ class MigratingManga(
             val latestChapter: Double?,
             val source: String,
         ) : SearchResult
+
+        // SY -->
+        /** Plausible but ambiguous matches; the user picks one, nothing is merged automatically. */
+        data class Doubtful(
+            val candidates: List<Candidate>,
+        ) : SearchResult
+
+        data class Candidate(
+            val manga: Manga,
+            val source: String,
+            val score: Double,
+        )
+        // SY <--
     }
 }

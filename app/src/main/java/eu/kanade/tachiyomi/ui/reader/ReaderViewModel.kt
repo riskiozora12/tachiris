@@ -229,6 +229,17 @@ class ReaderViewModel(
             field = value
         }
 
+    // SY -->
+    /**
+     * The chapter [chapterPageIndex] belongs to. Crossing a chapter boundary
+     * changes the current chapter before the new chapter's first page is
+     * selected (or the other way round), so an unbound page index could be
+     * snapshotted against the neighbouring chapter. The Instant Resume
+     * snapshot only uses the page when it belongs to the current chapter.
+     */
+    private var chapterPageChapterId: Long = chapterId
+    // SY <--
+
     /**
      * The chapter loader for the loaded manga. It'll be null until [manga] is set.
      */
@@ -813,6 +824,9 @@ class ReaderViewModel(
         }
         readerChapter.requestedPage = pageIndex
         chapterPageIndex = pageIndex
+        // SY -->
+        chapterPageChapterId = readerChapter.chapter.id
+        // SY <--
 
         if (incognitoMode || page.status is Page.State.Error) return
 
@@ -950,7 +964,10 @@ class ReaderViewModel(
         if (incognitoMode) return
         val manga = manga ?: return
         val chapter = getCurrentChapter()?.chapter ?: return
-        val page = chapterPageIndex.takeIf { it >= 0 }
+        // At a chapter boundary the page index may still belong to the
+        // neighbouring chapter; then store no page and let the reader fall
+        // back to that chapter's last read page from the DB.
+        val page = chapterPageIndex.takeIf { it >= 0 && chapterPageChapterId == chapter.id }
         instantResumePreferences.write(mangaId, chapter.id, manga.source, page)
     }
     // SY <--
@@ -1320,28 +1337,39 @@ class ReaderViewModel(
             logcat(LogPriority.ERROR, e) { "Failed to decode stream1" }
             throw e
         }
-        val imageBitmap2 = try {
-            ImageDecoder.open(stream2()).use { it.decodeNext() }
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) { "Failed to decode stream2" }
-            throw e
+        // Frames hold native buffers; close them on every path, including a
+        // failed second decode or a failed save.
+        try {
+            val imageBitmap2 = try {
+                ImageDecoder.open(stream2()).use { it.decodeNext() }
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e) { "Failed to decode stream2" }
+                throw e
+            }
+            try {
+                val chapter = page1.chapter.chapter
+
+                // Build destination file.
+                val filenameSuffix = " - ${page1.number}-${page2.number}.jpg"
+                val filename = DiskUtil.buildValidFilename(
+                    "${manga.title} - ${chapter.name}".takeBytes(MAX_FILE_NAME_BYTES - filenameSuffix.byteSize()),
+                ) + filenameSuffix
+
+                return imageSaver.save(
+                    image = Image.Page(
+                        inputStream = {
+                            ImageUtil.mergeBitmaps(imageBitmap, imageBitmap2, isLTR, 0, bg).inputStream()
+                        },
+                        name = filename,
+                        location = location,
+                    ),
+                )
+            } finally {
+                imageBitmap2.close()
+            }
+        } finally {
+            imageBitmap.close()
         }
-
-        val chapter = page1.chapter.chapter
-
-        // Build destination file.
-        val filenameSuffix = " - ${page1.number}-${page2.number}.jpg"
-        val filename = DiskUtil.buildValidFilename(
-            "${manga.title} - ${chapter.name}".takeBytes(MAX_FILE_NAME_BYTES - filenameSuffix.byteSize()),
-        ) + filenameSuffix
-
-        return imageSaver.save(
-            image = Image.Page(
-                inputStream = { ImageUtil.mergeBitmaps(imageBitmap, imageBitmap2, isLTR, 0, bg).inputStream() },
-                name = filename,
-                location = location,
-            ),
-        )
     }
     // SY <--
 

@@ -40,3 +40,17 @@ fun Context.isConnectedToWifi(): Boolean {
         wifiManager.connectionInfo.bssid != null
     }
 }
+
+// SY -->
+/**
+ * True when the active network is metered (mobile data, a hotspot the
+ * system marks as metered, ...), i.e. background work on it would spend
+ * the user's data quota. No active network counts as metered: background
+ * update work has nothing to gain from running then anyway.
+ */
+fun Context.isMeteredNetwork(): Boolean {
+    val activeNetwork = connectivityManager.activeNetwork ?: return true
+    val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork) ?: return true
+    return !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+}
+// SY <--

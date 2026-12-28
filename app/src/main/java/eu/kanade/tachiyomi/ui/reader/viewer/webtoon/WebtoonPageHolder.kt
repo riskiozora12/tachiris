@@ -196,6 +196,9 @@ class WebtoonPageHolder(
                     isAnimated,
                     ReaderPageImageView.Config(
                         zoomDuration = viewer.general.doubleTapAnimDuration,
+                        // SY -->
+                        lowRam = viewer.general.lowRamReader,
+                        // SY <--
                         minimumScaleType = SubsamplingScaleImageView.SCALE_TYPE_FIT_WIDTH,
                         // SY -->
                         cropBorders =

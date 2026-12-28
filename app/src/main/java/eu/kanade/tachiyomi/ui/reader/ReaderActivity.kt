@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
@@ -78,6 +80,7 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.presentation.reader.ChapterListDialog
+import eu.kanade.presentation.reader.BatteryClockOverlay
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.ReaderContentOverlay
@@ -264,6 +267,21 @@ class ReaderActivity : BaseActivity() {
             val state by viewModel.state.collectAsState()
             val general by settingsViewModel.general.collectAsState()
             val showPageNumber by readerPreferences.showPageNumber.collectAsState()
+            // SY -->
+            val showBatteryClock by readerPreferences.showBatteryClock.collectAsState()
+            val sleepTimerMinutes by readerPreferences.sleepTimerMinutes.collectAsState()
+
+            // Sleep timer: close the reader when it runs out. Changing the
+            // setting restarts the countdown; 0 is off. finish() saves the
+            // reading position through the normal close path.
+            LaunchedEffect(sleepTimerMinutes) {
+                if (sleepTimerMinutes > 0) {
+                    delay(sleepTimerMinutes * 60_000L)
+                    toast(SYMR.strings.sleep_timer_finished)
+                    finish()
+                }
+            }
+            // SY <--
             val flashOnPageChange by readerPreferences.flashOnPageChange.collectAsState()
             val colorOverlayEnabled by readerPreferences.colorFilter.collectAsState()
             val colorOverlay by readerPreferences.colorFilterValue.collectAsState()
@@ -349,6 +367,17 @@ class ReaderActivity : BaseActivity() {
                     color = colorOverlay.takeIf { colorOverlayEnabled },
                     colorBlendMode = colorOverlayBlendMode,
                 )
+
+                // SY -->
+                if (!state.menuVisible && showBatteryClock) {
+                    BatteryClockOverlay(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .statusBarsPadding()
+                            .padding(top = 8.dp, end = 12.dp),
+                    )
+                }
+                // SY <--
 
                 if (!state.menuVisible && showPageNumber) {
                     ReaderPageIndicator(

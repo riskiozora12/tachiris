@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.extension.util.ExtensionInstallReceiver
 import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
+import eu.kanade.tachiyomi.util.system.isMeteredNetwork
 import eu.kanade.tachiyomi.util.system.toast
 import exh.log.xLogD
 import exh.source.BlacklistedSources
@@ -74,6 +75,9 @@ class ExtensionManager(
     private val updateExtensionStores: UpdateExtensionStores,
     private val installer: ExtensionInstaller,
     private val extensionUpdateNotifier: ExtensionUpdateNotifier,
+    // SY -->
+    private val basePreferences: BasePreferences,
+    // SY <--
 ) {
 
     private val initialized = CompletableDeferred<Unit>()
@@ -394,6 +398,13 @@ class ExtensionManager(
      */
     suspend fun checkExtensionUpdatesInBackground(): Int {
         if (!preferences.autoUpdateExtensions.get()) return 0
+        // Second gate behind the worker's UNMETERED constraint: catalog
+        // fetches and silent installs never spend mobile data while the
+        // unmetered-only gate is on, whoever calls this.
+        if (basePreferences.updatesUnmeteredOnly.get() && context.isMeteredNetwork()) {
+            logcat(LogPriority.INFO) { "Extension update check skipped: metered network" }
+            return 0
+        }
         val available = try {
             updateExtensionStores(preferences.disabledExtensionStores.get())
             fetchExtensions()
@@ -678,7 +689,10 @@ class ExtensionManager(
 
     // SY -->
     companion object {
-        private const val MAX_AUTO_UPDATES_PER_RUN = 25
+        // Silent installs are capped low per run; the rest are notified and
+        // wait for the next run or a manual "Update all", instead of a
+        // background run quietly installing dozens of APKs at once.
+        private const val MAX_AUTO_UPDATES_PER_RUN = 5
         private const val CATALOG_FRESH_MS = 15 * 60 * 1000L
         private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
 

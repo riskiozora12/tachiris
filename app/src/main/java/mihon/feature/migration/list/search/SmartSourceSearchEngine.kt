@@ -2,12 +2,17 @@ package mihon.feature.migration.list.search
 
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SManga
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mihon.domain.manga.model.toDomainManga
 import tachiyomi.domain.manga.model.Manga
 
 class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngine<SManga>(extraSearchParams) {
+
+    // SY -->
+    private val extraParams = extraSearchParams
+    // SY <--
 
     override fun getTitle(result: SManga) = result.title
 
@@ -22,6 +27,88 @@ class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngin
             it?.toDomainManga(source.id)
         }
     }
+
+    // SY -->
+    /**
+     * Smart migration search on one destination [source]: tries the exact
+     * title, then alternative titles, suffix-stripped, truncated and core
+     * keyword queries in order, stopping as soon as a confident match is
+     * found. Candidates are scored against every known title; ambiguous
+     * results come back as [SmartSearchResult.Doubtful] for the user to
+     * pick from instead of being merged automatically.
+     */
+    suspend fun searchSmart(
+        source: Source,
+        knownTitles: List<String>,
+        deep: Boolean,
+    ): SmartSearchResult {
+        val basicQueries = SmartMigrationMatcher.queryVariants(knownTitles, deep = false)
+        val deepQueries = SmartMigrationMatcher.queryVariants(knownTitles, deep = true)
+            .filterNot { it in basicQueries }
+        val candidates = linkedMapOf<String, Manga>()
+        // Exact/alias/stripped queries first. Truncated and core-keyword
+        // queries run immediately in deep mode, otherwise only as a
+        // fallback when nothing plausible was found at all.
+        for ((index, query) in (basicQueries + deepQueries).withIndex()) {
+            if (!deep && index == basicQueries.size && candidates.isNotEmpty()) {
+                val decision = SmartMigrationMatcher.classify(scoredCandidates(knownTitles, candidates.values))
+                if (decision is SmartMigrationMatcher.Decision.Doubtful<*>) break
+            }
+            val builtQuery = if (!extraParams.isNullOrBlank()) "$query $extraParams" else query
+            val results = try {
+                withContext(Dispatchers.IO) {
+                    source.getSearchManga(1, builtQuery, source.getFilterList()).mangas
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // One failing query variant must not lose the others.
+                continue
+            }
+            for (result in results) {
+                candidates.putIfAbsent(result.url, result.toDomainManga(source.id))
+            }
+            val decision = SmartMigrationMatcher.classify(scoredCandidates(knownTitles, candidates.values))
+            if (decision is SmartMigrationMatcher.Decision.Auto<*>) {
+                @Suppress("UNCHECKED_CAST")
+                val auto = decision as SmartMigrationMatcher.Decision.Auto<Manga>
+                return SmartSearchResult.Auto(auto.item, auto.score)
+            }
+        }
+        return when (val decision = SmartMigrationMatcher.classify(scoredCandidates(knownTitles, candidates.values))) {
+            is SmartMigrationMatcher.Decision.Auto<*> -> {
+                @Suppress("UNCHECKED_CAST")
+                val auto = decision as SmartMigrationMatcher.Decision.Auto<Manga>
+                SmartSearchResult.Auto(auto.item, auto.score)
+            }
+            is SmartMigrationMatcher.Decision.Doubtful<*> -> {
+                @Suppress("UNCHECKED_CAST")
+                val doubtful = decision as SmartMigrationMatcher.Decision.Doubtful<Manga>
+                SmartSearchResult.Doubtful(doubtful.candidates)
+            }
+            SmartMigrationMatcher.Decision.NotFound -> SmartSearchResult.NotFound
+        }
+    }
+
+    private fun scoredCandidates(
+        knownTitles: List<String>,
+        candidates: Collection<Manga>,
+    ): List<Pair<Manga, Double>> {
+        return candidates.map { candidate ->
+            // A candidate whose own alternative titles include the original
+            // title is the same series even if its display title differs.
+            val score = (listOf(candidate.title) + candidate.altTitles)
+                .maxOf { SmartMigrationMatcher.score(knownTitles, it) }
+            candidate to score
+        }
+    }
+
+    sealed interface SmartSearchResult {
+        data class Auto(val manga: Manga, val score: Double) : SmartSearchResult
+        data class Doubtful(val candidates: List<Pair<Manga, Double>>) : SmartSearchResult
+        data object NotFound : SmartSearchResult
+    }
+    // SY <--
 
     // Sources aren't main-safe: their default implementations block on the network
     private fun makeSearchAction(source: Source): SearchAction<SManga> = { query ->

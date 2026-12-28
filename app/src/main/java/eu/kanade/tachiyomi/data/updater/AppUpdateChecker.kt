@@ -43,9 +43,9 @@ class AppUpdateChecker(
 val GITHUB_REPO: String by lazy {
     // SY -->
     if (isPreviewBuildType) {
-        "riskiozora12/makefun-git-forge-01"
+        "riskiozora12/tachiris"
     } else {
-        "riskiozora12/makefun-git-forge-01"
+        "riskiozora12/tachiris"
     }
     // SY <--
 }

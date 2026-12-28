@@ -13,11 +13,20 @@ class DefaultMigrationStrategy(
     private val migrationJobFactory: MigrationJobFactory,
     private val migrationCompletedListener: MigrationCompletedListener,
     private val scope: CoroutineScope,
+    // SY -->
+    private val emptyIsSuccess: Boolean = false,
+    // SY <--
 ) : MigrationStrategy {
 
     override operator fun invoke(migrations: List<Migration>): Deferred<Boolean> = with(scope) {
         if (migrations.isEmpty()) {
-            return@with CompletableDeferred(false)
+            // On an upgrade with no migrations in range, nothing to migrate
+            // is success: the completion listener records the new version
+            // instead of retrying an empty chain every launch.
+            if (emptyIsSuccess) {
+                launch { migrationCompletedListener() }.start()
+            }
+            return@with CompletableDeferred(emptyIsSuccess)
         }
 
         val chain = migrationJobFactory.create(migrations)

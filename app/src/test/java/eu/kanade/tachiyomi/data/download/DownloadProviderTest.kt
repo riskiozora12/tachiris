@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -64,6 +65,16 @@ class DownloadProviderTest {
             provider.getChapterDirName("Chapter 1", null, URL)
         provider.getValidChapterDirNames("Chapter 1", scanlator, URL) shouldBe
             provider.getValidChapterDirNames("Chapter 1", null, URL)
+    }
+
+    @Test
+    fun `dir names compare equal across unicode normalization and case`() {
+        // Composed vs decomposed forms of the same non-ASCII chapter folder,
+        // as different SAF providers hand them back.
+        val composed = "Chapitre \u00e9t\u00e9_abc123"
+        val decomposed = "Chapitre e\u0301te\u0301_abc123"
+        normalizeDirName(composed) shouldBe normalizeDirName(decomposed)
+        normalizeDirName("Chapter 1_ABC123") shouldBe normalizeDirName("chapter 1_abc123")
     }
 
     companion object {

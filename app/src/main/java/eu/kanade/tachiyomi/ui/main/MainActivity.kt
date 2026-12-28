@@ -87,6 +87,7 @@ import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.isBenchmarkBuildType
+import eu.kanade.tachiyomi.util.system.isMeteredNetwork
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
 import eu.kanade.tachiyomi.util.system.isPreviewBuildType
 import eu.kanade.tachiyomi.util.view.setComposeContent
@@ -595,6 +596,12 @@ class MainActivity : BaseActivity() {
         // failure; the checker throttles itself for the GitHub rate limit.
         LaunchedEffect(Unit) {
             if (!preferences.autoCheckAppUpdate.get()) return@LaunchedEffect
+            // Background checks never spend mobile data unless the user
+            // turned the unmetered-only gate off; a manual check in
+            // Settings > About always works.
+            if (preferences.updatesUnmeteredOnly.get() && context.isMeteredNetwork()) {
+                return@LaunchedEffect
+            }
             try {
                 val update = context.appGraph.tachirisUpdateChecker.check()
                 if (

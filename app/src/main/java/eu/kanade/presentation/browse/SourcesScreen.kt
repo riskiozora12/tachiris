@@ -1,21 +1,29 @@
 package eu.kanade.presentation.browse
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,7 +44,11 @@ import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Add
+import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.Folder
 import mihon.icons.materialsymbols.rounded.Keep
+import mihon.icons.materialsymbols.rounded.MoreVert
+import mihon.icons.materialsymbols.rounded.SelectAll
 import mihon.icons.materialsymbols.roundedfilled.Keep
 import tachiyomi.domain.source.model.Pin
 import tachiyomi.domain.source.model.Source
@@ -64,8 +76,34 @@ fun SourcesScreen(
     onLongClickItem: (Source) -> Unit,
     // SY -->
     onLongClickCategoryHeader: (Long) -> Unit = {},
+    onSetPinned: (List<Source>, Boolean) -> Unit = { _, _ -> },
+    onHideSources: (List<Source>) -> Unit = {},
+    onSetSourcesCategories: (List<Source>, Set<Long>) -> Unit = { _, _ -> },
     // SY <--
 ) {
+    // SY -->
+    // Long-press enters selection mode, same as the Extensions tab. The old
+    // single-source options dialog stays reachable from the selection bar
+    // when exactly one source is selected.
+    var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var showHideDialog by remember { mutableStateOf(false) }
+    var showCategoriesDialog by remember { mutableStateOf(false) }
+    val selectionMode = selectedIds.isNotEmpty()
+    val allSources = remember(state.items) {
+        state.items.filterIsInstance<SourceUiModel.Item>().map { it.source }.distinctBy { it.id }
+    }
+    val selectedSources = allSources.filter { it.id in selectedIds }
+    LaunchedEffect(allSources) {
+        val visibleIds = allSources.mapTo(mutableSetOf()) { it.id }
+        if (!visibleIds.containsAll(selectedIds)) {
+            selectedIds = selectedIds intersect visibleIds
+        }
+    }
+    val toggleSelection = { id: Long ->
+        selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
+    }
+    BackHandler(enabled = selectionMode) { selectedIds = emptySet() }
+    // SY <--
     when {
         state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
         state.isEmpty -> EmptyScreen(
@@ -73,8 +111,12 @@ fun SourcesScreen(
             modifier = Modifier.padding(contentPadding),
         )
         else -> {
+            Box(Modifier.fillMaxSize()) {
             ScrollbarLazyColumn(
-                contentPadding = contentPadding + topSmallPaddingValues,
+                contentPadding = contentPadding + topSmallPaddingValues +
+                    // SY -->
+                    if (selectionMode) PaddingValues(bottom = 132.dp) else PaddingValues(0.dp),
+                // SY <--
             ) {
                 items(
                     items = state.items,
@@ -116,17 +158,237 @@ fun SourcesScreen(
                             // SY -->
                             showLatest = state.showLatest,
                             showPin = state.showPin,
+                            selected = model.source.id in selectedIds,
+                            selectionMode = selectionMode,
                             // SY <--
-                            onClickItem = onClickItem,
-                            onLongClickItem = onLongClickItem,
+                            onClickItem = { source, listing ->
+                                // SY -->
+                                if (selectionMode) {
+                                    toggleSelection(source.id)
+                                } else {
+                                    // SY <--
+                                    onClickItem(source, listing)
+                                    // SY -->
+                                }
+                                // SY <--
+                            },
+                            // SY -->
+                            onLongClickItem = { toggleSelection(it.id) },
+                            // SY <--
                             onClickPin = onClickPin,
                         )
                     }
                 }
             }
+            // SY -->
+            if (selectionMode) {
+                val allPinned = selectedSources.isNotEmpty() &&
+                    selectedSources.all { Pin.Pinned in it.pin }
+                SourceSelectionBar(
+                    selectedCount = selectedSources.size,
+                    allPinned = allPinned,
+                    showOptions = selectedSources.size == 1,
+                    onSelectAll = { selectedIds = allSources.mapTo(mutableSetOf()) { it.id } },
+                    onClearSelection = { selectedIds = emptySet() },
+                    onTogglePin = {
+                        onSetPinned(selectedSources, !allPinned)
+                        selectedIds = emptySet()
+                    },
+                    onHide = { showHideDialog = true },
+                    onCategories = { showCategoriesDialog = true },
+                    onOptions = {
+                        selectedSources.singleOrNull()?.let(onLongClickItem)
+                        selectedIds = emptySet()
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = MaterialTheme.padding.medium)
+                        .padding(
+                            bottom = contentPadding.calculateBottomPadding() +
+                                MaterialTheme.padding.small,
+                        ),
+                )
+            }
+            // SY <--
+            }
+        }
+    }
+    // SY -->
+    if (showHideDialog) {
+        AlertDialog(
+            title = { Text(text = stringResource(SYMR.strings.source_hide_selected)) },
+            text = {
+                Text(
+                    text = stringResource(
+                        SYMR.strings.source_hide_selected_confirmation,
+                        selectedSources.size,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onHideSources(selectedSources)
+                        showHideDialog = false
+                        selectedIds = emptySet()
+                    },
+                ) {
+                    Text(text = stringResource(SYMR.strings.source_hide_selected))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showHideDialog = false }) {
+                    Text(text = stringResource(MR.strings.action_cancel))
+                }
+            },
+            onDismissRequest = { showHideDialog = false },
+        )
+    }
+    if (showCategoriesDialog) {
+        BatchSourceCategoriesDialog(
+            count = selectedSources.size,
+            categories = state.categories,
+            onClickCategories = { categoryIds ->
+                onSetSourcesCategories(selectedSources, categoryIds)
+                showCategoriesDialog = false
+                selectedIds = emptySet()
+            },
+            onDismissRequest = { showCategoriesDialog = false },
+        )
+    }
+    // SY <--
+}
+
+// SY -->
+@Composable
+private fun SourceSelectionBar(
+    selectedCount: Int,
+    allPinned: Boolean,
+    showOptions: Boolean,
+    onSelectAll: () -> Unit,
+    onClearSelection: () -> Unit,
+    onTogglePin: () -> Unit,
+    onHide: () -> Unit,
+    onCategories: () -> Unit,
+    onOptions: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 6.dp,
+    ) {
+        Column(modifier = Modifier.padding(MaterialTheme.padding.small)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onClearSelection) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Close,
+                        contentDescription = stringResource(MR.strings.action_cancel),
+                    )
+                }
+                Text(
+                    text = stringResource(SYMR.strings.ext_selected_count, selectedCount),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (showOptions) {
+                    IconButton(onClick = onOptions) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.MoreVert,
+                            contentDescription = null,
+                        )
+                    }
+                }
+                IconButton(onClick = onSelectAll) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.SelectAll,
+                        contentDescription = stringResource(MR.strings.action_select_all),
+                    )
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onTogglePin, modifier = Modifier.weight(1f)) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Keep,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(
+                            if (allPinned) {
+                                SYMR.strings.source_unpin_selected
+                            } else {
+                                SYMR.strings.source_pin_selected
+                            },
+                        ),
+                        maxLines = 1,
+                    )
+                }
+                TextButton(onClick = onCategories, modifier = Modifier.weight(1f)) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Folder,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(MR.strings.categories),
+                        maxLines = 1,
+                    )
+                }
+                TextButton(onClick = onHide, modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(SYMR.strings.source_hide_selected),
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
+
+@Composable
+private fun BatchSourceCategoriesDialog(
+    count: Int,
+    categories: List<SourceCategory>,
+    onClickCategories: (Set<Long>) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    val chosen = remember { mutableStateListOf<Long>() }
+    AlertDialog(
+        title = {
+            Text(text = stringResource(SYMR.strings.source_categories_selected, count))
+        },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                categories.forEach { category ->
+                    LabeledCheckbox(
+                        label = category.name,
+                        checked = category.id in chosen,
+                        onCheckedChange = {
+                            if (it) chosen += category.id else chosen -= category.id
+                        },
+                    )
+                }
+            }
+        },
+        onDismissRequest = onDismissRequest,
+        confirmButton = {
+            TextButton(onClick = { onClickCategories(chosen.toSet()) }) {
+                Text(text = stringResource(MR.strings.action_ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(MR.strings.action_cancel))
+            }
+        },
+    )
+}
+// SY <--
 
 @Composable
 private fun SourceHeader(
@@ -171,6 +433,8 @@ private fun SourceItem(
     // SY -->
     showLatest: Boolean,
     showPin: Boolean,
+    selected: Boolean = false,
+    selectionMode: Boolean = false,
     // SY <--
     onClickItem: (Source, Listing) -> Unit,
     onLongClickItem: (Source) -> Unit,
@@ -178,11 +442,22 @@ private fun SourceItem(
     modifier: Modifier = Modifier,
 ) {
     BaseSourceItem(
-        modifier = modifier,
+        // SY -->
+        modifier = if (selected) {
+            modifier.background(MaterialTheme.colorScheme.secondaryContainer)
+        } else {
+            modifier
+        },
+        // SY <--
         source = source,
         onClickItem = { onClickItem(source, Listing.Popular) },
         onLongClickItem = { onLongClickItem(source) },
         action = {
+            // SY -->
+            if (selectionMode) {
+                Checkbox(checked = selected, onCheckedChange = null)
+            } else {
+                // SY <--
             if (source.supportsLatest /* SY --> */ && showLatest /* SY <-- */) {
                 TextButton(onClick = { onClickItem(source, Listing.Latest) }) {
                     Text(
@@ -199,6 +474,8 @@ private fun SourceItem(
                     isPinned = Pin.Pinned in source.pin,
                     onClick = { onClickPin(source) },
                 )
+            }
+            // SY -->
             }
             // SY <--
         },

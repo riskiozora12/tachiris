@@ -22,7 +22,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -38,6 +37,9 @@ import mihon.domain.source.interactor.UpdateMangaFromRemote
 import mihon.feature.migration.list.models.MigratingManga
 import mihon.feature.migration.list.models.MigratingManga.SearchResult
 import mihon.feature.migration.list.search.SmartSourceSearchEngine
+// SY -->
+import mihon.feature.migration.list.search.runMigrationBatch
+// SY <--
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChapterSummaryByMangaId
 import tachiyomi.domain.manga.interactor.GetManga
@@ -82,6 +84,20 @@ class MigrationListViewModel(
 
     private val navigateBackChannel = Channel<Unit>()
     val navigateBackEvent = navigateBackChannel.receiveAsFlow()
+
+    // SY -->
+    private val _events = Channel<Event>()
+    val events = _events.receiveAsFlow()
+
+    sealed interface Event {
+        data object MigrationFailed : Event
+        data object UndoFailed : Event
+    }
+
+    private data class UndoEntry(val current: Manga, val target: Manga)
+
+    private var lastBatchUndo: List<UndoEntry> = emptyList()
+    // SY <--
 
     private var migrateJob: Job? = null
 
@@ -142,27 +158,37 @@ class MigrationListViewModel(
             if (manga.searchResult.value != SearchResult.Searching) continue
             if (!manga.migrationScope.isActive) continue
 
-            val result = try {
+            // SY -->
+            val outcome = try {
                 manga.migrationScope.async {
                     if (prioritizeByChapters) {
                         val sourceSemaphore = Semaphore(5)
-                        sources.map { source ->
-                            async innerAsync@{
+                        val outcomes = sources.map { source ->
+                            async {
                                 sourceSemaphore.withPermit {
-                                    val result = searchSource(manga.manga, source, deepSearchMode)
-                                    if (result == null || result.second.chapterCount == 0) return@innerAsync null
-                                    result
+                                    searchSource(manga.manga, source, deepSearchMode)
                                 }
                             }
-                        }
-                            .mapNotNull { it.await() }
-                            .maxByOrNull { it.second.latestChapter ?: 0.0 }
+                        }.map { it.await() }
+                        outcomes.filterIsInstance<SourceSearchOutcome.Found>()
+                            .filter { it.chapterInfo.chapterCount > 0 }
+                            .maxByOrNull { it.chapterInfo.latestChapter ?: 0.0 }
+                            ?: outcomes.filterIsInstance<SourceSearchOutcome.Doubtful>().firstOrNull()
+                            ?: SourceSearchOutcome.None
                     } else {
-                        sources.forEach { source ->
-                            val result = searchSource(manga.manga, source, deepSearchMode)
-                            if (result != null) return@async result
+                        // Destination sources in the user's chosen order: a
+                        // confident match wins, doubtful candidates from an
+                        // earlier source are kept while later sources are
+                        // still checked for a confident match.
+                        var doubtful: SourceSearchOutcome.Doubtful? = null
+                        for (source in sources) {
+                            when (val result = searchSource(manga.manga, source, deepSearchMode)) {
+                                is SourceSearchOutcome.Found -> return@async result
+                                is SourceSearchOutcome.Doubtful -> if (doubtful == null) doubtful = result
+                                SourceSearchOutcome.None -> Unit
+                            }
                         }
-                        null
+                        doubtful ?: SourceSearchOutcome.None
                     }
                 }
                     .await()
@@ -170,62 +196,100 @@ class MigrationListViewModel(
                 continue
             }
 
-            if (result != null && result.first.thumbnailUrl == null) {
+            if (outcome is SourceSearchOutcome.Found && outcome.manga.thumbnailUrl == null) {
                 try {
-                    val _ = updateMangaFromRemote(result.first, updateDetails = true, manualFetch = true).getOrThrow()
+                    val _ = updateMangaFromRemote(outcome.manga, updateDetails = true, manualFetch = true)
+                        .getOrThrow()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
                 }
             }
 
-            manga.searchResult.value = result?.first?.toSuccessSearchResult() ?: SearchResult.NotFound
+            manga.searchResult.value = when (outcome) {
+                is SourceSearchOutcome.Found -> outcome.manga.toSuccessSearchResult()
+                is SourceSearchOutcome.Doubtful -> SearchResult.Doubtful(outcome.candidates)
+                SourceSearchOutcome.None -> SearchResult.NotFound
+            }
 
-            if (result == null && hideUnmatched) {
+            if (outcome is SourceSearchOutcome.None && hideUnmatched) {
                 removeManga(manga)
             }
-            if (result != null &&
+            if (outcome is SourceSearchOutcome.Found &&
                 hideWithoutUpdates &&
-                (result.second.latestChapter ?: 0.0) <= (manga.latestChapter ?: 0.0)
+                (outcome.chapterInfo.latestChapter ?: 0.0) <= (manga.latestChapter ?: 0.0)
             ) {
                 removeManga(manga)
             }
+            // SY <--
 
             updateMigrationProgress()
         }
     }
 
+    // SY -->
+    private sealed interface SourceSearchOutcome {
+        data class Found(val manga: Manga, val chapterInfo: ChapterInfo) : SourceSearchOutcome
+        data class Doubtful(val candidates: List<SearchResult.Candidate>) : SourceSearchOutcome
+        data object None : SourceSearchOutcome
+    }
+    // SY <--
+
     private suspend fun searchSource(
         manga: Manga,
         source: Source,
         deepSearchMode: Boolean,
-    ): Pair<Manga, ChapterInfo>? {
+    ): SourceSearchOutcome {
         return try {
-            val searchResult = if (deepSearchMode) {
-                smartSearchEngine.deepSearch(source, manga.title)
-            } else {
-                smartSearchEngine.regularSearch(source, manga.title)
+            // SY -->
+            val knownTitles = (listOf(manga.title, manga.ogTitle, manga.userTitle.orEmpty()) + manga.altTitles)
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+            when (val searchResult = smartSearchEngine.searchSmart(source, knownTitles, deepSearchMode)) {
+                is SmartSourceSearchEngine.SmartSearchResult.Auto -> {
+                    val found = searchResult.manga
+                    if (found.url == manga.url && source.id == manga.source) {
+                        return SourceSearchOutcome.None
+                    }
+                    val localManga = networkToLocalManga(found)
+                    try {
+                        val _ = updateMangaFromRemote(
+                            localManga,
+                            updateChapters = true,
+                            throttleFunc = throttleManager::throttle,
+                        ).getOrThrow()
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        logcat(LogPriority.ERROR, e)
+                    }
+                    SourceSearchOutcome.Found(localManga, getChapterInfo(localManga.id))
+                }
+                is SmartSourceSearchEngine.SmartSearchResult.Doubtful -> {
+                    val candidates = searchResult.candidates
+                        .filterNot { (candidate, _) ->
+                            candidate.url == manga.url && source.id == manga.source
+                        }
+                        .map { (candidate, score) ->
+                            SearchResult.Candidate(
+                                manga = networkToLocalManga(candidate),
+                                source = source.getNameForMangaInfo(preferences),
+                                score = score,
+                            )
+                        }
+                    if (candidates.isEmpty()) {
+                        SourceSearchOutcome.None
+                    } else {
+                        SourceSearchOutcome.Doubtful(candidates)
+                    }
+                }
+                SmartSourceSearchEngine.SmartSearchResult.NotFound -> SourceSearchOutcome.None
             }
-
-            if (searchResult == null || (searchResult.url == manga.url && source.id == manga.source)) return null
-
-            val localManga = networkToLocalManga(searchResult)
-            try {
-                val _ = updateMangaFromRemote(
-                    localManga,
-                    updateChapters = true,
-                    // SY -->
-                    throttleFunc = throttleManager::throttle,
-                    // SY <--
-                ).getOrThrow()
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e)
-            }
-            localManga to getChapterInfo(localManga.id)
+            // SY <--
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            null
+            SourceSearchOutcome.None
         }
     }
 
@@ -289,36 +353,90 @@ class MigrationListViewModel(
         migrateJob = viewModelScope.launch(Dispatchers.IO) {
             state.update { it.copy(dialog = Dialog.Progress(0f)) }
             val items = items
+            // SY -->
+            val ready = items.mapNotNull { item ->
+                (item.searchResult.value as? SearchResult.Success)?.let { item to it.manga }
+            }
+            val notFoundCount = items.count { it.searchResult.value == SearchResult.NotFound }
+            val doubtfulCount = items.count { it.searchResult.value is SearchResult.Doubtful }
             try {
-                items.forEachIndexed { index, manga ->
-                    try {
-                        ensureActive()
-                        val target = manga.searchResult.value.let {
-                            if (it is SearchResult.Success) {
-                                it.manga
-                            } else {
-                                null
-                            }
-                        }
-                        if (target != null) {
-                            migrateManga(
-                                current = manga.manga,
-                                target = target,
-                                replace = replace,
-                                // SY -->
-                                throttleFunc = throttleManager::throttle,
-                                // SY <--
+                val outcomes = runMigrationBatch(
+                    items = ready,
+                    onProgress = { finished, total ->
+                        state.update {
+                            it.copy(
+                                dialog = Dialog.Progress(
+                                    if (total == 0) 1f else finished.toFloat() / total,
+                                ),
                             )
                         }
-                    } catch (e: Exception) {
-                        if (e is CancellationException) throw e
-                        logcat(LogPriority.WARN, throwable = e)
-                    }
-                    state.update {
-                        it.copy(dialog = Dialog.Progress((index.toFloat() / items.size).coerceAtMost(1f)))
-                    }
+                    },
+                ) { (item, target) ->
+                    migrateManga(
+                        current = item.manga,
+                        target = target,
+                        replace = replace,
+                        throttleFunc = throttleManager::throttle,
+                    )
                 }
+                // Undo is only offered for targets that were not already in
+                // the library: reversing those would otherwise remove a
+                // pre-existing library entry.
+                lastBatchUndo = outcomes
+                    .filter { it.success && !it.item.second.favorite }
+                    .map { UndoEntry(current = it.item.first.manga, target = it.item.second) }
+                state.update {
+                    it.copy(
+                        dialog = Dialog.Summary(
+                            successCount = outcomes.count { outcome -> outcome.success },
+                            failedCount = outcomes.count { outcome -> !outcome.success },
+                            notFoundCount = notFoundCount,
+                            doubtfulCount = doubtfulCount,
+                            canUndo = lastBatchUndo.isNotEmpty(),
+                        ),
+                    )
+                }
+            } catch (e: CancellationException) {
+                state.update { it.copy(dialog = null) }
+                throw e
+            } finally {
+                migrateJob = null
+            }
+            // SY <--
+        }
+    }
 
+    // SY -->
+    /** Reverse the last batch through the same migration path, then leave. */
+    fun undoLastBatch() {
+        val entries = lastBatchUndo
+        if (entries.isEmpty()) return
+        lastBatchUndo = emptyList()
+        migrateJob = viewModelScope.launch(Dispatchers.IO) {
+            state.update { it.copy(dialog = Dialog.Progress(0f)) }
+            try {
+                val outcomes = runMigrationBatch(
+                    items = entries,
+                    onProgress = { finished, total ->
+                        state.update {
+                            it.copy(
+                                dialog = Dialog.Progress(
+                                    if (total == 0) 1f else finished.toFloat() / total,
+                                ),
+                            )
+                        }
+                    },
+                ) { entry ->
+                    migrateManga(
+                        current = entry.target,
+                        target = entry.current,
+                        replace = true,
+                        throttleFunc = throttleManager::throttle,
+                    )
+                }
+                if (outcomes.any { !it.success }) {
+                    _events.trySend(Event.UndoFailed)
+                }
                 navigateBack()
             } finally {
                 state.update { it.copy(dialog = null) }
@@ -326,6 +444,12 @@ class MigrationListViewModel(
             }
         }
     }
+
+    fun dismissSummary() {
+        state.update { it.copy(dialog = null) }
+        viewModelScope.launch { navigateBack() }
+    }
+    // SY <--
 
     fun cancelMigrate() {
         migrateJob?.cancel()
@@ -340,9 +464,15 @@ class MigrationListViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             val manga = items.find { it.manga.id == mangaId } ?: return@launch
             val target = (manga.searchResult.value as? SearchResult.Success)?.manga ?: return@launch
-            migrateManga(current = manga.manga, target = target, replace = replace)
-
-            removeManga(mangaId)
+            // SY -->
+            val success = migrateManga(current = manga.manga, target = target, replace = replace)
+            if (success) {
+                removeManga(mangaId)
+            } else {
+                // Keep the item (and the untouched original) so the user can retry.
+                _events.trySend(Event.MigrationFailed)
+            }
+            // SY <--
         }
     }
 
@@ -371,7 +501,12 @@ class MigrationListViewModel(
                 dialog = Dialog.Migrate(
                     copy = copy,
                     totalCount = items.size,
-                    skippedCount = items.count { it.searchResult.value == SearchResult.NotFound },
+                    // SY -->
+                    skippedCount = items.count {
+                        it.searchResult.value == SearchResult.NotFound ||
+                            it.searchResult.value is SearchResult.Doubtful
+                    },
+                    // SY <--
                 ),
             )
         }
@@ -396,6 +531,15 @@ class MigrationListViewModel(
         data class Migrate(val copy: Boolean, val totalCount: Int, val skippedCount: Int) : Dialog
         data class Progress(@FloatRange(0.0, 1.0) val progress: Float) : Dialog
         data object Exit : Dialog
+        // SY -->
+        data class Summary(
+            val successCount: Int,
+            val failedCount: Int,
+            val notFoundCount: Int,
+            val doubtfulCount: Int,
+            val canUndo: Boolean,
+        ) : Dialog
+        // SY <--
     }
 
     data class State(

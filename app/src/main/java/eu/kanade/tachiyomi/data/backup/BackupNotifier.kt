@@ -71,6 +71,24 @@ class BackupNotifier(
         }
     }
 
+    // SY -->
+    /** A migration after an app update failed; it will retry on next launch. */
+    fun showMigrationFailed() {
+        with(completeNotificationBuilder) {
+            setContentTitle("Update migration failed")
+            setContentText("Your data was kept and the migration will retry on the next launch. " +
+                "A backup from before the update is in the automatic backups folder.")
+            setStyle(
+                androidx.core.app.NotificationCompat.BigTextStyle().bigText(
+                    "Your data was kept and the migration will retry on the next launch. " +
+                        "A backup from before the update is in the automatic backups folder.",
+                ),
+            )
+            show(Notifications.ID_BACKUP_COMPLETE)
+        }
+    }
+    // SY <--
+
     fun showBackupComplete(file: UniFile) {
         context.cancelNotification(Notifications.ID_BACKUP_PROGRESS)
 

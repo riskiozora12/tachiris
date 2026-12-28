@@ -185,6 +185,29 @@ data object SettingsReaderScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_instant_resume),
                     subtitle = stringResource(MR.strings.pref_instant_resume_summary),
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.lowRamReader,
+                    title = stringResource(SYMR.strings.pref_low_ram_reader),
+                    subtitle = stringResource(SYMR.strings.pref_low_ram_reader_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.showBatteryClock,
+                    title = stringResource(SYMR.strings.pref_show_battery_clock),
+                    subtitle = stringResource(SYMR.strings.pref_show_battery_clock_summary),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.sleepTimerMinutes,
+                    entries = mapOf(
+                        0 to stringResource(SYMR.strings.pref_sleep_timer_off),
+                        15 to stringResource(SYMR.strings.pref_sleep_timer_minutes, 15),
+                        30 to stringResource(SYMR.strings.pref_sleep_timer_minutes, 30),
+                        45 to stringResource(SYMR.strings.pref_sleep_timer_minutes, 45),
+                        60 to stringResource(SYMR.strings.pref_sleep_timer_minutes, 60),
+                        90 to stringResource(SYMR.strings.pref_sleep_timer_minutes, 90),
+                    ),
+                    title = stringResource(SYMR.strings.pref_sleep_timer),
+                    subtitle = stringResource(SYMR.strings.pref_sleep_timer_summary) + " (%s)",
+                ),
                 // SY <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.skipRead,

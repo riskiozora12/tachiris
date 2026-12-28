@@ -166,14 +166,11 @@ class UpdateMangaFromRemote(
             remoteManga.thumbnail_url.isNullOrEmpty() -> null
             !manualFetch && localManga.thumbnailUrl == remoteManga.thumbnail_url -> null
             localManga.isLocal() -> Clock.System.now()
-            localManga.hasCustomCover(coverCache) -> {
-                coverCache.deleteFromCache(localManga, false)
-                null
-            }
-            else -> {
-                coverCache.deleteFromCache(localManga, false)
-                Clock.System.now()
-            }
+            localManga.hasCustomCover(coverCache) -> null
+            // The cached cover is NOT deleted here: bumping coverLastModified
+            // makes the fetcher revalidate, and it keeps serving the old
+            // file when the refresh fails instead of leaving no cover.
+            else -> Clock.System.now()
         }
 
         val thumbnailUrl = remoteManga.thumbnail_url?.takeIf { it.isNotEmpty() }

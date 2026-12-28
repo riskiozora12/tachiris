@@ -14,6 +14,8 @@ import eu.kanade.domain.ui.model.TimeFormat
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
+import eu.kanade.presentation.more.settings.widget.CustomThemePreferenceWidget
+import eu.kanade.presentation.more.settings.widget.CustomWallpaperPhotoWidget
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.datetime.TimeZone
@@ -89,6 +91,18 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_dark_theme_pure_black),
                     visible = themeMode != ThemeMode.LIGHT,
                 ),
+                // SY -->
+                Preference.PreferenceItem.CustomPreference(
+                    title = stringResource(SYMR.strings.theme_gallery_title),
+                ) {
+                    CustomThemePreferenceWidget(uiPreferences = uiPreferences)
+                },
+                Preference.PreferenceItem.CustomPreference(
+                    title = stringResource(SYMR.strings.wallpaper_photo_title),
+                ) {
+                    CustomWallpaperPhotoWidget(uiPreferences = uiPreferences)
+                },
+                // SY <--
             ),
         )
     }

@@ -74,7 +74,9 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
             Result.success()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
-            if (!isAutoBackup) notifier.showBackupError(e.message)
+            // Automatic backups failing silently leaves the user believing
+            // they have a recent backup when they do not.
+            notifier.showBackupError(e.message)
             Result.failure()
         } finally {
             context.cancelNotification(Notifications.ID_BACKUP_PROGRESS)

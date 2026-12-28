@@ -1,11 +1,16 @@
 package eu.kanade.presentation.theme
 
+
 import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.theme.colorscheme.BaseColorScheme
@@ -24,7 +29,10 @@ import eu.kanade.presentation.theme.colorscheme.TidalWaveColorScheme
 import eu.kanade.presentation.theme.colorscheme.TokyoNightColorScheme
 import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
+import eu.kanade.presentation.theme.custom.CustomTheme
+import eu.kanade.presentation.theme.custom.CustomWallpaperBackground
 import mihon.app.di.appGraph
+import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
 fun TachiyomiTheme(
@@ -34,10 +42,49 @@ fun TachiyomiTheme(
 ) {
     val context = LocalContext.current
     val uiPreferences = remember { context.appGraph.uiPreferences }
+    // SY -->
+    // A downloaded theme only overrides the real app (appTheme == null);
+    // built-in theme previews keep showing the built-in palette untouched.
+    // Observed live, so toggling a theme applies without an activity recreate.
+    val customThemeEnabled by uiPreferences.customThemeEnabled.collectAsState()
+    val customThemeJson by uiPreferences.customThemeJson.collectAsState()
+    val customTheme = remember(customThemeEnabled, customThemeJson, appTheme) {
+        if (appTheme == null && customThemeEnabled) CustomTheme.parse(customThemeJson) else null
+    }
+    val wallpaperPhotoEnabled by uiPreferences.wallpaperPhotoEnabled.collectAsState()
+    val wallpaperPhotoVersion by uiPreferences.wallpaperPhotoVersion.collectAsState()
+    val wallpaperPhotoOpacity by uiPreferences.wallpaperPhotoOpacity.collectAsState()
+    val wallpaperPhotoBlur by uiPreferences.wallpaperPhotoBlur.collectAsState()
+    val wallpaperPhotoOverlay by uiPreferences.wallpaperPhotoOverlay.collectAsState()
+    val showWallpaper = appTheme == null && (customTheme != null || wallpaperPhotoEnabled)
+    // SY <--
     BaseTachiyomiTheme(
         appTheme = appTheme ?: uiPreferences.appTheme.get(),
         isAmoled = amoled ?: uiPreferences.themeDarkAmoled.get(),
-        content = content,
+        // SY -->
+        customTheme = customTheme,
+        wallpaper = showWallpaper,
+        // SY <--
+        content = {
+            // SY -->
+            if (showWallpaper) {
+                Box(Modifier.fillMaxSize()) {
+                    CustomWallpaperBackground(
+                        theme = customTheme,
+                        photoEnabled = wallpaperPhotoEnabled,
+                        photoVersion = wallpaperPhotoVersion,
+                        photoOpacity = wallpaperPhotoOpacity,
+                        photoBlurDp = wallpaperPhotoBlur,
+                        photoOverlay = wallpaperPhotoOverlay,
+                        context = context,
+                    )
+                    content()
+                }
+            } else {
+                content()
+            }
+            // SY <--
+        },
     )
 }
 
@@ -46,27 +93,66 @@ fun TachiyomiPreviewTheme(
     appTheme: AppTheme = AppTheme.DEFAULT,
     isAmoled: Boolean = false,
     content: @Composable () -> Unit,
-) = BaseTachiyomiTheme(appTheme, isAmoled, content)
+) = BaseTachiyomiTheme(appTheme = appTheme, isAmoled = isAmoled, content = content)
 
 @Composable
 private fun BaseTachiyomiTheme(
     appTheme: AppTheme,
     isAmoled: Boolean,
+    // SY -->
+    customTheme: CustomTheme? = null,
+    wallpaper: Boolean = false,
+    // SY <--
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val isDark = isSystemInDarkTheme()
-    MaterialExpressiveTheme(
-        colorScheme = remember(appTheme, isDark, isAmoled) {
-            getThemeColorScheme(
-                context = context,
-                appTheme = appTheme,
-                isDark = isDark,
-                isAmoled = isAmoled,
+    val colorScheme = remember(appTheme, isDark, isAmoled, customTheme, wallpaper) {
+        // SY -->
+        val scheme = customTheme?.colorScheme() ?: getThemeColorScheme(
+            context = context,
+            appTheme = appTheme,
+            isDark = isDark,
+            isAmoled = isAmoled,
+        )
+        // Slightly translucent surfaces let the wallpaper show through on
+        // every screen (Library, Detail, Reader chrome, Browse, Settings,
+        // navigation) instead of only behind transparent areas.
+        if (wallpaper) {
+            scheme.copy(
+                background = scheme.background.copy(alpha = 0.86f),
+                surface = scheme.surface.copy(alpha = 0.94f),
+                surfaceVariant = scheme.surfaceVariant.copy(alpha = 0.94f),
+                surfaceContainerLowest = scheme.surfaceContainerLowest.copy(alpha = 0.94f),
+                surfaceContainerLow = scheme.surfaceContainerLow.copy(alpha = 0.94f),
+                surfaceContainer = scheme.surfaceContainer.copy(alpha = 0.94f),
+                surfaceContainerHigh = scheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                surfaceContainerHighest = scheme.surfaceContainerHighest.copy(alpha = 0.96f),
             )
-        },
-        content = content,
-    )
+        } else {
+            scheme
+        }
+        // SY <--
+    }
+    // SY -->
+    // Shapes/typography are only passed for a downloaded theme, so the
+    // default keeps the exact expressive shapes/typography it had before.
+    if (customTheme != null) {
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
+            shapes = customTheme.shapes(),
+            typography = customTheme.typography(),
+            content = content,
+        )
+    } else {
+        // SY <--
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
+            content = content,
+        )
+        // SY -->
+    }
+    // SY <--
 }
 
 private fun getThemeColorScheme(

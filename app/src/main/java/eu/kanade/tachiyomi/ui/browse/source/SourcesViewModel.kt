@@ -38,10 +38,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.core.navigation.SmartSearchConfig
+import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.Pin
 import tachiyomi.domain.source.model.Source
 import tachiyomi.domain.source.model.SourceCategory
+import tachiyomi.source.local.isLocal
 import kotlin.time.Duration.Companion.seconds
 
 @AssistedInject
@@ -213,6 +215,26 @@ class SourcesViewModel(
                 CreateSourceCategory.Result.InvalidName -> _events.send(Event.InvalidCategoryName)
                 else -> {}
             }
+        }
+    }
+
+    /** Batch pin/unpin for the selection mode; one preference write for all of them. */
+    fun setPinned(sources: List<Source>, pinned: Boolean) {
+        val ids = sources.map { it.id.toString() }.toSet()
+        sourcePreferences.pinnedSources.getAndSet { current ->
+            if (pinned) current + ids else current - ids
+        }
+    }
+
+    /** Batch hide (disable) for the selection mode; local source is never hidden. */
+    fun hideSources(sources: List<Source>) {
+        toggleSource.await(sources.filter { !it.isLocal() }.map { it.id }, enable = false)
+    }
+
+    /** Applies one category set to every selected source. */
+    fun setSourcesCategories(sources: List<Source>, categoryIds: Set<Long>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            sources.forEach { setSourceCategories.await(it, categoryIds) }
         }
     }
 

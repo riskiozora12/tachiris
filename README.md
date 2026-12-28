@@ -11,7 +11,7 @@ TachiRust is a lightweight manga reader for Android, built with a Rust core for 
 - **Extensions stay yours** — extensions are installed as regular system apps, never hidden inside the reader, so removing the reader never removes them. Trust-all and automatic extension updates are built in.
 - **No trackers** — no analytics or tracking libraries.
 - **Self-updating** — the app checks for its own updates from this repository's releases.
-- **104 interface languages** and separate **64-bit and 32-bit APKs**, so older devices are not left behind.
+- **68 interface languages** and separate **64-bit and 32-bit APKs**, so older devices are not left behind.
 
 ## Download
 
@@ -21,6 +21,8 @@ Get the latest APK from the [Releases](https://github.com/riskiozora12/tachiris/
 - **32-bit** (`tachiris-arm32.apk`) for older devices
 
 The app checks for its own updates from this repository, so installing once is enough.
+
+Current version: **2.0.0**. Since 2.0.0 the native libraries are compressed inside the APK, so the download is much smaller; in exchange the installed size is larger (the libraries are extracted at install time) and installing takes slightly longer.
 
 ## Highlights
 
@@ -33,7 +35,7 @@ The app checks for its own updates from this repository, so installing once is e
 - **Per-source settings** — proxy and custom DNS per source, tag filtering for sources without genre filters, and an optional data-saver mode.
 - **Rust image core** — double-page splitting, rotation, merging, and long-strip handling run in native Rust with strict memory budgets and safe fallbacks.
 - **Automatic backup** and a storage manager for offline chapters.
-- **104 interface languages** included.
+- **68 interface languages** included.
 
 ## Install
 

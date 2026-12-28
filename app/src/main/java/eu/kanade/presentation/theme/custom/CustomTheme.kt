@@ -1,0 +1,255 @@
+package eu.kanade.presentation.theme.custom
+
+import android.content.Context
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * SY-specific file
+ *
+ * Downloadable themes (300 in the catalog). One small JSON per theme; the
+ * wallpaper is procedural and rendered in-app from the JSON, so nothing large
+ * is ever downloaded. The catalog lives in this repo under `themes/` and is
+ * fetched from the raw GitHub URL; a copy of the catalog is bundled in assets
+ * so the gallery and applying a theme still work before that folder is pushed
+ * or while offline. A downloaded theme is cached in filesDir and then works
+ * fully offline. Turning the theme off (or resetting) returns to the exact
+ * previous default UI; the app logo/icon is never touched.
+ */
+data class CustomTheme(
+    val id: String,
+    val name: String,
+    val category: String,
+    val background: Color,
+    val surface: Color,
+    val surfaceVariant: Color,
+    val primary: Color,
+    val accent: Color,
+    val text: Color,
+    val textSecondary: Color,
+    val outline: Color,
+    val pattern: String,
+    val seed: Long,
+    val gradient: List<Color>,
+    val overlayDarkOpacity: Float,
+    val blurDp: Int,
+    /** Raw JSON this theme was parsed from, kept so it can be cached/applied verbatim. */
+    val rawJson: String,
+) {
+    val isDark: Boolean get() = background.luminance() < 0.5f
+
+    fun colorScheme(): ColorScheme {
+        val onPrimary = if (primary.luminance() > 0.45f) Color.Black else Color.White
+        val onAccent = if (accent.luminance() > 0.45f) Color.Black else Color.White
+        val base = if (isDark) darkColorScheme() else lightColorScheme()
+        return base.copy(
+            primary = primary,
+            onPrimary = onPrimary,
+            primaryContainer = lerp(surfaceVariant, primary, 0.35f),
+            onPrimaryContainer = text,
+            secondary = accent,
+            onSecondary = onAccent,
+            secondaryContainer = lerp(surfaceVariant, accent, 0.3f),
+            onSecondaryContainer = text,
+            tertiary = accent,
+            onTertiary = onAccent,
+            tertiaryContainer = lerp(surface, accent, 0.25f),
+            onTertiaryContainer = text,
+            background = background,
+            onBackground = text,
+            surface = surface,
+            onSurface = text,
+            surfaceVariant = surfaceVariant,
+            onSurfaceVariant = textSecondary,
+            surfaceTint = primary,
+            inverseSurface = text,
+            inverseOnSurface = background,
+            inversePrimary = primary,
+            outline = outline,
+            outlineVariant = lerp(outline, surface, 0.5f),
+            surfaceBright = lerp(surface, text, 0.08f),
+            surfaceDim = lerp(surface, background, 0.5f),
+            surfaceContainerLowest = lerp(background, Color.Black, if (isDark) 0.25f else 0f),
+            surfaceContainerLow = lerp(background, surface, 0.5f),
+            surfaceContainer = surface,
+            surfaceContainerHigh = lerp(surface, surfaceVariant, 0.5f),
+            surfaceContainerHighest = surfaceVariant,
+        )
+    }
+
+    /** Card/dialog corner radius follows the theme family, so shape changes too, not only color. */
+    fun shapes(): Shapes {
+        val radius = when (category) {
+            "Sakura" -> 28
+            "Aurora", "Galaxy" -> 22
+            "Tropis", "Ocean", "Bambu", "Hutan" -> 18
+            "Charcoal", "Espresso" -> 8
+            "Kota" -> 4
+            else -> 14
+        }
+        return Shapes(
+            extraSmall = RoundedCornerShape((radius / 3).dp),
+            small = RoundedCornerShape((radius / 2).dp),
+            medium = RoundedCornerShape(radius.dp),
+            large = RoundedCornerShape((radius + 6).dp),
+            extraLarge = RoundedCornerShape((radius + 14).dp),
+        )
+    }
+
+    /**
+     * The catalog JSON carries no font field, so the family is derived from the
+     * category using fonts already on the device (no download). Headlines get
+     * the character family; body text stays readable.
+     */
+    fun typography(): Typography {
+        val headlineFamily = when (category) {
+            "Sakura", "Espresso" -> FontFamily.Serif
+            "Galaxy", "Kota", "Charcoal" -> FontFamily.Monospace
+            else -> FontFamily.SansSerif
+        }
+        val base = Typography()
+        fun TextStyle.headline() = copy(fontFamily = headlineFamily)
+        return base.copy(
+            displayLarge = base.displayLarge.headline(),
+            displayMedium = base.displayMedium.headline(),
+            displaySmall = base.displaySmall.headline(),
+            headlineLarge = base.headlineLarge.headline(),
+            headlineMedium = base.headlineMedium.headline(),
+            headlineSmall = base.headlineSmall.headline(),
+            titleLarge = base.titleLarge.headline(),
+            titleMedium = base.titleMedium.headline(),
+            titleSmall = base.titleSmall.headline(),
+        )
+    }
+
+    companion object {
+        fun parse(json: String): CustomTheme? = runCatching {
+            val root = JSONObject(json)
+            val colors = root.getJSONObject("colors")
+            val wallpaper = root.optJSONObject("wallpaper") ?: JSONObject()
+            val gradientArray: JSONArray = wallpaper.optJSONArray("gradient") ?: JSONArray()
+            val gradient = (0 until gradientArray.length()).map { parseColor(gradientArray.getString(it)) }
+            CustomTheme(
+                id = root.getString("id"),
+                name = root.optString("name", root.getString("id")),
+                category = root.optString("category", ""),
+                background = parseColor(colors.getString("background")),
+                surface = parseColor(colors.getString("surface")),
+                surfaceVariant = parseColor(colors.getString("surface_variant")),
+                primary = parseColor(colors.getString("primary")),
+                accent = parseColor(colors.optString("accent", colors.getString("primary"))),
+                text = parseColor(colors.getString("text")),
+                textSecondary = parseColor(colors.optString("text_secondary", colors.getString("text"))),
+                outline = parseColor(colors.optString("outline", colors.getString("surface_variant"))),
+                pattern = wallpaper.optString("pattern", "gradient"),
+                seed = wallpaper.optLong("seed", 0L),
+                gradient = gradient.ifEmpty { listOf(parseColor(colors.getString("background"))) },
+                overlayDarkOpacity = wallpaper.optDouble("overlay_dark_opacity", 0.55).toFloat(),
+                blurDp = wallpaper.optInt("blur_dp", 12),
+                rawJson = json,
+            )
+        }.getOrNull()
+
+        private fun parseColor(hex: String): Color {
+            val value = hex.removePrefix("#").toLong(16)
+            return if (hex.removePrefix("#").length <= 6) {
+                Color(0xFF000000 or value)
+            } else {
+                Color(value)
+            }
+        }
+    }
+}
+
+object CustomThemeStore {
+
+    /** Raw catalog in this repo (themes/ at the repo root, branch main). */
+    const val CATALOG_URL = "https://raw.githubusercontent.com/riskiozora12/tachiris/main/themes/catalog.json"
+    private const val THEME_BASE_URL = "https://raw.githubusercontent.com/riskiozora12/tachiris/main/themes/"
+
+    private fun dir(context: Context): File = File(context.filesDir, "custom-themes").apply { mkdirs() }
+
+    fun themeFile(context: Context, id: String): File = File(dir(context), "$id.json")
+
+    fun isDownloaded(context: Context, id: String): Boolean = themeFile(context, id).exists()
+
+    fun downloadedIds(context: Context): Set<String> =
+        dir(context).listFiles()?.map { it.name.removeSuffix(".json") }?.toSet().orEmpty()
+
+    private fun catalogCacheFile(context: Context): File = File(dir(context), "catalog-cache.json")
+
+    /** Bundled catalog: the gallery works before the online catalog exists and while offline. */
+    fun bundledCatalog(context: Context): List<CustomTheme> = runCatching {
+        val json = context.assets.open("themes/catalog.json").bufferedReader().use { it.readText() }
+        parseCatalog(json)
+    }.getOrDefault(emptyList())
+
+    fun cachedCatalog(context: Context): List<CustomTheme> {
+        val cache = catalogCacheFile(context)
+        if (cache.exists()) {
+            val parsed = runCatching { parseCatalog(cache.readText()) }.getOrDefault(emptyList())
+            if (parsed.isNotEmpty()) return parsed
+        }
+        return bundledCatalog(context)
+    }
+
+    /** Fetches the online catalog and caches it. Returns null when unreachable; caller keeps the cache/bundle. */
+    fun downloadCatalog(context: Context): List<CustomTheme>? {
+        val json = fetch("$CATALOG_URL") ?: return null
+        val parsed = parseCatalog(json)
+        if (parsed.isEmpty()) return null
+        runCatching { catalogCacheFile(context).writeText(json) }
+        return parsed
+    }
+
+    /**
+     * Downloads one theme JSON into the cache. When the network copy is
+     * unreachable, falls back to the catalog entry the user already sees and
+     * caches that, so applying never dead-ends offline. Returns true when the
+     * fresh online copy was used.
+     */
+    fun downloadTheme(context: Context, theme: CustomTheme): Boolean {
+        val json = fetch("$THEME_BASE_URL${theme.id}.json")
+        val parsed = json?.let { CustomTheme.parse(it) }
+        return if (parsed != null && parsed.id == theme.id) {
+            runCatching { themeFile(context, theme.id).writeText(json) }
+            true
+        } else {
+            runCatching { themeFile(context, theme.id).writeText(theme.rawJson) }
+            false
+        }
+    }
+
+    fun parseCatalog(json: String): List<CustomTheme> = runCatching {
+        val themes = JSONObject(json).getJSONArray("themes")
+        (0 until themes.length()).mapNotNull { CustomTheme.parse(themes.getJSONObject(it).toString()) }
+    }.getOrDefault(emptyList())
+
+    private fun fetch(url: String): String? = runCatching {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.connectTimeout = 10_000
+        connection.readTimeout = 15_000
+        connection.setRequestProperty("User-Agent", "TachiRust")
+        try {
+            if (connection.responseCode !in 200..299) return null
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
+    }.getOrNull()
+}

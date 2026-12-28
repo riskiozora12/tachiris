@@ -26,6 +26,7 @@ import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.chapter.service.ChapterRecognition
 import tachiyomi.domain.history.interactor.UpsertHistory
 import tachiyomi.domain.history.model.HistoryUpdate
+import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.repository.MangaMergeRepository
@@ -48,6 +49,7 @@ class SyncChaptersWithSource(
     private val syncPreferences: SyncPreferences,
     private val mangaMergeRepository: MangaMergeRepository,
     private val upsertHistory: UpsertHistory,
+    private val historyRepository: HistoryRepository,
     // SY <--
 ) {
 
@@ -171,7 +173,34 @@ class SyncChaptersWithSource(
             }
         }
 
-        val removedChapters = dbChapters.filterNot { it.url in sourceUrls }
+        val missingChapters = dbChapters.filterNot { it.url in sourceUrls }
+
+        // A source answering with a partial list (pagination break, truncated
+        // response) must not wipe the database chapters and reading history
+        // that the missing entries carry. Automatic updates refuse a list
+        // that drops most of a large catalogue; a manual refresh is the
+        // user's explicit override.
+        if (isPartialChapterList(dbChapters.size, sourceUrls.size, missingChapters.size, manualFetch)) {
+            throw IllegalStateException(
+                "Source returned ${sourceUrls.size} chapters for a manga with " +
+                    "${dbChapters.size} known chapters; refusing to delete " +
+                    "${missingChapters.size} chapters from a partial list",
+            )
+        }
+
+        // Chapters the source stopped listing but that carry user data — a
+        // bookmark or a finished download — are kept instead of deleted, so
+        // bookmark, reading position, history and the download survive until
+        // the source lists them again (or the user removes both).
+        val removedChapters = missingChapters.filterNot { chapter ->
+            chapter.bookmark || downloadManager.isChapterDownloaded(
+                chapter.name,
+                chapter.scanlator,
+                chapter.url,
+                /* SY --> */ manga.ogTitle /* SY <-- */,
+                manga.source,
+            )
+        }
 
         // The source no longer lists these, so their queued downloads could only fail
         removedChapters.mapNotNull { downloadManager.getQueuedDownloadOrNull(it.id) }
@@ -214,6 +243,12 @@ class SyncChaptersWithSource(
         val deletedChapterNumberDateFetchMap = removedChapters.sortedByDescending { it.dateFetch }
             .associate { it.chapterNumber to it.dateFetch }
 
+        // Reading position of a chapter that comes back under a new URL
+        val deletedChapterNumberLastPageMap = removedChapters
+            .filter { it.isRecognizedNumber && it.lastPageRead > 0 }
+            .groupBy { it.chapterNumber }
+            .mapValues { (_, chapters) -> chapters.maxOf { it.lastPageRead } }
+
         val markDuplicateAsRead = libraryPreferences.markDuplicateReadChapterAsRead.get()
             .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_NEW)
 
@@ -233,6 +268,10 @@ class SyncChaptersWithSource(
             chapter = chapter.copy(
                 read = chapter.chapterNumber in deletedReadChapterNumbers,
                 bookmark = chapter.chapterNumber in deletedBookmarkedChapterNumbers,
+                lastPageRead = maxOf(
+                    chapter.lastPageRead,
+                    deletedChapterNumberLastPageMap[chapter.chapterNumber] ?: 0,
+                ),
             )
 
             // Try to to use the fetch date of the original entry to not pollute 'Updates' tab
@@ -282,6 +321,55 @@ class SyncChaptersWithSource(
         }
         // SY <--
 
+        // A chapter that returns under a new URL keeps its download: rename
+        // the folder/archive from the removed entry to the new one instead
+        // of leaving it orphaned for cleanup to delete. History rows of the
+        // removed entries are captured now, before the delete cascades.
+        val removedByNumber = removedChapters
+            .filter { it.isRecognizedNumber }
+            .groupBy { it.chapterNumber }
+        val historyByChapterId = if (removedChapters.isEmpty()) {
+            emptyMap()
+        } else {
+            historyRepository.getHistoryByMangaId(manga.id).associateBy { it.chapterId }
+        }
+        val inheritedHistoryByUrl = mutableMapOf<String, HistoryUpdate>()
+        for (newChapter in chaptersToAdd) {
+            if (!newChapter.isRecognizedNumber) continue
+            val predecessors = removedByNumber[newChapter.chapterNumber].orEmpty()
+            if (predecessors.isEmpty()) continue
+            val downloadedPredecessor = predecessors.firstOrNull { predecessor ->
+                downloadManager.isChapterDownloaded(
+                    predecessor.name,
+                    predecessor.scanlator,
+                    predecessor.url,
+                    /* SY --> */ manga.ogTitle /* SY <-- */,
+                    manga.source,
+                )
+            }
+            if (downloadedPredecessor != null &&
+                !downloadManager.isChapterDownloaded(
+                    newChapter.name,
+                    newChapter.scanlator,
+                    newChapter.url,
+                    /* SY --> */ manga.ogTitle /* SY <-- */,
+                    manga.source,
+                )
+            ) {
+                downloadManager.renameChapter(source, manga, downloadedPredecessor, newChapter)
+            }
+            predecessors.mapNotNull { historyByChapterId[it.id] }
+                .filter { it.readAt != null }
+                .maxByOrNull { it.readAt!! }
+                ?.let { history ->
+                    inheritedHistoryByUrl[newChapter.url] = HistoryUpdate(
+                        chapterId = -1,
+                        readAt = history.readAt!!,
+                        sessionReadDuration = history.readDuration.coerceAtLeast(0),
+                    )
+                }
+        }
+
         // SY -->
         val tombstoneKey = { chapter: Chapter -> chapterTombstoneKey(manga.source, manga.url, chapter.url) }
         syncPreferences.rememberDeletedChapters(removedChapters.map(tombstoneKey))
@@ -293,6 +381,14 @@ class SyncChaptersWithSource(
         )
         // SY -->
         syncPreferences.forgetDeletedChapters(added.map(tombstoneKey))
+        if (inheritedHistoryByUrl.isNotEmpty()) {
+            val inheritedHistory = added.mapNotNull { chapter ->
+                inheritedHistoryByUrl[chapter.url]?.copy(chapterId = chapter.id)
+            }
+            if (inheritedHistory.isNotEmpty()) {
+                upsertHistory.awaitAll(inheritedHistory)
+            }
+        }
         if (inheritedReadUrls.isNotEmpty()) {
             val inheritedHistory = added.mapNotNull { chapter ->
                 if (chapter.url in inheritedReadUrls) {
@@ -328,4 +424,20 @@ class SyncChaptersWithSource(
 
         return added.filterNot { it.url in changedOrDuplicateReadUrls || it.isExcluded() }
     }
+}
+
+/**
+ * A chapter list is treated as partial when an automatic update would delete
+ * more than half of a large known catalogue at once. Small catalogues and
+ * manual refreshes are exempt: there a mass removal can be real, and the
+ * user asked for it explicitly.
+ */
+internal fun isPartialChapterList(
+    dbChapterCount: Int,
+    sourceChapterCount: Int,
+    removedChapterCount: Int,
+    manualFetch: Boolean,
+): Boolean {
+    if (manualFetch || dbChapterCount < 20) return false
+    return removedChapterCount > dbChapterCount / 2 && sourceChapterCount < dbChapterCount / 2
 }

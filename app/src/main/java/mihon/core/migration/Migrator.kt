@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 
 object Migrator {
 
@@ -17,12 +18,29 @@ object Migrator {
         migrations: List<Migration>,
         dryrun: Boolean = false,
         onMigrationComplete: () -> Unit,
+        // SY -->
+        beforeMigrations: (suspend () -> Unit)? = null,
+        onMigrationFailure: (() -> Unit)? = null,
+        // SY <--
     ) {
         val migrationContext = MigrationContext(dryrun, old)
         val migrationJobFactory = MigrationJobFactory(migrationContext, scope)
         val migrationStrategyFactory = MigrationStrategyFactory(migrationJobFactory, onMigrationComplete)
         val strategy = migrationStrategyFactory.create(old, new)
-        result = strategy(migrations)
+        // SY -->
+        // The pre-update backup must finish before any migration mutates
+        // data, and a failed migration must be reported instead of leaving
+        // the app silently half-migrated (the version code is not recorded,
+        // so it retries on the next launch).
+        result = scope.async {
+            beforeMigrations?.invoke()
+            val migrated = strategy(migrations).await()
+            if (!migrated && old in 1 until new) {
+                onMigrationFailure?.invoke()
+            }
+            migrated
+        }
+        // SY <--
     }
 
     suspend fun await(): Boolean {

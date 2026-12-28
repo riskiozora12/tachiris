@@ -21,6 +21,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+// SY -->
+import kotlinx.coroutines.flow.flow
+// SY <--
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -30,6 +33,9 @@ import logcat.LogPriority
 import mihon.core.common.utils.mutate
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.interactor.GetFavorites
+// SY -->
+import tachiyomi.domain.manga.interactor.GetReadMangaNotInLibraryView
+// SY <--
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import kotlin.time.Duration.Companion.seconds
@@ -39,6 +45,9 @@ class MigrateMangaViewModel(
     @Assisted private val sourceId: Long,
     private val sourceManager: SourceManager,
     private val getFavorites: GetFavorites,
+    // SY -->
+    private val getReadMangaNotInLibraryView: GetReadMangaNotInLibraryView,
+    // SY <--
 ) : ViewModel() {
 
     @AssistedFactory
@@ -55,6 +64,26 @@ class MigrateMangaViewModel(
 
     private val selection = MutableStateFlow(emptySet<Long>())
 
+    // SY -->
+    private val mode = MutableStateFlow(Mode.Library)
+
+    // Read entries that are not in the library: their history, read state
+    // and bookmarks can be migrated in bulk just like library entries.
+    private val historyTitles = flow {
+        val read = try {
+            getReadMangaNotInLibraryView.await()
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e)
+            emptyList()
+        }
+        emit(
+            read.map { it.manga }
+                .filter { it.source == sourceId }
+                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title }),
+        )
+    }
+    // SY <--
+
     private val favorites = getFavorites.subscribe(sourceId)
         .catch {
             logcat(LogPriority.ERROR, it)
@@ -67,9 +96,21 @@ class MigrateMangaViewModel(
 
     val state: StateFlow<State> = combine(
         favorites,
+        // SY -->
+        historyTitles,
+        mode,
+        // SY <--
         selection,
-    ) { titleList, selection ->
-        State(source = source.await(), selection = selection, titleList = titleList)
+    ) { titleList, historyList, mode, selection ->
+        State(
+            source = source.await(),
+            selection = selection,
+            titleList = titleList,
+            // SY -->
+            historyList = historyList,
+            mode = mode,
+            // SY <--
+        )
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -86,15 +127,43 @@ class MigrateMangaViewModel(
         selection.update { emptySet() }
     }
 
+    // SY -->
+    fun setMode(mode: Mode) {
+        this.mode.update { mode }
+    }
+
+    fun selectAllVisible() {
+        val visible = state.value.titles.map { it.id }.toSet()
+        selection.update { it + visible }
+    }
+
+    enum class Mode { Library, History }
+    // SY <--
+
     @Immutable
     data class State(
         val source: Source? = null,
         val selection: Set<Long> = emptySet(),
         private val titleList: List<Manga>? = null,
+        // SY -->
+        private val historyList: List<Manga>? = null,
+        val mode: Mode = Mode.Library,
+        // SY <--
     ) {
 
         val titles: List<Manga>
-            get() = titleList ?: listOf()
+            // SY -->
+            get() = when (mode) {
+                Mode.Library -> titleList ?: listOf()
+                Mode.History -> historyList ?: listOf()
+            }
+
+            val libraryCount: Int
+                get() = titleList?.size ?: 0
+
+            val historyCount: Int
+                get() = historyList?.size ?: 0
+            // SY <--
 
         val isLoading: Boolean
             get() = source == null || titleList == null

@@ -601,6 +601,7 @@ object ImageUtil {
 
         val imageBitmap = imageDecodeResult.toBitmap()
         canvas.drawBitmap(imageBitmap, imageBitmap.rect, upperPart, null)
+        imageBitmap.recycle()
         progressCallback?.invoke(98)
         val bottomPart = Rect(
             if (!isLTR) 0 else width + centerMargin,
@@ -611,10 +612,12 @@ object ImageUtil {
 
         val imageBitmap2 = imageDecodeResult2.toBitmap()
         canvas.drawBitmap(imageBitmap2, imageBitmap2.rect, bottomPart, null)
+        imageBitmap2.recycle()
         progressCallback?.invoke(99)
 
         val output = Buffer()
         result.compress(Bitmap.CompressFormat.JPEG, 100, output.outputStream())
+        result.recycle()
         progressCallback?.invoke(100)
         return output
     }

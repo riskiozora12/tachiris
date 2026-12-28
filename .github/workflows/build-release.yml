@@ -47,6 +47,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Spotless apply check
         run: ./gradlew spotlessApply 2>&1 | tee -a /tmp/build.log
+      - name: Unit tests mega update
+        run: |
+          set -o pipefail
+          ./gradlew :app:testFossDebugUnitTest :core:common:test --max-workers=2 2>&1 | tee -a /tmp/build.log
       - name: Build foss R8 unsigned (arm64+arm32)
         run: |
           set -o pipefail

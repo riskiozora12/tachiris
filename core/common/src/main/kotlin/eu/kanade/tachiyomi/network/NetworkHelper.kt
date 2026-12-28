@@ -50,6 +50,10 @@ open /* SY <-- */ class NetworkHelper(
         if (preferences.verboseLogging.get()) {
             val httpLoggingInterceptor = HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.HEADERS
+                // Session cookies are credentials; they never go to the log,
+                // even when the user turned sensitive-header redaction off.
+                redactHeader("Cookie")
+                redactHeader("Set-Cookie")
                 if (preferences.redactSensitiveHeaders.get()) {
                     redactHeader("Authorization")
                     redactHeader("Auth")

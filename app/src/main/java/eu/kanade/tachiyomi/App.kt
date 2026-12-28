@@ -55,6 +55,10 @@ import eu.kanade.tachiyomi.data.coil.MangaCoverKeyer
 import eu.kanade.tachiyomi.data.coil.MangaKeyer
 import eu.kanade.tachiyomi.data.coil.PagePreviewFetcher
 import eu.kanade.tachiyomi.data.coil.PagePreviewKeyer
+import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.backup.create.BackupCreator
+import eu.kanade.tachiyomi.data.backup.create.BackupOptions
+import eu.kanade.tachiyomi.data.backup.create.EmptyBackupException
 import eu.kanade.tachiyomi.data.maintenance.DatabaseMaintenanceWorker
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.PendingTombstones
@@ -157,6 +161,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     // Item 3/S2: only the async file logger uses this, so it is resolved from Dispatchers.IO
     // instead of being constructed before the first frame.
     @Inject private lateinit var storageManager: Lazy<StorageManager>
+
+    @Inject private lateinit var backupCreatorFactory: Lazy<BackupCreator.Factory>
+
+    @Inject private lateinit var backupNotifier: Lazy<BackupNotifier>
     // SY <--
 
     @Inject @AppCoroutineScope
@@ -304,19 +312,54 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // SY -->
         val preference = preferenceStore.getInt(Preference.appStateKey("eh_last_version_code"), 0)
         // SY <--
+        val oldVersion = preference.get()
         logcat {
-            "Migration from ${preference.get()} to ${BuildConfig.VERSION_CODE} with ${migrations.size} migration(s)"
+            "Migration from $oldVersion to ${BuildConfig.VERSION_CODE} with ${migrations.size} migration(s)"
         }
         Migrator.initialize(
-            old = preference.get(),
+            old = oldVersion,
             new = BuildConfig.VERSION_CODE,
             migrations = migrations.toList(),
             onMigrationComplete = {
                 logcat { "Updating last version to ${BuildConfig.VERSION_CODE}" }
                 preference.set(BuildConfig.VERSION_CODE)
             },
+            // SY -->
+            // Snapshot the library before the first launch after an update
+            // migrates anything; a failed snapshot warns but does not block
+            // the update.
+            beforeMigrations = if (oldVersion in 1 until BuildConfig.VERSION_CODE) {
+                { createPreUpdateBackup() }
+            } else {
+                null
+            },
+            onMigrationFailure = {
+                logcat(LogPriority.ERROR) { "Migration from $oldVersion failed; will retry on next launch" }
+                backupNotifier.value.showMigrationFailed()
+            },
+            // SY <--
         )
     }
+
+    // SY -->
+    private suspend fun createPreUpdateBackup() {
+        val dir = storageManager.value.getAutomaticBackupsDirectory()?.uri
+        if (dir == null) {
+            logcat(LogPriority.ERROR) { "Pre-update backup skipped: no automatic backups folder" }
+            backupNotifier.value.showBackupError("No automatic backups folder is set")
+            return
+        }
+        try {
+            backupCreatorFactory.value.create(isAutoBackup = true).backup(dir, BackupOptions())
+            logcat { "Pre-update backup created" }
+        } catch (e: EmptyBackupException) {
+            logcat { "Pre-update backup skipped: library is empty" }
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "Pre-update backup failed" }
+            backupNotifier.value.showBackupError(e.message)
+        }
+    }
+    // SY <--
 
     override fun newImageLoader(context: Context): ImageLoader {
         return ImageLoader.Builder(this).apply {

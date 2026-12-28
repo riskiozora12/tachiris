@@ -318,7 +318,7 @@ fun WebViewScreenContent(
                                     .clip(MaterialTheme.shapes.small)
                                     .clickable {
                                         uriHandler.openUri(
-                                            "https://github.com/riskiozora12/makefun-git-forge-01/releases/tag/gabung-rust-debug",
+                                            "https://github.com/riskiozora12/tachiris",
                                         )
                                     },
                             )

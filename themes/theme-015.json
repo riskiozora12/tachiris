@@ -1,0 +1,39 @@
+{
+ "id": "theme-015",
+ "name": "Gunung Fog",
+ "category": "Gunung",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#142515",
+  "surface": "#223723",
+  "surface_variant": "#2F4635",
+  "primary": "#5ED19F",
+  "accent": "#4EE0D5",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D513E"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "circles",
+  "seed": 1014,
+  "gradient": [
+   "#0E200F",
+   "#274E3F",
+   "#1A2B2F"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-015.jpg",
+ "size_bytes_estimate": 1800
+}
