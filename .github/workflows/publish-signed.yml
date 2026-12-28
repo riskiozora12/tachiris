@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['publish-*']
-    paths: ['signed-parts-v201/**']
+    paths: ['signed-parts-v210/**']
 permissions:
   contents: write
 jobs:
@@ -11,19 +11,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Assemble, verify, publish v2.0.1
+      - name: Assemble, verify, publish v2.1.0
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Audit fix: this workflow only ever publishes v2.0.1 and never
-          # overwrites an existing asset. If v2.0.1 already exists, every
+          # Audit fix: this workflow only ever publishes v2.1.0 and never
+          # overwrites an existing asset. If v2.1.0 already exists, every
           # existing asset must match the local sha256 exactly; a mismatch
           # fails the run instead of clobbering a published release.
-          TAG=v2.0.1
-          cat signed-parts-v201/tachiris.apk.part* > tachiris.apk
-          cat signed-parts-v201/tachiris-arm32.apk.part* > tachiris-arm32.apk
-          sha256sum -c signed-parts-v201/sha256.txt
+          TAG=v2.1.0
+          cat signed-parts-v210/tachiris.apk.part* > tachiris.apk
+          cat signed-parts-v210/tachiris-arm32.apk.part* > tachiris-arm32.apk
+          sha256sum -c signed-parts-v210/sha256.txt
           ls -l tachiris.apk tachiris-arm32.apk
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $TAG already exists; verifying assets, uploading only missing ones"
@@ -45,6 +45,6 @@ jobs:
             gh release create "$TAG" tachiris.apk tachiris-arm32.apk \
               --repo "$GITHUB_REPOSITORY" \
               --target main \
-              --title "TachiRust 2.0.1" \
-              --notes-file signed-parts-v201/release-notes-v201.md
+              --title "TachiRust 2.1.0" \
+              --notes-file signed-parts-v210/release-notes-v210.md
           fi
