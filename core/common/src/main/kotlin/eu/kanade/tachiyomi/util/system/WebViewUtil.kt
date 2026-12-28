@@ -23,19 +23,19 @@ object WebViewUtil {
 
     const val MINIMUM_WEBVIEW_VERSION = 118
 
-    private const val MINIMUM_USER_AGENT_CHROME_VERSION = 149
-
-    fun getDefaultUserAgent(): String {
-        val webViewVersion = try {
+    // SY -->
+    /** Major version of the installed WebView engine, or null when it cannot be read. */
+    fun webViewChromeVersion(): Int? {
+        return try {
             WebView.getCurrentWebViewPackage()?.versionName?.substringBefore('.')?.toIntOrNull()
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
             null
         }
-        val chromeVersion = maxOf(webViewVersion ?: 0, MINIMUM_USER_AGENT_CHROME_VERSION)
-        return "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) " +
-            "Chrome/$chromeVersion.0.0.0 Mobile Safari/537.36"
     }
+
+    fun getDefaultUserAgent(): String = userAgentForChromeVersion(webViewChromeVersion())
+    // SY <--
 
     /**
      * Uses the WebView's user agent string to create something similar to what Chrome on Android
@@ -144,11 +144,27 @@ fun WebView.setUserAgent(userAgent: String) {
                 .build()
         }
 
+        // SY -->
+        // The hints must describe the same device the user agent claims:
+        // platform Android, model K, mobile=true for the reduced mobile UA.
+        // Left inherited, they keep advertising the real device and
+        // contradict the UA, which Cloudflare reads as a spoof.
+        val profile = clientHintProfile(userAgent)
+        // SY <--
         WebSettingsCompat.setUserAgentMetadata(
             settings,
             UserAgentMetadata.Builder(metadata)
                 .setBrandVersionList(brandVersionList)
                 .setFullVersion(hintFullVersion)
+                // SY -->
+                .setPlatform(profile.platform)
+                .setPlatformVersion(profile.platformVersion)
+                .setModel(profile.model)
+                .setMobile(profile.mobile)
+                .setArchitecture(if (profile.mobile) "" else metadata.architecture.orEmpty())
+                .setBitness(if (profile.mobile) "" else metadata.bitness.orEmpty())
+                .setWow64(false)
+                // SY <--
                 .build(),
         )
     } catch (e: Exception) {
@@ -180,6 +196,91 @@ private val unsafeHeaderNames = listOf(
     // Renderer is killed if it doesn't match the request initiator
     "origin",
 )
+
+// SY -->
+/**
+ * The reduced Chrome-on-Android user agent for engine [chromeVersion]. The
+ * version is the real WebView engine's: claiming a newer one than the
+ * engine runs (an earlier build floored this at 149) makes Cloudflare loop
+ * its challenge on phones whose WebView is older than the claim.
+ */
+internal fun userAgentForChromeVersion(chromeVersion: Int?): String {
+    val version = chromeVersion?.takeIf { it > 0 } ?: WebViewUtil.MINIMUM_WEBVIEW_VERSION
+    return "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) " +
+        "Chrome/$version.0.0.0 Mobile Safari/537.36"
+}
+
+private val GENERATED_USER_AGENT_REGEX =
+    """Mozilla/5\.0 \(Linux; Android 10; K\) AppleWebKit/537\.36 \(KHTML, like Gecko\) Chrome/(\d+)\.0\.0\.0 Mobile Safari/537\.36"""
+        .toRegex()
+
+/**
+ * A stored default user agent that this app generated in an older build is
+ * re-based on the current engine, so a stored Chrome/149 claim does not
+ * survive the update. Anything the user wrote themselves is kept as-is.
+ */
+internal fun sanitizedDefaultUserAgent(stored: String, engineChromeVersion: Int?): String {
+    val trimmed = stored.trim()
+    if (trimmed.isEmpty()) return userAgentForChromeVersion(engineChromeVersion)
+    val generatedVersion = GENERATED_USER_AGENT_REGEX.matchEntire(trimmed)?.groupValues?.get(1)?.toIntOrNull()
+    return if (generatedVersion != null && engineChromeVersion != null && generatedVersion != engineChromeVersion) {
+        userAgentForChromeVersion(engineChromeVersion)
+    } else {
+        trimmed
+    }
+}
+
+/** Whether [userAgent] claims a desktop browser rather than a phone. */
+fun isDesktopUserAgent(userAgent: String?): Boolean {
+    if (userAgent.isNullOrBlank()) return false
+    if ("Mobile" in userAgent || "Android" in userAgent || "iPhone" in userAgent || "iPad" in userAgent) {
+        return false
+    }
+    return "Windows" in userAgent || "Macintosh" in userAgent || "X11" in userAgent ||
+        "Linux x86_64" in userAgent || "CrOS" in userAgent
+}
+
+/**
+ * The user agent a WebView runs with. A source's desktop user agent is
+ * never used in the WebView: the engine is a phone WebView, and a
+ * cf_clearance earned under a desktop claim does not validate for the
+ * mobile OkHttp requests that follow (and the other way round). One
+ * mobile user agent for WebView and OkHttp keeps the clearance valid.
+ */
+fun webViewUserAgent(sourceUserAgent: String?, defaultUserAgent: String): String {
+    return if (sourceUserAgent.isNullOrBlank() || isDesktopUserAgent(sourceUserAgent)) {
+        defaultUserAgent
+    } else {
+        sourceUserAgent
+    }
+}
+
+/** The `Sec-CH-UA-*` values that agree with a claimed user agent. */
+internal data class ClientHintProfile(
+    val platform: String,
+    val platformVersion: String,
+    val model: String,
+    val mobile: Boolean,
+)
+
+internal fun clientHintProfile(userAgent: String): ClientHintProfile {
+    return if (!isDesktopUserAgent(userAgent) && ("Android" in userAgent || "Mobile" in userAgent)) {
+        val androidVersion = """Android (\d+)""".toRegex().find(userAgent)?.groupValues?.get(1) ?: "10"
+        ClientHintProfile(
+            platform = "Android",
+            platformVersion = "$androidVersion.0.0",
+            model = if ("; K)" in userAgent) "K" else "",
+            mobile = true,
+        )
+    } else if ("Windows" in userAgent) {
+        ClientHintProfile(platform = "Windows", platformVersion = "10.0.0", model = "", mobile = false)
+    } else if ("Macintosh" in userAgent) {
+        ClientHintProfile(platform = "macOS", platformVersion = "", model = "", mobile = false)
+    } else {
+        ClientHintProfile(platform = "Linux", platformVersion = "", model = "", mobile = false)
+    }
+}
+// SY <--
 
 /**
  * The brands Chrome [major] sends, as (brand, major version, full version), in Chrome's order. Chromium derives the

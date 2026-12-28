@@ -17,6 +17,9 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
+// SY -->
+import eu.kanade.tachiyomi.data.backup.BackupPasswordStore
+// SY <--
 import eu.kanade.tachiyomi.data.backup.create.BackupCreator
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.create.EmptyBackupException
@@ -65,6 +68,18 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
 
         setForegroundSafely()
 
+        // SY -->
+        // Same one-time in-memory password token as backup creation;
+        // the password never enters persisted WorkManager input data.
+        val passwordToken = inputData.getString(PASSWORD_TOKEN_KEY)
+        val password = passwordToken?.let { BackupPasswordStore.take(it) }
+        if (passwordToken != null && password == null) {
+            context.cancelNotification(Notifications.ID_RESTORE_PROGRESS)
+            notifier.showRestoreError("Backup password expired, please start the restore again")
+            return Result.failure()
+        }
+        // SY <--
+
         return try {
             withContext(Dispatchers.IO) {
                 // SY -->
@@ -77,7 +92,14 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
                 }
                 // SY <--
                 backupRestorerFactory.create(notifier = notifier, isSync = isSync)
-                    .restore(uri, options, /* SY --> */ inputData.replacesMangaCategories() /* SY <-- */)
+                    .restore(
+                        uri,
+                        options,
+                        /* SY --> */
+                        inputData.replacesMangaCategories(),
+                        password,
+                        /* SY <-- */
+                    )
             }
             Result.success()
         } catch (e: Exception) {
@@ -90,6 +112,9 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
                 Result.failure()
             }
         } finally {
+            // SY -->
+            password?.fill('\u0000')
+            // SY <--
             context.cancelNotification(Notifications.ID_RESTORE_PROGRESS)
         }
     }
@@ -139,9 +164,12 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
             uri: Uri,
             options: RestoreOptions,
             sync: Boolean = false,
+            // SY -->
+            password: CharArray? = null,
+            // SY <--
         ) {
             // SY -->
-            enqueue(workManager, uri, options, sync)
+            enqueue(workManager, uri, options, sync, password = password)
             // SY <--
         }
 
@@ -177,8 +205,9 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
             options: RestoreOptions,
             sync: Boolean,
             replacesMangaCategories: Boolean = false,
+            password: CharArray? = null,
         ): OneTimeWorkRequest {
-            val inputData = restoreInputData(uri.toString(), options, sync, replacesMangaCategories)
+            val inputData = restoreInputData(uri.toString(), options, sync, replacesMangaCategories, password)
             val request = OneTimeWorkRequestBuilder<BackupRestoreWorker>()
                 .addTag(TAG)
                 .setInputData(inputData)
@@ -200,14 +229,25 @@ private const val LOCATION_URI_KEY = "location_uri" // String
 private const val SYNC_KEY = "sync" // Boolean
 private const val REPLACES_MANGA_CATEGORIES_KEY = "replaces_manga_categories" // Boolean
 private const val OPTIONS_KEY = "options" // BooleanArray
+// SY -->
+private const val PASSWORD_TOKEN_KEY = "password_token" // String, one-time in-memory token
+// SY <--
 
 // SY -->
-internal fun restoreInputData(uri: String, options: RestoreOptions, sync: Boolean, replacesMangaCategories: Boolean): Data =
+internal fun restoreInputData(
+    uri: String,
+    options: RestoreOptions,
+    sync: Boolean,
+    replacesMangaCategories: Boolean,
+    password: CharArray? = null,
+): Data =
     workDataOf(
         LOCATION_URI_KEY to uri,
         SYNC_KEY to sync,
         REPLACES_MANGA_CATEGORIES_KEY to replacesMangaCategories,
         OPTIONS_KEY to options.asBooleanArray(),
+        PASSWORD_TOKEN_KEY to password?.takeIf { it.isNotEmpty() }
+            ?.let { BackupPasswordStore.put(it) },
     )
 
 internal fun Data.replacesMangaCategories(): Boolean = getBoolean(REPLACES_MANGA_CATEGORIES_KEY, false)

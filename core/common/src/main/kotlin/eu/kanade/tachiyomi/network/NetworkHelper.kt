@@ -96,5 +96,13 @@ open /* SY <-- */ class NetworkHelper(
     /* SY --> */
     open /* SY <-- */val cloudflareClient: OkHttpClient get() = client
 
-    fun defaultUserAgentProvider() = preferences.defaultUserAgent.get().trim()
+    // SY -->
+    // A default user agent stored by an older build may claim a Chrome
+    // version newer than the WebView engine; re-base it on the engine so
+    // OkHttp and the WebView send one truthful mobile user agent.
+    fun defaultUserAgentProvider(): String = eu.kanade.tachiyomi.util.system.sanitizedDefaultUserAgent(
+        preferences.defaultUserAgent.get(),
+        eu.kanade.tachiyomi.util.system.WebViewUtil.webViewChromeVersion(),
+    )
+    // SY <--
 }

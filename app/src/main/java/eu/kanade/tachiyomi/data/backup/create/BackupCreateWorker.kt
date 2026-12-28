@@ -18,6 +18,9 @@ import androidx.work.workDataOf
 import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
+// SY -->
+import eu.kanade.tachiyomi.data.backup.BackupPasswordStore
+// SY <--
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreWorker
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
@@ -63,10 +66,24 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
         val options = inputData.getBooleanArray(OPTIONS_KEY)?.let { BackupOptions.fromBooleanArray(it) }
             ?: BackupOptions()
 
+        // SY -->
+        // The password itself never enters WorkManager's persisted input
+        // data; only a one-time in-memory token does. If the process
+        // died in between, fail honestly instead of writing a plain
+        // backup the user believes is encrypted.
+        val passwordToken = inputData.getString(PASSWORD_TOKEN_KEY)
+        val password = passwordToken?.let { BackupPasswordStore.take(it) }
+        if (passwordToken != null && password == null) {
+            context.cancelNotification(Notifications.ID_BACKUP_PROGRESS)
+            notifier.showBackupError("Backup password expired, please create the backup again")
+            return Result.failure()
+        }
+        // SY <--
         return try {
             val location =
                 withContext(Dispatchers.IO) {
-                    backupCreatorFactory.create(isAutoBackup = isAutoBackup).backup(uri, options)
+                    backupCreatorFactory.create(isAutoBackup = isAutoBackup)
+                        .backup(uri, options, /* SY --> */ password /* SY <-- */)
                 }
             if (!isAutoBackup) {
                 notifier.showBackupComplete(UniFile.fromUri(context, location.toUri())!!)
@@ -79,6 +96,9 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
             notifier.showBackupError(e.message)
             Result.failure()
         } finally {
+            // SY -->
+            password?.fill('\u0000')
+            // SY <--
             context.cancelNotification(Notifications.ID_BACKUP_PROGRESS)
         }
     }
@@ -130,11 +150,22 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
             }
         }
 
-        fun startNow(context: Context, uri: Uri, options: BackupOptions) {
+        fun startNow(
+            context: Context,
+            uri: Uri,
+            options: BackupOptions,
+            // SY -->
+            password: CharArray? = null,
+            // SY <--
+        ) {
             val inputData = workDataOf(
                 IS_AUTO_BACKUP_KEY to false,
                 LOCATION_URI_KEY to uri.toString(),
                 OPTIONS_KEY to options.asBooleanArray(),
+                // SY -->
+                PASSWORD_TOKEN_KEY to password?.takeIf { it.isNotEmpty() }
+                    ?.let { BackupPasswordStore.put(it) },
+                // SY <--
             )
             val request = OneTimeWorkRequestBuilder<BackupCreateWorker>()
                 .addTag(TAG_MANUAL)
@@ -151,3 +182,6 @@ private const val TAG_MANUAL = "$TAG_AUTO:manual"
 private const val IS_AUTO_BACKUP_KEY = "is_auto_backup" // Boolean
 private const val LOCATION_URI_KEY = "location_uri" // String
 private const val OPTIONS_KEY = "options" // BooleanArray
+// SY -->
+private const val PASSWORD_TOKEN_KEY = "password_token" // String, one-time in-memory token
+// SY <--

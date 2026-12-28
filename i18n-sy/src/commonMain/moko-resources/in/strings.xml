@@ -658,4 +658,15 @@
     <string name="sleep_timer_finished">Timer tidur selesai</string>
     <string name="export_history">Riwayat baca</string>
     <string name="history_exported">Riwayat baca diekspor</string>
+
+    <!-- Backup terenkripsi -->
+    <string name="backup_encrypt_with_password">Enkripsi dengan password</string>
+    <string name="backup_encrypt_summary">Opsional. Tanpa password, backup ini tidak bisa dipulihkan, bahkan oleh aplikasi. Simpan password di tempat aman.</string>
+    <string name="backup_password">Password backup</string>
+    <string name="backup_password_confirm">Ulangi password</string>
+    <string name="backup_password_too_short">Password minimal 8 karakter</string>
+    <string name="backup_password_mismatch">Password tidak sama</string>
+    <string name="backup_encrypted_password_required">Backup ini terenkripsi. Masukkan password-nya untuk memulihkan.</string>
+    <string name="backup_wrong_password">Password salah. Tidak ada yang dipulihkan; data kamu sekarang tidak berubah.</string>
+    <string name="backup_password_check">Cek password</string>
 </resources>

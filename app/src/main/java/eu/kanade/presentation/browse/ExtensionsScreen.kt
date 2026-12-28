@@ -75,6 +75,10 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
+// SY -->
+import tachiyomi.presentation.core.components.fastScrollLabel
+import tachiyomi.presentation.core.components.fastScrollSectionsFor
+// SY <--
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
@@ -223,14 +227,38 @@ private fun ExtensionContent(
     BackHandler(enabled = selectionMode) { selectedKeys = emptySet() }
     // SY <--
 
+    // SY -->
+    // Letter rail on the right, same as the library, once there are
+    // enough extensions for it to help. Titles are aligned to the lazy
+    // list indexes: the optional warning row and each group header take
+    // a null slot.
+    val showInstallWarning = !installGranted && state.installer?.requiresSystemPermission == true
+    val extensionTitles = remember(state.items, showInstallWarning) {
+        buildList<String?> {
+            if (showInstallWarning) add(null)
+            state.items.forEach { (_, items) ->
+                add(null)
+                items.forEach { add(it.extension.name) }
+            }
+        }
+    }
+    val extensionSections = remember(extensionTitles) { fastScrollSectionsFor(extensionTitles) }
+    // SY <--
+
     Box(modifier = Modifier.fillMaxSize()) {
         FastScrollLazyColumn(
+            // SY -->
+            sections = extensionSections,
+            sectionLabelAt = { index ->
+                extensionTitles.getOrNull(index)?.let { fastScrollLabel(it) }
+            },
+            // SY <--
             contentPadding = contentPadding + topSmallPaddingValues +
                 // SY -->
                 if (selectionMode) PaddingValues(bottom = 132.dp) else PaddingValues(0.dp),
             // SY <--
         ) {
-            if (!installGranted && state.installer?.requiresSystemPermission == true) {
+            if (showInstallWarning) {
                 item(key = "extension-permissions-warning") {
                     WarningBanner(
                         textRes = MR.strings.ext_permission_install_apps_warning,

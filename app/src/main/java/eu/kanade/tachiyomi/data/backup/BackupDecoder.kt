@@ -9,12 +9,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.protobuf.ProtoBuf
+import okio.Buffer
 import okio.BufferedSource
 import okio.buffer
 import okio.gzip
 import okio.source
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
+// SY -->
+import tachiyomi.i18n.sy.SYMR
+// SY <--
 import java.io.IOException
 
 @Inject
@@ -22,11 +26,20 @@ class BackupDecoder(
     private val context: Context,
     private val parser: ProtoBuf,
 ) {
+    // SY -->
+    /** Whether [uri] is a password-encrypted backup (see [BackupEncryption]). */
+    fun isEncrypted(uri: Uri): Boolean {
+        return context.contentResolver.openInputStream(uri)?.use { inputStream ->
+            BackupEncryption.isEncrypted(inputStream)
+        } ?: false
+    }
+    // SY <--
+
     /**
      * Decode everything but the entries of a potentially-gzipped backup, counting the entries without decoding them.
      */
-    fun decodeMetadata(uri: Uri): Metadata {
-        return read(uri) { reader ->
+    fun decodeMetadata(uri: Uri, /* SY --> */ password: CharArray? = null /* SY <-- */): Metadata {
+        return read(uri, /* SY --> */ password /* SY <-- */) { reader ->
             orInvalid {
                 var entryCount = 0
                 while (reader.nextEntry()) {
@@ -42,8 +55,15 @@ class BackupDecoder(
      * Like [decodeMetadata], but hands each entry to [onEntry] decoded as [entry], which can declare only the fields
      * it needs so the rest are skipped.
      */
-    fun <T> decodeMetadata(uri: Uri, entry: DeserializationStrategy<T>, onEntry: (T) -> Unit): Metadata {
-        return read(uri) { reader ->
+    fun <T> decodeMetadata(
+        uri: Uri,
+        entry: DeserializationStrategy<T>,
+        // SY -->
+        password: CharArray? = null,
+        // SY <--
+        onEntry: (T) -> Unit,
+    ): Metadata {
+        return read(uri, /* SY --> */ password /* SY <-- */) { reader ->
             var entryCount = 0
             while (orInvalid { reader.nextEntry() }) {
                 onEntry(orInvalid { reader.readEntry(entry) })
@@ -56,17 +76,41 @@ class BackupDecoder(
     /**
      * Decode the entries of a potentially-gzipped backup one at a time.
      */
-    fun decodeEntries(uri: Uri): Flow<BackupManga> = flow {
-        read(uri) { reader ->
+    fun decodeEntries(uri: Uri, /* SY --> */ password: CharArray? = null /* SY <-- */): Flow<BackupManga> = flow {
+        read(uri, /* SY --> */ password /* SY <-- */) { reader ->
             while (orInvalid { reader.nextEntry() }) {
                 emit(orInvalid { reader.readEntry() })
             }
         }
     }
 
-    private inline fun <T> read(uri: Uri, block: (BackupReader) -> T): T {
+    private inline fun <T> read(
+        uri: Uri,
+        // SY -->
+        password: CharArray?,
+        // SY <--
+        block: (BackupReader) -> T,
+    ): T {
         return context.contentResolver.openInputStream(uri)!!.use { inputStream ->
-            val source = inputStream.source().buffer()
+            // SY -->
+            // A password-encrypted backup wraps the usual gzip backup;
+            // unwrap it first. Without a password this fails before any
+            // data is read, and a wrong password fails on the GCM tag
+            // when the stream is drained below, still before the caller
+            // applies anything.
+            val marked = inputStream.marked()
+            val plainInput = if (marked.peekEncrypted()) {
+                if (password.isNullOrEmpty()) {
+                    throw EncryptedBackupException(
+                        context.stringResource(SYMR.strings.backup_encrypted_password_required),
+                    )
+                }
+                BackupEncryption.decryptingInputStream(marked, password)
+            } else {
+                marked
+            }
+            // SY <--
+            val source = plainInput.source().buffer()
 
             val peeked = source.peek().apply {
                 require(2)
@@ -80,7 +124,19 @@ class BackupDecoder(
                 else -> source
             }
 
-            backupSource.use { block(BackupReader(it, parser)) }
+            backupSource.use { buffered ->
+                val result = block(BackupReader(buffered, parser))
+                // SY -->
+                // Drain whatever is left so an encrypted backup's GCM
+                // tag is verified before the result is trusted. A wrong
+                // password surfaces here as WrongBackupPasswordException.
+                val sink = Buffer()
+                while (buffered.read(sink, 8192) != -1L) {
+                    sink.clear()
+                }
+                // SY <--
+                result
+            }
         }
     }
 
@@ -89,6 +145,11 @@ class BackupDecoder(
         return try {
             block()
         } catch (e: IOException) {
+            // SY -->
+            // A wrong password is an honest, specific error, not a
+            // generic "corrupted backup"
+            if (e is WrongBackupPasswordException || e is EncryptedBackupException) throw e
+            // SY <--
             throw IOException(context.stringResource(MR.strings.invalid_backup_file_unknown), e)
         }
     }
@@ -104,3 +165,50 @@ class BackupDecoder(
         private const val MAGIC_JSON_SIGNATURE3 = 0x7b0a // `{\n`
     }
 }
+
+// SY -->
+/**
+ * Peeks at the encryption magic without consuming the stream. Streams
+ * from the content resolver do not reliably support mark/reset, so the
+ * peeked bytes are replayed in front of the rest of the stream.
+ */
+private class MarkedInputStream(private val input: java.io.InputStream) : java.io.InputStream() {
+    private var replay: ByteArray? = null
+    private var replayOffset = 0
+
+    fun peekEncrypted(): Boolean {
+        val head = ByteArray(64)
+        var read = 0
+        while (read < head.size) {
+            val count = input.read(head, read, head.size - read)
+            if (count < 0) break
+            read += count
+        }
+        replay = head.copyOf(read)
+        return BackupEncryption.isEncrypted(java.io.ByteArrayInputStream(replay))
+    }
+
+    override fun read(): Int {
+        val replayBytes = replay
+        if (replayBytes != null && replayOffset < replayBytes.size) {
+            return replayBytes[replayOffset++].toInt() and 0xff
+        }
+        return input.read()
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        val replayBytes = replay
+        if (replayBytes != null && replayOffset < replayBytes.size) {
+            val count = minOf(length, replayBytes.size - replayOffset)
+            replayBytes.copyInto(buffer, offset, replayOffset, replayOffset + count)
+            replayOffset += count
+            return count
+        }
+        return input.read(buffer, offset, length)
+    }
+
+    override fun close() = input.close()
+}
+
+private fun java.io.InputStream.marked(): MarkedInputStream = MarkedInputStream(this)
+// SY <--

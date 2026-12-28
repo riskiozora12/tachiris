@@ -776,4 +776,15 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="migration_smart_undo_failed_toast">Undo did not finish for every entry</string>
     <string name="migration_smart_library_count">Library (%1$d)</string>
     <string name="migration_smart_history_count">History (%1$d)</string>
+
+    <!-- Encrypted backup -->
+    <string name="backup_encrypt_with_password">Encrypt with password</string>
+    <string name="backup_encrypt_summary">Optional. Without the password this backup cannot be restored, not even by the app. Keep the password somewhere safe.</string>
+    <string name="backup_password">Backup password</string>
+    <string name="backup_password_confirm">Repeat password</string>
+    <string name="backup_password_too_short">Password must be at least 8 characters</string>
+    <string name="backup_password_mismatch">Passwords do not match</string>
+    <string name="backup_encrypted_password_required">This backup is encrypted. Enter its password to restore it.</string>
+    <string name="backup_wrong_password">Wrong password. Nothing was restored; your current data is unchanged.</string>
+    <string name="backup_password_check">Check password</string>
 </resources>

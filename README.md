@@ -22,7 +22,7 @@ Get the latest APK from the [Releases](https://github.com/riskiozora12/tachiris/
 
 The app checks for its own updates from this repository, so installing once is enough.
 
-Current version: **2.0.0**. Since 2.0.0 the native libraries are compressed inside the APK, so the download is much smaller; in exchange the installed size is larger (the libraries are extracted at install time) and installing takes slightly longer.
+Current version: **2.0.1**. Since 2.0.0 the native libraries are compressed inside the APK, so the download is much smaller; in exchange the installed size is larger (the libraries are extracted at install time) and installing takes slightly longer.
 
 ## Highlights
 
@@ -34,7 +34,9 @@ Current version: **2.0.0**. Since 2.0.0 the native libraries are compressed insi
 - **Extensions stay yours** — sources come from extensions installed as regular system apps, never hidden inside the reader. Removing the reader never removes your extensions. Trust-all and automatic extension updates are built in.
 - **Per-source settings** — proxy and custom DNS per source, tag filtering for sources without genre filters, and an optional data-saver mode.
 - **Rust image core** — double-page splitting, rotation, merging, and long-strip handling run in native Rust with strict memory budgets and safe fallbacks.
-- **Automatic backup** and a storage manager for offline chapters.
+- **Automatic backup** and a storage manager for offline chapters. Manual backups can optionally be encrypted with a password.
+- **Letter fast-scroll** on the right edge of the library, sources and extensions lists.
+- **Smarter migration** — alternative and truncated titles, plus cover similarity, find the same series on another source; doubtful matches are shown for you to pick, never merged automatically.
 - **68 interface languages** included.
 
 ## Install

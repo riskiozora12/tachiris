@@ -4,6 +4,11 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SManga
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import mihon.domain.manga.model.toDomainManga
 import tachiyomi.domain.manga.model.Manga
@@ -41,6 +46,12 @@ class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngin
         source: Source,
         knownTitles: List<String>,
         deep: Boolean,
+        // Cover of the original entry and a loader for candidate covers.
+        // When both are given, a candidate whose title is completely
+        // different can still surface through a matching cover, as a
+        // doubtful candidate for the user to pick, never as an auto pick.
+        coverHash: Long? = null,
+        candidateCoverHash: (suspend (Manga) -> Long?)? = null,
     ): SmartSearchResult {
         val basicQueries = SmartMigrationMatcher.queryVariants(knownTitles, deep = false)
         val deepQueries = SmartMigrationMatcher.queryVariants(knownTitles, deep = true)
@@ -75,7 +86,15 @@ class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngin
                 return SmartSearchResult.Auto(auto.item, auto.score)
             }
         }
-        return when (val decision = SmartMigrationMatcher.classify(scoredCandidates(knownTitles, candidates.values))) {
+        val scored = scoredCandidates(knownTitles, candidates.values)
+        val withCovers = if (coverHash != null && candidateCoverHash != null &&
+            SmartMigrationMatcher.classify(scored) !is SmartMigrationMatcher.Decision.Auto<*>
+        ) {
+            scoredWithCoverSimilarity(scored, coverHash, candidateCoverHash)
+        } else {
+            scored
+        }
+        return when (val decision = SmartMigrationMatcher.classify(withCovers)) {
             is SmartMigrationMatcher.Decision.Auto<*> -> {
                 @Suppress("UNCHECKED_CAST")
                 val auto = decision as SmartMigrationMatcher.Decision.Auto<Manga>
@@ -90,6 +109,48 @@ class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngin
         }
     }
 
+    /**
+     * Lifts candidate scores by cover similarity. Only the most
+     * plausible candidates get their cover loaded (small, through the
+     * image cache), a few at a time; a cover that fails to load simply
+     * leaves the title score as it was.
+     */
+    private suspend fun scoredWithCoverSimilarity(
+        scored: List<Pair<Manga, Double>>,
+        coverHash: Long,
+        candidateCoverHash: suspend (Manga) -> Long?,
+    ): List<Pair<Manga, Double>> = coroutineScope {
+        val toCheck = scored
+            .filter { it.first.thumbnailUrl != null }
+            .sortedByDescending { it.second }
+            .take(MAX_COVER_CANDIDATES)
+            .mapTo(mutableSetOf()) { it.first.url }
+        val semaphore = Semaphore(4)
+        scored.map { (candidate, titleScore) ->
+            async {
+                if (candidate.url !in toCheck) {
+                    candidate to titleScore
+                } else {
+                    val candidateHash = try {
+                        semaphore.withPermit { candidateCoverHash(candidate) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (candidateHash == null) {
+                        candidate to titleScore
+                    } else {
+                        candidate to CoverSimilarity.combinedScore(
+                            titleScore,
+                            CoverSimilarity.similarity(coverHash, candidateHash),
+                        )
+                    }
+                }
+            }
+        }.awaitAll()
+    }
+
     private fun scoredCandidates(
         knownTitles: List<String>,
         candidates: Collection<Manga>,
@@ -101,6 +162,10 @@ class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngin
                 .maxOf { SmartMigrationMatcher.score(knownTitles, it) }
             candidate to score
         }
+    }
+
+    private companion object {
+        const val MAX_COVER_CANDIDATES = 12
     }
 
     sealed interface SmartSearchResult {

@@ -3,6 +3,12 @@ package eu.kanade.presentation.more.settings.screen.data
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+// SY -->
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+// SY <--
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -32,6 +38,10 @@ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.tachiyomi.data.backup.BackupFileValidator
+// SY -->
+import eu.kanade.tachiyomi.data.backup.BackupDecoder
+import eu.kanade.tachiyomi.data.backup.WrongBackupPasswordException
+// SY <--
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreWorker
 import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
 import eu.kanade.tachiyomi.util.system.DeviceUtil
@@ -43,6 +53,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.MR
+// SY -->
+import tachiyomi.i18n.sy.SYMR
+// SY <--
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.LazyColumnWithAction
 import tachiyomi.presentation.core.components.SectionCard
@@ -80,6 +93,42 @@ fun RestoreBackupScreen(uri: String) {
                     WarningBanner(MR.strings.restore_miui_warning)
                 }
             }
+
+            // SY -->
+            if (state.needsPassword) {
+                item {
+                    SectionCard(SYMR.strings.backup_encrypt_with_password) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium),
+                            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                        ) {
+                            Text(text = stringResource(SYMR.strings.backup_encrypted_password_required))
+                            OutlinedTextField(
+                                value = state.password,
+                                onValueChange = viewModel::setPassword,
+                                label = { Text(stringResource(SYMR.strings.backup_password)) },
+                                visualTransformation = PasswordVisualTransformation(),
+                                singleLine = true,
+                                isError = state.wrongPassword,
+                                supportingText = {
+                                    if (state.wrongPassword) {
+                                        Text(stringResource(SYMR.strings.backup_wrong_password))
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Button(
+                                onClick = viewModel::checkPassword,
+                                enabled = state.password.isNotEmpty(),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(SYMR.strings.backup_password_check))
+                            }
+                        }
+                    }
+                }
+            }
+            // SY <--
 
             if (state.canRestore) {
                 item {
@@ -174,6 +223,9 @@ class RestoreBackupViewModel(
     @Assisted private val uri: String,
     private val backupFileValidator: BackupFileValidator,
     private val context: Context,
+    // SY -->
+    private val backupDecoder: BackupDecoder,
+    // SY <--
 ) : ViewModel() {
 
     val state: StateFlow<RestoreBackupViewModel.State>
@@ -188,9 +240,31 @@ class RestoreBackupViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            validate(uri.toUri())
+            // SY -->
+            val encrypted = runCatching { backupDecoder.isEncrypted(uri.toUri()) }
+                .getOrDefault(false)
+            if (encrypted) {
+                state.update { it.copy(needsPassword = true) }
+            } else {
+                validate(uri.toUri())
+            }
+            // SY <--
         }
     }
+
+    // SY -->
+    fun setPassword(password: String) {
+        state.update { it.copy(password = password, wrongPassword = false) }
+    }
+
+    fun checkPassword() {
+        val password = state.value.password
+        if (password.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            validate(uri.toUri(), password.toCharArray())
+        }
+    }
+    // SY <--
 
     fun toggle(setter: (RestoreOptions, Boolean) -> RestoreOptions, enabled: Boolean) {
         state.update {
@@ -205,13 +279,26 @@ class RestoreBackupViewModel(
             workManager = context.workManager,
             uri = uri.toUri(),
             options = state.value.options,
+            // SY -->
+            password = state.value.password.takeIf { state.value.needsPassword }?.toCharArray(),
+            // SY <--
         )
+        // SY -->
+        state.update { it.copy(password = "") }
+        // SY <--
     }
 
-    private suspend fun validate(uri: Uri) {
+    private suspend fun validate(uri: Uri, /* SY --> */ password: CharArray? = null /* SY <-- */) {
         val results = try {
-            backupFileValidator.validate(uri)
+            backupFileValidator.validate(uri, /* SY --> */ password /* SY <-- */)
         } catch (e: Exception) {
+            // SY -->
+            if (e is WrongBackupPasswordException) {
+                // Honest and specific: nothing was restored, data unchanged
+                state.update { it.copy(wrongPassword = true, canRestore = false, error = null) }
+                return
+            }
+            // SY <--
             setError(
                 error = InvalidRestore(uri, e.message.toString()),
                 canRestore = false,
@@ -244,6 +331,11 @@ class RestoreBackupViewModel(
         val error: Any? = null,
         val canRestore: Boolean = false,
         val options: RestoreOptions = RestoreOptions(),
+        // SY -->
+        val needsPassword: Boolean = false,
+        val password: String = "",
+        val wrongPassword: Boolean = false,
+        // SY <--
     )
 }
 

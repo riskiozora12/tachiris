@@ -16,6 +16,9 @@ import androidx.webkit.WebViewFeature
 import eu.kanade.tachiyomi.network.AndroidCookieJar
 import eu.kanade.tachiyomi.util.system.isOutdated
 import eu.kanade.tachiyomi.util.system.toWebViewHeaders
+// SY -->
+import eu.kanade.tachiyomi.util.system.webViewUserAgent
+// SY <--
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CoroutineScope
 import logcat.LogPriority
@@ -37,7 +40,9 @@ class CloudflareInterceptor(
     private val context: Context,
     private val cookieManager: AndroidCookieJar,
     scope: CoroutineScope,
-    defaultUserAgentProvider: () -> String,
+    // SY -->
+    private val defaultUserAgentProvider: () -> String,
+    // SY <--
 ) : WebViewInterceptor(context, scope, defaultUserAgentProvider) {
 
     private val executor = ContextCompat.getMainExecutor(context)
@@ -83,13 +88,33 @@ class CloudflareInterceptor(
             }
         }
 
-        return chain.proceed(request)
+        // SY -->
+        return chain.proceed(request.withWebViewUserAgent())
+        // SY <--
     }
 
     override fun intercept(chain: Interceptor.Chain, request: Request, response: Response): Response {
         solve(request, response, clearance(request.url))
-        return chain.proceed(request)
+        // SY -->
+        return chain.proceed(request.withWebViewUserAgent())
+        // SY <--
     }
+
+    // SY -->
+    /**
+     * The retry after a challenge carries the same mobile user agent the
+     * WebView earned the cf_clearance under. Retrying under a source's
+     * desktop user agent invalidates the clearance and loops the challenge.
+     */
+    private fun Request.withWebViewUserAgent(): Request {
+        val userAgent = webViewUserAgent(header("User-Agent"), defaultUserAgentProvider())
+        return if (userAgent == header("User-Agent")) {
+            this
+        } else {
+            newBuilder().header("User-Agent", userAgent).build()
+        }
+    }
+    // SY <--
 
     private fun clearance(url: HttpUrl): String? {
         return cookieManager.get(url).firstOrNull { it.name == "cf_clearance" }?.value
@@ -139,7 +164,17 @@ class CloudflareInterceptor(
         } else {
             originalRequest.url.newBuilder().encodedPath("/").query(null).fragment(null).build().toString()
         }
-        val headers = originalRequest.headers.toWebViewHeaders()
+        // SY -->
+        // The loadUrl headers must not re-impose a desktop user agent over
+        // the WebView's mobile one
+        val headers = originalRequest.headers.toWebViewHeaders().toMutableMap().apply {
+            val userAgentKey = keys.firstOrNull { it.equals("User-Agent", ignoreCase = true) } ?: "User-Agent"
+            put(
+                userAgentKey,
+                webViewUserAgent(originalRequest.header("User-Agent"), defaultUserAgentProvider()),
+            )
+        }
+        // SY <--
 
         executor.execute {
             webview = createWebView(originalRequest)

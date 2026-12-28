@@ -9,6 +9,9 @@ import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import eu.kanade.tachiyomi.util.system.setUserAgent
+// SY -->
+import eu.kanade.tachiyomi.util.system.webViewUserAgent
+// SY <--
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -83,8 +86,12 @@ abstract class WebViewInterceptor(
     fun createWebView(request: Request): WebView {
         return WebView(context).apply {
             setDefaultSettings()
-            // Avoid sending empty User-Agent, Chromium WebView will reset to default if empty
-            setUserAgent(request.header("User-Agent") ?: defaultUserAgentProvider())
+            // SY -->
+            // Never run the WebView under a source's desktop user agent:
+            // one mobile user agent for WebView and OkHttp, or the
+            // cf_clearance earned here does not validate afterwards.
+            setUserAgent(webViewUserAgent(request.header("User-Agent"), defaultUserAgentProvider()))
+            // SY <--
         }
     }
 }

@@ -104,6 +104,25 @@ fun fastScrollSections(titles: List<String>, indexOffset: Int = 0): List<FastScr
         .sortedBy { if (it.key == "#") "" else it.key }
         .map { FastScrollSection(label = it.key, itemIndex = it.value) }
 }
+
+/**
+ * Letter sections for a list that mixes headers with items: [titles] is
+ * aligned to the lazy list item indexes, with null for headers and other
+ * non-item rows. Below [minItems] real items the rail would cover more
+ * than it helps, so no sections are returned.
+ */
+fun fastScrollSectionsFor(titles: List<String?>, minItems: Int = 24): List<FastScrollSection> {
+    if (titles.count { it != null } < minItems) return emptyList()
+    val firstIndexByLabel = LinkedHashMap<String, Int>()
+    titles.forEachIndexed { index, title ->
+        if (title != null) {
+            firstIndexByLabel.putIfAbsent(fastScrollLabel(title), index)
+        }
+    }
+    return firstIndexByLabel.entries
+        .sortedBy { if (it.key == "#") "" else it.key }
+        .map { FastScrollSection(label = it.key, itemIndex = it.value) }
+}
 // SY <--
 
 /**

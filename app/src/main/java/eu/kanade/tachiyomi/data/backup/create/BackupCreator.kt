@@ -8,6 +8,9 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.backup.BackupFileValidator
+// SY -->
+import eu.kanade.tachiyomi.data.backup.BackupEncryption
+// SY <--
 import eu.kanade.tachiyomi.data.backup.BackupWriter
 import eu.kanade.tachiyomi.data.backup.create.creators.CategoriesBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.ExtensionStoresBackupCreator
@@ -75,9 +78,19 @@ class BackupCreator(
         fun create(isAutoBackup: Boolean): BackupCreator
     }
 
-    suspend fun backup(uri: Uri, options: BackupOptions): String {
+    suspend fun backup(
+        uri: Uri,
+        options: BackupOptions,
+        // SY -->
+        password: CharArray? = null,
+        // SY <--
+    ): String {
         var file: UniFile? = null
         var tempFile: File? = null
+        // SY -->
+        var encryptedTempFile: File? = null
+        var verifyTempFile: File? = null
+        // SY <--
         try {
             val dir = if (isAutoBackup) UniFile.fromUri(context, uri) else null
             file = if (isAutoBackup) {
@@ -137,7 +150,34 @@ class BackupCreator(
             // Make sure it's a valid backup file before touching the destination
             backupFileValidator.validate(Uri.fromFile(tmp))
 
-            writeValidatedBackup(tmp, file)
+            // SY -->
+            // Optional password encryption wraps the validated plain
+            // backup. The encrypted file is decrypted and validated
+            // again before it replaces anything, so a backup that
+            // cannot be opened with its password is never written.
+            val outputFile = if (password.isNullOrEmpty()) {
+                tmp
+            } else {
+                val encrypted = File.createTempFile("backup-enc-", ".tachibk", context.cacheDir)
+                    .also { encryptedTempFile = it }
+                tmp.inputStream().use { input ->
+                    FileOutputStream(encrypted).use { output ->
+                        BackupEncryption.encrypt(input, output, password)
+                    }
+                }
+                val verify = File.createTempFile("backup-verify-", ".tachibk", context.cacheDir)
+                    .also { verifyTempFile = it }
+                encrypted.inputStream().use { input ->
+                    FileOutputStream(verify).use { output ->
+                        BackupEncryption.decrypt(input, output, password)
+                    }
+                }
+                backupFileValidator.validate(Uri.fromFile(verify))
+                encrypted
+            }
+            // SY <--
+
+            writeValidatedBackup(/* SY --> */ outputFile /* SY <-- */, file)
 
             if (isAutoBackup) {
                 // Prune older backups only now that the new one exists
@@ -158,6 +198,10 @@ class BackupCreator(
             throw e
         } finally {
             tempFile?.delete()
+            // SY -->
+            encryptedTempFile?.delete()
+            verifyTempFile?.delete()
+            // SY <--
         }
     }
 

@@ -96,13 +96,20 @@ class BackupRestorer(
     private var replacesMangaCategories = false
     // SY <--
 
-    suspend fun restore(uri: Uri, options: RestoreOptions, /* SY --> */ replacesMangaCategories: Boolean = false /* SY <-- */) {
+    suspend fun restore(
+        uri: Uri,
+        options: RestoreOptions,
+        /* SY --> */
+        replacesMangaCategories: Boolean = false,
+        password: CharArray? = null,
+        /* SY <-- */
+    ) {
         // SY -->
         this.replacesMangaCategories = restoreReplacesMangaCategories(isSync, options, replacesMangaCategories)
         // SY <--
         val startTime = System.currentTimeMillis()
 
-        restoreFromFile(uri, options)
+        restoreFromFile(uri, options, /* SY --> */ password /* SY <-- */)
 
         // Invalidate download cache to ensure UI reflects any restored downloads
         if (options.libraryEntries) {
@@ -126,8 +133,13 @@ class BackupRestorer(
         )
     }
 
-    private suspend fun restoreFromFile(uri: Uri, options: RestoreOptions) {
-        val (entryCount, backup) = backupDecoder.decodeMetadata(uri)
+    private suspend fun restoreFromFile(uri: Uri, options: RestoreOptions, /* SY --> */ password: CharArray? = null /* SY <-- */) {
+        // SY -->
+        // decodeMetadata reads the whole file first, so an encrypted
+        // backup's password is verified here, before anything below
+        // applies a single entry. A wrong password changes no data.
+        val (entryCount, backup) = backupDecoder.decodeMetadata(uri, password)
+        // SY <--
 
         // Store source mapping for error messages
         val backupMaps = backup.backupSources
@@ -270,7 +282,7 @@ class BackupRestorer(
         // Merged entries go last, so the entries they reference are restored before them
         val mergedMangas = mutableListOf<BackupManga>()
         val backupMangas = flow {
-            backupDecoder.decodeEntries(uri).collect { manga ->
+            backupDecoder.decodeEntries(uri, /* SY --> */ password /* SY <-- */).collect { manga ->
                 if (manga.source == MERGED_SOURCE_ID) {
                     mergedMangas += manga
                 } else {

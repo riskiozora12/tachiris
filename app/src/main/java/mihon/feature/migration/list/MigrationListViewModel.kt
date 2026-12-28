@@ -1,6 +1,13 @@
 package mihon.feature.migration.list
 
+import android.content.Context
 import androidx.annotation.FloatRange
+// SY -->
+import androidx.core.graphics.drawable.toBitmap
+import coil3.asDrawable
+import coil3.imageLoader
+import coil3.request.ImageRequest
+// SY <--
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
@@ -37,6 +44,9 @@ import mihon.domain.source.interactor.UpdateMangaFromRemote
 import mihon.feature.migration.list.models.MigratingManga
 import mihon.feature.migration.list.models.MigratingManga.SearchResult
 import mihon.feature.migration.list.search.SmartSourceSearchEngine
+// SY -->
+import mihon.feature.migration.list.search.CoverSimilarity
+// SY <--
 import mihon.feature.migration.list.search.runMigrationBatch
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChapterSummaryByMangaId
@@ -56,6 +66,9 @@ class MigrationListViewModel(
     private val getChapterSummaryByMangaId: GetChapterSummaryByMangaId,
     private val migrateManga: MigrateMangaUseCase,
     private val updateMangaFromRemote: UpdateMangaFromRemote,
+    // SY -->
+    private val context: Context,
+    // SY <--
 ) : ViewModel() {
 
     val state: StateFlow<MigrationListViewModel.State>
@@ -244,7 +257,25 @@ class MigrationListViewModel(
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
                 .distinct()
-            when (val searchResult = smartSearchEngine.searchSmart(source, knownTitles, deepSearchMode)) {
+            // SY -->
+            // Cover similarity rescues a candidate listed under a
+            // completely different title: it surfaces as a doubtful
+            // candidate to pick, never as an automatic merge.
+            val coverHash = coverHashOf(manga)
+            when (
+                val searchResult = smartSearchEngine.searchSmart(
+                    source = source,
+                    knownTitles = knownTitles,
+                    deep = deepSearchMode,
+                    coverHash = coverHash,
+                    candidateCoverHash = if (coverHash != null) {
+                        { candidate -> coverHashOf(candidate) }
+                    } else {
+                        null
+                    },
+                )
+            ) {
+            // SY <--
                 is SmartSourceSearchEngine.SmartSearchResult.Auto -> {
                     val found = searchResult.manga
                     if (found.url == manga.url && source.id == manga.source) {
@@ -290,6 +321,40 @@ class MigrationListViewModel(
             SourceSearchOutcome.None
         }
     }
+
+    // SY -->
+    /**
+     * Perceptual hash of [manga]'s cover, loaded small through Coil so
+     * source headers and the cover cache apply. Null when there is no
+     * cover or it cannot be loaded; migration then relies on titles.
+     */
+    private suspend fun coverHashOf(manga: Manga): Long? {
+        if (manga.thumbnailUrl == null) return null
+        return try {
+            val request = ImageRequest.Builder(context)
+                .data(manga)
+                .size(64)
+                .build()
+            val drawable = context.imageLoader.execute(request).image
+                ?.asDrawable(context.resources) ?: return null
+            val bitmap = drawable.toBitmap(64, 64)
+            val pixels = IntArray(64 * 64)
+            bitmap.getPixels(pixels, 0, 64, 0, 0, 64, 64)
+            val luminance = IntArray(pixels.size) { index ->
+                val pixel = pixels[index]
+                val red = pixel shr 16 and 0xff
+                val green = pixel shr 8 and 0xff
+                val blue = pixel and 0xff
+                (red * 299 + green * 587 + blue * 114) / 1000
+            }
+            CoverSimilarity.averageHash(luminance, 64, 64)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+    // SY <--
 
     private suspend fun updateMigrationProgress() {
         state.update { state ->

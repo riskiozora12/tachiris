@@ -48,6 +48,9 @@ import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import eu.kanade.tachiyomi.util.system.setUserAgent
+// SY -->
+import eu.kanade.tachiyomi.util.system.webViewUserAgent
+// SY <--
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
 import logcat.LogPriority
@@ -86,10 +89,28 @@ fun WebViewScreenContent(
 ) {
     val coroutineScope = rememberCoroutineScope()
 
+    // SY -->
+    // A source's desktop user agent never runs in the WebView (and is not
+    // re-imposed through the load headers): one mobile user agent for
+    // WebView and OkHttp, or cf_clearance does not validate afterwards.
+    val effectiveUserAgent = remember(headers) {
+        val sourceUserAgent = headers.entries
+            .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+            ?.value
+        webViewUserAgent(sourceUserAgent, defaultUserAgentProvider())
+    }
+    val effectiveHeaders = remember(headers, effectiveUserAgent) {
+        headers.toMutableMap().apply {
+            val userAgentKey = keys.firstOrNull { it.equals("User-Agent", ignoreCase = true) } ?: "User-Agent"
+            put(userAgentKey, effectiveUserAgent)
+        }
+    }
+    // SY <--
+
     val windowStack = remember {
         mutableStateListOf(
             WebViewWindow(
-                WebContent.Url(url = url, additionalHttpHeaders = headers),
+                WebContent.Url(url = url, additionalHttpHeaders = effectiveHeaders),
                 WebViewNavigator(coroutineScope),
             ),
         )
@@ -156,7 +177,7 @@ fun WebViewScreenContent(
                 // Only open valid web urls
                 if (url.startsWith("http") || url.startsWith("https")) {
                     if (url != view?.url) {
-                        view?.loadUrl(url, headers)
+                        view?.loadUrl(url, effectiveHeaders)
                         return true
                     }
                 }
@@ -362,11 +383,9 @@ fun WebViewScreenContent(
                         WebView.setWebContentsDebuggingEnabled(true)
                     }
 
-                    // Header names keep the source's case, e.g. "User-Agent"
-                    val userAgent = headers.entries
-                        .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
-                        ?.value
-                    webView.setUserAgent(userAgent ?: defaultUserAgentProvider())
+                    // SY -->
+                    webView.setUserAgent(effectiveUserAgent)
+                    // SY <--
                 },
                 onDispose = { webView ->
                     val window = windowStack.find { it.webView == webView }

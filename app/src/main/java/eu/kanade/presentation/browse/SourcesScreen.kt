@@ -59,7 +59,11 @@ import tachiyomi.domain.source.model.SourceCategory
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.LabeledCheckbox
-import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+// SY -->
+import tachiyomi.presentation.core.components.FastScrollLazyColumn
+import tachiyomi.presentation.core.components.fastScrollLabel
+import tachiyomi.presentation.core.components.fastScrollSectionsFor
+// SY <--
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
@@ -115,7 +119,23 @@ fun SourcesScreen(
         )
         else -> {
             Box(Modifier.fillMaxSize()) {
-            ScrollbarLazyColumn(
+            // SY -->
+            // Letter rail on the right, same as the library, once there
+            // are enough sources for it to help
+            val sourceTitles = remember(state.items) {
+                state.items.map { model ->
+                    (model as? SourceUiModel.Item)?.source?.visualName
+                }
+            }
+            val sourceSections = remember(sourceTitles) { fastScrollSectionsFor(sourceTitles) }
+            // SY <--
+            FastScrollLazyColumn(
+                // SY -->
+                sections = sourceSections,
+                sectionLabelAt = { index ->
+                    sourceTitles.getOrNull(index)?.let { fastScrollLabel(it) }
+                },
+                // SY <--
                 contentPadding = contentPadding + topSmallPaddingValues +
                     // SY -->
                     if (selectionMode) PaddingValues(bottom = 132.dp) else PaddingValues(0.dp),

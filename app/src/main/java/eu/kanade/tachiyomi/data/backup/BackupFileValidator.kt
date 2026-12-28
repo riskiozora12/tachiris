@@ -20,13 +20,17 @@ class BackupFileValidator(
      *
      * @return List of missing sources or missing trackers.
      */
-    suspend fun validate(uri: Uri): Results {
+    suspend fun validate(uri: Uri, /* SY --> */ password: CharArray? = null /* SY <-- */): Results {
         val trackerIds = mutableSetOf<Int>()
         val backup = try {
-            backupDecoder.decodeMetadata(uri, TrackedManga.serializer()) { manga ->
+            backupDecoder.decodeMetadata(uri, TrackedManga.serializer(), password = password) { manga ->
                 manga.tracking.mapTo(trackerIds) { it.syncId }
             }.backup
         } catch (e: Exception) {
+            // SY -->
+            // Keep the honest password errors unwrapped for the UI
+            if (e is WrongBackupPasswordException || e is EncryptedBackupException) throw e
+            // SY <--
             throw IllegalStateException(e)
         }
 
