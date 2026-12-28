@@ -120,14 +120,14 @@ private fun BaseTachiyomiTheme(
         // navigation) instead of only behind transparent areas.
         if (wallpaper) {
             scheme.copy(
-                background = scheme.background.copy(alpha = 0.86f),
-                surface = scheme.surface.copy(alpha = 0.94f),
-                surfaceVariant = scheme.surfaceVariant.copy(alpha = 0.94f),
-                surfaceContainerLowest = scheme.surfaceContainerLowest.copy(alpha = 0.94f),
-                surfaceContainerLow = scheme.surfaceContainerLow.copy(alpha = 0.94f),
-                surfaceContainer = scheme.surfaceContainer.copy(alpha = 0.94f),
-                surfaceContainerHigh = scheme.surfaceContainerHigh.copy(alpha = 0.96f),
-                surfaceContainerHighest = scheme.surfaceContainerHighest.copy(alpha = 0.96f),
+                background = scheme.background.copy(alpha = 0.62f),
+                surface = scheme.surface.copy(alpha = 0.82f),
+                surfaceVariant = scheme.surfaceVariant.copy(alpha = 0.84f),
+                surfaceContainerLowest = scheme.surfaceContainerLowest.copy(alpha = 0.84f),
+                surfaceContainerLow = scheme.surfaceContainerLow.copy(alpha = 0.84f),
+                surfaceContainer = scheme.surfaceContainer.copy(alpha = 0.86f),
+                surfaceContainerHigh = scheme.surfaceContainerHigh.copy(alpha = 0.88f),
+                surfaceContainerHighest = scheme.surfaceContainerHighest.copy(alpha = 0.90f),
             )
         } else {
             scheme

@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -215,10 +216,11 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                 val isActive = themeEnabled && theme.id == activeThemeId
                 val isDownloaded = theme.id in downloadedIds
                 Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = theme.shapes().medium,
+                    color = theme.surface,
+                    contentColor = theme.text,
                     border = if (isActive) {
-                        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                        BorderStroke(2.dp, theme.primary)
                     } else {
                         null
                     },
@@ -249,9 +251,19 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                             Modifier
                                 .fillMaxWidth()
                                 .height(64.dp)
-                                .clip(MaterialTheme.shapes.medium),
+                                .clip(theme.shapes().medium),
                         ) {
                             ProceduralWallpaper(theme = theme, modifier = Modifier.matchParentSize())
+                            Box(
+                                Modifier
+                                    .matchParentSize()
+                                    .background(
+                                        theme.background.copy(
+                                            alpha = (theme.overlayDarkOpacity * 0.75f)
+                                                .coerceIn(0f, 0.9f),
+                                        ),
+                                    ),
+                            )
                             if (busyThemeId == theme.id) {
                                 CircularProgressIndicator(
                                     modifier = Modifier
@@ -264,6 +276,7 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                         Column(Modifier.padding(MaterialTheme.padding.extraSmall)) {
                             Text(
                                 text = theme.name,
+                                color = theme.text,
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

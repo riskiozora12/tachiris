@@ -73,10 +73,16 @@ fun CustomWallpaperBackground(
         }
         if (theme != null) {
             ProceduralWallpaper(theme = theme, modifier = Modifier.fillMaxSize())
+            // Tint with the theme background instead of pure black, so the
+            // applied wallpaper keeps the hue shown in the gallery preview.
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = theme.overlayDarkOpacity.coerceIn(0f, 0.9f))),
+                    .background(
+                        theme.background.copy(
+                            alpha = (theme.overlayDarkOpacity * 0.75f).coerceIn(0f, 0.9f),
+                        ),
+                    ),
             )
         }
     }

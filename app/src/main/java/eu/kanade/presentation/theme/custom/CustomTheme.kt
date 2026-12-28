@@ -98,6 +98,8 @@ data class CustomTheme(
             "Sakura" -> 28
             "Aurora", "Galaxy" -> 22
             "Tropis", "Ocean", "Bambu", "Hutan" -> 18
+            "Gunung" -> 12
+            "Desert" -> 20
             "Charcoal", "Espresso" -> 8
             "Kota" -> 4
             else -> 14
@@ -118,8 +120,8 @@ data class CustomTheme(
      */
     fun typography(): Typography {
         val headlineFamily = when (category) {
-            "Sakura", "Espresso" -> FontFamily.Serif
-            "Galaxy", "Kota", "Charcoal" -> FontFamily.Monospace
+            "Sakura", "Espresso", "Desert" -> FontFamily.Serif
+            "Galaxy", "Kota", "Charcoal", "Gunung" -> FontFamily.Monospace
             else -> FontFamily.SansSerif
         }
         val base = Typography()
