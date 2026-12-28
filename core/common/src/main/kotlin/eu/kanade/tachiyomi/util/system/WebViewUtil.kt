@@ -162,7 +162,7 @@ fun WebView.setUserAgent(userAgent: String) {
                 .setModel(profile.model)
                 .setMobile(profile.mobile)
                 .setArchitecture(if (profile.mobile) "" else metadata.architecture.orEmpty())
-                .setBitness(if (profile.mobile) "" else metadata.bitness.orEmpty())
+                .setBitness(if (profile.mobile) 0 else metadata.bitness)
                 .setWow64(false)
                 // SY <--
                 .build(),

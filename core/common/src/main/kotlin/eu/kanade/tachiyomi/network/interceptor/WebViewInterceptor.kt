@@ -9,10 +9,8 @@ import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import eu.kanade.tachiyomi.util.system.setUserAgent
-// SY -->
-import eu.kanade.tachiyomi.util.system.webViewUserAgent
-// SY <--
 import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.util.system.webViewUserAgent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
