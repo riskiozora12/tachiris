@@ -59,7 +59,9 @@ import androidx.compose.ui.util.fastFirstOrNull
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMaxBy
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -309,10 +311,14 @@ private fun FastScrollerThumb(
     // SY -->
     var railLabel by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    var railScrollJob by remember { mutableStateOf<Job?>(null) }
     fun selectSection(section: FastScrollSection) {
         if (railLabel == section.label) return
         railLabel = section.label
-        scope.launch { scrollToIndex(section.itemIndex) }
+        // A rail drag crosses many letters; only the last jump may run, or
+        // queued jumps land after the finger lifts and pull the list back.
+        railScrollJob?.cancel()
+        railScrollJob = scope.launch { scrollToIndex(section.itemIndex) }
     }
     val bubbleLabel = railLabel ?: if (isThumbDragged) {
         val index = currentItemIndex()
@@ -398,30 +404,42 @@ private fun FastScrollerThumb(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .fillMaxHeight()
-                        .width(20.dp)
-                        .padding(top = topContentPadding, bottom = bottomContentPadding)
+                        // Wider than the letters and inset from the screen
+                        // edge, so a finger scrolling at the edge lands on
+                        // the rail instead of the system edge gesture.
+                        .width(24.dp)
+                        .padding(
+                            top = topContentPadding,
+                            bottom = bottomContentPadding,
+                            end = 2.dp,
+                        )
                         .pointerInput(sections) {
-                            detectTapGestures { offset ->
-                                sectionAt(sections, offset.y, size.height)?.let { section ->
-                                    selectSection(section)
-                                    scope.launch {
-                                        delay(600)
-                                        if (railLabel == section.label) railLabel = null
+                            // Tap and drag in one detector scope: as separate
+                            // pointerInput modifiers they compete for the same
+                            // down event and the drag can lose.
+                            coroutineScope {
+                                launch {
+                                    detectTapGestures { offset ->
+                                        sectionAt(sections, offset.y, size.height)?.let { section ->
+                                            selectSection(section)
+                                            scope.launch {
+                                                delay(600)
+                                                if (railLabel == section.label) railLabel = null
+                                            }
+                                        }
                                     }
                                 }
-                            }
-                        }
-                        .pointerInput(sections) {
-                            detectVerticalDragGestures(
-                                onDragStart = { offset ->
-                                    sectionAt(sections, offset.y, size.height)?.let(::selectSection)
-                                },
-                                onDragEnd = { railLabel = null },
-                                onDragCancel = { railLabel = null },
-                            ) { change, _ ->
-                                change.consume()
-                                sectionAt(sections, change.position.y, size.height)
-                                    ?.let(::selectSection)
+                                detectVerticalDragGestures(
+                                    onDragStart = { offset ->
+                                        sectionAt(sections, offset.y, size.height)?.let(::selectSection)
+                                    },
+                                    onDragEnd = { railLabel = null },
+                                    onDragCancel = { railLabel = null },
+                                ) { change, _ ->
+                                    change.consume()
+                                    sectionAt(sections, change.position.y, size.height)
+                                        ?.let(::selectSection)
+                                }
                             }
                         },
                     verticalArrangement = Arrangement.SpaceEvenly,

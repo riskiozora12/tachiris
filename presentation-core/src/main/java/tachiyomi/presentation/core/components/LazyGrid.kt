@@ -42,7 +42,9 @@ fun FastScrollLazyVerticalGrid(
         thumbAllowed = thumbAllowed,
         thumbColor = thumbColor,
         topContentPadding = topContentPadding,
-        bottomContentPadding = bottomContentPadding,
+        // SY -->
+        bottomContentPadding = maxOf(bottomContentPadding, contentPadding.calculateBottomPadding()),
+        // SY <--
         endContentPadding = endContentPadding,
         // SY -->
         sections = sections,

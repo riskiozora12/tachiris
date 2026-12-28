@@ -88,6 +88,9 @@ fun FastScrollLazyColumn(
         listState = state,
         modifier = modifier,
         topContentPadding = contentPadding.calculateTopPadding(),
+        // SY -->
+        bottomContentPadding = contentPadding.calculateBottomPadding(),
+        // SY <--
         endContentPadding = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
         // SY -->
         sections = sections,
