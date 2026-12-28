@@ -1,0 +1,39 @@
+{
+ "id": "theme-268",
+ "name": "Sakura Petal 3",
+ "category": "Sakura",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#281617",
+  "surface": "#3A2426",
+  "surface_variant": "#493431",
+  "primary": "#D18B5E",
+  "accent": "#E0BC4E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#513D3F"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "rain",
+  "seed": 1267,
+  "gradient": [
+   "#230F11",
+   "#513A28",
+   "#32321B"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-268.jpg",
+ "size_bytes_estimate": 1800
+}

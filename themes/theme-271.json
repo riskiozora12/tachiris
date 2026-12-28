@@ -1,0 +1,39 @@
+{
+ "id": "theme-271",
+ "name": "Desert Oasis 3",
+ "category": "Desert",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1C190F",
+  "surface": "#2D2A1C",
+  "surface_variant": "#3D3C29",
+  "primary": "#B2D15E",
+  "accent": "#85E04E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#514D3D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "gradient",
+  "seed": 1270,
+  "gradient": [
+   "#16140A",
+   "#394422",
+   "#172615"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-271.jpg",
+ "size_bytes_estimate": 1800
+}

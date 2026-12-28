@@ -1,0 +1,39 @@
+{
+ "id": "theme-269",
+ "name": "Galaxy Comet 3",
+ "category": "Galaxy",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#111F13",
+  "surface": "#1E3022",
+  "surface_variant": "#2B4033",
+  "primary": "#5ED1AC",
+  "accent": "#4EDAE0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D5141"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "grid",
+  "seed": 1268,
+  "gradient": [
+   "#0B1A0E",
+   "#23473E",
+   "#162429"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-269.jpg",
+ "size_bytes_estimate": 1800
+}

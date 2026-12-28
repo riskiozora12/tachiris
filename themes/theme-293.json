@@ -1,0 +1,39 @@
+{
+ "id": "theme-293",
+ "name": "Galaxy Void 3",
+ "category": "Galaxy",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#162428",
+  "surface": "#24353A",
+  "surface_variant": "#314049",
+  "primary": "#5E82D1",
+  "accent": "#554EE0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D4D51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "mountains",
+  "seed": 1292,
+  "gradient": [
+   "#0F1F23",
+   "#283251",
+   "#221B32"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-293.jpg",
+ "size_bytes_estimate": 1800
+}

@@ -1,0 +1,39 @@
+{
+ "id": "theme-281",
+ "name": "Galaxy Orbit 3",
+ "category": "Galaxy",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1C0F13",
+  "surface": "#2D1C21",
+  "surface_variant": "#3D292B",
+  "primary": "#D1735E",
+  "accent": "#E09D4E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#513D43"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "gradient",
+  "seed": 1280,
+  "gradient": [
+   "#160A0E",
+   "#442A22",
+   "#262215"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-281.jpg",
+ "size_bytes_estimate": 1800
+}

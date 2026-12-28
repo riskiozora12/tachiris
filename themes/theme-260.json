@@ -1,0 +1,39 @@
+{
+ "id": "theme-260",
+ "name": "Charcoal Slate 3",
+ "category": "Charcoal",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#25141B",
+  "surface": "#37222B",
+  "surface_variant": "#462F35",
+  "primary": "#D1645E",
+  "accent": "#E08B4E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#513D45"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "petals",
+  "seed": 1259,
+  "gradient": [
+   "#200E15",
+   "#4E2B27",
+   "#2F281A"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-260.jpg",
+ "size_bytes_estimate": 1800
+}

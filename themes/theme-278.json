@@ -1,0 +1,39 @@
+{
+ "id": "theme-278",
+ "name": "Tropis Lagoon 3",
+ "category": "Tropis",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#251628",
+  "surface": "#36243A",
+  "surface_variant": "#493149",
+  "primary": "#D15EAD",
+  "accent": "#E04E7E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#4E3D51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "rain",
+  "seed": 1277,
+  "gradient": [
+   "#1F0F23",
+   "#512842",
+   "#321B1D"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-278.jpg",
+ "size_bytes_estimate": 1800
+}

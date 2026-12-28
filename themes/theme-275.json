@@ -1,0 +1,39 @@
+{
+ "id": "theme-275",
+ "name": "Hutan Fern 3",
+ "category": "Hutan",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#141525",
+  "surface": "#222337",
+  "surface_variant": "#322F46",
+  "primary": "#8F5ED1",
+  "accent": "#C24EE0",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#3D3E51"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "circles",
+  "seed": 1274,
+  "gradient": [
+   "#0E0F20",
+   "#3A274E",
+   "#2F1A2E"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-275.jpg",
+ "size_bytes_estimate": 1800
+}

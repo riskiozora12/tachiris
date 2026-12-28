@@ -1,0 +1,39 @@
+{
+ "id": "theme-284",
+ "name": "Charcoal Mint 3",
+ "category": "Charcoal",
+ "version": 1,
+ "default": false,
+ "downloadable": true,
+ "toggleable": true,
+ "colors": {
+  "background": "#1F1911",
+  "surface": "#30291E",
+  "surface_variant": "#403B2B",
+  "primary": "#CAD15E",
+  "accent": "#A3E04E",
+  "text": "#F2EFE9",
+  "text_secondary": "#B8BDC7",
+  "outline": "#51493D"
+ },
+ "wallpaper": {
+  "type": "procedural",
+  "pattern": "stars",
+  "seed": 1283,
+  "gradient": [
+   "#1A130B",
+   "#434723",
+   "#1D2916"
+  ],
+  "overlay_dark_opacity": 0.55,
+  "blur_dp": 12
+ },
+ "custom_wallpaper": {
+  "supported": true,
+  "opacity_slider": true,
+  "blur_slider": true,
+  "overlay_slider": true
+ },
+ "preview": "preview/theme-284.jpg",
+ "size_bytes_estimate": 1800
+}
