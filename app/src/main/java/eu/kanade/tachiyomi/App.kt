@@ -162,7 +162,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     // instead of being constructed before the first frame.
     @Inject private lateinit var storageManager: Lazy<StorageManager>
 
-    @Inject private lateinit var backupCreatorFactory: Lazy<BackupCreator.Factory>
+    @Inject private lateinit var backupCreatorFactory: BackupCreator.Factory
 
     @Inject private lateinit var backupNotifier: Lazy<BackupNotifier>
     // SY <--
@@ -350,7 +350,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             return
         }
         try {
-            backupCreatorFactory.value.create(isAutoBackup = true).backup(dir, BackupOptions())
+            backupCreatorFactory.create(isAutoBackup = true).backup(dir, BackupOptions())
             logcat { "Pre-update backup created" }
         } catch (e: EmptyBackupException) {
             logcat { "Pre-update backup skipped: library is empty" }

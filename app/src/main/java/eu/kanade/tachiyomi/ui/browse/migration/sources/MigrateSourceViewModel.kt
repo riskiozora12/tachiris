@@ -89,7 +89,7 @@ class MigrateSourceViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
     // SY -->
-    private fun mergeHistoryCounts(
+    private suspend fun mergeHistoryCounts(
         sources: List<Pair<Source, Long>>,
         historyCounts: Map<Long, Long>,
         sortingMode: SetMigrateSorting.Mode,
