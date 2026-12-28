@@ -114,6 +114,11 @@ data object OnboardingRoute : NavKey
 @Serializable
 data object StatsRoute : NavKey
 
+// SY -->
+@Serializable
+data object LocalRecommendationsRoute : NavKey
+// SY <--
+
 @Serializable
 data object AboutRoute : NavKey
 

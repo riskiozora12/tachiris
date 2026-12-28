@@ -778,6 +778,11 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="pin_too_short">PIN must be 4-8 digits</string>
     <string name="pin_enter">Enter PIN</string>
     <string name="pin_locked_out">Too many wrong tries. Wait %d seconds</string>
+    <string name="local_recommendations">Local recommendations</string>
+    <string name="local_recommendations_summary">From your own library, based on what you already read. No network needed</string>
+    <string name="local_recommendations_empty">Read a few chapters first, then recommendations from your library will show up here</string>
+    <string name="local_recommendations_reason_genre">Because you read %s</string>
+    <string name="local_recommendations_reason_author">More from %s</string>
     <string name="pref_low_ram_reader">Low-RAM reader profile</string>
     <string name="pref_low_ram_reader_summary">Decode webtoon pages as RGB565 strips with a smaller memory budget. Uses about half the page memory; colours can band slightly. Takes effect for pages loaded after switching</string>
     <string name="pref_show_battery_clock">Show clock and battery in reader</string>

@@ -31,6 +31,7 @@ import mihon.core.navigation.BatchAddRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.DownloadQueueRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.LocalRecommendationsRoute
 import mihon.core.navigation.StatsRoute
 import mihon.presentation.core.util.isTabletUi
 
@@ -53,6 +54,9 @@ fun MoreTab() {
         onClickDownloadQueue = { navigator.push(DownloadQueueRoute) },
         onClickCategories = { navigator.push(CategoryRoute) },
         onClickStats = { navigator.push(StatsRoute) },
+        // SY -->
+        onClickLocalRecommendations = { navigator.push(LocalRecommendationsRoute) },
+        // SY <--
         onClickDataAndStorage = {
             navigator.openSettings(SettingsDataScreen, isTabletUi)
         },

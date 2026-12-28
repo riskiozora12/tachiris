@@ -12,6 +12,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.rounded.CloudOff
+import mihon.icons.materialsymbols.rounded.Favorite
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.Eyeglasses2
 import mihon.icons.materialsymbols.rounded.Info
@@ -44,6 +45,9 @@ fun MoreScreen(
     onClickDownloadQueue: () -> Unit,
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
+    // SY -->
+    onClickLocalRecommendations: () -> Unit = {},
+    // SY <--
     onClickDataAndStorage: () -> Unit,
     onClickSettings: () -> Unit,
     onClickAbout: () -> Unit,
@@ -141,6 +145,16 @@ fun MoreScreen(
                 )
             }
             item {
+                // SY -->
+                TextPreferenceWidget(
+                    title = stringResource(SYMR.strings.local_recommendations),
+                    subtitle = stringResource(SYMR.strings.local_recommendations_summary),
+                    icon = MaterialSymbols.Rounded.Favorite,
+                    onPreferenceClick = onClickLocalRecommendations,
+                )
+            }
+            item {
+                // SY <--
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_stats),
                     icon = MaterialSymbols.Rounded.QueryStats,
