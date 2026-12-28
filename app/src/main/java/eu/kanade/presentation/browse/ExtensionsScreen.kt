@@ -613,7 +613,7 @@ private fun ExtensionSelectionBar(
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             ) {
                 if (installCount > 0) {
                     TextButton(

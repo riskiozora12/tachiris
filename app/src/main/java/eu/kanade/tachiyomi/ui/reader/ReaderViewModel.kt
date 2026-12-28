@@ -1253,7 +1253,7 @@ class ReaderViewModel(
         mutableState.update { it.copy(dialog = Dialog.OcrTranslate, ocrState = OcrState.Running) }
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val bitmap = page.stream?.use { input ->
+                val bitmap = page.stream?.invoke()?.use { input ->
                     val bytes = input.readBytes()
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)

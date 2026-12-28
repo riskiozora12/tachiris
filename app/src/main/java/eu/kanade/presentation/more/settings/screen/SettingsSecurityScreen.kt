@@ -337,8 +337,6 @@ data object SettingsSecurityScreen : SearchableSettings {
         )
     }
 
-    @Composable
-
     // SY -->
     @Composable
     fun PinLockDialog(
@@ -433,6 +431,7 @@ data object SettingsSecurityScreen : SearchableSettings {
     }
     // SY <--
 
+    @Composable
     fun PasswordDialog(
         onDismissRequest: () -> Unit,
         onReturnPassword: (String) -> Unit,
