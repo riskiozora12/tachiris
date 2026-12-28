@@ -39,9 +39,9 @@ class HistoryRepositoryImpl(
     // it and the visible pages reload — nothing is loaded ahead of the viewport.
     override fun getPagedHistory(query: String, onlyUnread: Boolean): PagingSource<Long, HistoryWithRelations> {
         return QueryPagingSource(
-            countQuery = { database.historyViewQueries.historyCount(query, onlyUnread) },
+            countQuery = { database.historyViewQueries.historyCount(query, if (onlyUnread) 1L else 0L) },
             queryProvider = { limit, offset ->
-                database.historyViewQueries.historyPaged(query, onlyUnread, limit, offset, HistoryMapper::mapHistoryWithRelations)
+                database.historyViewQueries.historyPaged(query, if (onlyUnread) 1L else 0L, limit, offset, HistoryMapper::mapHistoryWithRelations)
             },
         )
     }
