@@ -89,4 +89,25 @@ object LocaleHelper {
     fun getDefaultEnabledLanguages(): Set<String> {
         return setOf("all", "en", Locale.getDefault().language)
     }
+
+    // SY -->
+    /**
+     * Every language a source can declare: "all" (Multi), every ISO 639
+     * language, and the regional variants extension stores actually use.
+     * The language filter lists all of these, not only the languages of
+     * the stores that happen to be switched on right now.
+     */
+    fun allSourceLanguages(): List<String> {
+        return buildList {
+            add("all")
+            addAll(Locale.getISOLanguages())
+            addAll(
+                listOf(
+                    "es-419", "pt-BR", "zh-CN", "zh-TW", "zh-Hans", "zh-Hant",
+                    "en-GB", "fr-CA", "de-CH", "id", "fil", "yue", "ckb", "prs",
+                ),
+            )
+        }.distinct()
+    }
+    // SY <--
 }

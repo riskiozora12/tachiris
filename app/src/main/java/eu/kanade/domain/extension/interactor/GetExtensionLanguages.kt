@@ -36,6 +36,11 @@ class GetExtensionLanguages(
                     ext.lang?.let(::add)
                 }
                 // SY <--
+                // SY -->
+                // Complete list: every language can be switched on even
+                // when no enabled store offers it yet.
+                addAll(LocaleHelper.allSourceLanguages())
+                // SY <--
             }
                 .distinct()
                 .sortedWith(
