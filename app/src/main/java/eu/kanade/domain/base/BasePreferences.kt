@@ -90,5 +90,17 @@ class BasePreferences(
         Preference.appStateKey("power_saving_snapshot"),
         "",
     )
+
+    /** One-button data-saving profile; see DataSavingMode. */
+    val dataSavingMode: Preference<Boolean> = preferenceStore.getBoolean(
+        "data_saving_mode",
+        false,
+    )
+
+    /** Settings as they were before data-saving mode was switched on. */
+    val dataSavingSnapshot: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("data_saving_snapshot"),
+        "",
+    )
     // SY <--
 }

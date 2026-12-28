@@ -80,6 +80,7 @@ fun AboutScreen() {
     var updatesUnmeteredOnly by remember { mutableStateOf(basePreferences.updatesUnmeteredOnly.get()) }
     var batterySaverUpdates by remember { mutableStateOf(basePreferences.batterySaverUpdates.get()) }
     var powerSavingMode by remember { mutableStateOf(basePreferences.powerSavingMode.get()) }
+    var dataSavingMode by remember { mutableStateOf(basePreferences.dataSavingMode.get()) }
     // SY <--
 
     Scaffold(
@@ -204,6 +205,29 @@ fun AboutScreen() {
                         autoCheckUpdate = basePreferences.autoCheckAppUpdate.get()
                         updatesUnmeteredOnly = basePreferences.updatesUnmeteredOnly.get()
                         batterySaverUpdates = basePreferences.batterySaverUpdates.get()
+                        eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker.setupTask(context)
+                        eu.kanade.tachiyomi.data.library.LibraryUpdateWorker.setupTask(context)
+                    },
+                )
+            }
+
+            item {
+                SwitchPreferenceWidget(
+                    title = stringResource(SYMR.strings.data_saving_mode),
+                    subtitle = stringResource(SYMR.strings.data_saving_mode_summary),
+                    checked = dataSavingMode,
+                    onCheckedChanged = {
+                        dataSavingMode = it
+                        eu.kanade.domain.base.DataSavingMode.setEnabled(
+                            enabled = it,
+                            base = basePreferences,
+                            source = context.appGraph.sourcePreferences,
+                            library = context.appGraph.libraryPreferences,
+                            download = context.appGraph.downloadPreferences,
+                            ui = context.appGraph.uiPreferences,
+                        )
+                        autoCheckUpdate = basePreferences.autoCheckAppUpdate.get()
+                        updatesUnmeteredOnly = basePreferences.updatesUnmeteredOnly.get()
                         eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker.setupTask(context)
                         eu.kanade.tachiyomi.data.library.LibraryUpdateWorker.setupTask(context)
                     },
