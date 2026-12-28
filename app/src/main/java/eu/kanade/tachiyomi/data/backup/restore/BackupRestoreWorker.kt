@@ -17,9 +17,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
-// SY -->
 import eu.kanade.tachiyomi.data.backup.BackupPasswordStore
-// SY <--
 import eu.kanade.tachiyomi.data.backup.create.BackupCreator
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.create.EmptyBackupException
@@ -122,17 +120,13 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
     // SY -->
     /**
      * Throws when a snapshot was attempted and failed, aborting the restore
-     * before anything is overwritten. With no automatic backups folder there
-     * is nowhere to snapshot to; the restore proceeds after a warning rather
-     * than locking the user out of restoring at all.
+     * before anything is overwritten.
      */
     private suspend fun snapshotBeforeRestore() {
+        // Same audit fix as the pre-update snapshot: no picked storage
+        // folder means app-specific storage, not no snapshot at all.
         val dir = storageManager.getAutomaticBackupsDirectory()?.uri
-        if (dir == null) {
-            logcat(LogPriority.WARN) { "Restore without snapshot: no automatic backups folder" }
-            notifier.showBackupError("No automatic backups folder is set; restoring without a snapshot")
-            return
-        }
+            ?: BackupCreator.fallbackAutomaticBackupsDir(context)
         try {
             backupCreatorFactory.create(isAutoBackup = true).backup(dir, BackupOptions())
             logcat { "Pre-restore snapshot created" }

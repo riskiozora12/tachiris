@@ -16,9 +16,7 @@ import okio.gzip
 import okio.source
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
-// SY -->
 import tachiyomi.i18n.sy.SYMR
-// SY <--
 import java.io.IOException
 
 @Inject
@@ -100,7 +98,7 @@ class BackupDecoder(
             // applies anything.
             val marked = inputStream.marked()
             val plainInput = if (marked.peekEncrypted()) {
-                if (password.isNullOrEmpty()) {
+                if (password == null || password.isEmpty()) {
                     throw EncryptedBackupException(
                         context.stringResource(SYMR.strings.backup_encrypted_password_required),
                     )

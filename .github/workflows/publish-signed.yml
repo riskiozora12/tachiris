@@ -16,15 +16,33 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # Audit fix: this workflow only ever publishes v2.0.1 and never
+          # overwrites an existing asset. If v2.0.1 already exists, every
+          # existing asset must match the local sha256 exactly; a mismatch
+          # fails the run instead of clobbering a published release.
+          TAG=v2.0.1
           cat signed-parts-v201/tachiris.apk.part* > tachiris.apk
           cat signed-parts-v201/tachiris-arm32.apk.part* > tachiris-arm32.apk
           sha256sum -c signed-parts-v201/sha256.txt
           ls -l tachiris.apk tachiris-arm32.apk
-          if gh release view v2.0.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload v2.0.1 tachiris.apk tachiris-arm32.apk \
-              --repo "$GITHUB_REPOSITORY" --clobber
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; verifying assets, uploading only missing ones"
+            existing="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq '.assets[] | "\(.name) \(.digest)"')"
+            for apk in tachiris.apk tachiris-arm32.apk; do
+              local_digest="sha256:$(sha256sum "$apk" | cut -d' ' -f1)"
+              remote_digest="$(printf '%s\n' "$existing" | awk -v n="$apk" '$1==n {print $2}')"
+              if [ -z "$remote_digest" ]; then
+                gh release upload "$TAG" "$apk" --repo "$GITHUB_REPOSITORY"
+              elif [ "$remote_digest" != "$local_digest" ]; then
+                echo "Asset $apk already published with a different digest; refusing to overwrite" >&2
+                exit 1
+              else
+                echo "Asset $apk already published with matching digest; keeping it"
+              fi
+            done
           else
-            gh release create v2.0.1 tachiris.apk tachiris-arm32.apk \
+            gh release create "$TAG" tachiris.apk tachiris-arm32.apk \
               --repo "$GITHUB_REPOSITORY" \
               --target main \
               --title "TachiRust 2.0.1" \

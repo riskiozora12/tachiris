@@ -333,10 +333,11 @@ class ExtensionManager(
 
     // SY -->
     /**
-     * Seeds the built-in stores once: our own TachiRust store active,
-     * Keiyoushi and Yuzono present but switched off. Stores the user already
-     * added are left as they are, and a failed fetch (e.g. offline first
-     * launch) retries on the next launch. Our own store has its own
+     * Seeds the built-in stores once: the default store active, the
+     * other built-in stores present but switched off. Stores the user
+     * already added are left as they are, and a failed fetch (e.g.
+     * offline first launch) retries on the next launch. The default
+     * store has its own
      * one-shot flag so installs upgrading from before it existed (built-ins
      * already seeded) still get it added once, while deleting it afterwards
      * is respected.
@@ -391,8 +392,8 @@ class ExtensionManager(
 
     /**
      * One-shot 2.0.0 default change for installs seeded under the old
-     * default (own store off, Keiyoushi on): switch our store on and
-     * Keiyoushi off exactly once. Later user toggles are respected. If our
+     * default: switch the default store on and the previous default off
+     * exactly once. Later user toggles are respected. If the default
      * store cannot be added yet (offline first launch), retry next launch.
      */
     private suspend fun applyOwnStoreDefault() {
@@ -730,7 +731,7 @@ class ExtensionManager(
         private const val CATALOG_FRESH_MS = 15 * 60 * 1000L
         private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
 
-        /** Our own extension store, the active default since 2.0.0. */
+        /** The default extension store since 2.0.0. */
         private const val OWN_STORE_INDEX_URL =
             "https://raw.githubusercontent.com/riskiozora12/tachirust-extensions/repo/index.json"
 

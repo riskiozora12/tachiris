@@ -146,17 +146,17 @@ data class CustomTheme(
             val gradient = (0 until gradientArray.length()).map { parseColor(gradientArray.getString(it)) }
             CustomTheme(
                 id = root.getString("id"),
-                name = root.optString("name", root.getString("id")),
-                category = root.optString("category", ""),
+                name = root.optText("name", root.getString("id")),
+                category = root.optText("category", ""),
                 background = parseColor(colors.getString("background")),
                 surface = parseColor(colors.getString("surface")),
                 surfaceVariant = parseColor(colors.getString("surface_variant")),
                 primary = parseColor(colors.getString("primary")),
-                accent = parseColor(colors.optString("accent", colors.getString("primary"))),
+                accent = parseColor(colors.optText("accent", colors.getString("primary"))),
                 text = parseColor(colors.getString("text")),
-                textSecondary = parseColor(colors.optString("text_secondary", colors.getString("text"))),
-                outline = parseColor(colors.optString("outline", colors.getString("surface_variant"))),
-                pattern = wallpaper.optString("pattern", "gradient"),
+                textSecondary = parseColor(colors.optText("text_secondary", colors.getString("text"))),
+                outline = parseColor(colors.optText("outline", colors.getString("surface_variant"))),
+                pattern = wallpaper.optText("pattern", "gradient"),
                 seed = wallpaper.optLong("seed", 0L),
                 gradient = gradient.ifEmpty { listOf(parseColor(colors.getString("background"))) },
                 overlayDarkOpacity = wallpaper.optDouble("overlay_dark_opacity", 0.55).toFloat(),
@@ -253,3 +253,14 @@ object CustomThemeStore {
         }
     }.getOrNull()
 }
+
+// SY -->
+/**
+ * optString that treats an explicit JSON null as missing. On Android 11
+ * org.json returns the text "null" for an explicit null instead of the
+ * fallback, which would otherwise pass blank checks as a real value.
+ */
+private fun org.json.JSONObject.optText(name: String, fallback: String = ""): String {
+    return if (isNull(name)) fallback else optString(name, fallback)
+}
+// SY <--

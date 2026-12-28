@@ -202,6 +202,7 @@ class BackupRestorer(
                     uri,
                     if (options.categories) backup.backupCategories else emptyList(),
                     restoreCategoriesJob,
+                    /* SY --> */ password, /* SY <-- */
                 )
             }
             if (options.extensionStores) {
@@ -275,6 +276,7 @@ class BackupRestorer(
         uri: Uri,
         backupCategories: List<BackupCategory>,
         categoriesRestoreJob: Job?,
+        /* SY --> */ password: CharArray? = null, /* SY <-- */
     ) = launch {
         categoriesRestoreJob?.join()
 

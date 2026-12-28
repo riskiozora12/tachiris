@@ -2,14 +2,12 @@ package mihon.feature.migration.list
 
 import android.content.Context
 import androidx.annotation.FloatRange
-// SY -->
 import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import coil3.asDrawable
 import coil3.imageLoader
 import coil3.request.ImageRequest
-// SY <--
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -43,10 +41,8 @@ import mihon.domain.migration.usecases.MigrateMangaUseCase
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import mihon.feature.migration.list.models.MigratingManga
 import mihon.feature.migration.list.models.MigratingManga.SearchResult
-import mihon.feature.migration.list.search.SmartSourceSearchEngine
-// SY -->
 import mihon.feature.migration.list.search.CoverSimilarity
-// SY <--
+import mihon.feature.migration.list.search.SmartSourceSearchEngine
 import mihon.feature.migration.list.search.runMigrationBatch
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChapterSummaryByMangaId

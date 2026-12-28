@@ -48,10 +48,8 @@ import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import eu.kanade.tachiyomi.util.system.setUserAgent
-// SY -->
-import eu.kanade.tachiyomi.util.system.webViewUserAgent
-// SY <--
 import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.util.system.webViewUserAgent
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.icons.materialsymbols.MaterialSymbols

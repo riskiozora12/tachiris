@@ -343,12 +343,13 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     // SY -->
     private suspend fun createPreUpdateBackup() {
+        // Audit fix: this used to skip the snapshot entirely when the
+        // user had never picked a storage folder, leaving exactly the
+        // users who never set one up unprotected. Fall back to
+        // app-specific storage so the snapshot always happens.
         val dir = storageManager.value.getAutomaticBackupsDirectory()?.uri
-        if (dir == null) {
-            logcat(LogPriority.ERROR) { "Pre-update backup skipped: no automatic backups folder" }
-            backupNotifier.value.showBackupError("No automatic backups folder is set")
-            return
-        }
+            ?: BackupCreator.fallbackAutomaticBackupsDir(this)
+        logcat { "Pre-update backup directory: $dir" }
         try {
             backupCreatorFactory.create(isAutoBackup = true).backup(dir, BackupOptions())
             logcat { "Pre-update backup created" }

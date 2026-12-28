@@ -95,8 +95,8 @@ class TachiRisUpdateChecker(
         val release = JSONObject(body)
         // A release we cannot read a version from, or that has no APK for
         // this device, is a failed check, not proof that no update exists.
-        val marker = VERSION_REGEX.find(release.optString("name"))
-            ?: VERSION_REGEX.find(release.optString("body"))
+        val marker = VERSION_REGEX.find(release.optText("name"))
+            ?: VERSION_REGEX.find(release.optText("body"))
             ?: return Result.Failed
         val version = marker.groupValues[1]
         if (!isNewer(version, BuildConfig.VERSION_NAME)) return Result.NoUpdate
@@ -113,8 +113,8 @@ class TachiRisUpdateChecker(
         for (wantedAsset in wantedAssets) {
             for (i in 0 until assets.length()) {
                 val asset = assets.optJSONObject(i) ?: continue
-                if (asset.optString("name") == wantedAsset) {
-                    downloadLink = asset.optString("browser_download_url")
+                if (asset.optText("name") == wantedAsset) {
+                    downloadLink = asset.optText("browser_download_url")
                     break
                 }
             }
@@ -125,8 +125,8 @@ class TachiRisUpdateChecker(
         return Result.Available(
             Update(
                 version = version,
-                info = release.optString("body"),
-                releaseLink = release.optString("html_url", REPO_URL),
+                info = release.optText("body"),
+                releaseLink = release.optText("html_url", REPO_URL),
                 downloadLink = downloadLink,
             ),
         )
@@ -154,3 +154,14 @@ class TachiRisUpdateChecker(
         private val VERSION_REGEX = Regex("""Tachi(?:Ris|Rust)\s+v?(\d+\.\d+\.\d+)""")
     }
 }
+
+// SY -->
+/**
+ * optString that treats an explicit JSON null as missing. On Android 11
+ * org.json returns the text "null" for an explicit null instead of the
+ * fallback, which would otherwise pass blank checks as a real value.
+ */
+private fun org.json.JSONObject.optText(name: String, fallback: String = ""): String {
+    return if (isNull(name)) fallback else optString(name, fallback)
+}
+// SY <--

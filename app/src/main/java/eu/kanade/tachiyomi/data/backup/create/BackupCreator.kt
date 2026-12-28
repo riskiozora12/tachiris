@@ -7,10 +7,8 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import eu.kanade.tachiyomi.BuildConfig
-import eu.kanade.tachiyomi.data.backup.BackupFileValidator
-// SY -->
 import eu.kanade.tachiyomi.data.backup.BackupEncryption
-// SY <--
+import eu.kanade.tachiyomi.data.backup.BackupFileValidator
 import eu.kanade.tachiyomi.data.backup.BackupWriter
 import eu.kanade.tachiyomi.data.backup.create.creators.CategoriesBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.ExtensionStoresBackupCreator
@@ -155,7 +153,7 @@ class BackupCreator(
             // backup. The encrypted file is decrypted and validated
             // again before it replaces anything, so a backup that
             // cannot be opened with its password is never written.
-            val outputFile = if (password.isNullOrEmpty()) {
+            val outputFile = if (password == null || password.isEmpty()) {
                 tmp
             } else {
                 val encrypted = File.createTempFile("backup-enc-", ".tachibk", context.cacheDir)
@@ -337,6 +335,22 @@ class BackupCreator(
         private const val MAX_AUTO_BACKUPS: Int = 4
         private val FILENAME_REGEX =
             """${BuildConfig.APPLICATION_ID}_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(-\d{2})?\.tachibk""".toRegex()
+
+        // SY -->
+        /**
+         * Where automatic snapshots go when the user never picked a
+         * storage folder: app-specific external storage (visible in a
+         * file manager under Android/data), falling back to internal
+         * storage. A pre-update or pre-restore snapshot must not be
+         * skipped just because no folder was ever set.
+         */
+        fun fallbackAutomaticBackupsDir(context: Context): Uri {
+            val base = context.getExternalFilesDir(null) ?: context.filesDir
+            val dir = File(base, "automatic-backups")
+            dir.mkdirs()
+            return Uri.fromFile(dir)
+        }
+        // SY <--
 
         fun getFilename(): String {
             val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ENGLISH).format(Date())

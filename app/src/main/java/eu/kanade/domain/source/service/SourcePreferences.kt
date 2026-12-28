@@ -94,13 +94,13 @@ class SourcePreferences(
         false,
     )
 
-    /** Whether our own extension store has been seeded once (added in 1.2.0). */
+    /** Whether the default extension store has been seeded once (added in 1.2.0). */
     val seededOwnExtensionStore: Preference<Boolean> = preferenceStore.getBoolean(
         Preference.appStateKey("seeded_own_extension_store"),
         false,
     )
 
-    /** Whether the 2.0.0 default (own store on, Keiyoushi off) was applied once. */
+    /** Whether the 2.0.0 default-store change was applied once. */
     val ownStoreDefaultApplied: Preference<Boolean> = preferenceStore.getBoolean(
         Preference.appStateKey("own_store_default_applied"),
         false,
