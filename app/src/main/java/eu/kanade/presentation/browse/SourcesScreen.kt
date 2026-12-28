@@ -84,6 +84,10 @@ fun SourcesScreen(
     onSetPinned: (List<Source>, Boolean) -> Unit = { _, _ -> },
     onHideSources: (List<Source>) -> Unit = {},
     onSetSourcesCategories: (List<Source>, Set<Long>) -> Unit = { _, _ -> },
+    onUninstallSources: (List<Source>) -> Unit = {},
+    uninstallQueue: SourcesViewModel.UninstallQueue? = null,
+    onSkipUninstall: () -> Unit = {},
+    onStopUninstallQueue: () -> Unit = {},
     // SY <--
 ) {
     // SY -->
@@ -93,6 +97,7 @@ fun SourcesScreen(
     var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var showHideDialog by remember { mutableStateOf(false) }
     var showCategoriesDialog by remember { mutableStateOf(false) }
+    var showUninstallDialog by remember { mutableStateOf(false) }
     val selectionMode = selectedIds.isNotEmpty()
     val allSources = remember(state.items) {
         state.items.filterIsInstance<SourceUiModel.Item>().map { it.source }.distinctBy { it.id }
@@ -217,6 +222,7 @@ fun SourcesScreen(
                         selectedIds = emptySet()
                     },
                     onHide = { showHideDialog = true },
+                    onUninstall = { showUninstallDialog = true },
                     onCategories = { showCategoriesDialog = true },
                     onOptions = {
                         selectedSources.singleOrNull()?.let(onLongClickItem)
@@ -266,6 +272,62 @@ fun SourcesScreen(
             onDismissRequest = { showHideDialog = false },
         )
     }
+    if (showUninstallDialog) {
+        AlertDialog(
+            title = { Text(text = stringResource(MR.strings.ext_uninstall)) },
+            text = {
+                Text(
+                    text = stringResource(
+                        SYMR.strings.source_uninstall_selected_confirmation,
+                        selectedSources.size,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onUninstallSources(selectedSources)
+                        showUninstallDialog = false
+                        selectedIds = emptySet()
+                    },
+                ) {
+                    Text(text = stringResource(MR.strings.ext_uninstall))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUninstallDialog = false }) {
+                    Text(text = stringResource(MR.strings.action_cancel))
+                }
+            },
+            onDismissRequest = { showUninstallDialog = false },
+        )
+    }
+    uninstallQueue?.let { queue ->
+        AlertDialog(
+            title = {
+                Text(
+                    text = stringResource(
+                        SYMR.strings.ext_uninstall_queue_progress,
+                        queue.index,
+                        queue.total,
+                        queue.currentName,
+                    ),
+                )
+            },
+            text = { Text(text = stringResource(SYMR.strings.ext_uninstall_queue_waiting)) },
+            confirmButton = {
+                TextButton(onClick = onSkipUninstall) {
+                    Text(text = stringResource(SYMR.strings.ext_uninstall_queue_skip))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onStopUninstallQueue) {
+                    Text(text = stringResource(SYMR.strings.ext_uninstall_queue_stop))
+                }
+            },
+            onDismissRequest = {},
+        )
+    }
     if (showCategoriesDialog) {
         BatchSourceCategoriesDialog(
             count = selectedSources.size,
@@ -291,6 +353,7 @@ private fun SourceSelectionBar(
     onClearSelection: () -> Unit,
     onTogglePin: () -> Unit,
     onHide: () -> Unit,
+    onUninstall: () -> Unit,
     onCategories: () -> Unit,
     onOptions: () -> Unit,
     modifier: Modifier = Modifier,
@@ -364,6 +427,17 @@ private fun SourceSelectionBar(
                 TextButton(onClick = onHide, modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(SYMR.strings.source_hide_selected),
+                        maxLines = 1,
+                    )
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onUninstall, modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(SYMR.strings.source_uninstall_selected),
                         maxLines = 1,
                     )
                 }

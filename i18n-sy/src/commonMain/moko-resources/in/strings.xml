@@ -669,4 +669,6 @@
     <string name="backup_encrypted_password_required">Backup ini terenkripsi. Masukkan password-nya untuk memulihkan.</string>
     <string name="backup_wrong_password">Password salah. Tidak ada yang dipulihkan; data kamu sekarang tidak berubah.</string>
     <string name="backup_password_check">Cek password</string>
+    <string name="source_uninstall_selected">Copot</string>
+    <string name="source_uninstall_selected_confirmation">Copot extension di balik %d sumber terpilih? Android akan meminta konfirmasi untuk tiap extension yang terpasang di sistem.</string>
 </resources>

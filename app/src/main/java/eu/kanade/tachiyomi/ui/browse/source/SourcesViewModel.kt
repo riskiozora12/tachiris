@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.browse.source
 
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -24,13 +25,18 @@ import eu.kanade.domain.source.service.SourcePreferences.DataSaver
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.browse.SourceUiModel
 import eu.kanade.tachiyomi.extension.ExtensionManager
+import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -64,6 +70,7 @@ class SourcesViewModel(
     private val createSourceCategory: CreateSourceCategory,
     private val sourcePreferences: SourcePreferences,
     private val extensionManager: ExtensionManager,
+    private val context: Context,
     @Assisted val smartSearchConfig: SmartSearchConfig?,
     // SY <--
 ) : ViewModel() {
@@ -248,6 +255,66 @@ class SourcesViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             sources.forEach { setSourceCategories.await(it, categoryIds) }
         }
+    }
+
+    data class UninstallQueue(val currentName: String, val index: Int, val total: Int)
+
+    private val _uninstallQueue = MutableStateFlow<UninstallQueue?>(null)
+    val uninstallQueue: StateFlow<UninstallQueue?> = _uninstallQueue
+
+    private var uninstallJob: Job? = null
+    @Volatile private var currentPkgName: String? = null
+    private val skipUninstallFor = MutableStateFlow<String?>(null)
+
+    /**
+     * Batch-uninstall the extensions behind the selected sources, strictly
+     * one at a time (same queue as the Extensions tab): private extensions
+     * go right away, system ones each get an Android prompt and the next
+     * prompt only launches after the previous package is actually gone.
+     * Local source has no extension and is skipped.
+     */
+    fun uninstallSources(sources: List<Source>) {
+        val ids = sources.filter { !it.isLocal() }.map { it.id }.toSet()
+        if (ids.isEmpty()) return
+        val previous = uninstallJob
+        uninstallJob = viewModelScope.launch(Dispatchers.IO) {
+            previous?.join()
+            val queue = extensionManager.loadedExtensionsFlow.first()
+                .filter { extension -> extension.sources.any { it.id in ids } }
+                .distinctBy { it.pkgName }
+            try {
+                queue.forEachIndexed { index, extension ->
+                    if (!context.isPackageInstalled(extension.pkgName)) {
+                        extensionManager.uninstallExtension(extension)
+                        return@forEachIndexed
+                    }
+                    skipUninstallFor.value = null
+                    currentPkgName = extension.pkgName
+                    _uninstallQueue.value = UninstallQueue(extension.name, index + 1, queue.size)
+                    extensionManager.uninstallExtension(extension)
+                    withTimeoutOrNull(5 * 60 * 1000L) {
+                        while (context.isPackageInstalled(extension.pkgName) &&
+                            skipUninstallFor.value != extension.pkgName
+                        ) {
+                            delay(400)
+                        }
+                    }
+                }
+            } finally {
+                _uninstallQueue.value = null
+                skipUninstallFor.value = null
+                currentPkgName = null
+            }
+        }
+    }
+
+    fun skipUninstallQueue() {
+        skipUninstallFor.value = currentPkgName
+    }
+
+    fun stopUninstallQueue() {
+        uninstallJob?.cancel()
+        _uninstallQueue.value = null
     }
 
     fun showSourceCategoriesDialog(source: Source) {

@@ -41,6 +41,7 @@ fun sourcesTab(
         }
     // SY <--
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val uninstallQueue by viewModel.uninstallQueue.collectAsStateWithLifecycle()
 
     return TabContent(
         // SY -->
@@ -92,6 +93,10 @@ fun sourcesTab(
                 onSetPinned = viewModel::setPinned,
                 onHideSources = viewModel::hideSources,
                 onSetSourcesCategories = viewModel::setSourcesCategories,
+                onUninstallSources = viewModel::uninstallSources,
+                uninstallQueue = uninstallQueue,
+                onSkipUninstall = viewModel::skipUninstallQueue,
+                onStopUninstallQueue = viewModel::stopUninstallQueue,
                 // SY <--
             )
 
