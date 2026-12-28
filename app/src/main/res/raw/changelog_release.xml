@@ -1,5 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <changelog bulletedList="true">
+    <changelogversion versionName="2.1.1" changeDate="December 28, 2026">
+        <changelogtext>[b]Changelog diperbaiki[/b]: Apa yang baru sekarang menampilkan versi terbaru, tidak berhenti di 1.1.0 lagi</changelogtext>
+    </changelogversion>
+    <changelogversion versionName="2.1.0" changeDate="December 28, 2026">
+        <changelogtext>[b]Sembunyikan extension[/b] multi-pilih Hide/Unhide dengan grup Hidden di tab Extension</changelogtext>
+        <changelogtext>Mode hemat baterai dan mode hemat data: matikan untuk memulihkan pengaturan persis seperti semula</changelogtext>
+        <changelogtext>Kunci PIN 4-8 digit, bisa digabung sidik jari; 5 kali salah kunci 30 detik</changelogtext>
+        <changelogtext>Global Search lebih cepat dan riwayat pencariannya tersimpan</changelogtext>
+        <changelogtext>Rekomendasi lokal dari pustaka, tanpa jaringan</changelogtext>
+        <changelogtext>OCR dan terjemah panel: tekan lama halaman, hasil ke Bahasa Indonesia</changelogtext>
+        <changelogtext>Gabung duplikat pustaka dan filter belum dibaca di Riwayat</changelogtext>
+        <changelogtext>Uninstall multi-pilih di tab Extension dan tab Sumber</changelogtext>
+        <changelogtext>Scroll rel huruf sampai bawah; tema terpasang disamakan dengan desain pratinjau</changelogtext>
+    </changelogversion>
+    <changelogversion versionName="2.0.1" changeDate="December 28, 2026">
+        <changelogtext>[b]Perbaikan Cloudflare[/b]: User-Agent mengikuti WebView HP asli supaya clearance tidak ditolak</changelogtext>
+        <changelogtext>Rel huruf A-Z di Sumber dan Extension untuk lompat cepat</changelogtext>
+        <changelogtext>Backup bisa dikunci kata sandi (AES-256); kata sandi salah ditolak tanpa mengubah data</changelogtext>
+        <changelogtext>Migrasi pintar mengenali cover yang mirip antar sumber</changelogtext>
+    </changelogversion>
+    <changelogversion versionName="2.0.0" changeDate="December 28, 2026">
+        <changelogtext>[b]Update besar 2.0[/b]: 300 tema dan wallpaper sendiri</changelogtext>
+        <changelogtext>Store extension sendiri jadi bawaan, multi-pilih di Sumber, badge 18+/Mixed, filter bahasa lengkap</changelogtext>
+        <changelogtext>Migrasi pintar dan massal antar extension, pustaka dan riwayat ikut</changelogtext>
+        <changelogtext>Perbaikan backup, data, dan pembaca</changelogtext>
+    </changelogversion>
+    <changelogversion versionName="1.2.0" changeDate="December 28, 2026">
+        <changelogtext>[b]Store extension sendiri[/b] dan multi-pilih install/uninstall/update extension</changelogtext>
+        <changelogtext>Ganti nama judul, DNS bawaan, dan perbaikan kehilangan data</changelogtext>
+    </changelogversion>
     <changelogversion versionName="1.1.0" changeDate="December 23, 2026">
         <changelogtext>[b]Update besar: jauh lebih ringan di HP kentang[/b]</changelogtext>
         <changelogtext>Mesin gambar Rust: split, rotasi, gabung halaman, strip webtoon, dan latar halaman diproses native dengan cadangan Kotlin otomatis</changelogtext>
