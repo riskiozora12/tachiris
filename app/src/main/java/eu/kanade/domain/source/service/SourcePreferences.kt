@@ -100,6 +100,12 @@ class SourcePreferences(
         false,
     )
 
+    /** Whether the 2.0.0 default (own store on, Keiyoushi off) was applied once. */
+    val ownStoreDefaultApplied: Preference<Boolean> = preferenceStore.getBoolean(
+        Preference.appStateKey("own_store_default_applied"),
+        false,
+    )
+
     /** Check enabled stores for extension updates in the background and notify. */
     val autoUpdateExtensions: Preference<Boolean> = preferenceStore.getBoolean(
         "auto_update_extensions",

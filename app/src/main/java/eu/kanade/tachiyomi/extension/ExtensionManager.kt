@@ -121,6 +121,7 @@ class ExtensionManager(
         // SY -->
         scope.launch(Dispatchers.IO) {
             seedBuiltInStores()
+            applyOwnStoreDefault()
         }
         // SY <--
         scope.launch(Dispatchers.IO) {
@@ -332,8 +333,8 @@ class ExtensionManager(
 
     // SY -->
     /**
-     * Seeds the built-in stores once: Keiyoushi active, Yuzono and our own
-     * TachiRust store present but switched off. Stores the user already
+     * Seeds the built-in stores once: our own TachiRust store active,
+     * Keiyoushi and Yuzono present but switched off. Stores the user already
      * added are left as they are, and a failed fetch (e.g. offline first
      * launch) retries on the next launch. Our own store has its own
      * one-shot flag so installs upgrading from before it existed (built-ins
@@ -386,6 +387,39 @@ class ExtensionManager(
         if (seededAny) {
             findAvailableExtensions(force = true)
         }
+    }
+
+    /**
+     * One-shot 2.0.0 default change for installs seeded under the old
+     * default (own store off, Keiyoushi on): switch our store on and
+     * Keiyoushi off exactly once. Later user toggles are respected. If our
+     * store cannot be added yet (offline first launch), retry next launch.
+     */
+    private suspend fun applyOwnStoreDefault() {
+        if (preferences.ownStoreDefaultApplied.get()) return
+        fun matchingUrls(indexUrl: String, stores: List<ExtensionStore>): Set<String> {
+            val markers = BUILT_IN_STORE_MARKERS[indexUrl].orEmpty()
+            return stores
+                .filter { it.indexUrl == indexUrl || markers.any { marker -> marker in it.indexUrl } }
+                .map { it.indexUrl }
+                .toSet() + indexUrl
+        }
+        var stores = extensionStoreRepository.getAll()
+        if (stores.none { OWN_STORE_INDEX_URL == it.indexUrl ||
+                BUILT_IN_STORE_MARKERS[OWN_STORE_INDEX_URL]?.any { marker -> marker in it.indexUrl } == true }
+        ) {
+            if (!extensionStoreRepository.insert(OWN_STORE_INDEX_URL).isSuccess) return
+            stores = extensionStoreRepository.getAll()
+        }
+        val disabled = preferences.disabledExtensionStores.get()
+        val updated = disabled -
+            matchingUrls(OWN_STORE_INDEX_URL, stores) +
+            matchingUrls(KEIYOUSHI_STORE_INDEX_URL, stores)
+        if (updated != disabled) {
+            preferences.disabledExtensionStores.set(updated)
+        }
+        preferences.ownStoreDefaultApplied.set(true)
+        findAvailableExtensions(force = true)
     }
 
     /**
@@ -696,15 +730,18 @@ class ExtensionManager(
         private const val CATALOG_FRESH_MS = 15 * 60 * 1000L
         private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
 
-        /** Our own extension store, seeded switched off; the user enables it. */
+        /** Our own extension store, the active default since 2.0.0. */
         private const val OWN_STORE_INDEX_URL =
             "https://raw.githubusercontent.com/riskiozora12/tachirust-extensions/repo/index.json"
 
+        private const val KEIYOUSHI_STORE_INDEX_URL =
+            "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb"
+
         /** Built-in stores as index URL to enabled-by-default. Verified live 22 Dec 2026. */
         private val BUILT_IN_STORES = listOf(
-            "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb" to true,
+            KEIYOUSHI_STORE_INDEX_URL to false,
             "https://raw.githubusercontent.com/komikku-app/extensions/repo/index.pb" to false,
-            OWN_STORE_INDEX_URL to false,
+            OWN_STORE_INDEX_URL to true,
         )
 
         /** URL fragments that mean the user already added that store under another address. */
