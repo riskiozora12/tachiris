@@ -13,9 +13,7 @@ import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.model.MangaTracker
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.manga.model.PreferredReadingMode
-// SY -->
 import tachiyomi.view.LibraryView
-// SY <--
 import kotlin.time.Instant
 
 object MangaMapper {

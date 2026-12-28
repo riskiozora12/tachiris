@@ -24,9 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.components.AppBar
-// SY -->
 import eu.kanade.presentation.components.AppBarActions
-// SY <--
 import eu.kanade.presentation.manga.components.BaseMangaListItem
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.collectLatest
@@ -35,14 +33,10 @@ import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.MigrationConfigRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
-// SY -->
 import mihon.icons.materialsymbols.rounded.DoneAll
-// SY <--
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
-// SY -->
 import tachiyomi.i18n.sy.SYMR
-// SY <--
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
