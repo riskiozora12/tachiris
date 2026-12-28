@@ -8,6 +8,7 @@ import eu.kanade.domain.source.service.SourcePreferences.DataSaver.WSRV_NL
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
+import kotlinx.coroutines.CancellationException
 import okhttp3.Response
 import tachiyomi.core.common.preference.Preference
 import java.net.URLEncoder
@@ -28,12 +29,24 @@ interface DataSaver {
 
         suspend fun HttpSource.getImage(page: Page, existingSize: Long = 0L, dataSaver: DataSaver): Response {
             val imageUrl = page.imageUrl ?: return getImage(page, existingSize)
-            page.imageUrl = dataSaver.compress(imageUrl)
-            return try {
-                getImage(page, existingSize)
+            val compressedUrl = dataSaver.compress(imageUrl)
+            if (compressedUrl == imageUrl) return getImage(page, existingSize)
+            page.imageUrl = compressedUrl
+            try {
+                val response = getImage(page, existingSize)
+                if (response.isSuccessful) return response
+                response.close()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // The compression proxy fetches the origin without the source's headers or
+                // cookies, so hotlink-protected and signed images fail there (wsrv.nl answers
+                // 404) while the original loads fine. Data saving must never break reading.
             } finally {
                 page.imageUrl = imageUrl
             }
+            // From scratch: a partial compressed file must not be resumed with original bytes
+            return getImage(page, 0L)
         }
     }
 }

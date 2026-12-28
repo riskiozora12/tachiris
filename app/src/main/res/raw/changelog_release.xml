@@ -2,6 +2,7 @@
 <changelog bulletedList="true">
     <changelogversion versionName="2.1.1" changeDate="December 28, 2026">
         <changelogtext>[b]Changelog diperbaiki[/b]: Apa yang baru sekarang menampilkan versi terbaru, tidak berhenti di 1.1.0 lagi</changelogtext>
+        <changelogtext>Mode hemat data tidak lagi membuat halaman gagal dibaca: gambar yang gagal dikompres proxy dimuat dari sumber aslinya, dan download tidak mengambil gambar kompres dari cache pembaca</changelogtext>
     </changelogversion>
     <changelogversion versionName="2.1.0" changeDate="December 28, 2026">
         <changelogtext>[b]Sembunyikan extension[/b] multi-pilih Hide/Unhide dengan grup Hidden di tab Extension</changelogtext>

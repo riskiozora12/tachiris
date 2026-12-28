@@ -604,8 +604,18 @@ class Downloader(
         try {
             // If the image is already downloaded, do nothing. Otherwise download from network
             if (imageFile == null) {
-                val _ = copyImageFromCache(page.imageUrl!!, tmpDir, filename)
-                    ?: downloadImage(page, download.source, tmpDir, filename, /* SY --> */ dataSaver /* SY <-- */)
+                // SY -->
+                // The reader cache is keyed by the original URL but may hold the compressed
+                // copy from reading with data saving on. Only reuse it when this download
+                // also wants compressed images; otherwise fetch the original.
+                val cached = if (dataSaver !== DataSaver.NoOp) {
+                    copyImageFromCache(page.imageUrl!!, tmpDir, filename)
+                } else {
+                    null
+                }
+                val _ = cached
+                    ?: downloadImage(page, download.source, tmpDir, filename, dataSaver)
+                // SY <--
             }
 
             // When the page is ready, set progress (just in case) and status
