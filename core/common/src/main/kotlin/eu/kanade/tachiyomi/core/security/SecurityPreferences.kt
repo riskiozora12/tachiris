@@ -44,6 +44,18 @@ class SecurityPreferences(
     val encryptionType: Preference<EncryptionType> = preferenceStore.getEnum("encryption_type", EncryptionType.AES_256)
 
     val cbzPassword: Preference<String> = preferenceStore.getString(Preference.appStateKey("cbz_password"), "")
+
+    /** Salted PBKDF2 hash of the app-lock PIN; empty means no PIN lock. */
+    val pinLockHash: Preference<String> = preferenceStore.getString(
+        Preference.privateKey("pin_lock_hash"),
+        "",
+    )
+
+    /** Epoch millis until which PIN entry is locked out after wrong tries. */
+    val pinLockoutUntil: Preference<Long> = preferenceStore.getLong(
+        Preference.appStateKey("pin_lockout_until"),
+        0,
+    )
     // SY <--
 
     /**

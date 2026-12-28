@@ -48,7 +48,9 @@ interface SecureActivityDelegate {
 
         fun onApplicationStopped(context: Context) {
             val preferences = context.appGraph.securityPreferences
-            if (!preferences.useAuthenticator.get()) return
+            // SY -->
+            if (!preferences.useAuthenticator.get() && preferences.pinLockHash.get().isEmpty()) return
+            // SY <--
 
             if (!AuthenticatorUtil.isAuthenticating) {
                 // Return if app is closed in locked state
@@ -94,7 +96,9 @@ interface SecureActivityDelegate {
          */
         fun onApplicationStart(context: Context) {
             val preferences = context.appGraph.securityPreferences
-            if (!preferences.useAuthenticator.get()) return
+            // SY -->
+            if (!preferences.useAuthenticator.get() && preferences.pinLockHash.get().isEmpty()) return
+            // SY <--
 
             val lastClosedPref = preferences.lastAppClosed
 
@@ -152,8 +156,11 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
     }
 
     private fun setAppLock() {
-        if (!securityPreferences.useAuthenticator.get()) return
-        if (activity.isAuthenticationSupported()) {
+        // SY -->
+        val pinSet = securityPreferences.pinLockHash.get().isNotEmpty()
+        if (!securityPreferences.useAuthenticator.get() && !pinSet) return
+        if (pinSet || activity.isAuthenticationSupported()) {
+        // SY <--
             if (!SecureActivityDelegate.requireUnlock) return
             activity.startActivity(Intent(activity, UnlockActivity::class.java))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

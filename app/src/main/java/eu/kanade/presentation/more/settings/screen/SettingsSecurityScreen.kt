@@ -42,6 +42,7 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
+import eu.kanade.tachiyomi.ui.security.PinLock
 import eu.kanade.tachiyomi.util.storage.CbzCrypto
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.isAuthenticationSupported
@@ -93,6 +94,9 @@ data object SettingsSecurityScreen : SearchableSettings {
         val authSupported = remember { context.isAuthenticationSupported() }
         val useAuthPref = securityPreferences.useAuthenticator
         val useAuth by useAuthPref.collectAsState()
+        // SY -->
+        val pinHash by securityPreferences.pinLockHash.collectAsState()
+        // SY <--
 
         // SY -->
         val scope = rememberCoroutineScope()
@@ -124,13 +128,41 @@ data object SettingsSecurityScreen : SearchableSettings {
                             }
                         },
                     title = stringResource(MR.strings.lock_when_idle),
-                    visible = authSupported && useAuth,
+                    visible = (authSupported && useAuth) || pinHash.isNotEmpty(),
                     onValueChanged = {
                         (context as FragmentActivity).authenticate(
                             title = context.stringResource(MR.strings.lock_when_idle),
                         )
                     },
                 ),
+                // SY -->
+                kotlin.run {
+                    var dialogOpen by remember { mutableStateOf(false) }
+                    if (dialogOpen) {
+                        PinLockDialog(
+                            currentHash = pinHash,
+                            onDismissRequest = { dialogOpen = false },
+                            onSave = { newPin ->
+                                securityPreferences.pinLockHash.set(
+                                    if (newPin == null) "" else PinLock.hash(newPin),
+                                )
+                                dialogOpen = false
+                            },
+                        )
+                    }
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(SYMR.strings.pin_lock),
+                        subtitle = stringResource(
+                            if (pinHash.isEmpty()) {
+                                SYMR.strings.pin_lock_summary_off
+                            } else {
+                                SYMR.strings.pin_lock_summary_on
+                            },
+                        ),
+                        onClick = { dialogOpen = true },
+                    )
+                },
+                // SY <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = securityPreferences.hideNotificationContent,
                     title = stringResource(MR.strings.hide_notification_content),
@@ -306,6 +338,101 @@ data object SettingsSecurityScreen : SearchableSettings {
     }
 
     @Composable
+
+    // SY -->
+    @Composable
+    fun PinLockDialog(
+        currentHash: String,
+        onDismissRequest: () -> Unit,
+        onSave: (String?) -> Unit,
+    ) {
+        var current by rememberSaveable { mutableStateOf("") }
+        var newPin by rememberSaveable { mutableStateOf("") }
+        var confirm by rememberSaveable { mutableStateOf("") }
+        var error by remember { mutableStateOf<String?>(null) }
+        val pinField: @Composable (String, String, (String) -> Unit) -> Unit = { label, value, onChange ->
+            TextField(
+                value = value,
+                onValueChange = { onChange(it.filter { c -> c.isDigit() }.take(8)) },
+                maxLines = 1,
+                label = { Text(text = label) },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.NumberPassword,
+                    imeAction = ImeAction.Done,
+                ),
+                visualTransformation = PasswordVisualTransformation(),
+            )
+        }
+        AlertDialog(
+            onDismissRequest = onDismissRequest,
+            title = { Text(text = stringResource(SYMR.strings.pin_lock)) },
+            text = {
+                androidx.compose.foundation.layout.Column(
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                ) {
+                    if (currentHash.isNotEmpty()) {
+                        pinField(stringResource(SYMR.strings.pin_current), current) { current = it }
+                    }
+                    pinField(stringResource(SYMR.strings.pin_new), newPin) { newPin = it }
+                    pinField(stringResource(SYMR.strings.pin_confirm), confirm) { confirm = it }
+                    error?.let {
+                        Text(
+                            text = stringResource(
+                                when (it) {
+                                    "short" -> SYMR.strings.pin_too_short
+                                    "mismatch" -> SYMR.strings.pin_mismatch
+                                    else -> SYMR.strings.pin_wrong
+                                },
+                            ),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        error = when {
+                            currentHash.isNotEmpty() && !PinLock.verify(current, currentHash) ->
+                                "wrong"
+                            !PinLock.isValidPin(newPin) -> "short"
+                            newPin != confirm -> "mismatch"
+                            else -> null
+                        }
+                        if (error == null) onSave(newPin)
+                    },
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (currentHash.isEmpty()) SYMR.strings.pin_set else SYMR.strings.pin_change,
+                        ),
+                    )
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (currentHash.isNotEmpty()) {
+                        TextButton(
+                            onClick = {
+                                if (PinLock.verify(current, currentHash)) {
+                                    onSave(null)
+                                } else {
+                                    error = "wrong"
+                                }
+                            },
+                        ) {
+                            Text(text = stringResource(SYMR.strings.pin_remove))
+                        }
+                    }
+                    TextButton(onClick = onDismissRequest) {
+                        Text(text = stringResource(MR.strings.action_cancel))
+                    }
+                }
+            },
+        )
+    }
+    // SY <--
+
     fun PasswordDialog(
         onDismissRequest: () -> Unit,
         onReturnPassword: (String) -> Unit,
