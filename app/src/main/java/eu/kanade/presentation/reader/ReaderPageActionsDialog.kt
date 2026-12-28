@@ -21,6 +21,8 @@ import mihon.icons.materialsymbols.rounded.ContentCopy
 import mihon.icons.materialsymbols.rounded.Photo
 import mihon.icons.materialsymbols.rounded.Save
 import mihon.icons.materialsymbols.rounded.Share
+import mihon.icons.sy.materialsymbols.SYMaterialSymbols
+import mihon.icons.sy.materialsymbols.rounded.Translate
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.ActionButton
@@ -37,6 +39,7 @@ fun ReaderPageActionsDialog(
     onShareCombined: (copy: Boolean) -> Unit,
     onSaveCombined: () -> Unit,
     hasExtraPage: Boolean,
+    onOcrTranslate: (useExtraPage: Boolean) -> Unit = {},
     // SY <--
 ) {
     var showSetCoverDialog by remember { mutableStateOf(false) }
@@ -122,6 +125,26 @@ fun ReaderPageActionsDialog(
                     },
                 )
             }
+            // SY -->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+            ) {
+                ActionButton(
+                    modifier = Modifier.weight(1f),
+                    title = stringResource(SYMR.strings.ocr_translate),
+                    icon = SYMaterialSymbols.Rounded.Translate,
+                    onClick = { onOcrTranslate(false) },
+                )
+                if (hasExtraPage) {
+                    ActionButton(
+                        modifier = Modifier.weight(1f),
+                        title = stringResource(SYMR.strings.ocr_translate),
+                        icon = SYMaterialSymbols.Rounded.Translate,
+                        onClick = { onOcrTranslate(true) },
+                    )
+                }
+            }
+            // SY <--
             if (hasExtraPage) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),

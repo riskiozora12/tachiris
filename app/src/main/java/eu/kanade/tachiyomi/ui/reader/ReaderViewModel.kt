@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.annotation.ColorInt
 import androidx.compose.runtime.Immutable
@@ -1227,6 +1228,64 @@ class ReaderViewModel(
         mutableState.update { it.copy(dialog = null) }
     }
 
+    // SY -->
+    sealed interface OcrState {
+        data object Idle : OcrState
+        data object Running : OcrState
+        data object DownloadingModel : OcrState
+        data class Done(val original: String, val translated: String) : OcrState
+        data class Failed(val message: String) : OcrState
+    }
+
+    /**
+     * OCRs the long-pressed page and translates the text on-device.
+     * Target is Indonesian, the user's language; English sources and
+     * Japanese/Chinese/Korean raws are the expected inputs.
+     */
+    fun ocrTranslatePage(useExtraPage: Boolean) {
+        val page = if (useExtraPage) {
+            (state.value.dialog as? Dialog.PageActions)?.extraPage
+        } else {
+            (state.value.dialog as? Dialog.PageActions)?.page
+        } ?: return
+        if (page.status != Page.State.Ready) return
+        val languageHint = state.value.source?.lang
+        mutableState.update { it.copy(dialog = Dialog.OcrTranslate, ocrState = OcrState.Running) }
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val bitmap = page.stream?.use { input ->
+                    val bytes = input.readBytes()
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    var sample = 1
+                    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 2048) sample *= 2
+                    BitmapFactory.decodeByteArray(
+                        bytes,
+                        0,
+                        bytes.size,
+                        BitmapFactory.Options().apply { inSampleSize = sample },
+                    )
+                } ?: throw IllegalStateException("page image unavailable")
+                val result = OcrTranslator.ocrAndTranslate(
+                    bitmap = bitmap,
+                    languageHint = languageHint,
+                    targetLanguage = com.google.mlkit.nl.translate.TranslateLanguage.INDONESIAN,
+                    onDownloadingModel = {
+                        mutableState.update { it.copy(ocrState = OcrState.DownloadingModel) }
+                    },
+                )
+                mutableState.update {
+                    it.copy(ocrState = OcrState.Done(result.original, result.translated))
+                }
+            } catch (e: Exception) {
+                mutableState.update {
+                    it.copy(ocrState = OcrState.Failed(e.message ?: e.javaClass.simpleName))
+                }
+            }
+        }
+    }
+    // SY <--
+
     /**
      * Saves the image of the selected page on the pictures directory and notifies the UI of the result.
      * There's also a notification to allow sharing the image somewhere else or deleting it.
@@ -1559,6 +1618,7 @@ class ReaderViewModel(
         val indexChapterToShift: Long? = null,
         val doublePages: Boolean = false,
         val dateRelativeTime: Boolean = true,
+        val ocrState: OcrState = OcrState.Idle,
         // SY <--
     ) {
         val currentChapter: ReaderChapter?
@@ -1583,6 +1643,7 @@ class ReaderViewModel(
         ) : Dialog
 
         // SY -->
+        data object OcrTranslate : Dialog
         data object RetryAllHelp : Dialog
         data object BoostPageHelp : Dialog
         // SY <--

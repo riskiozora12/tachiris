@@ -86,6 +86,7 @@ import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.ReaderContentOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlayState
+import eu.kanade.presentation.reader.OcrTranslateDialog
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
 import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
@@ -468,10 +469,19 @@ class ReaderActivity : BaseActivity() {
                         onShareCombined = { viewModel.shareImages(viewer, it) },
                         onSaveCombined = { viewModel.saveImages(viewer) },
                         hasExtraPage = (state.dialog as? ReaderViewModel.Dialog.PageActions)?.extraPage != null,
+                        onOcrTranslate = viewModel::ocrTranslatePage,
                         // SY <--
                     )
                 }
                 // SY -->
+                // SY -->
+                ReaderViewModel.Dialog.OcrTranslate -> {
+                    OcrTranslateDialog(
+                        ocrState = state.ocrState,
+                        onDismissRequest = onDismissRequest,
+                    )
+                }
+                // SY <--
                 is ReaderViewModel.Dialog.ChapterList -> {
                     var chapters by remember {
                         mutableStateOf(viewModel.getChapters())

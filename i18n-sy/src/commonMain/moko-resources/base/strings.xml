@@ -783,6 +783,13 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="local_recommendations_empty">Read a few chapters first, then recommendations from your library will show up here</string>
     <string name="local_recommendations_reason_genre">Because you read %s</string>
     <string name="local_recommendations_reason_author">More from %s</string>
+    <string name="ocr_translate">OCR &amp; translate</string>
+    <string name="ocr_running">Reading text on this page…</string>
+    <string name="ocr_no_text">No text found on this page</string>
+    <string name="ocr_original">Original</string>
+    <string name="ocr_translated">Translated</string>
+    <string name="ocr_failed">OCR/translation failed: %s</string>
+    <string name="ocr_downloading_model">Downloading translation model (once)…</string>
     <string name="pref_low_ram_reader">Low-RAM reader profile</string>
     <string name="pref_low_ram_reader_summary">Decode webtoon pages as RGB565 strips with a smaller memory budget. Uses about half the page memory; colours can band slightly. Takes effect for pages loaded after switching</string>
     <string name="pref_show_battery_clock">Show clock and battery in reader</string>

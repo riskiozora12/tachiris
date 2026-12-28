@@ -357,6 +357,15 @@ dependencies {
 
     // FlexibleAdapter
     implementation(sylibs.flexibleAdapter)
+
+    // SY -->
+    // OCR + on-device translation for the reader panel translator
+    implementation(sylibs.mlkit.text.recognition)
+    implementation(sylibs.mlkit.text.recognition.japanese)
+    implementation(sylibs.mlkit.text.recognition.chinese)
+    implementation(sylibs.mlkit.text.recognition.korean)
+    implementation(sylibs.mlkit.translate)
+    // SY <--
 }
 
 apollo {
