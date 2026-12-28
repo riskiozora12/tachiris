@@ -37,11 +37,11 @@ class HistoryRepositoryImpl(
     // Item 4/P1: LIMIT/OFFSET windows over the same result set the screen used to materialize in
     // full. The paging source listens to its own queries, so any history/table change invalidates
     // it and the visible pages reload — nothing is loaded ahead of the viewport.
-    override fun getPagedHistory(query: String): PagingSource<Long, HistoryWithRelations> {
+    override fun getPagedHistory(query: String, onlyUnread: Boolean): PagingSource<Long, HistoryWithRelations> {
         return QueryPagingSource(
-            countQuery = { database.historyViewQueries.historyCount(query) },
+            countQuery = { database.historyViewQueries.historyCount(query, onlyUnread) },
             queryProvider = { limit, offset ->
-                database.historyViewQueries.historyPaged(query, limit, offset, HistoryMapper::mapHistoryWithRelations)
+                database.historyViewQueries.historyPaged(query, onlyUnread, limit, offset, HistoryMapper::mapHistoryWithRelations)
             },
         )
     }

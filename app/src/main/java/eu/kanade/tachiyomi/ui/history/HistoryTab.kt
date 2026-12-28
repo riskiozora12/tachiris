@@ -45,6 +45,9 @@ fun HistoryTab() {
         history = history,
         snackbarHostState = snackbarHostState,
         onSearchQueryChange = viewModel::updateSearchQuery,
+        // SY -->
+        onToggleOnlyUnread = viewModel::toggleOnlyUnread,
+        // SY <--
         onClickCover = { navigator.push(MangaRoute(it)) },
         onClickResume = viewModel::getNextChapterForManga,
         onDialogChange = viewModel::setDialog,

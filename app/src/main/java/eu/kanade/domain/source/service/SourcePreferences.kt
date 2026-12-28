@@ -122,6 +122,12 @@ class SourcePreferences(
         Preference.appStateKey("hidden_extensions"),
         emptySet(),
     )
+
+    /** Recent global-search queries, newest first, newline-separated. */
+    val recentGlobalSearches: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("recent_global_searches"),
+        "",
+    )
     // SY <--
 
     val globalSearchFilterState: Preference<Boolean> = preferenceStore.getBoolean(

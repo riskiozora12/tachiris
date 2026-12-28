@@ -12,7 +12,7 @@ interface HistoryRepository {
     fun getHistory(query: String): Flow<List<HistoryWithRelations>>
 
     /** Item 4/P1: windows over the same result set as [getHistory]; the screen loads page by page. */
-    fun getPagedHistory(query: String): PagingSource<Long, HistoryWithRelations>
+    fun getPagedHistory(query: String, onlyUnread: Boolean = false): PagingSource<Long, HistoryWithRelations>
 
     suspend fun getLastHistory(): HistoryWithRelations?
 

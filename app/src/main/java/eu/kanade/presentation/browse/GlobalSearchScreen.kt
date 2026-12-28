@@ -1,6 +1,20 @@
 package eu.kanade.presentation.browse
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import tachiyomi.i18n.sy.SYMR
+import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -33,6 +47,8 @@ fun GlobalSearchScreen(
     onLongClickItem: (Manga) -> Unit,
     // SY -->
     onCategoryFilterChange: (Long?) -> Unit = {},
+    onSearchRecent: (String) -> Unit = {},
+    onClearRecentSearches: () -> Unit = {},
     // SY <--
 ) {
     Scaffold(
@@ -58,6 +74,38 @@ fun GlobalSearchScreen(
             )
         },
     ) { paddingValues ->
+        // SY -->
+        if (state.items.isEmpty() && state.recentSearches.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(paddingValues)
+                    .padding(16.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(SYMR.strings.recent_searches),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onClearRecentSearches) {
+                        Text(text = stringResource(SYMR.strings.recent_searches_clear))
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    state.recentSearches.forEach { query ->
+                        AssistChip(
+                            onClick = { onSearchRecent(query) },
+                            label = { Text(text = query) },
+                        )
+                    }
+                }
+            }
+        } else {
+        // SY <--
         GlobalSearchContent(
             items = state.filteredItems,
             contentPadding = paddingValues,
@@ -66,6 +114,9 @@ fun GlobalSearchScreen(
             onClickItem = onClickItem,
             onLongClickItem = onLongClickItem,
         )
+        // SY -->
+        }
+        // SY <--
     }
 }
 

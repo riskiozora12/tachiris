@@ -21,7 +21,7 @@ class GetHistory(
     }
 
     // Item 4/P1: the History screen consumes this instead of materializing the whole table.
-    fun subscribePaged(query: String): PagingSource<Long, HistoryWithRelations> {
-        return repository.getPagedHistory(query)
+    fun subscribePaged(query: String, onlyUnread: Boolean = false): PagingSource<Long, HistoryWithRelations> {
+        return repository.getPagedHistory(query, onlyUnread)
     }
 }

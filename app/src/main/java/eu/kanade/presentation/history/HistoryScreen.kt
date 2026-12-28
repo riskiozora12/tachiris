@@ -32,6 +32,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.DeleteSweep
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -47,6 +48,9 @@ fun HistoryScreen(
     history: LazyPagingItems<HistoryUiModel>,
     snackbarHostState: SnackbarHostState,
     onSearchQueryChange: (String?) -> Unit,
+    // SY -->
+    onToggleOnlyUnread: () -> Unit = {},
+    // SY <--
     onClickCover: (mangaId: Long) -> Unit,
     onClickResume: (mangaId: Long, chapterId: Long) -> Unit,
     onClickFavorite: (mangaId: Long) -> Unit,
@@ -61,6 +65,13 @@ fun HistoryScreen(
                 actions = {
                     AppBarActions(
                         listOf(
+                            // SY -->
+                            AppBar.OverflowAction(
+                                title = stringResource(SYMR.strings.history_only_unread) +
+                                    if (state.onlyUnread) " ✓" else "",
+                                onClick = onToggleOnlyUnread,
+                            ),
+                            // SY <--
                             AppBar.Action(
                                 title = stringResource(MR.strings.pref_clear_history),
                                 icon = MaterialSymbols.Rounded.DeleteSweep,

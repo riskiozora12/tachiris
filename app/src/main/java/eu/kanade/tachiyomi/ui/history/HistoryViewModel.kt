@@ -82,6 +82,10 @@ class HistoryViewModel(
 
     private val searchQuery = MutableStateFlow<String?>(null)
 
+    // SY -->
+    private val onlyUnread = MutableStateFlow(false)
+    // SY <--
+
     private val dialog = MutableStateFlow<Dialog?>(null)
 
     // Item 4/P1: the History screen used to receive the ENTIRE result set as a List on every
@@ -89,8 +93,8 @@ class HistoryViewModel(
     // PagingData flow backed by LIMIT/OFFSET windows of the same query. Date separators and the
     // item wrapper are applied on the loaded window only, and QueryPagingSource invalidates the
     // pager on history changes so visible pages stay fresh without reloading the whole table.
-    val history: Flow<PagingData<HistoryUiModel>> = searchQuery
-        .flatMapLatest { query ->
+    val history: Flow<PagingData<HistoryUiModel>> = combine(searchQuery, onlyUnread) { q, u -> q to u }
+        .flatMapLatest { (query, onlyUnread) ->
             Pager(
                 config = PagingConfig(
                     pageSize = State.HISTORY_PAGE_SIZE,
@@ -98,7 +102,7 @@ class HistoryViewModel(
                     prefetchDistance = State.HISTORY_PAGE_SIZE / 2,
                     enablePlaceholders = false,
                 ),
-                pagingSourceFactory = { getHistory.subscribePaged(query ?: "") },
+                pagingSourceFactory = { getHistory.subscribePaged(query ?: "", onlyUnread) },
             )
                 .flow
                 .map { pagingData ->
@@ -124,8 +128,11 @@ class HistoryViewModel(
     val state: StateFlow<State> = combine(
         searchQuery,
         dialog,
-    ) { searchQuery, dialog ->
-        State(searchQuery = searchQuery, dialog = dialog)
+        // SY -->
+        onlyUnread,
+        // SY <--
+    ) { searchQuery, dialog, onlyUnread ->
+        State(searchQuery = searchQuery, dialog = dialog, onlyUnread = onlyUnread)
     }
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
 
@@ -167,6 +174,12 @@ class HistoryViewModel(
     fun updateSearchQuery(query: String?) {
         searchQuery.update { query }
     }
+
+    // SY -->
+    fun toggleOnlyUnread() {
+        onlyUnread.update { !it }
+    }
+    // SY <--
 
     fun setDialog(dialog: Dialog?) {
         this.dialog.update { dialog }
@@ -272,6 +285,9 @@ class HistoryViewModel(
     data class State(
         val searchQuery: String? = null,
         val dialog: Dialog? = null,
+        // SY -->
+        val onlyUnread: Boolean = false,
+        // SY <--
     ) {
         companion object {
             // Item 4/P1: page geometry for the History paged list. 50 rows per page, first load

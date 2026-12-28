@@ -92,6 +92,12 @@ abstract class SearchViewModel(
             }
         }
         // SY -->
+        state.update {
+            it.copy(
+                recentSearches = preferences.recentGlobalSearches.get()
+                    .split("\n").filter { q -> q.isNotBlank() },
+            )
+        }
         viewModelScope.launch {
             sourceCategoryRepository.getCategoriesAsFlow().collectLatest { categories ->
                 state.update { it.copy(categories = categories) }
@@ -173,6 +179,20 @@ abstract class SearchViewModel(
     }
     // SY <--
 
+    // SY -->
+    fun clearRecentSearches() {
+        preferences.recentGlobalSearches.set("")
+        state.update { it.copy(recentSearches = emptyList()) }
+    }
+
+    fun searchRecent(query: String) {
+        updateSearchQuery(query)
+        // Force a fresh run even if this was the last query.
+        lastQuery = null
+        search()
+    }
+    // SY <--
+
     fun toggleFilterResults() {
         preferences.globalSearchFilterState.toggle()
     }
@@ -185,6 +205,14 @@ abstract class SearchViewModel(
         // SY <--
 
         if (query.isNullOrBlank()) return
+
+        // SY -->
+        val recent = (listOf(query.trim()) + state.value.recentSearches)
+            .distinctBy { it.lowercase() }
+            .take(20)
+        preferences.recentGlobalSearches.set(recent.joinToString("\n"))
+        state.update { it.copy(recentSearches = recent) }
+        // SY <--
 
         val sameQuery = this.lastQuery == query
         // SY -->
@@ -339,6 +367,7 @@ abstract class SearchViewModel(
         // SY -->
         val categoryFilter: Long? = null,
         val categories: List<SourceCategory> = emptyList(),
+        val recentSearches: List<String> = emptyList(),
         // SY <--
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }

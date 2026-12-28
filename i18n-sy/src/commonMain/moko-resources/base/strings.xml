@@ -798,6 +798,9 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="duplicate_merge_all">Merge all (%d)</string>
     <string name="duplicate_merge_confirm">Merge these %d groups? Chapters and read state are combined into one entry per title. You can unmerge later from the entry.</string>
     <string name="duplicate_merge_done">Merged %d groups</string>
+    <string name="history_only_unread">Only with unread chapters</string>
+    <string name="recent_searches">Recent searches</string>
+    <string name="recent_searches_clear">Clear</string>
     <string name="pref_low_ram_reader">Low-RAM reader profile</string>
     <string name="pref_low_ram_reader_summary">Decode webtoon pages as RGB565 strips with a smaller memory budget. Uses about half the page memory; colours can band slightly. Takes effect for pages loaded after switching</string>
     <string name="pref_show_battery_clock">Show clock and battery in reader</string>
