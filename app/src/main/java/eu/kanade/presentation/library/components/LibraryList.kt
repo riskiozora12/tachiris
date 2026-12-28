@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.library.LibraryItem
@@ -24,9 +25,18 @@ internal fun LibraryList(
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
 ) {
+    // SY -->
+    // The global-search header below is always emitted as item 0.
+    val sections = remember(items) { libraryFastScrollSections(items, indexOffset = 1) }
+    val sectionLabelAt = remember(items) { libraryFastScrollLabelAt(items, indexOffset = 1) }
+    // SY <--
     FastScrollLazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding + PaddingValues(vertical = 8.dp),
+        // SY -->
+        sections = sections,
+        sectionLabelAt = sectionLabelAt,
+        // SY <--
     ) {
         item {
             if (!searchQuery.isNullOrEmpty()) {

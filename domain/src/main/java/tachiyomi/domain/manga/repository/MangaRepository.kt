@@ -66,8 +66,9 @@ interface MangaRepository {
      * stale on both clocks ([cutoffSeconds] on state_last_modified_at, [cutoffMillis] on chapter
      * state_date_fetch). The manga row, its blobs and its chapters die together, exactly like the
      * manual Clear database flow; the returned tombstones let the caller inform SyncYomi.
+     *
+     * Candidates for [deleteStaleNonLibraryManga], so the caller can spare manga with downloads.
      */
-    /** Candidates for [deleteStaleNonLibraryManga], so the caller can spare manga with downloads. */
     suspend fun getStaleNonLibraryMangaCandidates(
         cutoffSeconds: Long,
         cutoffMillis: Long,

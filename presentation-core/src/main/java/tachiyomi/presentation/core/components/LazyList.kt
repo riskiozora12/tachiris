@@ -78,6 +78,10 @@ fun FastScrollLazyColumn(
         if (!reverseLayout) Arrangement.Top else Arrangement.Bottom,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     userScrollEnabled: Boolean = true,
+    // SY -->
+    sections: List<FastScrollSection> = emptyList(),
+    sectionLabelAt: ((Int) -> String?)? = null,
+    // SY <--
     content: LazyListScope.() -> Unit,
 ) {
     VerticalFastScroller(
@@ -85,6 +89,10 @@ fun FastScrollLazyColumn(
         modifier = modifier,
         topContentPadding = contentPadding.calculateTopPadding(),
         endContentPadding = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
+        // SY -->
+        sections = sections,
+        sectionLabelAt = sectionLabelAt,
+        // SY <--
     ) {
         LazyColumn(
             state = state,

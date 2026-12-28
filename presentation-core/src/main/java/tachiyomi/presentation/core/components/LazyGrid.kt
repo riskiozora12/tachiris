@@ -30,6 +30,10 @@ fun FastScrollLazyVerticalGrid(
         if (!reverseLayout) Arrangement.Top else Arrangement.Bottom,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     userScrollEnabled: Boolean = true,
+    // SY -->
+    sections: List<FastScrollSection> = emptyList(),
+    sectionLabelAt: ((Int) -> String?)? = null,
+    // SY <--
     content: LazyGridScope.() -> Unit,
 ) {
     VerticalGridFastScroller(
@@ -40,6 +44,10 @@ fun FastScrollLazyVerticalGrid(
         topContentPadding = topContentPadding,
         bottomContentPadding = bottomContentPadding,
         endContentPadding = endContentPadding,
+        // SY -->
+        sections = sections,
+        sectionLabelAt = sectionLabelAt,
+        // SY <--
     ) {
         LazyVerticalGrid(
             columns = columns,

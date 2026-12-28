@@ -7,38 +7,54 @@ import androidx.compose.foundation.ScrollIndicatorState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastFirstOrNull
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastMap
@@ -48,10 +64,47 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.sample
+import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
+
+// SY -->
+/**
+ * A letter section of a fast-scrolled list: [label] is shown on the letter rail and
+ * tapping or dragging to it scrolls to [itemIndex], the first item with that label.
+ */
+class FastScrollSection(
+    val label: String,
+    val itemIndex: Int,
+)
+
+/**
+ * Section label for a title: its first letter, uppercased. Titles starting with a
+ * digit or symbol (or with no letter at all) fall under "#".
+ */
+fun fastScrollLabel(title: String): String {
+    val first = title.firstOrNull { it.isLetterOrDigit() } ?: return "#"
+    if (!first.isLetter()) return "#"
+    return first.uppercaseChar().toString()
+}
+
+/**
+ * Letter sections for [titles] in list order, sorted A-Z with "#" first. Each section
+ * points at the first title with that label, so on a non-alphabetical sort tapping a
+ * letter still jumps to the first matching title.
+ */
+fun fastScrollSections(titles: List<String>, indexOffset: Int = 0): List<FastScrollSection> {
+    val firstIndexByLabel = LinkedHashMap<String, Int>()
+    titles.forEachIndexed { index, title ->
+        firstIndexByLabel.putIfAbsent(fastScrollLabel(title), index + indexOffset)
+    }
+    return firstIndexByLabel.entries
+        .sortedBy { if (it.key == "#") "" else it.key }
+        .map { FastScrollSection(label = it.key, itemIndex = it.value) }
+}
+// SY <--
 
 /**
  * Draws vertical fast scroller to a lazy list
@@ -67,6 +120,10 @@ fun VerticalFastScroller(
     topContentPadding: Dp = Dp.Hairline,
     bottomContentPadding: Dp = Dp.Hairline,
     endContentPadding: Dp = Dp.Hairline,
+    // SY -->
+    sections: List<FastScrollSection> = emptyList(),
+    sectionLabelAt: ((Int) -> String?)? = null,
+    // SY <--
     content: @Composable () -> Unit,
 ) {
     val position = remember(listState) { ListThumbPosition(listState) }
@@ -83,6 +140,15 @@ fun VerticalFastScroller(
                 bottomContentPadding = bottomContentPadding,
                 endContentPadding = endContentPadding,
                 horizontalPadding = 8.dp,
+                // SY -->
+                sections = sections,
+                sectionLabelAt = sectionLabelAt,
+                currentItemIndex = { listState.firstVisibleItemIndex },
+                scrollToIndex = { index ->
+                    val total = listState.layoutInfo.totalItemsCount
+                    if (total > 0) listState.scrollToItem(index.coerceIn(0, total - 1))
+                },
+                // SY <--
             )
         },
     )
@@ -100,6 +166,10 @@ fun VerticalGridFastScroller(
     topContentPadding: Dp = Dp.Hairline,
     bottomContentPadding: Dp = Dp.Hairline,
     endContentPadding: Dp = Dp.Hairline,
+    // SY -->
+    sections: List<FastScrollSection> = emptyList(),
+    sectionLabelAt: ((Int) -> String?)? = null,
+    // SY <--
     content: @Composable () -> Unit,
 ) {
     val position = remember(state) { GridThumbPosition(state) }
@@ -116,6 +186,15 @@ fun VerticalGridFastScroller(
                 bottomContentPadding = bottomContentPadding,
                 endContentPadding = endContentPadding,
                 horizontalPadding = 0.dp,
+                // SY -->
+                sections = sections,
+                sectionLabelAt = sectionLabelAt,
+                currentItemIndex = { state.firstVisibleItemIndex },
+                scrollToIndex = { index ->
+                    val total = state.layoutInfo.totalItemsCount
+                    if (total > 0) state.scrollToItem(index.coerceIn(0, total - 1))
+                },
+                // SY <--
             )
         },
     )
@@ -164,6 +243,12 @@ private fun FastScrollerThumb(
     bottomContentPadding: Dp,
     endContentPadding: Dp,
     horizontalPadding: Dp,
+    // SY -->
+    sections: List<FastScrollSection>,
+    sectionLabelAt: ((Int) -> String?)?,
+    currentItemIndex: () -> Int,
+    scrollToIndex: suspend (Int) -> Unit,
+    // SY <--
 ) {
     val dragInteractionSource = remember { MutableInteractionSource() }
     val isThumbDragged by dragInteractionSource.collectIsDraggedAsState()
@@ -202,59 +287,176 @@ private fun FastScrollerThumb(
             }
     }
 
-    Box(
-        modifier = Modifier
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                layout(placeable.width, constraints.maxHeight) {
-                    // Read scroll state while placing so scrolling doesn't recompose
-                    val visible = position.update(
-                        contentHeight = constraints.maxHeight,
-                        topPadding = topContentPadding.toPx(),
-                        bottomPadding = bottomContentPadding.toPx(),
-                        thumbHeight = ThumbLength.toPx(),
-                        isThumbDragged = isThumbDragged,
-                    )
-                    if (!visible) return@layout
-                    if (position.reveal) scrolled.tryEmit(Unit)
-                    val offsetY = if (isThumbDragged) dragOffsetY else position.thumbOffsetY
-                    placeable.place(0, offsetY.roundToInt())
+    // SY -->
+    var railLabel by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    fun selectSection(section: FastScrollSection) {
+        if (railLabel == section.label) return
+        railLabel = section.label
+        scope.launch { scrollToIndex(section.itemIndex) }
+    }
+    val bubbleLabel = railLabel ?: if (isThumbDragged) {
+        val index = currentItemIndex()
+        sectionLabelAt?.invoke(index)
+            ?: sections.lastOrNull { it.itemIndex <= index }?.label
+            ?: sections.firstOrNull()?.label
+    } else {
+        null
+    }
+    // SY <--
+
+    val thumb: @Composable () -> Unit = {
+        Box(
+            modifier = Modifier
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                    layout(placeable.width, constraints.maxHeight) {
+                        // Read scroll state while placing so scrolling doesn't recompose
+                        val visible = position.update(
+                            contentHeight = constraints.maxHeight,
+                            topPadding = topContentPadding.toPx(),
+                            bottomPadding = bottomContentPadding.toPx(),
+                            thumbHeight = ThumbLength.toPx(),
+                            isThumbDragged = isThumbDragged,
+                        )
+                        if (!visible) return@layout
+                        if (position.reveal) scrolled.tryEmit(Unit)
+                        val offsetY = if (isThumbDragged) dragOffsetY else position.thumbOffsetY
+                        placeable.place(0, offsetY.roundToInt())
+                    }
+                }
+                .then(
+                    // Recompose opts
+                    if (isThumbVisible && !state.isScrollInProgress) {
+                        Modifier.draggable(
+                            interactionSource = dragInteractionSource,
+                            orientation = Orientation.Vertical,
+                            onDragStarted = { dragOffsetY = position.thumbOffsetY },
+                            state = rememberDraggableState { delta ->
+                                dragOffsetY = (dragOffsetY + delta).coerceIn(
+                                    position.trackTop,
+                                    position.trackTop + position.trackHeight,
+                                )
+                            },
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+                .then(
+                    // Exclude thumb from gesture area only when needed
+                    if (isThumbVisible && !isThumbDragged && !state.isScrollInProgress) {
+                        Modifier.systemGestureExclusion()
+                    } else {
+                        Modifier
+                    },
+                )
+                .height(ThumbLength)
+                .padding(horizontal = horizontalPadding)
+                .padding(end = endContentPadding)
+                .width(ThumbThickness)
+                .graphicsLayer { this.alpha = alpha.value }
+                .background(
+                    // SY -->
+                    color = if (sections.size >= 2) Color.Transparent else thumbColor,
+                    // SY <--
+                    shape = ThumbShape,
+                ),
+        )
+    }
+
+    // SY -->
+    if (sections.isEmpty() && sectionLabelAt == null) {
+        thumb()
+    } else {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.align(Alignment.TopEnd)) {
+                thumb()
+            }
+
+            if (sections.size >= 2) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .width(20.dp)
+                        .padding(top = topContentPadding, bottom = bottomContentPadding)
+                        .pointerInput(sections) {
+                            detectTapGestures { offset ->
+                                sectionAt(sections, offset.y, size.height)?.let { section ->
+                                    selectSection(section)
+                                    scope.launch {
+                                        delay(600)
+                                        if (railLabel == section.label) railLabel = null
+                                    }
+                                }
+                            }
+                        }
+                        .pointerInput(sections) {
+                            detectVerticalDragGestures(
+                                onDragStart = { offset ->
+                                    sectionAt(sections, offset.y, size.height)?.let(::selectSection)
+                                },
+                                onDragEnd = { railLabel = null },
+                                onDragCancel = { railLabel = null },
+                            ) { change, _ ->
+                                change.consume()
+                                sectionAt(sections, change.position.y, size.height)
+                                    ?.let(::selectSection)
+                            }
+                        },
+                    verticalArrangement = Arrangement.SpaceEvenly,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    sections.forEach { section ->
+                        val isActive = bubbleLabel == section.label
+                        Text(
+                            text = section.label,
+                            fontSize = 10.sp,
+                            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isActive) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                            },
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
-            .then(
-                // Recompose opts
-                if (isThumbVisible && !state.isScrollInProgress) {
-                    Modifier.draggable(
-                        interactionSource = dragInteractionSource,
-                        orientation = Orientation.Vertical,
-                        onDragStarted = { dragOffsetY = position.thumbOffsetY },
-                        state = rememberDraggableState { delta ->
-                            dragOffsetY = (dragOffsetY + delta).coerceIn(
-                                position.trackTop,
-                                position.trackTop + position.trackHeight,
-                            )
-                        },
+
+            bubbleLabel?.let { label ->
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(72.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        fontSize = 36.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
-                } else {
-                    Modifier
-                },
-            )
-            .then(
-                // Exclude thumb from gesture area only when needed
-                if (isThumbVisible && !isThumbDragged && !state.isScrollInProgress) {
-                    Modifier.systemGestureExclusion()
-                } else {
-                    Modifier
-                },
-            )
-            .height(ThumbLength)
-            .padding(horizontal = horizontalPadding)
-            .padding(end = endContentPadding)
-            .width(ThumbThickness)
-            .graphicsLayer { this.alpha = alpha.value }
-            .background(color = thumbColor, shape = ThumbShape),
-    )
+                }
+            }
+        }
+    }
+    // SY <--
 }
+
+// SY -->
+/** Section whose slice of a [height]-tall letter rail contains [y]. */
+private fun sectionAt(sections: List<FastScrollSection>, y: Float, height: Int): FastScrollSection? {
+    if (sections.isEmpty() || height <= 0) return null
+    val index = (y / height * sections.size).toInt().coerceIn(0, sections.lastIndex)
+    return sections[index]
+}
+// SY <--
 
 private abstract class ThumbPosition {
     var trackTop = 0f

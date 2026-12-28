@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.components.FastScrollLazyVerticalGrid
+import tachiyomi.presentation.core.components.FastScrollSection
 import tachiyomi.presentation.core.util.plus
 
 @Composable
@@ -16,6 +17,10 @@ internal fun LazyLibraryGrid(
     modifier: Modifier = Modifier,
     columns: Int,
     contentPadding: PaddingValues,
+    // SY -->
+    sections: List<FastScrollSection> = emptyList(),
+    sectionLabelAt: ((Int) -> String?)? = null,
+    // SY <--
     content: LazyGridScope.() -> Unit,
 ) {
     FastScrollLazyVerticalGrid(
@@ -24,6 +29,10 @@ internal fun LazyLibraryGrid(
         contentPadding = contentPadding + PaddingValues(8.dp),
         verticalArrangement = Arrangement.spacedBy(CommonMangaItemDefaults.GridVerticalSpacer),
         horizontalArrangement = Arrangement.spacedBy(CommonMangaItemDefaults.GridHorizontalSpacer),
+        // SY -->
+        sections = sections,
+        sectionLabelAt = sectionLabelAt,
+        // SY <--
         content = content,
     )
 }

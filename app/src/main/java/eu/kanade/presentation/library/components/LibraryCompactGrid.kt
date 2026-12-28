@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import tachiyomi.domain.library.model.LibraryManga
@@ -22,10 +23,24 @@ internal fun LibraryCompactGrid(
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
 ) {
+    // SY -->
+    // The global-search item is only emitted while searching.
+    val indexOffset = if (searchQuery.isNullOrEmpty()) 0 else 1
+    val sections = remember(items, indexOffset) {
+        libraryFastScrollSections(items, indexOffset)
+    }
+    val sectionLabelAt = remember(items, indexOffset) {
+        libraryFastScrollLabelAt(items, indexOffset)
+    }
+    // SY <--
     LazyLibraryGrid(
         modifier = Modifier.fillMaxSize(),
         columns = columns,
         contentPadding = contentPadding,
+        // SY -->
+        sections = sections,
+        sectionLabelAt = sectionLabelAt,
+        // SY <--
     ) {
         globalSearchItem(searchQuery, onGlobalSearchClicked)
 
