@@ -74,8 +74,10 @@ class DownloadProviderTest {
         // The expected hex is the UTF-8 of the title, written out by hand.
         val title = "進撃の巨人"
         val hexEncoded = "e980b2e69283e381aee5b7a8e4ba" + "ba"
-        provider(disallowNonAscii = true).getMangaDirNames(title) shouldBe setOf(title, hexEncoded)
-        provider(disallowNonAscii = false).getMangaDirNames(title) shouldBe setOf(title, hexEncoded)
+        provider(disallowNonAscii = true).getMangaDirNames(title) shouldBe
+            setOf(title, "_xe980b2__xe69283__xe381ae__xe5b7a8__xe4baba_", hexEncoded)
+        provider(disallowNonAscii = false).getMangaDirNames(title) shouldBe
+            setOf(title, "_xe980b2__xe69283__xe381ae__xe5b7a8__xe4baba_", hexEncoded)
         provider(disallowNonAscii = true).getMangaDirNames("One Piece") shouldBe setOf("One Piece")
     }
 
