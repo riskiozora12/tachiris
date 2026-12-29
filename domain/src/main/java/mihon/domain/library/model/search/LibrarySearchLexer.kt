@@ -125,7 +125,12 @@ object LibrarySearchLexer {
                     i + 1 < input.length && input[i + 1] == ' ' -> { out.append('-'); i += 2 }
                 // `field: value` and `field>= value`: drop spaces after : or comparator
                 c == ':' && i + 1 < input.length && input[i + 1] == ' ' &&
-                    out.isNotEmpty() && (out.last().isLetterOrDigit() || out.last() == '_') -> {
+                    out.isNotEmpty() && (out.last().isLetterOrDigit() || out.last() == '_') &&
+                    // `female: -artist:` is an empty namespace plus a negated
+                    // field, not a namespace whose value is "-artist:".
+                    !Regex("-?[a-zA-Z_][a-zA-Z0-9_]*:").matches(
+                        input.substring(i + 1).trimStart().substringBefore(' '),
+                    ) -> {
                     out.append(':'); i++
                     while (i < input.length && input[i] == ' ') i++
                 }

@@ -340,7 +340,7 @@ object ChapterRecognition {
             decimal.isEmpty() && "omake" in alpha -> RecognizedNumber(value + 0.98)
             decimal.isEmpty() && "special" in alpha -> RecognizedNumber(value + 0.97)
             // Only up to i, like the decimals they used to stand for, since others are rather words like 5v2
-            else -> RecognizedNumber(value, alpha.trimStart('.').singleOrNull()?.takeIf { it in 'a'..'z' })
+            else -> RecognizedNumber(value, alpha.trimStart('.').singleOrNull()?.takeIf { it in 'a'..'i' })
         }
     }
 }
