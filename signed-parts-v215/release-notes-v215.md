@@ -1,0 +1,1 @@
+Backup/Drive Android 11 jalan lagi, crash OCR/Cancel/filter/toast diperbaiki, Merge All benar, peringatan WebView hilang. Menu TachiRust, tema 300/PIN/rekomendasi lokal dihapus, toggle ringan default mati. Pasang menimpa 2.1.4, data tetap.
