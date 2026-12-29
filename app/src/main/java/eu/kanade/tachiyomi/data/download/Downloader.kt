@@ -10,8 +10,8 @@ import eu.kanade.domain.manga.model.getComicInfo
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.library.LibraryUpdateNotifier
-import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
+import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.model.Page
@@ -165,7 +165,7 @@ class Downloader(
      *
      * @return true if the downloader is started, false otherwise.
      *
-    *
+     *
      * P22-DL-01: a manual pause is only lifted by an explicit resume
      * ([force] = FAB / notification resume / start-now). Automatic callers
      * (leaving the reader, library update finishing, auto-download) must not
@@ -481,10 +481,14 @@ class Downloader(
                 .maxOfOrNull { it.value.size }
                 ?: 0
             val crossedThreshold =
-                (queuedBefore <= DOWNLOADS_QUEUED_WARNING_THRESHOLD &&
-                    queuedDownloads > DOWNLOADS_QUEUED_WARNING_THRESHOLD) ||
-                    (maxFromSourceBefore <= CHAPTERS_PER_SOURCE_QUEUE_WARNING_THRESHOLD &&
-                        maxDownloadsFromSource > CHAPTERS_PER_SOURCE_QUEUE_WARNING_THRESHOLD) ||
+                (
+                    queuedBefore <= DOWNLOADS_QUEUED_WARNING_THRESHOLD &&
+                        queuedDownloads > DOWNLOADS_QUEUED_WARNING_THRESHOLD
+                    ) ||
+                    (
+                        maxFromSourceBefore <= CHAPTERS_PER_SOURCE_QUEUE_WARNING_THRESHOLD &&
+                            maxDownloadsFromSource > CHAPTERS_PER_SOURCE_QUEUE_WARNING_THRESHOLD
+                        ) ||
                     chaptersToQueue.size > CHAPTERS_PER_SOURCE_QUEUE_WARNING_THRESHOLD
             val now = System.currentTimeMillis()
             if (crossedThreshold && now - lastQueueWarningAt > QUEUE_WARNING_THROTTLE_MS) {

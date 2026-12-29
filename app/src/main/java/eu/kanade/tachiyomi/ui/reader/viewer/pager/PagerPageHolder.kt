@@ -44,9 +44,9 @@ class PagerPageHolder(
     override val item
         get() = /* SY --> */page to extraPage/* SY <-- *
 
-    *
-     * Loading progress bar to indicate the current progress.
-     */
+         *
+         * Loading progress bar to indicate the current progress.
+         */
     private var progressIndicator: ReaderProgressIndicator? = null // = ReaderProgressIndicator(readerThemedContext)
 
     /**
