@@ -145,9 +145,6 @@ class RestoreRepositoryImpl(
             stats = details.stats,
             updateStrategy = details.updateStrategy,
             initialized = dbManga.initialized || manga.initialized,
-            notes = manga.notes.ifBlank { dbManga.notes },
-            viewerFlags = manga.viewerFlags,
-            chapterFlags = manga.chapterFlags,
             // Merge both backup and local data with local winning
             memo = JsonObject(manga.memo + dbManga.memo),
             nextUpdate = dbManga.nextUpdate ?: manga.nextUpdate,
