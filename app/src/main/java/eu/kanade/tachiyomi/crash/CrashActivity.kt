@@ -23,7 +23,8 @@ class CrashActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         val exception = GlobalExceptionHandler.getThrowableFromIntent(intent)
-        setComposeContent {
+        setContent {
+            MaterialTheme {
             // Opaque, like the lock screen: no wallpaper photo before unlock (T7-02)
             Box(
                 Modifier
@@ -37,6 +38,7 @@ class CrashActivity : ComponentActivity() {
                         startActivity(Intent(this@CrashActivity, MainActivity::class.java))
                     },
                 )
+            }
             }
         }
     }

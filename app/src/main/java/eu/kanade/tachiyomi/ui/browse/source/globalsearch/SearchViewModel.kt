@@ -112,16 +112,14 @@ abstract class SearchViewModel(
                     hasPinnedSources = pinnedSources.isNotEmpty(),
                 ),
                 recentSearches = preferences.recentGlobalSearches.get()
-                    .split("
-").filter { q -> q.isNotBlank() },
+                    .split("\n").filter { q -> q.isNotBlank() },
             )
         }
         // P18-GS01: follow the preference so other instances' clear/add wins.
         viewModelScope.launch {
             preferences.recentGlobalSearches.changes().collectLatest { stored ->
                 state.update {
-                    it.copy(recentSearches = stored.split("
-").filter { q -> q.isNotBlank() })
+                    it.copy(recentSearches = stored.split("\n").filter { q -> q.isNotBlank() })
                 }
             }
         }
@@ -284,13 +282,11 @@ abstract class SearchViewModel(
         if (!basePreferences.incognitoMode.get()) {
             // P18-GS01: read-modify-write from the preference, not a snapshot.
             val storedRecent = preferences.recentGlobalSearches.get()
-                .split("
-").filter { it.isNotBlank() }
+                .split("\n").filter { it.isNotBlank() }
             val recent = (listOf(query.trim()) + storedRecent)
                 .distinctBy { it.lowercase() }
                 .take(20)
-            preferences.recentGlobalSearches.set(recent.joinToString("
-"))
+            preferences.recentGlobalSearches.set(recent.joinToString("\n"))
             state.update { it.copy(recentSearches = recent) }
         }
         // SY <--

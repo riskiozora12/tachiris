@@ -77,7 +77,7 @@ fun AutoCompleteItem(
             onSubmit = { tag ->
                 val tagNoPrefix = validPrefixes.find { tag.startsWith(it) }?.let { tag.removePrefix(it).trim() } ?: tag.trim()
                 // P18-GS09: enforce the documented tag limit (EH: 8).
-                val limit = hint?.let { Regex("limit of (\d+)").find(it)?.groupValues?.get(1)?.toIntOrNull() }
+                val limit = hint?.let { Regex("limit of (\\d+)").find(it)?.groupValues?.get(1)?.toIntOrNull() }
                 if (limit != null && state.size >= limit) {
                     false
                 } else if (tagNoPrefix.isNotEmpty() && tagNoPrefix !in skipAutoFillTags &&

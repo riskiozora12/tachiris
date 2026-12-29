@@ -233,8 +233,8 @@ class LibraryUpdateNotifier(
             context.notify(
                 updates.map { (manga, chapters) ->
                     NotificationManagerCompat.NotificationWithIdAndTag(
-                        manga.id.hashCode(),
                         "new-chapters-${manga.id}-$batchTag",
+                        manga.id.hashCode(),
                         createNewChaptersNotification(manga, chapters),
                     )
                 },
@@ -400,8 +400,6 @@ class LibraryUpdateNotifier(
 
     companion object {
         const val HELP_WARNING_URL = "https://github.com/riskiozora12/tachiris"
-    }
-    companion object {
         private val accumulatedUpdateMangaIds = mutableSetOf<Long>()
     }
 }

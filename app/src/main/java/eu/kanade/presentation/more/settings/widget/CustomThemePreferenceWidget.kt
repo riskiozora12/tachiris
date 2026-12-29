@@ -121,7 +121,7 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
         Text(
             text = stringResource(SYMR.strings.theme_gallery_summary),
             style = MaterialTheme.typography.bodySmall,
-            color = theme.textSecondary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         Row(
@@ -338,7 +338,7 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                                     isDownloaded -> Text(
                                         text = stringResource(SYMR.strings.theme_downloaded),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = theme.textSecondary,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     else -> {
                                         Icon(

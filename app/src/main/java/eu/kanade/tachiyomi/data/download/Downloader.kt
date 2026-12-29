@@ -1037,6 +1037,10 @@ class Downloader(
                 else -> true
             }
         }
+        return (1..downloadPageCount).all { pageNumber ->
+            val prefix = "%0${digitCount}d".format(java.util.Locale.ENGLISH, pageNumber)
+            presentFiles.any { isDownloadedPageImage(it.name.orEmpty(), prefix) }
+        }
     }
 
     /**

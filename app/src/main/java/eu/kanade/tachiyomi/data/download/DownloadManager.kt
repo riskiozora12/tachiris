@@ -573,13 +573,13 @@ class DownloadManager(
         .flatMapLatest { downloads ->
             downloads.map { download -> download.statusFlow.drop(1).map { download } }.merge()
         }
-        .shareIn(scope, SharingStarted.WhileSubscribed(5.seconds))
+        .shareIn(scope, SharingStarted.WhileSubscribed(5_000))
 
     private val sharedProgressFlow: Flow<Download> = queueState
         .flatMapLatest { downloads ->
             downloads.map { download -> download.progressFlow.drop(1).map { download } }.merge()
         }
-        .shareIn(scope, SharingStarted.WhileSubscribed(5.seconds))
+        .shareIn(scope, SharingStarted.WhileSubscribed(5_000))
 
     fun statusFlow(): Flow<Download> = sharedStatusFlow.onStart {
         emitAll(queueState.value.filter { it.status == Download.State.DOWNLOADING }.asFlow())
