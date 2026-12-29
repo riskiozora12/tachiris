@@ -169,7 +169,7 @@ object DiskUtil {
                 sb.append('_')
             }
         }
-        return truncateToLength(sb.toString(), maxBytes)
+        return truncateToLength(sb.toString(), maxBytes).trimEnd('.', ' ').ifEmpty { "(invalid)" }
     }
 
     /**

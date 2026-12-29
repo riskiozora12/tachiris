@@ -40,7 +40,7 @@ class GetPagePreviews(
             val pagePreviews = if (refresh) {
                 source.getPagePreviewList(manga.toSManga(), chapters.map { it.toSChapter() }, page).also { fresh ->
                     // RC18-03: a refresh also evicts the cached images.
-                    fresh.pagePreviews.forEach { pagePreviewCache.removeImage(it.cacheKey) }
+                    fresh.pagePreviews.forEach { runCatching { pagePreviewCache.removeImage(it.cacheKey) } }
                     pagePreviewCache.putPageList(manga, chapterIds, fresh)
                 }
             } else {
@@ -90,7 +90,7 @@ class GetPagePreviews(
                         ?: previewSource.getPagePreviewList(entryManga.toSManga(), chapters.map { it.toSChapter() }, page)
                             .also { fresh ->
                                 if (refresh) {
-                                    fresh.pagePreviews.forEach { pagePreviewCache.removeImage(it.cacheKey) }
+                                    fresh.pagePreviews.forEach { runCatching { pagePreviewCache.removeImage(it.cacheKey) } }
                                 }
                                 pagePreviewCache.putPageList(entryManga, chapterIds, fresh)
                             }

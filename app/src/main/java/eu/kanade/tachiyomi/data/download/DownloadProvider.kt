@@ -393,6 +393,7 @@ class DownloadProvider(
         return setOf(
             DiskUtil.buildValidFilename(mangaTitle, disallowNonAscii = false),
             DiskUtil.buildValidFilename(mangaTitle, disallowNonAscii = true),
+            DiskUtil.buildValidFilenameLegacyHex(mangaTitle),
         )
     }
 

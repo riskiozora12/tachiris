@@ -133,8 +133,7 @@ object OcrTranslator {
                 else -> TranslateLanguage.CHINESE
             }
             languageHint?.startsWith("ja") == true && kana > 0 -> TranslateLanguage.JAPANESE
-            languageHint?.startsWith("id") == true -> TranslateLanguage.INDONESIAN
-            else -> TranslateLanguage.ENGLISH
+            else -> translateLanguageForHint(languageHint) ?: TranslateLanguage.ENGLISH
         }
     }
 
