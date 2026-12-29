@@ -120,8 +120,6 @@ data object StatsRoute : NavKey
 
 // SY -->
 @Serializable
-
-@Serializable
 data object DuplicateMergeRoute : NavKey
 // SY <--
 
