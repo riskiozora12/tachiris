@@ -152,8 +152,11 @@ data object SettingsDataScreen : SearchableSettings {
                 // Release the previous folder's grant so grants don't pile up.
                 runCatching {
                     val old = storageDirPref.get()
-                    if (old.isNotEmpty() && old != uri.toString()) {
-                        context.contentResolver.releasePersistableUriPermission(old.toUri(), flags)
+                    if (old.isNotEmpty() && storageTreeUriString(old) != uri.toString()) {
+                        context.contentResolver.releasePersistableUriPermission(
+                            storageTreeUriString(old).toUri(),
+                            flags,
+                        )
                     }
                 }
                 try {
@@ -163,9 +166,10 @@ data object SettingsDataScreen : SearchableSettings {
                     context.toast(MR.strings.file_picker_uri_permission_unsupported)
                 }
 
-                UniFile.fromUri(context, uri)?.let {
-                    storageDirPref.set(it.uri.toString())
-                }
+                // Store the picker tree uri as-is: UniFile rewrites it to a
+                // document uri, which never equals the persisted tree grant,
+                // so the revoked warning survived re-picking the same folder.
+                storageDirPref.set(uri.toString())
             }
         }
     }
@@ -184,7 +188,10 @@ data object SettingsDataScreen : SearchableSettings {
         val grantMissing = remember(storageDir) {
             val uri = storageDir.toUri()
             uri.scheme == "content" && context.contentResolver.persistedUriPermissions
-                .none { it.uri == uri && it.isReadPermission && it.isWritePermission }
+                .none {
+                    storageGrantCovers(storageDir, it.uri.toString()) &&
+                        it.isReadPermission && it.isWritePermission
+                }
         }
         val path = remember(storageDir) {
             UniFile.fromUri(context, storageDir.toUri())?.displayablePath
@@ -950,4 +957,23 @@ internal fun isCleartextRemoteSyncHost(host: String): Boolean {
         return !(a == 10 || a == 127 || (a == 172 && b in 16..31) || (a == 192 && b == 168))
     }
     return true
+}
+
+/** Tree uri behind a stored storage uri, which may be its document form. */
+internal fun storageTreeUriString(uriString: String): String {
+    val treeIndex = uriString.indexOf("/tree/")
+    if (treeIndex < 0) return uriString
+    val documentIndex = uriString.indexOf("/document/", treeIndex)
+    return if (documentIndex < 0) uriString else uriString.substring(0, documentIndex)
+}
+
+/** Whether a persisted tree [grant] covers the stored storage uri. */
+internal fun storageGrantCovers(storedUriString: String, grantUriString: String): Boolean {
+    val stored = storageTreeUriString(storedUriString)
+    val grant = storageTreeUriString(grantUriString)
+    if (stored == grant) return true
+    // A grant on a parent folder covers subfolders; the tree id encodes
+    // the path separator as %2F.
+    return stored.startsWith("$grant%2F", ignoreCase = true) ||
+        stored.startsWith("$grant/", ignoreCase = true)
 }

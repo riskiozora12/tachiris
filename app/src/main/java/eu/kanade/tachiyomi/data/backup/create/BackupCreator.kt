@@ -97,14 +97,11 @@ class BackupCreator(
             // is written and validated below: creating it up front left an
             // empty file with a final name behind whenever the process died
             // mid-encode, and that empty file then took a retention slot.
-            file = if (isAutoBackup) {
-                dir?.createFile(getFilename())
-            } else {
-                UniFile.fromUri(context, uri)
-            }
-
-            if (file == null || !file.isFile) {
-                throw IllegalStateException(context.stringResource(MR.strings.create_backup_file_error))
+            if (!isAutoBackup) {
+                file = UniFile.fromUri(context, uri)
+                if (file == null || !file.isFile) {
+                    throw IllegalStateException(context.stringResource(MR.strings.create_backup_file_error))
+                }
             }
 
             val nonFavoriteManga = if (options.readEntries) mangaRepository.getReadMangaNotInLibrary() else emptyList()
@@ -185,6 +182,12 @@ class BackupCreator(
             }
             // SY <--
 
+            if (isAutoBackup) {
+                file = dir?.createFile(getFilename())
+                if (file == null || !file.isFile) {
+                    throw IllegalStateException(context.stringResource(MR.strings.create_backup_file_error))
+                }
+            }
             writeValidatedBackup(outputFile, file!!)
             installed = true
 
@@ -405,7 +408,10 @@ class BackupCreator(
             return dirs.asSequence()
                 .mapNotNull { UniFile.fromUri(context, it) }
                 .flatMap { dir -> dir.listFiles().orEmpty().asSequence() }
-                .filter { it.isFile && it.name?.let { name -> FILENAME_REGEX.matches(name) } == true }
+                .filter {
+                    it.isFile && it.length() > 0 &&
+                        it.name?.let { name -> FILENAME_REGEX.matches(name) } == true
+                }
                 .maxByOrNull { it.name.orEmpty() }
                 ?.uri
         }
