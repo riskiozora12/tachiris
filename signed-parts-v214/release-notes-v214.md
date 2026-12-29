@@ -1,0 +1,1 @@
+Perbaikan: scroll reader lebih ringan (wallpaper tema tidak digambar di belakang reader), halaman reader tidak hitam sesudah kembali, dialog Apa yang baru tidak muncul lagi sesudah force stop. Pasang menimpa 2.1.3, data tetap.

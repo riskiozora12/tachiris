@@ -1,0 +1,2 @@
+fad0b0ba26737fa95809e4f3414ae0757deb08005bcfa5511e38fd91bb8dcb3d  tachiris.apk
+bce2a13f3bbf225001c56a1bd36040e4baf5fda532e52f09334a8f80e7b8abb8  tachiris-arm32.apk
