@@ -137,7 +137,7 @@ class LocalSource(
                             } ?: false
                         }.getOrDefault(false)
                 } else {
-                    queryMatches && effectiveLastModified(it) >= lastModifiedLimit
+                    (query.isBlank() || it.name.orEmpty().contains(query, ignoreCase = true)) && effectiveLastModified(it) >= lastModifiedLimit
                 }
             }
 

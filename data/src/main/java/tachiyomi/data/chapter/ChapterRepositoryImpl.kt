@@ -195,7 +195,7 @@ class ChapterRepositoryImpl(
         return database.chapterQueries
             .getReadChapterNumbersByMangaId(mangaId)
             .awaitAsList()
-            .map { it }
+            .map { it.remote_number }
             .filterTo(HashSet()) { it >= 0 }
     }
 
