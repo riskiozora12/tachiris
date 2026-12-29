@@ -32,10 +32,11 @@ import mihon.app.di.appGraph
 
 inline fun ComponentActivity.setComposeContent(
     parent: CompositionContext? = null,
+    showWallpaper: Boolean = true,
     crossinline content: @Composable () -> Unit,
 ) {
     setContent(parent) {
-        TachiyomiTheme {
+        TachiyomiTheme(showWallpaper = showWallpaper) {
             CompositionLocalProvider(
                 LocalTextStyle provides MaterialTheme.typography.bodySmall,
                 LocalContentColor provides MaterialTheme.colorScheme.onBackground,

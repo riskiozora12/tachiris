@@ -46,7 +46,10 @@ object Migrator {
         // No migration range: complete immediately so the migrating
         // screen never flashes on a normal cold start.
         if (old >= new && beforeMigrations == null) {
-            result = CompletableDeferred(true)
+            // Not a migration: reporting true here made MainActivity set the
+            // What's New pending version on every cold start, so the dialog
+            // came back after every force stop even once dismissed.
+            result = CompletableDeferred(false)
             onMigrationComplete()
             return
         }

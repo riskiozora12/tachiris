@@ -40,6 +40,10 @@ import tachiyomi.presentation.core.util.collectAsState
 fun TachiyomiTheme(
     appTheme: AppTheme? = null,
     amoled: Boolean? = null,
+    // The reader draws its own opaque background; a procedural wallpaper
+    // (hundreds of canvas shapes, optionally blurred) behind it only costs
+    // a full-screen layer on every scroll frame.
+    showWallpaper: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -74,7 +78,7 @@ fun TachiyomiTheme(
     val hasWallpaperPhoto = remember(wallpaperPhotoVersion) {
         eu.kanade.presentation.theme.custom.CustomWallpaperPhoto.file(context).exists()
     }
-    val showWallpaper = appTheme == null &&
+    val wallpaperVisible = showWallpaper && appTheme == null &&
         (customTheme != null || (wallpaperPhotoEnabled && hasWallpaperPhoto))
     // SY <--
     BaseTachiyomiTheme(
@@ -82,7 +86,7 @@ fun TachiyomiTheme(
         isAmoled = amoled ?: uiPreferences.themeDarkAmoled.get(),
         // SY -->
         customTheme = customTheme,
-        wallpaper = showWallpaper,
+        wallpaper = wallpaperVisible,
         // SY <--
         content = {
             // SY -->
@@ -91,7 +95,7 @@ fun TachiyomiTheme(
             CompositionLocalProvider(
                 LocalThemeLayout provides (customTheme?.layoutSpec() ?: ThemeLayoutSpec.Default),
             ) {
-                if (showWallpaper) {
+                if (wallpaperVisible) {
                     Box(Modifier.fillMaxSize()) {
                         CustomWallpaperBackground(
                             theme = customTheme,

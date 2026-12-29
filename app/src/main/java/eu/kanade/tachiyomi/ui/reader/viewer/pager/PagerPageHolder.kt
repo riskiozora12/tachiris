@@ -89,8 +89,22 @@ class PagerPageHolder(
         // SY -->
         extraLoadJob?.cancel()
         extraLoadJob = null
+        // Detach recycles the image and hides the page view; without
+        // resetting the guard and reloading on re-attach the same holder
+        // came back as a permanent black page (no spinner, no error).
+        imageSetGuard.set(false)
         // SY <--
         recycle()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (loadJob == null) {
+            loadJob = scope.launch { loadPageAndProcessStatus(1) }
+        }
+        if (extraLoadJob == null) {
+            extraLoadJob = scope.launch { loadPageAndProcessStatus(2) }
+        }
     }
 
     private fun initProgressIndicator() {
@@ -175,7 +189,10 @@ class PagerPageHolder(
         }
         // SY <--
 
-        val streamFn = page.stream ?: return
+        val streamFn = page.stream ?: run {
+            imageSetGuard.set(false)
+            return
+        }
         // SY -->
         val streamFn2 = extraPage?.stream
         // SY <--

@@ -392,7 +392,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     private fun prepareNonAnimatedImageView() {
-        if (pageView is SubsamplingScaleImageView) return
+        if (pageView is SubsamplingScaleImageView) {
+            pageView?.isVisible = true
+            return
+        }
         // SY --> dispose the old view, don't just detach it (G4-02)
         disposePageView()
 
@@ -468,7 +471,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     private fun prepareStripImageView() {
-        if (pageView is WebtoonStripImageView) return
+        if (pageView is WebtoonStripImageView) {
+            pageView?.isVisible = true
+            return
+        }
         // SY --> dispose the old view, don't just detach it (G4-02)
         disposePageView()
 
@@ -494,8 +500,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
             .target(
                 onSuccess = { result ->
                     view.setImage(result as ImageDecoder.StripsImage)
+                    // A reload after recycle() hid the view must show it
+                    // again, otherwise the page stays black.
+                    view.isVisible = true
                     if (!isReload) {
-                        view.isVisible = true
                         onImageLoaded()
                     }
                 },
@@ -518,7 +526,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     private fun prepareAnimatedImageView() {
-        if (pageView is AppCompatImageView) return
+        if (pageView is AppCompatImageView) {
+            pageView?.isVisible = true
+            return
+        }
         // SY --> dispose the old view, don't just detach it (G4-02)
         disposePageView()
 

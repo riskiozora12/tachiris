@@ -185,6 +185,9 @@ internal class HttpPageLoader(
     override fun onPageDecodeFailed(page: ReaderPage) {
         val imageUrl = page.imageUrl ?: return
         scope.launch {
+            // The cache key is the DataSaver variant; removing only the
+            // original URL left the undecodable entry to be served again.
+            chapterCache.removeImage(dataSaver.compress(imageUrl))
             chapterCache.removeImage(imageUrl)
         }
     }

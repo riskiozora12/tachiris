@@ -68,6 +68,21 @@ class MigratorTest {
     }
 
     @Test
+    fun sameVersionInitializeIsNotAMigration() = runBlocking {
+        var completed = false
+        Migrator.initialize(
+            old = 105,
+            new = 105,
+            migrations = emptyList(),
+            onMigrationComplete = { completed = true },
+        )
+        // False, so What's New is not re-armed on every cold start;
+        // completion still records the version/applied set.
+        assertFalse(Migrator.awaitAndRelease())
+        assertTrue(completed)
+    }
+
+    @Test
     fun noMigrations() = runBlocking {
         val strategy = migrationStrategyFactory.create(1, 2)
         assertInstanceOf(AppliedMigrationStrategy::class.java, strategy)
