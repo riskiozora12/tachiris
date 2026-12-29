@@ -60,6 +60,15 @@ class PreferenceRestorer(
 
     suspend fun restoreSource(preferences: List<BackupSourcePreferences>) {
         preferences.forEach {
+            // The key names a SharedPreferences file, so an unvalidated key
+            // from a backup could point at the app's own preferences (or an
+            // internal store) and write private settings even when the user
+            // turned app-settings restore off. Only the canonical
+            // "source_<id>" keys the creator writes are accepted.
+            if (!isValidSourcePreferenceKey(it.sourceKey)) {
+                Log.w("PreferenceRestorer", "Skipping source preferences with invalid key")
+                return@forEach
+            }
             // SY -->
             // An installed source may override getSourcePreferences() to a
             // different file; restore into that file, not source_$id
@@ -71,6 +80,15 @@ class PreferenceRestorer(
             // SY <--
             val sourcePrefs = AndroidPreferenceStore(sharedPreferences)
             restorePreferences(it.prefs, sourcePrefs)
+        }
+    }
+
+    companion object {
+        private val SOURCE_PREFERENCE_KEY = Regex("source_(0|-?[1-9][0-9]*)")
+
+        internal fun isValidSourcePreferenceKey(key: String): Boolean {
+            val id = SOURCE_PREFERENCE_KEY.matchEntire(key)?.groupValues?.get(1) ?: return false
+            return id.toLongOrNull() != null
         }
     }
 

@@ -1,0 +1,25 @@
+name: Spotless apply (patch artifact)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  spotless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { java-version: 25, distribution: temurin }
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Spotless apply and capture patch
+        run: |
+          ./gradlew spotlessApply --max-workers=2 || true
+          git diff > /tmp/spotless.patch
+          wc -l /tmp/spotless.patch
+          git diff --stat
+      - uses: actions/upload-artifact@v7
+        with:
+          name: spotless-patch-${{ github.sha }}
+          path: /tmp/spotless.patch
+          if-no-files-found: warn

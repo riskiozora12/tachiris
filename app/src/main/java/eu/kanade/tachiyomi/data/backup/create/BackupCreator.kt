@@ -81,6 +81,7 @@ class BackupCreator(
         options: BackupOptions,
         // SY -->
         password: CharArray? = null,
+        pruneProtectedUri: String? = null,
         // SY <--
     ): String {
         var file: UniFile? = null
@@ -178,11 +179,23 @@ class BackupCreator(
             writeValidatedBackup(/* SY --> */ outputFile /* SY <-- */, file)
 
             if (isAutoBackup) {
-                // Prune older backups only now that the new one exists
-                dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
+                // Prune older backups only now that the new one exists.
+                // The file being restored (pre-restore snapshot) and the
+                // snapshot just written are never pruned: deleting the
+                // restore source would abort the restore and lose that
+                // historical backup for good.
+                val protectedNames = setOfNotNull(
+                    file.name,
+                    pruneProtectedUri?.let { protectedBackupName(it) },
+                )
+                val existing = dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
                     .orEmpty()
-                    .sortedByDescending { it.name }
-                    .drop(MAX_AUTO_BACKUPS)
+                val pruneNames = autoBackupFilesToPrune(
+                    existing.mapNotNull { it.name },
+                    protectedNames,
+                ).toSet()
+                existing
+                    .filter { it.name in pruneNames }
                     .forEach { it.delete() }
                 backupPreferences.lastAutoBackupTimestamp.set(Clock.System.now().toEpochMilliseconds())
             }
@@ -351,6 +364,30 @@ class BackupCreator(
             return Uri.fromFile(dir)
         }
         // SY <--
+
+        internal fun autoBackupFilesToPrune(
+            names: Collection<String>,
+            protectedNames: Set<String>,
+        ): List<String> {
+            return names
+                .sortedDescending()
+                .drop(MAX_AUTO_BACKUPS)
+                .filter { it !in protectedNames }
+        }
+
+        /** File name a backup [uri] points at, for plain-file and SAF document uris. */
+        internal fun protectedBackupName(uri: String): String? {
+            if (uri.isBlank()) return null
+            val decoded = try {
+                java.net.URLDecoder.decode(uri, "UTF-8")
+            } catch (e: Exception) {
+                uri
+            }
+            return decoded
+                .substringAfterLast('/')
+                .substringAfterLast(':')
+                .takeIf { it.isNotBlank() }
+        }
 
         fun getFilename(): String {
             val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ENGLISH).format(Date())

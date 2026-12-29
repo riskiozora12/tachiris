@@ -22,12 +22,16 @@ import tachiyomi.core.common.util.system.logcat
  *                    exception or error is found.
  * @param onException A handler for [ApolloHttpException]s. It MUST handle closing the response body to avoid resource
  *                    leaks. Defaults to throwing a [HttpException] with the same status code.
+ * @param failOnError When true, GraphQL errors, missing data and non-HTTP exceptions throw instead of
+ *                    falling back to [default]. For lookups where the default would be read as a real
+ *                    answer (e.g. "not in the user's library") and acted on destructively.
  * @param transform   A transforming lambda for the GraphQL data received.
  */
 fun <D : Operation.Data, R> ApolloResponse<D>.dataOrElse(
     errorLog: String,
     default: () -> R,
     onException: ((ApolloHttpException) -> Unit)? = null,
+    failOnError: Boolean = false,
     transform: (D) -> R,
 ): R {
     if (exception != null) {
@@ -46,11 +50,15 @@ fun <D : Operation.Data, R> ApolloResponse<D>.dataOrElse(
         if (e is ApolloNetworkException && e.cause != null) {
             throw e.cause!!
         }
+        if (failOnError) throw e
     } else if (!errors.isNullOrEmpty()) {
         val errorMessages = errors!!.joinToString(separator = "\n  ", prefix = "\n  ") { it.message }
         logcat(LogPriority.ERROR) { "$errorLog: $errorMessages" }
+        if (failOnError) throw Exception("$errorLog: $errorMessages")
     } else if (data != null) {
         return transform(data!!)
+    } else if (failOnError) {
+        throw Exception("$errorLog: no data returned")
     }
     return default()
 }

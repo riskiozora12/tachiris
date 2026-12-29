@@ -37,8 +37,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
@@ -523,6 +524,13 @@ class ExtensionManager(
             val deadline = System.currentTimeMillis() + AUTO_UPDATE_BUDGET_MS
             val queue = updates.take(MAX_AUTO_UPDATES_PER_RUN)
             for ((index, installed) in queue.withIndex()) {
+                // Uninstalled while earlier updates were installing: not a
+                // failure, and never something to reinstall or prompt for.
+                if (installed.pkgName !in loadedExtensionMapFlow.value &&
+                    installed.pkgName !in notLoadedExtensionMapFlow.value
+                ) {
+                    continue
+                }
                 val remainingMs = deadline - System.currentTimeMillis()
                 if (remainingMs <= 0) {
                     failed += queue.drop(index).map { it.name }
@@ -620,9 +628,27 @@ class ExtensionManager(
      * @param extension The extension to be updated.
      */
     fun updateExtension(extension: Extension.Installed): Flow<InstallStep> {
-        val update = extension.findUpdate(availableExtensionListFlow.value) ?: return emptyFlow()
-        val isUpdateForPrivatelyInstalled = !extension.isShared
-        return installer.downloadAndInstall(update, isUpdateForPrivatelyInstalled)
+        // Resolve at collection time against what is installed now, not
+        // against the snapshot the caller queued earlier: batch and
+        // auto-update queues can sit for minutes per extension, and an
+        // extension the user uninstalled (or already updated) meanwhile
+        // must not be installed again. Idle ends the queue item instead
+        // of an empty flow, which first {} collectors would throw on.
+        return flow {
+            val currentInstalled =
+                loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values
+            val update = resolveExtensionUpdate(
+                snapshot = extension,
+                currentInstalled = currentInstalled,
+                available = availableExtensionListFlow.value,
+            )
+            if (update == null) {
+                emit(InstallStep.Idle)
+            } else {
+                val current = currentInstalled.first { it.pkgName == extension.pkgName }
+                emitAll(installer.downloadAndInstall(update, !current.isShared))
+            }
+        }
     }
 
     fun cancelInstallUpdateExtension(extension: Extension) {
@@ -892,6 +918,20 @@ class ExtensionManager(
 
     // SY -->
     companion object {
+        /**
+         * The update for [snapshot] as installed right now, or null when it
+         * is no longer installed, already up to date, or no longer listed.
+         */
+        internal fun resolveExtensionUpdate(
+            snapshot: Extension.Installed,
+            currentInstalled: Collection<Extension.Installed>,
+            available: Collection<Extension.Available>,
+        ): Extension.Available? {
+            val current = currentInstalled.firstOrNull { it.pkgName == snapshot.pkgName }
+                ?: return null
+            return current.findUpdate(available)
+        }
+
         // Silent installs are capped low per run; the rest are notified and
         // wait for the next run or a manual "Update all", instead of a
         // background run quietly installing dozens of APKs at once.

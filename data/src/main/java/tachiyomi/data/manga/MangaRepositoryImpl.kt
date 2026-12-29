@@ -425,13 +425,13 @@ class MangaRepositoryImpl(
 
     override suspend fun getMangasToSync(removedSince: Long, includeReadEntries: Boolean): List<Manga> {
         return database.mangaQueries
-            .getMangasToSync(removedSince, includeReadEntries, MangaMapper::mapManga)
+            .getMangasToSync(includeReadEntries, removedSince, MangaMapper::mapManga)
             .awaitAsList()
     }
 
     override suspend fun getMangasModifiedSince(since: Long, includeReadEntries: Boolean): List<Manga> {
         return database.mangaQueries
-            .getMangasModifiedSince(since, includeReadEntries, MangaMapper::mapManga)
+            .getMangasModifiedSince(includeReadEntries, since, MangaMapper::mapManga)
             .awaitAsList()
     }
 

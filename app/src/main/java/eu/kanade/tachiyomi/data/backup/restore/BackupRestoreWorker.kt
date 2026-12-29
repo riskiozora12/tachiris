@@ -92,7 +92,7 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
                 // anything the restore overwrote. Sync restores skip
                 // this: they run often and the server holds the other copy.
                 if (!isSync) {
-                    snapshotBeforeRestore()
+                    snapshotBeforeRestore(uri)
                 }
                 // SY <--
                 backupRestorerFactory.create(notifier = notifier, isSync = isSync)
@@ -136,7 +136,7 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
      * Throws when a snapshot was attempted and failed, aborting the restore
      * before anything is overwritten.
      */
-    private suspend fun snapshotBeforeRestore() {
+    private suspend fun snapshotBeforeRestore(restoreUri: Uri) {
         // Same audit fix as the pre-update snapshot: no picked storage
         // folder means app-specific storage, not no snapshot at all.
         val dir = storageManager.getAutomaticBackupsDirectory()?.uri
@@ -145,7 +145,7 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
         val snapshotPassword = AutoBackupPasswordStore.get(context)
         try {
             backupCreatorFactory.create(isAutoBackup = true)
-                .backup(dir, BackupOptions(), snapshotPassword)
+                .backup(dir, BackupOptions(), snapshotPassword, pruneProtectedUri = restoreUri.toString())
             logcat { "Pre-restore snapshot created" }
         } catch (e: EmptyBackupException) {
             logcat { "Pre-restore snapshot skipped: library is empty" }

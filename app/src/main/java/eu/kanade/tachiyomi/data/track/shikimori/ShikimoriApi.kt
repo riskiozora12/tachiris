@@ -161,6 +161,9 @@ class ShikimoriApi(
             .dataOrElse(
                 errorLog = "Shikimori: Failed to find manga in library",
                 default = { null },
+                // An error here must not read as "not in library": bind
+                // would reset and re-add the existing entry.
+                failOnError = true,
             ) {
                 val mangaResult = it.mangas.firstOrNull()
 

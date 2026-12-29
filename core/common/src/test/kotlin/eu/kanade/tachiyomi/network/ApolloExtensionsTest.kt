@@ -1,0 +1,71 @@
+package eu.kanade.tachiyomi.network
+
+import com.apollographql.apollo.api.ApolloResponse
+import com.apollographql.apollo.api.Error
+import com.apollographql.apollo.api.Operation
+import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+class ApolloExtensionsTest {
+
+    private fun response(
+        data: Operation.Data?,
+        errors: List<Error>? = null,
+        exception: Exception? = null,
+    ): ApolloResponse<Operation.Data> {
+        val response = mockk<ApolloResponse<Operation.Data>>()
+        every { response.data } returns data
+        every { response.errors } returns errors
+        every { response.exception } returns exception
+        return response
+    }
+
+    @Test
+    fun `graphql error falls back to default by default`() {
+        val result = response(
+            data = null,
+            errors = listOf(Error.Builder("boom").build()),
+        ).dataOrElse(errorLog = "test", default = { "fallback" }) { "data" }
+
+        result shouldBe "fallback"
+    }
+
+    @Test
+    fun `graphql error throws when failOnError is set`() {
+        // P12-401: a bind lookup must not read a GraphQL error as
+        // "not in library", which would reset the existing entry.
+        assertThrows<Exception> {
+            response(
+                data = null,
+                errors = listOf(Error.Builder("boom").build()),
+            ).dataOrElse(errorLog = "test", default = { "fallback" }, failOnError = true) { "data" }
+        }
+    }
+
+    @Test
+    fun `missing data without errors throws when failOnError is set`() {
+        assertThrows<Exception> {
+            response(data = null)
+                .dataOrElse(errorLog = "test", default = { "fallback" }, failOnError = true) { "data" }
+        }
+    }
+
+    @Test
+    fun `data is transformed when failOnError is set`() {
+        val result = response(data = mockk())
+            .dataOrElse(errorLog = "test", default = { "fallback" }, failOnError = true) { "data" }
+
+        result shouldBe "data"
+    }
+
+    @Test
+    fun `non http exception throws when failOnError is set`() {
+        assertThrows<IllegalStateException> {
+            response(data = null, exception = IllegalStateException("broken"))
+                .dataOrElse(errorLog = "test", default = { "fallback" }, failOnError = true) { "data" }
+        }
+    }
+}

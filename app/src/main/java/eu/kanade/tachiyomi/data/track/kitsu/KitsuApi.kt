@@ -182,6 +182,9 @@ class KitsuApi(
             .dataOrElse(
                 errorLog = "Kitsu: Failed to find manga in library",
                 default = { null },
+                // An error here must not read as "not in library": bind
+                // would reset and re-add the existing entry.
+                failOnError = true,
             ) {
                 it.findMangaById?.toTrackSearch(trackerId)
             }
