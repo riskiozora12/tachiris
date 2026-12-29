@@ -300,7 +300,7 @@ fun BrowseSourceScreen(
                 onSavedSearchReorder = viewModel::onSavedSearchReorder,
                 openMangaDexRandom = if (viewModel.sourceIsMangaDex) {
                     {
-                        viewModel.onMangaDexRandom {
+                        viewModel.onMangaDexRandom(onError = { context.toast(it) }) {
                             navigator.replace(
                                 BrowseSourceRoute(
                                     sourceId,

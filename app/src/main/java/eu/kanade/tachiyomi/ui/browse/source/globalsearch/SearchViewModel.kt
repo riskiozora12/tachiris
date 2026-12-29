@@ -78,9 +78,8 @@ abstract class SearchViewModel(
 
     // SY -->
     private var lastCategoryFilter: Long? = null
+    private var lastExtensionFilter: String? = null
     // SY <--
-
-    protected var extensionFilter: String? = null
 
     open val sortComparator = { map: Map<Source, SearchItemResult> ->
         compareBy<Source>(
@@ -99,6 +98,12 @@ abstract class SearchViewModel(
         // SY -->
         state.update {
             it.copy(
+                // PinnedOnly with no pins searched zero sources; All is the
+                // honest default there, and a chosen filter now persists.
+                sourceFilter = resolveInitialSourceFilter(
+                    saved = preferences.globalSearchSourceFilter.get(),
+                    hasPinnedSources = pinnedSources.isNotEmpty(),
+                ),
                 recentSearches = preferences.recentGlobalSearches.get()
                     .split("\n").filter { q -> q.isNotBlank() },
             )
@@ -136,25 +141,28 @@ abstract class SearchViewModel(
     private suspend fun getSelectedSources(): List<Source> {
         val enabledSources = getEnabledSources()
 
-        val filter = extensionFilter
-        if (filter.isNullOrEmpty()) {
-            // SY -->
-            val categoryId = state.value.categoryFilter
-            if (categoryId == null) return enabledSources
-            val assignedSourceIds = sourceCategoryRepository.getAssignments()
+        // SY -->
+        // Extension and category filters intersect; neither silently
+        // overrides the other.
+        val filter = state.value.extensionFilter
+        val extensionSourceIds = if (filter.isNullOrEmpty()) {
+            null
+        } else {
+            extensionManager.getLoadedExtensions()
+                .filter { it.pkgName == filter }
+                .flatMap { it.sources }
+                .mapTo(mutableSetOf()) { it.id }
+        }
+        val categoryId = state.value.categoryFilter
+        val categorySourceIds = if (categoryId == null) {
+            null
+        } else {
+            sourceCategoryRepository.getAssignments()
                 .entries
                 .filter { categoryId in it.value }
                 .mapTo(mutableSetOf()) { it.key }
-            return enabledSources.filter { it.id in assignedSourceIds }
-            // SY <--
         }
-
-        // SY -->
-        val filteredSourceIds = extensionManager.getLoadedExtensions()
-            .filter { it.pkgName == filter }
-            .flatMap { it.sources }
-            .map { it.id }
-        return enabledSources.filter { it.id in filteredSourceIds }
+        return filterSearchSources(enabledSources, extensionSourceIds, categorySourceIds) { it.id }
         // SY <--
     }
 
@@ -162,17 +170,50 @@ abstract class SearchViewModel(
         state.update { it.copy(searchQuery = query) }
     }
 
-    fun setSourceFilter(filter: SourceFilter) {
+    fun setSourceFilter(filter: SourceFilter, /* SY --> */ persist: Boolean = true /* SY <-- */) {
+        // SY -->
+        // Forced All for an extension/category entry is not the user's
+        // saved choice and must not overwrite it.
+        if (persist) {
+            preferences.globalSearchSourceFilter.set(filter.name)
+        }
+        // SY <--
         state.update { it.copy(sourceFilter = filter) }
         search()
     }
 
     // SY -->
-    fun setCategoryFilter(categoryId: Long?) {
-        if (categoryId != null) {
-            // an active extension filter would take precedence and ignore the category filter
-            extensionFilter = null
+    /** Sets the extension filter shown as a chip; null clears it. */
+    fun setExtensionFilter(pkgName: String?) {
+        state.update {
+            it.copy(
+                extensionFilter = pkgName,
+                extensionFilterName = null,
+            )
         }
+        if (!pkgName.isNullOrEmpty()) {
+            viewModelScope.launch(Dispatchers.IO) {
+                val name = extensionManager.getLoadedExtensions()
+                    .firstOrNull { it.pkgName == pkgName }?.name
+                state.update { current ->
+                    if (current.extensionFilter == pkgName) {
+                        current.copy(extensionFilterName = name)
+                    } else {
+                        current
+                    }
+                }
+            }
+        }
+    }
+
+    fun clearExtensionFilter() {
+        setExtensionFilter(null)
+        search()
+    }
+    // SY <--
+
+    // SY -->
+    fun setCategoryFilter(categoryId: Long?) {
         state.update {
             it.copy(
                 categoryFilter = categoryId,
@@ -207,6 +248,7 @@ abstract class SearchViewModel(
         val sourceFilter = state.value.sourceFilter
         // SY -->
         val categoryFilter = state.value.categoryFilter
+        val extensionFilter = state.value.extensionFilter
         // SY <--
 
         if (query.isNullOrBlank()) return
@@ -224,13 +266,19 @@ abstract class SearchViewModel(
 
         val sameQuery = this.lastQuery == query
         // SY -->
-        if (sameQuery && this.lastSourceFilter == sourceFilter && this.lastCategoryFilter == categoryFilter) return
+        if (sameQuery && this.lastSourceFilter == sourceFilter && this.lastCategoryFilter == categoryFilter &&
+            this.lastExtensionFilter == extensionFilter
+        ) {
+            return
+        }
         // SY <--
 
         this.lastQuery = query
         this.lastSourceFilter = sourceFilter
         // SY -->
         this.lastCategoryFilter = categoryFilter
+        this.lastExtensionFilter = extensionFilter
+        state.update { it.copy(hasSearched = true, isSearching = true) }
         // SY <--
 
         // SY -->
@@ -241,7 +289,7 @@ abstract class SearchViewModel(
         // SY <--
         searchJob?.cancel()
 
-        searchJob = viewModelScope.launch(Dispatchers.IO) {
+        val job = viewModelScope.launch(Dispatchers.IO) {
             val sources = getSelectedSources()
             // SY -->
             if (!searchGeneration.isCurrent(generation)) return@launch
@@ -349,6 +397,16 @@ abstract class SearchViewModel(
                 // SY <--
             }
         }
+        searchJob = job
+        // SY -->
+        job.invokeOnCompletion {
+            // Only the current job clears the flag; a superseded search
+            // must not hide the empty state of its replacement.
+            if (searchJob === job) {
+                state.update { it.copy(isSearching = false) }
+            }
+        }
+        // SY <--
     }
 
     private fun updateItems(items: Map<Source, SearchItemResult>, replace: Boolean = false) {
@@ -401,6 +459,10 @@ abstract class SearchViewModel(
         val categoryFilter: Long? = null,
         val categories: List<SourceCategory> = emptyList(),
         val recentSearches: List<String> = emptyList(),
+        val extensionFilter: String? = null,
+        val extensionFilterName: String? = null,
+        val hasSearched: Boolean = false,
+        val isSearching: Boolean = false,
         // SY <--
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }
@@ -444,3 +506,57 @@ sealed interface SearchItemResult {
  */
 internal fun isSourceSearchFailure(throwable: Throwable): Boolean =
     throwable !is CancellationException && throwable !is VirtualMachineError && throwable !is ThreadDeath
+
+// SY -->
+/** Saved choice wins; otherwise PinnedOnly only when pins actually exist. */
+internal fun resolveInitialSourceFilter(saved: String?, hasPinnedSources: Boolean): SourceFilter {
+    return when (saved) {
+        SourceFilter.All.name -> SourceFilter.All
+        SourceFilter.PinnedOnly.name -> SourceFilter.PinnedOnly
+        else -> if (hasPinnedSources) SourceFilter.PinnedOnly else SourceFilter.All
+    }
+}
+
+/** Sources kept by both narrowing filters; a null set means that filter is off. */
+internal fun <T> filterSearchSources(
+    sources: List<T>,
+    extensionSourceIds: Set<Long>?,
+    categorySourceIds: Set<Long>?,
+    idOf: (T) -> Long,
+): List<T> {
+    return sources.filter { source ->
+        (extensionSourceIds == null || idOf(source) in extensionSourceIds) &&
+            (categorySourceIds == null || idOf(source) in categorySourceIds)
+    }
+}
+
+internal enum class GlobalSearchEmpty {
+    None,
+    NoPinnedSources,
+    NoMatchingSources,
+    NoResults,
+}
+
+/** Which empty state a finished global search should show, if any. */
+internal fun globalSearchEmptyState(
+    hasSearched: Boolean,
+    isSearching: Boolean,
+    itemCount: Int,
+    filteredItemCount: Int,
+    progress: Int,
+    total: Int,
+    sourceFilter: SourceFilter,
+    hasNarrowingFilter: Boolean,
+): GlobalSearchEmpty {
+    if (!hasSearched || isSearching) return GlobalSearchEmpty.None
+    if (itemCount == 0) {
+        return if (sourceFilter == SourceFilter.PinnedOnly && !hasNarrowingFilter) {
+            GlobalSearchEmpty.NoPinnedSources
+        } else {
+            GlobalSearchEmpty.NoMatchingSources
+        }
+    }
+    if (filteredItemCount == 0 && progress >= total) return GlobalSearchEmpty.NoResults
+    return GlobalSearchEmpty.None
+}
+// SY <--

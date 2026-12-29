@@ -123,6 +123,12 @@ class SourcePreferences(
         emptySet(),
     )
 
+    /** Last global-search source filter ("All"/"PinnedOnly"); empty means never chosen. */
+    val globalSearchSourceFilter: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("global_search_source_filter"),
+        "",
+    )
+
     /** Recent global-search queries, newest first, newline-separated. */
     val recentGlobalSearches: Preference<String> = preferenceStore.getString(
         Preference.appStateKey("recent_global_searches"),

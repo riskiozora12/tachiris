@@ -86,6 +86,7 @@ import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.util.lang.SubscriberGate
 import tachiyomi.core.common.util.lang.compareToWithCollator
 import tachiyomi.core.common.util.lang.pausedWhileUnsubscribed
+import tachiyomi.core.common.util.lang.runCatchingCancellable
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.SetMangaCategories
@@ -115,6 +116,7 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.GetTracksPerManga
 import tachiyomi.domain.track.model.Track
+import dev.icerock.moko.resources.StringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.source.local.LocalSource
@@ -853,14 +855,24 @@ class LibraryViewModel(
         }
     }
 
-    fun syncMangaToDex() {
+    fun syncMangaToDex(onError: (StringResource) -> Unit = {}) {
         viewModelScope.launch(Dispatchers.IO) {
+            var failed = false
             MdUtil.getEnabledMangaDex(sourcePreferences, sourceManager)?.let { mdex ->
                 state.value.selectedManga.fastFilter { it.source in mangaDexSourceIds }.fastForEach { manga ->
-                    mdex.updateFollowStatus(MdUtil.getMangaId(manga.url), FollowStatus.READING)
+                    // One offline/expired-token failure must not crash or stop the rest.
+                    runCatchingCancellable {
+                        mdex.updateFollowStatus(MdUtil.getMangaId(manga.url), FollowStatus.READING)
+                    }.onFailure { e ->
+                        failed = true
+                        logcat(LogPriority.ERROR, e) { "Failed to sync a manga to MangaDex" }
+                    }
                 }
             }
             clearSelection()
+            if (failed) {
+                onError(MR.strings.unknown_error)
+            }
         }
     }
 

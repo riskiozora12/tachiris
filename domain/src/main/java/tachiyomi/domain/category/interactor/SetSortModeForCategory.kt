@@ -27,10 +27,14 @@ class SetSortModeForCategory(
         if (type == LibrarySort.Type.Random) {
             preferences.randomSortSeed.set(Random.nextInt())
         }
+        // The global sort always tracks the last chosen sort. Leaving it
+        // stale while per-category sort was on made new categories and a
+        // per-category reset inherit a sort the user no longer used, and
+        // grouped library views sort by the global value.
+        preferences.sortingMode.set(LibrarySort(type, direction))
         if (category != null && preferences.categorizedDisplaySettings.get()) {
             categoryRepository.updateFlags(categoryId = category.id, flags = flags)
         } else {
-            preferences.sortingMode.set(LibrarySort(type, direction))
             categoryRepository.updateAllFlags(flags)
         }
     }

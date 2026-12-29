@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,9 +26,11 @@ import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchEmpty
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchViewModel
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.globalSearchEmptyState
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.model.legacyLang
@@ -49,6 +52,7 @@ fun GlobalSearchScreen(
     onCategoryFilterChange: (Long?) -> Unit = {},
     onSearchRecent: (String) -> Unit = {},
     onClearRecentSearches: () -> Unit = {},
+    onClearExtensionFilter: () -> Unit = {},
     // SY <--
 ) {
     Scaffold(
@@ -70,12 +74,61 @@ fun GlobalSearchScreen(
                 categoryFilter = state.categoryFilter,
                 onCategoryFilterChange = onCategoryFilterChange,
                 categories = state.categories,
+                extensionFilterName = state.extensionFilterName ?: state.extensionFilter,
+                onClearExtensionFilter = onClearExtensionFilter,
                 // SY <--
             )
         },
     ) { paddingValues ->
         // SY -->
-        if (state.items.isEmpty() && state.recentSearches.isNotEmpty()) {
+        val emptyState = globalSearchEmptyState(
+            hasSearched = state.hasSearched,
+            isSearching = state.isSearching,
+            itemCount = state.items.size,
+            filteredItemCount = state.filteredItems.size,
+            progress = state.progress,
+            total = state.total,
+            sourceFilter = state.sourceFilter,
+            hasNarrowingFilter = state.extensionFilter != null || state.categoryFilter != null,
+        )
+        if (emptyState != GlobalSearchEmpty.None) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(paddingValues)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(
+                        when (emptyState) {
+                            GlobalSearchEmpty.NoPinnedSources -> SYMR.strings.global_search_no_pinned_sources
+                            GlobalSearchEmpty.NoMatchingSources -> SYMR.strings.global_search_no_matching_sources
+                            else -> MR.strings.no_results_found
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (emptyState == GlobalSearchEmpty.NoPinnedSources) {
+                    TextButton(onClick = { onChangeSearchFilter(SourceFilter.All) }) {
+                        Text(text = stringResource(MR.strings.all))
+                    }
+                }
+                if (state.extensionFilter != null) {
+                    TextButton(onClick = onClearExtensionFilter) {
+                        Text(
+                            text = stringResource(MR.strings.action_remove) +
+                                " " + (state.extensionFilterName ?: state.extensionFilter.orEmpty()),
+                        )
+                    }
+                }
+                if (state.categoryFilter != null) {
+                    TextButton(onClick = { onCategoryFilterChange(null) }) {
+                        Text(text = stringResource(SYMR.strings.source_categories) + ": " + stringResource(MR.strings.all))
+                    }
+                }
+            }
+        } else if (state.items.isEmpty() && state.recentSearches.isNotEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

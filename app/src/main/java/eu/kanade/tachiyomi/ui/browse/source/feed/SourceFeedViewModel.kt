@@ -42,7 +42,10 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.manga.model.toDomainManga
+import logcat.LogPriority
 import tachiyomi.core.common.util.lang.SubscriberGate
+import tachiyomi.core.common.util.lang.runCatchingCancellable
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.source.interactor.CountFeedSavedSearchBySourceId
@@ -59,6 +62,7 @@ import tachiyomi.domain.source.interactor.UpsertSavedSearch
 import tachiyomi.domain.source.model.EXHSavedSearch
 import tachiyomi.domain.source.model.FeedSavedSearch
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import java.util.concurrent.Executors
 import kotlin.time.Duration.Companion.seconds
@@ -402,11 +406,19 @@ open class SourceFeedViewModel(
         }
     }
 
-    fun onMangaDexRandom(onRandomFound: (String) -> Unit) {
+    fun onMangaDexRandom(
+        onError: (StringResource) -> Unit = {},
+        onRandomFound: (String) -> Unit,
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
             val source = mutableState.value.source ?: return@launch
-            val random = source.getMainSource<MangaDex>()?.fetchRandomMangaUrl()
-                ?: return@launch
+            // Offline, a MangaDex 5xx or an expired token must toast, not crash.
+            val random = runCatchingCancellable {
+                source.getMainSource<MangaDex>()?.fetchRandomMangaUrl()
+            }.onFailure { e ->
+                logcat(LogPriority.ERROR, e) { "Failed to fetch a random MangaDex manga" }
+                onError(MR.strings.unknown_error)
+            }.getOrNull() ?: return@launch
             onRandomFound(random)
         }
     }

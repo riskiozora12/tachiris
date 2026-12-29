@@ -81,6 +81,7 @@ import mihon.icons.sy.materialsymbols.rounded.QrCodeScanner
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.displayablePath
+import tachiyomi.core.common.util.lang.runCatchingCancellable
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.manga.model.Manga
@@ -643,7 +644,9 @@ data object SettingsDataScreen : SearchableSettings {
                 onConfirm = {
                     showPurgeDialog = false
                     scope.launch {
-                        val result = googleDriveSync.deleteSyncDataFromGoogleDrive()
+                        val result = runCatchingCancellable {
+                            googleDriveSync.deleteSyncDataFromGoogleDrive()
+                        }.getOrElse { GoogleDriveSyncService.DeleteSyncDataStatus.ERROR }
                         when (result) {
                             GoogleDriveSyncService.DeleteSyncDataStatus.NOT_INITIALIZED -> context.toast(
                                 SYMR.strings.google_drive_not_signed_in,

@@ -22,6 +22,7 @@ import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.track.OAuthPendingFlowStore
 import eu.kanade.tachiyomi.data.track.OAuthPendingFlows
 import eu.kanade.tachiyomi.data.backup.models.Backup
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -94,6 +95,8 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
 
             pushSyncData(syncData, remoteFile)
             return SyncResult(syncData.backup, changed = false, protocolV2 = false)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, "SyncService") { "Error syncing: ${e.message}" }
             return SyncResult(null, changed = false, protocolV2 = false, failure = e)
@@ -222,15 +225,18 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
     }
 
     suspend fun deleteSyncDataFromGoogleDrive(): DeleteSyncDataStatus {
-        val drive = googleDriveService.driveService
-
-        if (drive == null) {
+        if (syncPreferences.googleDriveRefreshToken.get().isEmpty()) {
             logcat(LogPriority.ERROR) { "Google Drive service not initialized" }
             return DeleteSyncDataStatus.NOT_INITIALIZED
         }
         return withContext(Dispatchers.IO) {
             try {
+                // Refresh first, inside the try: a failed refresh (offline,
+                // invalid_grant, missing client secrets) is an ERROR toast,
+                // and the drive service must be the refreshed one.
                 googleDriveService.refreshToken()
+                val drive = googleDriveService.driveService
+                    ?: return@withContext DeleteSyncDataStatus.NOT_INITIALIZED
 
                 val appDataFileList = getAppDataFileList(drive)
 
@@ -247,6 +253,8 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
                     }
                     DeleteSyncDataStatus.SUCCESS
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 this@GoogleDriveSyncService.logcat(LogPriority.ERROR, throwable = e) {
                     "Error occurred while interacting with Google Drive"
@@ -502,7 +510,7 @@ internal fun loadGoogleClientSecrets(openAsset: () -> InputStream): GoogleClient
             GoogleClientSecrets.load(JacksonFactory.getDefaultInstance(), reader)
         }
     } catch (e: IOException) {
-        logcat("GoogleDriveSyncService", LogPriority.ERROR, e) { "Google Drive client secrets unavailable" }
+        logcat("GoogleDriveSyncService", LogPriority.ERROR) { "Google Drive client secrets unavailable: ${e.message}" }
         null
     }
 }

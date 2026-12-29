@@ -74,6 +74,7 @@ import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.i18n.MR
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -128,6 +129,10 @@ class Downloader(
     @Volatile
     var isPaused: Boolean = false
 
+    // One storage failure pauses the whole queue; the rest of the run must
+    // not each notify and re-pause (UND-02).
+    private val storagePauseGate = StoragePauseGate()
+
     init {
         scope.launch(Dispatchers.Main, CoroutineStart.UNDISPATCHED) {
             addAllToQueue(withContext(Dispatchers.IO) { store.restore() })
@@ -151,10 +156,6 @@ class Downloader(
     // downloader stopped and started again, and that newer run must not be stopped
     private suspend fun stopIfFinished(owner: Job) = lock.withLock {
         if (downloaderJob === owner && owner.isActive && areAllDownloadsFinished()) stopLocked()
-    }
-
-    private suspend fun stopIfCurrent(owner: Job) = lock.withLock {
-        if (downloaderJob === owner && owner.isActive) stopLocked()
     }
 
     /**
@@ -190,6 +191,7 @@ class Downloader(
         pending.forEach { if (it.status != Download.State.QUEUE) it.status = Download.State.QUEUE }
 
         isPaused = false
+        storagePauseGate.reset()
 
         launchDownloaderJob()
 
@@ -361,9 +363,12 @@ class Downloader(
             stopIfFinished(owner)
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
+            // A poison chapter errors alone; stopping the whole downloader
+            // left it QUEUE at the head, so resume repeated the failure.
             logcat(LogPriority.ERROR, e)
-            notifier.onError(e.message)
-            stopIfCurrent(owner)
+            download.status = Download.State.ERROR
+            notifier.onError(e.message, download.chapter.name, download.manga.title, download.manga.id)
+            stopIfFinished(owner)
         } finally {
             // Also when the chapter fails before its pages, so the source moves on to the next one
             pagesStarted.complete(Unit)
@@ -437,46 +442,24 @@ class Downloader(
     }
 
     /**
-     * Downloads a chapter.
-     *
-     * @param download the chapter to be downloaded.
-     * @param slots the page download slots of the chapter's source.
-     * @param pagesStarted completed once every page has a slot.
+     * Returns the chapter's tmp directory, or null when the chapter is
+     * already downloaded, already errored, or the queue paused for storage.
+     * Throws on SAF failures so the caller can error just this chapter.
      */
-    private suspend fun downloadChapter(download: Download, slots: Semaphore, pagesStarted: CompletableDeferred<Unit>) {
-        val mangaDir =
-            provider.getMangaDir(/* SY --> */ download.manga.ogTitle /* SY <-- */, download.source, download.manga.url).getOrElse { e ->
-                download.status = Download.State.ERROR
-                notifier.onError(e.message, download.chapter.name, download.manga.title, download.manga.id)
-                return
-            }
-
-        val availSpace = DiskUtil.getAvailableStorageSpace(mangaDir)
-        if (availSpace != -1L && availSpace < MIN_DISK_SPACE) {
-            download.status = Download.State.ERROR
-            notifier.onError(
-                context.stringResource(MR.strings.download_insufficient_space),
-                download.chapter.name,
-                download.manga.title,
-                download.manga.id,
-            )
-            return
-        }
-
-        val chapterDirname = provider.getChapterDirName(
-            download.chapter.name,
-            download.chapter.scanlator,
-            download.chapter.url,
-        )
-
+    private suspend fun setupChapterDir(
+        download: Download,
+        mangaDir: UniFile,
+        chapterDirname: String,
+    ): Pair<UniFile, List<UniFile>>? {
         // Being stopped after the download is moved into place but before it's indexed leaves a finished download
         // on disk that is still queued, and downloading it again would save a second copy next to it
         // SY -->
         // Mere existence is not a finished download. A chapter with a manifest
         // is trusted only when every page matches it; a legacy chapter without
-        // one is trusted only when its page run matches the source page count.
-        // A partial/corrupt leftover is kept until a complete download replaces
-        // it, so a failed retry does not destroy what was there.
+        // one is trusted only when its page run matches the source page count
+        // (checked by the caller). A partial/corrupt leftover is kept until a
+        // complete download replaces it, so a failed retry does not destroy
+        // what was there.
         val existingDownloads = listOfNotNull(
             mangaDir.findFile("$chapterDirname.cbz"),
             mangaDir.findFile(chapterDirname),
@@ -490,11 +473,76 @@ class Downloader(
             mangaDir.findFile(chapterDirname + TMP_DIR_SUFFIX)?.delete()
             cache.addChapter(chapterDirname, mangaDir, download.manga)
             download.status = Download.State.DOWNLOADED
-            return
+            return null
         }
         // SY <--
 
-        val tmpDir = mangaDir.createDirectory(chapterDirname + TMP_DIR_SUFFIX)!!
+        // Checked after the already-downloaded case, which needs no space.
+        // A full disk fails every queued chapter identically, so pause the
+        // queue with this chapter still QUEUE for a later resume.
+        val availSpace = DiskUtil.getAvailableStorageSpace(mangaDir)
+        if (availSpace != -1L && availSpace < MIN_DISK_SPACE) {
+            pauseForStorageFailure(
+                download,
+                context.stringResource(MR.strings.download_insufficient_space),
+            )
+            return null
+        }
+
+        val tmpDir = mangaDir.createDirectory(chapterDirname + TMP_DIR_SUFFIX)
+            ?: throw IllegalStateException("Failed to create download directory: $chapterDirname$TMP_DIR_SUFFIX")
+        return tmpDir to existingDownloads
+    }
+
+    /**
+     * Pauses the whole queue once per run for a storage failure that would
+     * fail every chapter, leaving [download] QUEUE so resume retries it.
+     */
+    private suspend fun pauseForStorageFailure(download: Download, message: String?) {
+        if (!storagePauseGate.tryAcquire()) return
+        logcat(LogPriority.ERROR) { "Pausing downloads for a storage failure: $message" }
+        notifier.onError(message, download.chapter.name, download.manga.title, download.manga.id)
+        // Pausing cancels this download's own job; it must still finish
+        // taking the lock and stopping, or the queue would spin on QUEUE.
+        withContext(NonCancellable) { pause() }
+    }
+
+    /**
+     * Downloads a chapter.
+     *
+     * @param download the chapter to be downloaded.
+     * @param slots the page download slots of the chapter's source.
+     * @param pagesStarted completed once every page has a slot.
+     */
+    private suspend fun downloadChapter(download: Download, slots: Semaphore, pagesStarted: CompletableDeferred<Unit>) {
+        val mangaDir =
+            provider.getMangaDir(/* SY --> */ download.manga.ogTitle /* SY <-- */, download.source, download.manga.url).getOrElse { e ->
+                // No download directory (SAF revoked, storage gone) fails every
+                // chapter the same way: pause with this one still QUEUE instead
+                // of draining the queue into ERRORs.
+                pauseForStorageFailure(download, e.message)
+                return
+            }
+
+        val chapterDirname = provider.getChapterDirName(
+            download.chapter.name,
+            download.chapter.scanlator,
+            download.chapter.url,
+        )
+
+        // Setup failures (SAF findFile/listFiles/createDirectory) belong to
+        // this chapter: outside a try they stopped every download and left
+        // this chapter QUEUE at the head of its source.
+        val (tmpDir, existingDownloads) = try {
+            setupChapterDir(download, mangaDir, chapterDirname)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            logcat(LogPriority.ERROR, e)
+            download.status = Download.State.ERROR
+            notifier.onError(e.message, download.chapter.name, download.manga.title, download.manga.id)
+            return
+        } ?: return
 
         try {
             // If the page list already exists, start from the file
@@ -1224,7 +1272,11 @@ class Downloader(
                     download.status = Download.State.NOT_DOWNLOADED
                 }
             }
-            downloads.forEach { it.status = Download.State.QUEUE }
+            // In-flight chapters keep DOWNLOADING: demoting them made a
+            // reorder look like a restart and could re-pick them.
+            downloads.forEach {
+                if (it.status != Download.State.DOWNLOADING) it.status = Download.State.QUEUE
+            }
             store.replaceAll(downloads)
             downloads
         }
@@ -1238,13 +1290,16 @@ class Downloader(
     }
 
     private suspend inline fun editQueue(edit: () -> Unit) = lock.withLock {
+        // No pause/restart of every source for one cancel or reorder: the
+        // queue collector cancels removed downloads individually, source
+        // jobs pick their next chapter in the new queue order, and the
+        // active-source flow stops a source that fell out of the limit.
         val wasRunning = isRunning
-        if (wasRunning) pauseLocked()
 
         edit()
 
-        if (wasRunning) {
-            if (queueState.value.isEmpty()) stopLocked() else startLocked()
+        if (wasRunning && queueState.value.isEmpty()) {
+            stopLocked()
         }
     }
 
@@ -1289,3 +1344,15 @@ internal fun downloadRetryDelaySeconds(cause: Throwable, attempt: Int): Long? {
 
 private const val MAX_INLINE_RETRY_AFTER_SECONDS = 60L
 // SY <--
+/**
+ * Lets only the first storage failure of a download run pause the queue.
+ */
+internal class StoragePauseGate {
+    private val acquired = AtomicBoolean(false)
+
+    fun tryAcquire(): Boolean = acquired.compareAndSet(false, true)
+
+    fun reset() {
+        acquired.set(false)
+    }
+}

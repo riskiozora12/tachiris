@@ -202,8 +202,6 @@ class PagerItems(
                 }
             }
 
-            val subJoinedItems = mutableListOf<Pair<ReaderItem, ReaderItem?>>()
-
             // Step 2: run through each set of pages
             pagedItems.forEach { items ->
                 items.forEach { it?.shiftedPage = false }
@@ -259,15 +257,14 @@ class PagerItems(
                     itemIndex++
                 }
 
-                // Step 5: chunk em
-                if (items.isNotEmpty()) {
-                    subJoinedItems.addAll(items.chunked(2).map { Pair(it.first()!!, it.getOrNull(1)) })
-                }
-
-                otherItems.getOrNull(pagedItems.indexOf(items))?.let {
-                    subJoinedItems.add(Pair(it, null))
-                }
             }
+
+            // Step 5: chunk em. Segments are matched to the transition
+            // after them by position, not by equality: the empty segment
+            // after the last transition equals the empty one before the
+            // first, which duplicated the previous transition as a ghost
+            // page at the end of the list.
+            val subJoinedItems = joinDoublePageSegments(pagedItems, otherItems).toMutableList()
 
             if (isReversed) {
                 subJoinedItems.reverse()
@@ -314,3 +311,25 @@ class PagerItems(
      */
     class Update(val position: Int?, val insertPage: InsertPage?)
 }
+
+// SY -->
+/**
+ * Pairs each segment's pages two by two (nulls are blanks that solo their
+ * neighbour) and places transition `i` right after segment `i`.
+ */
+internal fun <I : Any> joinDoublePageSegments(
+    segments: List<List<I?>>,
+    transitions: List<I>,
+): List<Pair<I, I?>> {
+    val joined = mutableListOf<Pair<I, I?>>()
+    segments.forEachIndexed { segmentIndex, items ->
+        items.chunked(2).forEach { chunk ->
+            val first = chunk.firstOrNull { it != null } ?: return@forEach
+            val second = chunk.firstOrNull { it != null && it !== first }
+            joined.add(first to second)
+        }
+        transitions.getOrNull(segmentIndex)?.let { joined.add(it to null) }
+    }
+    return joined
+}
+// SY <--

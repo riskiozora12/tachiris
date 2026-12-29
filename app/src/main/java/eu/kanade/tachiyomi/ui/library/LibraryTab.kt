@@ -189,7 +189,7 @@ fun LibraryTab() {
                 // SY -->
                 onClickCleanTitles = viewModel::cleanTitles.takeIf { state.showCleanTitles },
                 onClickCollectRecommendations = viewModel::showRecommendationSearchDialog.takeIf { state.selection.size > 1 },
-                onClickAddToMangaDex = viewModel::syncMangaToDex.takeIf { state.showAddToMangadex },
+                onClickAddToMangaDex = { viewModel.syncMangaToDex { context.toast(it) } }.takeIf { state.showAddToMangadex },
                 onClickResetInfo = viewModel::resetInfo.takeIf { state.showResetInfo },
                 onClickMerge = {
                     val selection = state.selectedManga

@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.Keep
@@ -59,6 +60,8 @@ fun GlobalSearchToolbar(
     categoryFilter: Long? = null,
     onCategoryFilterChange: (Long?) -> Unit = {},
     categories: List<SourceCategory> = emptyList(),
+    extensionFilterName: String? = null,
+    onClearExtensionFilter: () -> Unit = {},
     // SY <--
 ) {
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
@@ -141,6 +144,27 @@ fun GlobalSearchToolbar(
             )
 
             // SY -->
+            if (extensionFilterName != null) {
+                VerticalDivider(modifier = Modifier.height(FilterChipDefaults.Height))
+
+                // The extension narrowing the search, clearable in place
+                // instead of only by picking a category (which destroyed it).
+                FilterChip(
+                    selected = true,
+                    onClick = onClearExtensionFilter,
+                    label = {
+                        Text(text = extensionFilterName)
+                    },
+                    trailingIcon = {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Close,
+                            contentDescription = stringResource(MR.strings.action_remove),
+                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        )
+                    },
+                )
+            }
+
             if (categories.isNotEmpty()) {
                 VerticalDivider(modifier = Modifier.height(FilterChipDefaults.Height))
 

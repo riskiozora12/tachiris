@@ -100,6 +100,9 @@ data object SettingsLibraryScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.categorizedDisplaySettings,
                     title = stringResource(MR.strings.categorized_display_settings),
+                    // SY -->
+                    subtitle = stringResource(SYMR.strings.categorized_display_settings_summary),
+                    // SY <--
                     onValueChanged = {
                         if (!it) {
                             scope.launch {

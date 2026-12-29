@@ -133,10 +133,15 @@ class MangaSyncQueriesTest {
             """.trimIndent(),
         )
         db.execute("UPDATE manga SET user_title = 'Mine' WHERE id = 2")
+        // The user_title edit itself already raised manga 2's version via
+        // the sync trigger; raiseVersions must add exactly one more to the
+        // tracked and customized manga and leave the rest alone.
+        val before = listOf(versionOf(1), versionOf(2), versionOf(3))
 
         repository.raiseVersions(categorized = false, tracked = true, customized = true)
 
-        listOf(versionOf(1), versionOf(2), versionOf(3)) shouldBe listOf(1L, 1L, 0L)
+        listOf(versionOf(1), versionOf(2), versionOf(3)) shouldBe
+            listOf(before[0] + 1, before[1] + 1, before[2])
     }
 
     @Test
@@ -144,10 +149,11 @@ class MangaSyncQueriesTest {
         create()
         insertManga(id = 1, inLibrary = true)
         db.execute("UPDATE manga SET user_title = 'Mine' WHERE id = 1")
+        val before = versionOf(1)
 
         repository.raiseVersions(categorized = false, tracked = false, customized = false)
 
-        versionOf(1) shouldBe 0
+        versionOf(1) shouldBe before
     }
 
     private suspend fun create() {

@@ -59,16 +59,15 @@ class GlobalSearchViewModel(
     }
 
     init {
-        extensionFilter = initialExtensionFilter
         // SY -->
+        setExtensionFilter(initialExtensionFilter)
         if (initialQuery.isNotBlank() || !initialExtensionFilter.isNullOrBlank() || initialCategoryId != null) {
-            // SY <--
-            if (extensionFilter != null) {
+            if (initialExtensionFilter != null) {
                 // we're going to use custom extension filter instead
-                setSourceFilter(SourceFilter.All)
+                setSourceFilter(SourceFilter.All, persist = false)
             } /* SY --> */ else if (initialCategoryId != null) {
                 // a category filter narrows the sources
-                setSourceFilter(SourceFilter.All)
+                setSourceFilter(SourceFilter.All, persist = false)
             }
             // SY <--
             search()

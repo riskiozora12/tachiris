@@ -179,7 +179,7 @@ fun SourceFeedScreen(sourceId: Long) {
                 onSavedSearchReorder = viewModel::onSavedSearchReorder,
                 openMangaDexRandom = if (state.sourceIsMangaDex) {
                     {
-                        viewModel.onMangaDexRandom {
+                        viewModel.onMangaDexRandom(onError = { context.toast(it) }) {
                             navigator.replace(
                                 BrowseSourceRoute(
                                     sourceId,
