@@ -497,7 +497,7 @@ abstract class SearchViewModel(
                 isSearching = false,
                 items = current.items.mapValues { (_, result) ->
                     if (result is SearchItemResult.Loading) {
-                        SearchItemResult.Error(IllegalStateException("Search stopped"))
+                        SearchItemResult.Error("Search stopped")
                     } else {
                         result
                     }

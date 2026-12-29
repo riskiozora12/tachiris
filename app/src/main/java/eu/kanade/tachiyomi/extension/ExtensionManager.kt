@@ -124,7 +124,6 @@ class ExtensionManager(
     // Stores sharing a signing key serve the same apks, so only the newest of their listings is shown. Stores
     // with different keys offer different apks, each installable, so each keeps its own.
     val availableExtensionsFlow = availableExtensionListFlow
-        .distinctUntilChanged()
         .map { extensions ->
             extensions
                 // SY -->
