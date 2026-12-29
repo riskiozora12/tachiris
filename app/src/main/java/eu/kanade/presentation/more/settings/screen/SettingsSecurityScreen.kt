@@ -496,60 +496,60 @@ data object SettingsSecurityScreen : SearchableSettings {
             title = { Text(text = stringResource(SYMR.strings.cbz_archive_password)) },
             text = {
                 Column {
-                TextField(
-                    value = password,
-                    onValueChange = { password = it },
+                    TextField(
+                        value = password,
+                        onValueChange = { password = it },
 
-                    maxLines = 1,
-                    placeholder = { Text(text = stringResource(MR.strings.password)) },
-                    label = { Text(text = stringResource(MR.strings.password)) },
-                    trailingIcon = {
-                        IconButton(
-                            onClick = {
-                                passwordVisibility = !passwordVisibility
-                            },
-                        ) {
-                            Icon(
-                                imageVector = if (passwordVisibility) {
-                                    MaterialSymbols.RoundedFilled.Visibility
-                                } else {
-                                    MaterialSymbols.RoundedFilled.VisibilityOff
+                        maxLines = 1,
+                        placeholder = { Text(text = stringResource(MR.strings.password)) },
+                        label = { Text(text = stringResource(MR.strings.password)) },
+                        trailingIcon = {
+                            IconButton(
+                                onClick = {
+                                    passwordVisibility = !passwordVisibility
                                 },
-                                contentDescription = null,
-                            )
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = { onReturnPassword(password) },
-                    ),
-                    modifier = Modifier.onKeyEvent {
-                        if (it.key == Key.Enter) {
-                            return@onKeyEvent true
-                        }
-                        false
-                    },
-                    visualTransformation = if (passwordVisibility) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                )
-                TextField(
-                    value = confirmPassword,
-                    onValueChange = { confirmPassword = it },
-                    maxLines = 1,
-                    label = { Text(text = stringResource(MR.strings.password)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    visualTransformation = if (passwordVisibility) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                )
+                            ) {
+                                Icon(
+                                    imageVector = if (passwordVisibility) {
+                                        MaterialSymbols.RoundedFilled.Visibility
+                                    } else {
+                                        MaterialSymbols.RoundedFilled.VisibilityOff
+                                    },
+                                    contentDescription = null,
+                                )
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { onReturnPassword(password) },
+                        ),
+                        modifier = Modifier.onKeyEvent {
+                            if (it.key == Key.Enter) {
+                                return@onKeyEvent true
+                            }
+                            false
+                        },
+                        visualTransformation = if (passwordVisibility) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                    )
+                    TextField(
+                        value = confirmPassword,
+                        onValueChange = { confirmPassword = it },
+                        maxLines = 1,
+                        label = { Text(text = stringResource(MR.strings.password)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        visualTransformation = if (passwordVisibility) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                    )
                 }
             },
             properties = DialogProperties(

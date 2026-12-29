@@ -96,7 +96,6 @@ class ZipWriter(
     }
     // SY <--
 
-
     override fun close() {
         // SY -->
         // writeFree flushes the central directory and can fail (full disk,

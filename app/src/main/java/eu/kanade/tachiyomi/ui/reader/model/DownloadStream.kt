@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.ui.reader.model
 
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicLong
 import java.io.InputStream
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * A download's bytes as they arrive, for one reader. Past [MAX_BYTES], or once that reader is

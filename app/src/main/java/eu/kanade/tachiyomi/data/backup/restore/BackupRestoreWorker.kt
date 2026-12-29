@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.data.backup.restore
 
-import mihon.core.migration.Migrator
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.net.Uri
@@ -34,6 +33,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
+import mihon.core.migration.Migrator
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.storage.service.StorageManager

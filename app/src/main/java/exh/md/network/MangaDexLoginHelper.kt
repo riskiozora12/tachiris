@@ -1,6 +1,5 @@
 package exh.md.network
 
-import kotlinx.coroutines.CancellationException
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.data.track.mdlist.MdList
 import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALOAuth
@@ -10,6 +9,7 @@ import eu.kanade.tachiyomi.network.parseAs
 import exh.md.utils.MdApi
 import exh.md.utils.MdConstants
 import exh.md.utils.MdUtil
+import kotlinx.coroutines.CancellationException
 import logcat.LogPriority
 import okhttp3.FormBody
 import okhttp3.Headers

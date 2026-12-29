@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.data.maintenance
 
-import mihon.core.migration.Migrator
 import android.content.Context
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -23,6 +22,7 @@ import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
+import mihon.core.migration.Migrator
 import tachiyomi.core.common.util.system.logcat
 import java.util.concurrent.TimeUnit
 

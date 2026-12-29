@@ -1,11 +1,11 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.pager
 
 import android.content.Context
+import android.graphics.Rect
+import android.os.Build
 import android.os.Parcelable
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
-import android.graphics.Rect
-import android.os.Build
 import android.view.MotionEvent
 import androidx.viewpager.widget.DirectionalViewPager
 import androidx.viewpager.widget.ViewPager.SimpleOnPageChangeListener

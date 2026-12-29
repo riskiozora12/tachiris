@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.extension
 
-import eu.kanade.tachiyomi.data.coil.SourceIconGeneration
 import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
@@ -11,6 +10,7 @@ import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.extension.interactor.TrustExtension
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.coil.SourceIconGeneration
 import eu.kanade.tachiyomi.extension.api.ExtensionUpdateNotifier
 import eu.kanade.tachiyomi.extension.installer.ShizukuUninstallGate
 import eu.kanade.tachiyomi.extension.installer.ShizukuUninstaller
@@ -28,17 +28,16 @@ import exh.source.BlacklistedSources
 import exh.source.EH_SOURCE_ID
 import exh.source.EXH_SOURCE_ID
 import exh.source.MERGED_SOURCE_ID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -1064,6 +1063,7 @@ class ExtensionManager(
     // SY -->
     companion object {
         private val LOAD_RETRY_DELAYS_MS = longArrayOf(2_000, 5_000, 15_000, 30_000)
+
         /**
          * The update for [snapshot] as installed right now, or null when it
          * is no longer installed, already up to date, or no longer listed.

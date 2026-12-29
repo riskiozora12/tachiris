@@ -131,14 +131,13 @@ class MangaRestorer(
 
         val warnings = try {
             restoreRepository.restoreManga(entries, /* SY --> */ isSync /* SY <-- */) { manga ->
-            fetchInterval.withFetchInterval(manga, now, timeZone, currentFetchWindow).apply {
-                // A next update still ahead was worked out with the chapters the backup came from
-                manga.nextUpdate
-                    ?.takeIf { it >= currentFetchWindow.start }
-                    ?.let { nextUpdate = it }
+                fetchInterval.withFetchInterval(manga, now, timeZone, currentFetchWindow).apply {
+                    // A next update still ahead was worked out with the chapters the backup came from
+                    manga.nextUpdate
+                        ?.takeIf { it >= currentFetchWindow.start }
+                        ?.let { nextUpdate = it }
+                }
             }
-        }
-
         } finally {
             // P22-DB-01: reset even when a chunk throws, so rows are not left
             // syncing until the next sync happens to start.

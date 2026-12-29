@@ -38,9 +38,9 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
-import tachiyomi.source.local.isLocal
 import tachiyomi.i18n.MR
 import tachiyomi.source.local.image.LocalCoverManager
+import tachiyomi.source.local.isLocal
 import kotlin.time.Duration.Companion.seconds
 
 @AssistedInject

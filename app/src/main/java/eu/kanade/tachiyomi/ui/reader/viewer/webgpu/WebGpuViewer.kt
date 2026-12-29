@@ -162,6 +162,7 @@ open class WebGpuViewer(
 
     /** Chapters [preloadChapterThenRetry] is already waiting on, by id. */
     private val chapterPreloadsInFlight = HashSet<Long?>()
+
     // P20-HQ-02: per-chapter retry backoff for Error neighbours
     private val chapterPreloadRetryAt = HashMap<Long?, Long>()
     private val chapterPreloadFailures = HashMap<Long?, Int>()
@@ -476,7 +477,10 @@ open class WebGpuViewer(
         decodeQueue.remove(toRemove)
         toRemove.state = PageState.IDLE
         // Through the pin: a decode that swapped this page's image leaves its spread unguarded.
-        (toRemove as? ViewerReaderPage)?.let { it.spreadPage?.let(::cleanupImage); it.spreadPage = null } // D-P20-HQ-3
+        (toRemove as? ViewerReaderPage)?.let {
+            it.spreadPage?.let(::cleanupImage)
+            it.spreadPage = null
+        } // D-P20-HQ-3
         cleanupImage(toRemove.imagePage)
         return true
     }
@@ -869,15 +873,15 @@ open class WebGpuViewer(
             }
         }
         if (!isContinuous) {
-        settingsViewModel.webgpuPaged.collectChanges(scope) { old, new ->
-            if (old?.page != new.page) {
-                // HQ-2: transition/cutout are placement-only
-                val remake = old == null ||
-                    old.page.dualPageView != new.page.dualPageView ||
-                    old.page.cropInsteadOfZoom != new.page.cropInsteadOfZoom
-                onPageSettingsChanged(remakeCache = remake)
+            settingsViewModel.webgpuPaged.collectChanges(scope) { old, new ->
+                if (old?.page != new.page) {
+                    // HQ-2: transition/cutout are placement-only
+                    val remake = old == null ||
+                        old.page.dualPageView != new.page.dualPageView ||
+                        old.page.cropInsteadOfZoom != new.page.cropInsteadOfZoom
+                    onPageSettingsChanged(remakeCache = remake)
+                }
             }
-        }
         }
         if (isContinuous) {
             settingsViewModel.longStrip.collectChanges(scope) { old, _ ->
@@ -993,7 +997,10 @@ open class WebGpuViewer(
             watchJobs.clear()
             pageCache.values.forEach {
                 it.state = PageState.IDLE
-                (it as? ViewerReaderPage)?.let { p -> p.spreadPage?.let(::cleanupImage); p.spreadPage = null }
+                (it as? ViewerReaderPage)?.let { p ->
+                    p.spreadPage?.let(::cleanupImage)
+                    p.spreadPage = null
+                }
                 cleanupImage(it.imagePage)
             }
             pageCache.clear()
@@ -1115,7 +1122,10 @@ open class WebGpuViewer(
             pinnedFromPage = null
             pageCache.values.forEach {
                 it.state = PageState.IDLE
-                (it as? ViewerReaderPage)?.let { p -> p.spreadPage?.cleanup(); p.spreadPage = null }
+                (it as? ViewerReaderPage)?.let { p ->
+                    p.spreadPage?.cleanup()
+                    p.spreadPage = null
+                }
                 it.imagePage.cleanup()
             }
             pageCache.clear()
@@ -1720,11 +1730,11 @@ open class WebGpuViewer(
                                     runCatching { dec.decodeNext() }
                                         .onFailure { logcat(LogPriority.WARN, it) { "Animation frame decode failed" } }
                                         .getOrNull()?.also {
-                                        logcat(LogPriority.DEBUG) {
-                                            "Decoded frame ${it.index} of $name in " +
-                                                "${SystemClock.uptimeMillis() - started} ms"
+                                            logcat(LogPriority.DEBUG) {
+                                                "Decoded frame ${it.index} of $name in " +
+                                                    "${SystemClock.uptimeMillis() - started} ms"
+                                            }
                                         }
-                                    }
                                 } else {
                                     null
                                 }

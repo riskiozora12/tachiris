@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.data.download
 
-import mihon.core.migration.Migrator
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -24,6 +23,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
+import mihon.core.migration.Migrator
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.i18n.R
 import kotlin.time.Duration.Companion.seconds

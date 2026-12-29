@@ -42,28 +42,28 @@ class CategoriesRestorer(
         // SY -->
         if (isSync) {
             try {
-            // KLIB-NEW-03: per-category sort off locally -> synced flags must not
-            // silently turn it on; keep local flags (global sort for new ones).
-            val perCategorySort = libraryPreferences.categorizedDisplaySettings.get()
-            val localFlagsByUid = dbCategories.associate { it.uid to it.flags }
-            val localFlagsByName = dbCategories.associate { it.name to it.flags }
-            val globalFlags = libraryPreferences.sortingMode.get().flag
-            categoryRepository.applySynced(
-                userCategories.map {
-                    SyncedCategory(
-                        name = it.name,
-                        order = it.order,
-                        flags = if (perCategorySort) {
-                            it.flags
-                        } else {
-                            localFlagsByUid[it.uid] ?: localFlagsByName[it.name] ?: globalFlags
-                        },
-                        version = it.version,
-                        uid = it.uid,
-                        lastModifiedAt = it.lastModifiedAt,
-                    )
-                },
-            )
+                // KLIB-NEW-03: per-category sort off locally -> synced flags must not
+                // silently turn it on; keep local flags (global sort for new ones).
+                val perCategorySort = libraryPreferences.categorizedDisplaySettings.get()
+                val localFlagsByUid = dbCategories.associate { it.uid to it.flags }
+                val localFlagsByName = dbCategories.associate { it.name to it.flags }
+                val globalFlags = libraryPreferences.sortingMode.get().flag
+                categoryRepository.applySynced(
+                    userCategories.map {
+                        SyncedCategory(
+                            name = it.name,
+                            order = it.order,
+                            flags = if (perCategorySort) {
+                                it.flags
+                            } else {
+                                localFlagsByUid[it.uid] ?: localFlagsByName[it.name] ?: globalFlags
+                            },
+                            version = it.version,
+                            uid = it.uid,
+                            lastModifiedAt = it.lastModifiedAt,
+                        )
+                    },
+                )
             } finally {
                 categoryRepository.resetIsSyncing()
             }

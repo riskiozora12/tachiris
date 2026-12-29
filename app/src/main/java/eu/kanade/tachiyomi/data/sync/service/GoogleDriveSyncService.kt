@@ -19,8 +19,8 @@ import com.google.api.services.drive.DriveScopes
 import com.google.api.services.drive.model.File
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.sync.SyncPreferences
-import eu.kanade.tachiyomi.data.sync.SyncNotifier
 import eu.kanade.tachiyomi.data.backup.models.Backup
+import eu.kanade.tachiyomi.data.sync.SyncNotifier
 import eu.kanade.tachiyomi.data.track.OAuthPendingFlowStore
 import eu.kanade.tachiyomi.data.track.OAuthPendingFlows
 import kotlinx.coroutines.CancellationException

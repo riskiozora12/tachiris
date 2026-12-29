@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.source.online.all
 
-import kotlinx.coroutines.sync.withLock
 import android.content.Context
 import android.net.Uri
 import dev.zacsweers.metro.Assisted
@@ -26,6 +25,7 @@ import exh.metadata.metadata.RaisedSearchMetadata
 import exh.metadata.metadata.base.RaisedTag
 import exh.source.DelegatedHttpSource
 import exh.util.urlImportFetchSearchMangaSuspend
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive

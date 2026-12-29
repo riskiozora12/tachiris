@@ -856,6 +856,7 @@ class ReaderActivity : BaseActivity() {
     }
 
     // SY -->
+
     /** Wheel/keyboard input counts as taking over, like a touch: autoscroll stops (P23-RG-03). */
     fun onViewerUserInput() {
         isAutoScrolling = false

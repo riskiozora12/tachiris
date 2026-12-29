@@ -1,9 +1,6 @@
 package eu.kanade.domain.manga.interactor
 
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.sync.withPermit
 import eu.kanade.domain.chapter.model.toSChapter
 import eu.kanade.domain.manga.model.PagePreview
 import eu.kanade.domain.manga.model.toSManga
@@ -13,6 +10,9 @@ import eu.kanade.tachiyomi.source.PagePreviewSource
 import eu.kanade.tachiyomi.source.Source
 import exh.source.MERGED_SOURCE_ID
 import exh.source.getMainSource
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.withPermit
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.GetMergedChaptersByMangaId
 import tachiyomi.domain.manga.interactor.GetManga
@@ -75,31 +75,31 @@ class GetPagePreviews(
                 .mapNotNull { (entryMangaId, entryChapters) ->
                     // One entry failing must not discard the others' previews (P21-RC-05).
                     try {
-                    val entryManga = getManga.await(entryMangaId) ?: return@mapNotNull null
-                    val previewSource = sourceManager.getOrStub(entryManga.source)
-                        .getMainSource<PagePreviewSource>() ?: return@mapNotNull null
-                    val chapters = entryChapters.sortedByDescending { it.sourceOrder }
-                    val chapterIds = chapters.map { it.id }
-                    val cached = if (refresh) null else pagePreviewCache.getPageList(entryManga, chapterIds, page)
-                    // The total page count belongs to the gallery, not to a page, so a cached page
-                    // can rule the entry out of later pages without fetching them
-                    // RC18-03: refresh must not be ruled out by a stale page count.
-                    val pageCount = cached?.pagePreviewPages
-                        ?: if (!refresh && page > 1) {
-                            pagePreviewCache.getPageList(entryManga, chapterIds, 1)?.pagePreviewPages
-                        } else {
-                            null
-                        }
-                    if (pageCount != null && page > pageCount) return@mapNotNull null
-                    val pagePreviews = cached
-                        ?: previewSource.getPagePreviewList(entryManga.toSManga(), chapters.map { it.toSChapter() }, page)
-                            .also { fresh ->
-                                if (refresh) {
-                                    fresh.pagePreviews.forEach { runCatching { pagePreviewCache.removeImage(it.cacheKey) } }
-                                }
-                                pagePreviewCache.putPageList(entryManga, chapterIds, fresh)
+                        val entryManga = getManga.await(entryMangaId) ?: return@mapNotNull null
+                        val previewSource = sourceManager.getOrStub(entryManga.source)
+                            .getMainSource<PagePreviewSource>() ?: return@mapNotNull null
+                        val chapters = entryChapters.sortedByDescending { it.sourceOrder }
+                        val chapterIds = chapters.map { it.id }
+                        val cached = if (refresh) null else pagePreviewCache.getPageList(entryManga, chapterIds, page)
+                        // The total page count belongs to the gallery, not to a page, so a cached page
+                        // can rule the entry out of later pages without fetching them
+                        // RC18-03: refresh must not be ruled out by a stale page count.
+                        val pageCount = cached?.pagePreviewPages
+                            ?: if (!refresh && page > 1) {
+                                pagePreviewCache.getPageList(entryManga, chapterIds, 1)?.pagePreviewPages
+                            } else {
+                                null
                             }
-                    EntryPreviews(previewSource.id, pagePreviews, chapters.minByOrNull { it.sourceOrder }?.url)
+                        if (pageCount != null && page > pageCount) return@mapNotNull null
+                        val pagePreviews = cached
+                            ?: previewSource.getPagePreviewList(entryManga.toSManga(), chapters.map { it.toSChapter() }, page)
+                                .also { fresh ->
+                                    if (refresh) {
+                                        fresh.pagePreviews.forEach { runCatching { pagePreviewCache.removeImage(it.cacheKey) } }
+                                    }
+                                    pagePreviewCache.putPageList(entryManga, chapterIds, fresh)
+                                }
+                        EntryPreviews(previewSource.id, pagePreviews, chapters.minByOrNull { it.sourceOrder }?.url)
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e
                         null

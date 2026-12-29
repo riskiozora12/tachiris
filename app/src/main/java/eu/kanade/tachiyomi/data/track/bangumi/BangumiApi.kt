@@ -251,7 +251,6 @@ class BangumiApi(
     }
 }
 
-
 private fun List<Infobox>.infoboxValues(key: String): String =
     filter { it.key == key }
         .flatMap { entry ->

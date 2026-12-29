@@ -30,6 +30,7 @@ import javax.crypto.spec.SecretKeySpec
 object BackupEncryption {
 
     private val MAGIC = "TACHIRUST-ENC".toByteArray(Charsets.US_ASCII)
+
     // Version 2 derives the key from the password's UTF-8 bytes with our
     // own PBKDF2: PBEKeySpec's char-to-byte conversion differs between
     // providers, so a non-ASCII password could fail on another device.

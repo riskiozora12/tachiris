@@ -80,6 +80,7 @@ class SyncPreferences(
     )
     val v2ProbedAtMillis: Preference<Long> = preferenceStore.getLong(Preference.appStateKey("sync_v2_probed_at"), 0L)
     val v2ProbedHost: Preference<String> = preferenceStore.getString(Preference.appStateKey("sync_v2_probed_host"), "")
+
     /** Sections whose delta arrived while disabled (P21-SYNC-01); a full sync is owed once re-enabled. */
     val unappliedSyncSections: Preference<Set<String>> = preferenceStore.getStringSet(
         Preference.appStateKey("sync_unapplied_sections"),

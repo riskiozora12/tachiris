@@ -28,18 +28,18 @@ class SourceCategoriesRestorer(
 
         if (isSync) {
             try {
-            repository.applySynced(
-                backupSourceCategories.map {
-                    SyncedSourceCategory(
-                        name = it.name,
-                        order = it.order,
-                        version = it.version,
-                        uid = it.uid,
-                        lastModifiedAt = it.lastModifiedAt,
-                        sourceIds = it.sourceIds,
-                    )
-                },
-            )
+                repository.applySynced(
+                    backupSourceCategories.map {
+                        SyncedSourceCategory(
+                            name = it.name,
+                            order = it.order,
+                            version = it.version,
+                            uid = it.uid,
+                            lastModifiedAt = it.lastModifiedAt,
+                            sourceIds = it.sourceIds,
+                        )
+                    },
+                )
             } finally {
                 repository.resetIsSyncing()
             }

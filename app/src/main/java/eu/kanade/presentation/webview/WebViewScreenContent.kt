@@ -6,19 +6,18 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Message
 import android.print.PrintManager
 import android.webkit.ConsoleMessage
-import android.webkit.WebResourceResponse
-import android.widget.EditText
-import android.graphics.Bitmap
-import android.os.Message
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
-import androidx.core.net.toUri
+import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -45,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.kevinnzou.web.AccompanistWebChromeClient
 import com.kevinnzou.web.AccompanistWebViewClient
 import com.kevinnzou.web.LoadingState
@@ -57,11 +57,11 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.util.system.destroyFully
+import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.hasCloudflareChallengeMarkers
 import eu.kanade.tachiyomi.util.system.headersForUrl
-import eu.kanade.tachiyomi.util.system.redactedHost
-import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.interceptSubresourceWithHeaders
+import eu.kanade.tachiyomi.util.system.redactedHost
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import eu.kanade.tachiyomi.util.system.setUserAgent
 import eu.kanade.tachiyomi.util.system.toast
@@ -189,7 +189,10 @@ fun WebViewScreenContent(
     // P20-WV-07: ask page beforeunload before host closes screen/tab
     fun confirmLeave(action: () -> Unit) {
         val webView = currentWindow.webView
-        if (webView == null) { action(); return }
+        if (webView == null) {
+            action()
+            return
+        }
         webView.evaluateJavascript(
             "(()=>{try{const e=new Event('beforeunload',{cancelable:true});const ok=window.dispatchEvent(e);" +
                 "return (!ok||e.defaultPrevented||!!e.returnValue).toString()}catch(_){return 'false'}})()",
@@ -247,7 +250,10 @@ fun WebViewScreenContent(
             override fun onFormResubmission(view: WebView?, dontResend: Message?, resend: Message?) {
                 // P20-WV-04
                 val ctx = view?.context
-                if (ctx == null) { dontResend?.sendToTarget(); return }
+                if (ctx == null) {
+                    dontResend?.sendToTarget()
+                    return
+                }
                 AlertDialog.Builder(ctx)
                     .setMessage(ctx.contextStringResource(MR.strings.action_webview_resend_form))
                     .setPositiveButton(android.R.string.ok) { _, _ -> resend?.sendToTarget() }
@@ -358,7 +364,10 @@ fun WebViewScreenContent(
             }
 
             override fun onJsBeforeUnload(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
-                if (!isActive) { result.confirm(); return true }
+                if (!isActive) {
+                    result.confirm()
+                    return true
+                }
                 return super.onJsBeforeUnload(view, url, message, result)
             }
 

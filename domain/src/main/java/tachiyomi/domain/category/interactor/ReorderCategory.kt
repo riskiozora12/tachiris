@@ -36,7 +36,9 @@ class ReorderCategory(
         }
     }
 
-    companion object { private val sharedMutex = Mutex() }
+    companion object {
+        private val sharedMutex = Mutex()
+    }
 
     sealed interface Result {
         data object Success : Result

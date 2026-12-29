@@ -28,7 +28,11 @@ object InstantColumnAdapter : ColumnAdapter<Instant, Long> {
 // writer) must not take down every query that touches the row. Decode
 // failures fall back to the empty/default value for that cell only.
 private inline fun <T> decodeOr(default: T, decode: () -> T): T =
-    try { decode() } catch (e: Exception) { default }
+    try {
+        decode()
+    } catch (e: Exception) {
+        default
+    }
 
 object StringListColumnAdapter : ColumnAdapter<List<String>, String> {
     override fun decode(databaseValue: String): List<String> = if (databaseValue.isEmpty()) {

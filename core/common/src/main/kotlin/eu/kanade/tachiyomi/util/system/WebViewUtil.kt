@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.webkit.UserAgentMetadata
@@ -11,14 +13,12 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import java.io.ByteArrayInputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import logcat.LogPriority
 import okhttp3.Headers
 import tachiyomi.core.common.util.system.logcat
+import java.io.ByteArrayInputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 import kotlin.coroutines.resume
 
@@ -133,7 +133,8 @@ suspend fun WebView.hasCloudflareChallengeMarkers(): Boolean = suspendCancellabl
     }
 }
 
-suspend fun WebView.getHtml(): String = withTimeoutOrNull(3_000) { // D20-WV-6 timeout/cancel/null
+suspend fun WebView.getHtml(): String = withTimeoutOrNull(3_000) {
+    // D20-WV-6 timeout/cancel/null
     suspendCancellableCoroutine { cont ->
         evaluateJavascript("document.documentElement.outerHTML") { html ->
             if (cont.isActive) cont.resume(html.orEmpty())
@@ -162,7 +163,8 @@ fun interceptSubresourceWithHeaders(
     return try {
         val conn = URL(uri.toString()).openConnection() as HttpURLConnection
         conn.instanceFollowRedirects = false
-        conn.connectTimeout = 15_000; conn.readTimeout = 30_000
+        conn.connectTimeout = 15_000
+        conn.readTimeout = 30_000
         request.requestHeaders.forEach { (k, v) ->
             if (!k.equals("Cookie", true) && !k.equals("Accept-Encoding", true)) conn.setRequestProperty(k, v)
         }
@@ -175,7 +177,8 @@ fun interceptSubresourceWithHeaders(
         conn.headerFields["Set-Cookie"]?.forEach { CookieManager.getInstance().setCookie(uri.toString(), it) }
         if (code in 300..399) {
             // Let WebView follow redirects itself (headers re-applied on next intercept if same host)
-            conn.disconnect(); return null
+            conn.disconnect()
+            return null
         }
         val stream = if (code >= 400) conn.errorStream else conn.inputStream
         val bytes = stream?.readBytes() ?: ByteArray(0)

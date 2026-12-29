@@ -16,9 +16,9 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
@@ -137,6 +137,7 @@ class StatsViewModel(
 
     // P26-606: session cache so toggling doesn't reload the whole aggregate each time.
     @Volatile private var libraryCache: List<LibraryManga>? = null
+
     @Volatile private var tracksCache: Map<Long, List<Track>>? = null
 
     private suspend fun cachedLibraryManga(): List<LibraryManga> =

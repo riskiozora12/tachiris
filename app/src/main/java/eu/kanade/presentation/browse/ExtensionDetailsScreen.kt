@@ -224,34 +224,33 @@ private fun DetailsHeader(
     val contentWarning = extension.contentWarning.label
 
     Column {
-    val copyDebugInfo = {
-                    val extDebugInfo = buildString {
-                        append(
-                            """
+        val copyDebugInfo = {
+            val extDebugInfo = buildString {
+                append(
+                    """
                             Extension name: ${extension.name} (lang: ${extension.lang}; package: ${extension.pkgName})
                             Extension version: ${extension.versionName} (lib: ${extension.libVersion}; version code: ${extension.versionCode})
                             Content warning: ${extension.contentWarning}
-                            """.trimIndent(),
-                        )
+                    """.trimIndent(),
+                )
 
-                        if (extension is Extension.Loaded) {
-                            append("\n\n")
-                            appendLine(
-                                """
+                if (extension is Extension.Loaded) {
+                    append("\n\n")
+                    appendLine(
+                        """
                                 Update available: ${extension.hasUpdate}
                                 Orphaned: ${extension.isObsolete}
                                 Shared: ${extension.isShared}
-                                """.trimIndent(),
-                            )
-                            val store = extension.store
-                            if (store != null) {
-                                append("Repository: ${store.indexUrl}")
-                            }
-                        }
+                        """.trimIndent(),
+                    )
+                    val store = extension.store
+                    if (store != null) {
+                        append("Repository: ${store.indexUrl}")
                     }
-                    context.copyToClipboard("Extension Debug information", extDebugInfo)
-
-    }
+                }
+            }
+            context.copyToClipboard("Extension Debug information", extDebugInfo)
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()

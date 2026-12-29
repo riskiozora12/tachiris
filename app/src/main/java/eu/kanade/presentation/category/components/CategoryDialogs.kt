@@ -26,10 +26,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.core.preference.asToggleableState
 import eu.kanade.presentation.category.visualName
@@ -256,7 +256,8 @@ fun ChangeCategoryDialog(
         )
     }
     val codeById = selectionCodes.mapNotNull { s ->
-        val parts = s.split(":"); if (parts.size == 2) parts[0].toLongOrNull()?.let { it to (parts[1].toIntOrNull() ?: 0) } else null
+        val parts = s.split(":")
+        if (parts.size == 2) parts[0].toLongOrNull()?.let { it to (parts[1].toIntOrNull() ?: 0) } else null
     }.toMap()
     val selection: List<CheckboxState<Category>> = initialSelection.map { item ->
         when (item) {

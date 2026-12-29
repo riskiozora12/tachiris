@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.data.backup
 
 import android.content.Context
-import android.provider.OpenableColumns
 import android.net.Uri
+import android.provider.OpenableColumns
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
@@ -108,7 +108,6 @@ class BackupDecoder(
 
     private data class CachedMetadata(val uri: String, val size: Long?, val atMs: Long, val metadata: Metadata)
 
-
     /**
      * Decode the entries of a potentially-gzipped backup one at a time.
      */
@@ -197,6 +196,7 @@ class BackupDecoder(
 
     companion object {
         private val metadataCacheLock = Any()
+
         @Volatile private var cachedMetadata: CachedMetadata? = null
         private const val MAGIC_JSON_SIGNATURE1 = 0x7b7d // `{}`
         private const val MAGIC_JSON_SIGNATURE2 = 0x7b22 // `{"`

@@ -14,8 +14,8 @@ import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import eu.kanade.tachiyomi.network.AndroidCookieJar
-import eu.kanade.tachiyomi.util.system.isOutdated
 import eu.kanade.tachiyomi.util.system.interceptSubresourceWithHeaders
+import eu.kanade.tachiyomi.util.system.isOutdated
 import eu.kanade.tachiyomi.util.system.toWebViewHeaders
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.webViewUserAgent
@@ -204,146 +204,148 @@ class CloudflareInterceptor(
         executor.execute {
             // P26-302: any failure here must release the latch, not crash / hang.
             try {
-            webview = createWebView(originalRequest)
+                webview = createWebView(originalRequest)
 
-            fun onChallengeEvent(event: String) {
-                when (event) {
-                    // The challenge cannot be solved non-interactively, abort.
-                    "interactiveBegin" -> latch.countDown()
-                    "fail" -> {
-                        challengeFailed = true
-                        latch.countDown()
-                    }
-                }
-            }
-
-            if (useIsolatedWorld) {
-                // An isolated world keeps the bridge out of the page's reach
-                val world = WebViewCompat.getExecutionWorld(webview, "mihon")
-                // Challenge may redirect apex<->www or http->https; allow those origins too,
-                // otherwise interactiveBegin/fail never arrive and the latch times out (P23-WV-02)
-                val host = originalRequest.url.host
-                val altHost = if (host.startsWith("www.")) host.removePrefix("www.") else "www.$host"
-                val origins = setOf(host, altHost).flatMap { h ->
-                    listOf("https://$h", "http://$h")
-                }.toSet()
-                WebViewCompat.addWebMessageListener(webview, "mihon", origins, world) { _, message, _, isMainFrame, _ ->
-                    if (isMainFrame) message.data?.let(::onChallengeEvent)
-                }
-                listenerScriptHandler = WebViewCompat.addJavaScriptOnEvent(
-                    webview,
-                    listenerScript,
-                    WebViewCompat.INJECTION_EVENT_DOCUMENT_START,
-                    origins,
-                    world,
-                )
-            } else {
-                webview.addJavascriptInterface(
-                    object {
-                        @Suppress("unused")
-                        @JavascriptInterface
-                        fun postMessage(event: String) = executor.execute { onChallengeEvent(event) }
-                    },
-                    "mihon",
-                )
-            }
-
-            webview.webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(
-                    view: WebView,
-                    request: WebResourceRequest,
-                ): Boolean {
-                    if (!request.isForMainFrame) return false
-                    val url = request.url
-                    val host = url.host?.lowercase().orEmpty()
-                    val allowed = url.scheme == "https" && (
-                        host == originalRequest.url.host.lowercase() ||
-                            host == "challenges.cloudflare.com" ||
-                            host.endsWith(".cloudflare.com")
-                        )
-                    if (!allowed) {
-                        logcat(LogPriority.WARN) { "Blocked Cloudflare WebView navigation to $host" }
-                        latch.countDown()
-                    }
-                    return !allowed
-                }
-
-                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
-                    // P20-WV-02: source headers for same-host challenge subresources
-                    return interceptSubresourceWithHeaders(request, headers, originalRequest.url.host)
-                }
-
-                override fun onPageFinished(view: WebView, url: String) {
-                    if (!challengeFailed && isCleared(originalRequest.url, originalClearance)) {
-                        cloudflareBypassed = true
-                        latch.countDown()
-                        return
-                    }
-
-                    if (url == challengeUrl || url?.let {
-                            val u = it.toHttpUrlOrNull()
-                            val c = challengeUrl.toHttpUrlOrNull()
-                            u != null && c != null &&
-                                u.host.removePrefix("www.") == c.host.removePrefix("www.") &&
-                                u.encodedPath == c.encodedPath
-                        } == true
-                    ) {
-                        if (!challengeFound) {
+                fun onChallengeEvent(event: String) {
+                    when (event) {
+                        // The challenge cannot be solved non-interactively, abort.
+                        "interactiveBegin" -> latch.countDown()
+                        "fail" -> {
+                            challengeFailed = true
                             latch.countDown()
-                        } else if (!useIsolatedWorld) {
-                            view.evaluateJavascript(listenerScript, null)
                         }
-                    } else {
-                        // P20-WV-01: redirect finished elsewhere: don't wait 30s unless it is the challenge
-                        // Challenge seen, then redirected. If finished page is still a challenge
-                        // page, keep waiting; otherwise clearance check (incl. finished host) decides.
-                        view.evaluateJavascript("document.documentElement.outerHTML") { html ->
-                            val stillChallenge = html != null && ("window._cf_chl_opt" in html || "Ray ID is" in html)
-                            if (stillChallenge) {
-                                challengeFound = true
-                                if (!useIsolatedWorld) view.evaluateJavascript(listenerScript, null)
-                            } else {
-                                val finished = runCatching { url.toHttpUrlOrNull() }.getOrNull()
-                                if (!challengeFailed && (isCleared(originalRequest.url, originalClearance) ||
-                                        (finished != null && isCleared(finished, originalClearance)))
-                                ) {
-                                    cloudflareBypassed = true
+                    }
+                }
+
+                if (useIsolatedWorld) {
+                    // An isolated world keeps the bridge out of the page's reach
+                    val world = WebViewCompat.getExecutionWorld(webview, "mihon")
+                    // Challenge may redirect apex<->www or http->https; allow those origins too,
+                    // otherwise interactiveBegin/fail never arrive and the latch times out (P23-WV-02)
+                    val host = originalRequest.url.host
+                    val altHost = if (host.startsWith("www.")) host.removePrefix("www.") else "www.$host"
+                    val origins = setOf(host, altHost).flatMap { h ->
+                        listOf("https://$h", "http://$h")
+                    }.toSet()
+                    WebViewCompat.addWebMessageListener(webview, "mihon", origins, world) { _, message, _, isMainFrame, _ ->
+                        if (isMainFrame) message.data?.let(::onChallengeEvent)
+                    }
+                    listenerScriptHandler = WebViewCompat.addJavaScriptOnEvent(
+                        webview,
+                        listenerScript,
+                        WebViewCompat.INJECTION_EVENT_DOCUMENT_START,
+                        origins,
+                        world,
+                    )
+                } else {
+                    webview.addJavascriptInterface(
+                        object {
+                            @Suppress("unused")
+                            @JavascriptInterface
+                            fun postMessage(event: String) = executor.execute { onChallengeEvent(event) }
+                        },
+                        "mihon",
+                    )
+                }
+
+                webview.webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView,
+                        request: WebResourceRequest,
+                    ): Boolean {
+                        if (!request.isForMainFrame) return false
+                        val url = request.url
+                        val host = url.host?.lowercase().orEmpty()
+                        val allowed = url.scheme == "https" && (
+                            host == originalRequest.url.host.lowercase() ||
+                                host == "challenges.cloudflare.com" ||
+                                host.endsWith(".cloudflare.com")
+                            )
+                        if (!allowed) {
+                            logcat(LogPriority.WARN) { "Blocked Cloudflare WebView navigation to $host" }
+                            latch.countDown()
+                        }
+                        return !allowed
+                    }
+
+                    override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                        // P20-WV-02: source headers for same-host challenge subresources
+                        return interceptSubresourceWithHeaders(request, headers, originalRequest.url.host)
+                    }
+
+                    override fun onPageFinished(view: WebView, url: String) {
+                        if (!challengeFailed && isCleared(originalRequest.url, originalClearance)) {
+                            cloudflareBypassed = true
+                            latch.countDown()
+                            return
+                        }
+
+                        if (url == challengeUrl || url?.let {
+                                val u = it.toHttpUrlOrNull()
+                                val c = challengeUrl.toHttpUrlOrNull()
+                                u != null && c != null &&
+                                    u.host.removePrefix("www.") == c.host.removePrefix("www.") &&
+                                    u.encodedPath == c.encodedPath
+                            } == true
+                        ) {
+                            if (!challengeFound) {
+                                latch.countDown()
+                            } else if (!useIsolatedWorld) {
+                                view.evaluateJavascript(listenerScript, null)
+                            }
+                        } else {
+                            // P20-WV-01: redirect finished elsewhere: don't wait 30s unless it is the challenge
+                            // Challenge seen, then redirected. If finished page is still a challenge
+                            // page, keep waiting; otherwise clearance check (incl. finished host) decides.
+                            view.evaluateJavascript("document.documentElement.outerHTML") { html ->
+                                val stillChallenge = html != null && ("window._cf_chl_opt" in html || "Ray ID is" in html)
+                                if (stillChallenge) {
+                                    challengeFound = true
+                                    if (!useIsolatedWorld) view.evaluateJavascript(listenerScript, null)
+                                } else {
+                                    val finished = runCatching { url.toHttpUrlOrNull() }.getOrNull()
+                                    if (!challengeFailed && (
+                                            isCleared(originalRequest.url, originalClearance) ||
+                                                (finished != null && isCleared(finished, originalClearance))
+                                            )
+                                    ) {
+                                        cloudflareBypassed = true
+                                    }
+                                    latch.countDown()
                                 }
+                            }
+                        }
+                    }
+
+                    override fun onReceivedHttpError(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                        errorResponse: WebResourceResponse?,
+                    ) {
+                        if (request?.isForMainFrame == true) {
+                            if (errorResponse?.responseHeaders?.entries?.any { it.key.equals("cf-mitigated", true) && it.value.equals("challenge", true) } == true) {
+                                // Found the Cloudflare challenge page.
+                                challengeFound = true
+                            } else {
+                                // Unlock thread, the challenge wasn't found.
                                 latch.countDown()
                             }
                         }
                     }
-                }
 
-                override fun onReceivedHttpError(
-                    view: WebView?,
-                    request: WebResourceRequest?,
-                    errorResponse: WebResourceResponse?,
-                ) {
-                    if (request?.isForMainFrame == true) {
-                        if (errorResponse?.responseHeaders?.entries?.any { it.key.equals("cf-mitigated", true) && it.value.equals("challenge", true) } == true) {
-                            // Found the Cloudflare challenge page.
-                            challengeFound = true
-                        } else {
-                            // Unlock thread, the challenge wasn't found.
-                            latch.countDown()
+                    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                        // Not handling it kills the app, failing the bypass is enough
+                        logcat(LogPriority.ERROR) {
+                            "WebView renderer gone during Cloudflare bypass: crashed=${detail.didCrash()}, " +
+                                "priority=${detail.rendererPriorityAtExit()}, host=${/* SY --> */ eu.kanade.tachiyomi.util.system.redactedHost(origRequestUrl) /* SY <-- */}"
                         }
+                        isRenderProcessGone = true
+                        latch.countDown()
+                        return true
                     }
                 }
 
-                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                    // Not handling it kills the app, failing the bypass is enough
-                    logcat(LogPriority.ERROR) {
-                        "WebView renderer gone during Cloudflare bypass: crashed=${detail.didCrash()}, " +
-                            "priority=${detail.rendererPriorityAtExit()}, host=${/* SY --> */ eu.kanade.tachiyomi.util.system.redactedHost(origRequestUrl) /* SY <-- */}"
-                    }
-                    isRenderProcessGone = true
-                    latch.countDown()
-                    return true
-                }
-            }
-
-            webview.loadUrl(challengeUrl, headers)
+                webview.loadUrl(challengeUrl, headers)
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Cloudflare WebView setup failed" }
                 latch.countDown()

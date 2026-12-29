@@ -441,7 +441,8 @@ class ChapterRecognitionTest {
                 }
             }
         }
-        threads.forEach { it.start() }; threads.forEach { it.join() }
+        threads.forEach { it.start() }
+        threads.forEach { it.join() }
         // failure case: unknown number still parsed from name
         ChapterRecognition.parseChapterNumbers(
             "",

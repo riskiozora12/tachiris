@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.extension
 
-import mihon.core.migration.Migrator
 import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -13,6 +12,7 @@ import eu.kanade.tachiyomi.util.system.PeriodicScheduleGuard
 import eu.kanade.tachiyomi.util.system.workManager
 import logcat.LogPriority
 import mihon.app.di.appGraph
+import mihon.core.migration.Migrator
 import tachiyomi.core.common.util.system.logcat
 import java.util.concurrent.TimeUnit
 

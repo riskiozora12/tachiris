@@ -2,11 +2,11 @@ package eu.kanade.presentation.webview
 
 import android.app.AlertDialog
 import android.content.pm.ApplicationInfo
+import android.os.Message
+import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
-import android.os.Message
-import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -115,7 +115,10 @@ fun EhLoginWebViewScreen(
         var loginWebView by remember { mutableStateOf<WebView?>(null) }
         fun confirmLeave() {
             val webView = loginWebView
-            if (webView == null) { onUp(); return }
+            if (webView == null) {
+                onUp()
+                return
+            }
             webView.evaluateJavascript(
                 "(()=>{try{const e=new Event('beforeunload',{cancelable:true});const ok=window.dispatchEvent(e);" +
                     "return (!ok||e.defaultPrevented||!!e.returnValue).toString()}catch(_){return 'false'}})()",
@@ -179,7 +182,10 @@ fun EhLoginWebViewScreen(
 
                 override fun onFormResubmission(view: WebView?, dontResend: Message?, resend: Message?) {
                     val ctx = view?.context
-                    if (ctx == null) { dontResend?.sendToTarget(); return }
+                    if (ctx == null) {
+                        dontResend?.sendToTarget()
+                        return
+                    }
                     AlertDialog.Builder(ctx)
                         .setMessage(ctx.contextStringResource(MR.strings.action_webview_resend_form))
                         .setPositiveButton(android.R.string.ok) { _, _ -> resend?.sendToTarget() }
