@@ -251,6 +251,8 @@ class CloudflareInterceptor(
                         latch.countDown()
                     }
                     return !allowed
+                }
+
                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                     // P20-WV-02: source headers for same-host challenge subresources
                     return interceptSubresourceWithHeaders(request, headers, originalRequest.url.host)

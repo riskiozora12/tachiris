@@ -51,7 +51,7 @@ AND (:read IS NULL OR read = :read)
 AND (
     :started IS NULL
     OR (:started = 1 AND lastPageRead > 0 AND read = 0)
-    OR (:started = 0 AND NOT (lastPageRead > 0 AND read = 0))
+    OR (:started = 0 AND (lastPageRead = 0 OR read = 1))
 )
 AND (:bookmarked IS NULL OR bookmark = :bookmarked)
 AND (excludedScanlator IS NULL OR :hideExcludedScanlators = 0)

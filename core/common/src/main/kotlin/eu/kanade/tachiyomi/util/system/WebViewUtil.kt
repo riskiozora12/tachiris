@@ -130,6 +130,7 @@ suspend fun WebView.hasCloudflareChallengeMarkers(): Boolean = suspendCancellabl
             "||(document.body&&document.body.textContent.slice(0,200000).includes('Ray ID is'));})()",
     ) { result ->
         if (continuation.isActive) continuation.resume(result == "true")
+    }
 }
 
 suspend fun WebView.getHtml(): String = withTimeoutOrNull(3_000) { // D20-WV-6 timeout/cancel/null
