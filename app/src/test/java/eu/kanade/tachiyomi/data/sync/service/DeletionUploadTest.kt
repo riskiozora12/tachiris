@@ -326,7 +326,7 @@ class DeletionUploadTest {
     }
 
     @Test
-    fun `a source category queued before deletions had a time is sent with the current time`() = runTest {
+    fun `a source category queued before deletions had a time is sent without a minted time`() = runTest {
         syncItems()
         preferences.pendingDeletedSourceCategoryUids.set(setOf("7"))
         val server = FakeSyncServer(reply(200, """{"acknowledged":1,"applied":1}"""))
@@ -334,7 +334,7 @@ class DeletionUploadTest {
         upload(server, nowSeconds = 1_700_000_500).submit(sourceCategoriesAsItems = true)
 
         assertEquals(
-            """{"items":[{"kind":"sy.source_category","key":"uid:7","at":1700000500}]}""",
+            """{"items":[{"kind":"sy.source_category","key":"uid:7"}]}""",
             server.bodies.single().decodeToString(),
         )
         assertEquals(emptySet<String>(), preferences.pendingSourceCategoryUids())

@@ -544,12 +544,12 @@ private class ChapterDirNameParts(chapterName: String, chapterScanlator: String?
         chapterScanlator?.let { DiskUtil.buildValidFilename(it) }
     }
 
-    private val validDirNames = arrayOfNulls<String>(2)
+    private val validDirNames = arrayOfNulls<String>(4)
 
     private val validChapterNames = arrayOfNulls<String>(2)
 
     fun dirName(disallowNonAscii: Boolean, enableHash: Boolean, hashLength: Int = 12): String {
-        val index = if (disallowNonAscii) 1 else 0
+        val index = (if (disallowNonAscii) 1 else 0) + if (hashLength > 6) 2 else 0
         val dirName = validDirNames[index]
             // The scanlator and the name are made valid together, as every version before 0.21.0 did
             ?: DiskUtil.buildValidFilename(
