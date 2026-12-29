@@ -106,8 +106,21 @@ class CloudflareInterceptor(
         }
         // SY <--
         // SY -->
-        return chain.proceed(request.withWebViewUserAgent())
-        // SY <--
+        return retryAfterSolve(chain, request)
+    }
+
+    // P26-303: a second challenge on the retry is a failed bypass, not a normal response.
+    private fun retryAfterSolve(chain: Interceptor.Chain, request: Request): Response {
+        val retry = chain.proceed(request.withWebViewUserAgent())
+        if (shouldIntercept(retry)) {
+            retry.close()
+            cookieManager.remove(request.url, COOKIE_NAMES, 0)
+            throw IOException(
+                context.stringResource(MR.strings.information_cloudflare_bypass_failure),
+                CloudflareBypassException(),
+            )
+        }
+        return retry
     }
 
     // SY -->
