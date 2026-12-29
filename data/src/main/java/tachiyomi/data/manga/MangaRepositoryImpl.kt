@@ -216,8 +216,8 @@ class MangaRepositoryImpl(
             .selectStaleNonLibraryMangaCandidates(
                 cutoffSeconds = cutoffSeconds,
                 cutoffMillis = cutoffMillis,
-            ) { id, sourceId, remoteTitle ->
-                StaleMangaCandidate(id, sourceId, remoteTitle)
+            ) { id, sourceId, remoteUrl, remoteTitle ->
+                StaleMangaCandidate(id, sourceId, remoteUrl, remoteTitle)
             }
             .awaitAsList()
     }

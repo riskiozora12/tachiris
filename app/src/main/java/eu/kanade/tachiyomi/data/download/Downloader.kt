@@ -747,7 +747,7 @@ class Downloader(
 
             download.status = Download.State.DOWNLOADED
         } catch (error: Throwable) {
-            if (error is CancellationException) throw error
+            if (error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException) throw error
             // If the page list threw, it will resume here
             logcat(LogPriority.ERROR, error)
             download.status = Download.State.ERROR

@@ -12,5 +12,6 @@ data class RemovedManga(
 data class StaleMangaCandidate(
     val id: Long,
     val sourceId: Long,
+    val url: String,
     val ogTitle: String,
 )

@@ -160,6 +160,7 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
     // SY <--
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
+        graph.inject(this) // WM may ask before doWork on API<=30
         return ForegroundInfo(
             Notifications.ID_RESTORE_PROGRESS,
             notifier.showRestoreProgress().build(),

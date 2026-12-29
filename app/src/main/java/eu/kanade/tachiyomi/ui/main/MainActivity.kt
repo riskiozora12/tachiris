@@ -520,11 +520,31 @@ class MainActivity : BaseActivity() {
                     // Consume insets already used by app state banners
                     Box {
                         val slideDistance = rememberSlideDistance()
+                        val animationsOff = androidx.compose.ui.platform.LocalContext.current
+                            .appGraph.uiPreferences.lightAnimationsOff.get()
                         NavigatorDisplay(
                             navigator = navigator,
                             sceneStrategies = listOf(twoPaneStrategy, overlaySheetSceneStrategy),
-                            transitionSpec = { materialSharedAxisX(forward = true, slideDistance = slideDistance) },
-                            popTransitionSpec = { materialSharedAxisX(forward = false, slideDistance = slideDistance) },
+                            transitionSpec = {
+                                if (animationsOff) {
+                                    androidx.compose.animation.ContentTransform(
+                                        androidx.compose.animation.EnterTransition.None,
+                                        androidx.compose.animation.ExitTransition.None,
+                                    )
+                                } else {
+                                    materialSharedAxisX(forward = true, slideDistance = slideDistance)
+                                }
+                            },
+                            popTransitionSpec = {
+                                if (animationsOff) {
+                                    androidx.compose.animation.ContentTransform(
+                                        androidx.compose.animation.EnterTransition.None,
+                                        androidx.compose.animation.ExitTransition.None,
+                                    )
+                                } else {
+                                    materialSharedAxisX(forward = false, slideDistance = slideDistance)
+                                }
+                            },
                             predictivePopTransitionSpec = { predictiveBackPop() },
                             entryDecorators = listOf(
                                 rememberSaveableStateHolderNavEntryDecorator(),

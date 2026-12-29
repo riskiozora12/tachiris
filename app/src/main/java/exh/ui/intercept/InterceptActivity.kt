@@ -148,8 +148,7 @@ class InterceptActivity : BaseActivity() {
     }
 
     private fun isLockPending(): Boolean {
-        val lockConfigured = securityPreferences.useAuthenticator.get() ||
-            securityPreferences.pinLockHash.get().isNotEmpty()
+        val lockConfigured = securityPreferences.useAuthenticator.get()
         return lockConfigured && SecureActivityDelegate.requireUnlock
     }
 

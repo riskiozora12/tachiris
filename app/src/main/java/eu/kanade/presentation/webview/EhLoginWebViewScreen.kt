@@ -121,7 +121,7 @@ fun EhLoginWebViewScreen(
             }
             webView.evaluateJavascript(
                 "(()=>{try{const e=new Event('beforeunload',{cancelable:true});const ok=window.dispatchEvent(e);" +
-                    "return (!ok||e.defaultPrevented||!!e.returnValue).toString()}catch(_){return 'false'}})()",
+                    "return (!ok||e.defaultPrevented||(typeof e.returnValue==='string'&&e.returnValue.length>0)).toString()}catch(_){return 'false'}})()",
             ) { result ->
                 if (result == "\"true\"") {
                     AlertDialog.Builder(webView.context)

@@ -214,6 +214,8 @@ class WebtoonPageHolder(
                 )
                 removeErrorLayout()
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
             // SY -->

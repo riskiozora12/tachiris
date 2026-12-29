@@ -32,6 +32,8 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.manga.interactor.SmartSearchMerge
+import eu.kanade.domain.manga.interactor.UpdateManga
+import tachiyomi.domain.manga.model.MangaUpdate
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.manga.components.MangaCover
 import exh.source.MERGED_SOURCE_ID
@@ -67,6 +69,7 @@ data class DuplicateGroup(
 class DuplicateMergeViewModel(
     private val getLibraryManga: GetLibraryManga,
     private val smartSearchMerge: SmartSearchMerge,
+    private val updateManga: UpdateManga,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<List<DuplicateGroup>?>(null)
@@ -124,6 +127,13 @@ class DuplicateMergeViewModel(
             .forEach { entry ->
                 targetId = smartSearchMerge.smartSearchMerge(entry.manga, targetId).id
             }
+        // Constituents must leave the library, else the same group
+        // reappears and Merge All looks like it did nothing.
+        updateManga.awaitAll(
+            group.entries
+                .filter { it.manga.source != MERGED_SOURCE_ID }
+                .map { MangaUpdate(it.manga.id) { favoriteAt = null } },
+        )
     }
 
     companion object {

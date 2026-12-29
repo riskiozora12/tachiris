@@ -327,7 +327,7 @@ object CustomThemeStore {
             if (!response.isSuccessful) return null
             val body = response.body ?: return null
             if (body.contentLength() > MAX_FETCH_BYTES) return null
-            val bytes = body.byteStream().readNBytes(MAX_FETCH_BYTES + 1)
+            val bytes = readUpToBytes(body.byteStream(), MAX_FETCH_BYTES)
             if (bytes.size > MAX_FETCH_BYTES) return null
             bytes.decodeToString()
         }
@@ -347,3 +347,16 @@ private fun org.json.JSONObject.optText(name: String, fallback: String = ""): St
     return if (isNull(name)) fallback else optString(name, fallback)
 }
 // SY <--
+
+private fun readUpToBytes(input: java.io.InputStream, limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(8192)
+    var total = 0
+    while (total <= limit) {
+        val n = input.read(buf, 0, minOf(buf.size, limit + 1 - total))
+        if (n < 0) break
+        out.write(buf, 0, n)
+        total += n
+    }
+    return out.toByteArray()
+}

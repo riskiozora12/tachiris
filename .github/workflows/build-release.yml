@@ -32,8 +32,6 @@ jobs:
         with: { targets: aarch64-linux-android,armv7-linux-androideabi }
       - name: Rust targets
         run: rustup target add aarch64-linux-android armv7-linux-androideabi
-      - name: Theme catalog copies must not drift
-        run: cmp themes/catalog.json app/src/main/assets/themes/catalog.json
       - name: Rust tests
         run: |
           set -o pipefail

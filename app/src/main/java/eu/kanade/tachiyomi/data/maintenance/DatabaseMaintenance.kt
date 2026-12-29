@@ -168,8 +168,10 @@ class DatabaseMaintenance(
 
     private suspend fun hasDownloads(candidate: StaleMangaCandidate): Boolean {
         val source = sourceManager.getOrStub(candidate.sourceId)
-        val mangaDir = downloadProvider.findMangaDir(candidate.ogTitle, source) ?: return false
-        return !mangaDir.listFiles().isNullOrEmpty()
+        val mangaDir = downloadProvider.findMangaDir(candidate.ogTitle, source, candidate.url)
+            ?: return false
+        // Fail closed: unreadable folder counts as having downloads.
+        return mangaDir.listFiles()?.isNotEmpty() ?: true
     }
 
     /** Runs a periodic pass and records the report preferences. */

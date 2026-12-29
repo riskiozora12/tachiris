@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -142,8 +143,8 @@ fun SourceFilterDialog(
             }
             // SY <--
 
-            items(filters, key = { it.name + it.javaClass.name }) {
-                FilterItem(it, filterRevision, updateFilters /* SY --> */, startExpanded /* SY <-- */)
+            itemsIndexed(filters, key = { i, f -> "$i:${f.javaClass.name}:${f.name}" }) { _, filter ->
+                FilterItem(filter, filterRevision, updateFilters /* SY --> */, startExpanded /* SY <-- */)
             }
         }
     }

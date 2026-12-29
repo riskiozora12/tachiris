@@ -1404,7 +1404,7 @@ class ReaderViewModel(
             var bitmap: android.graphics.Bitmap? = null
             try {
                 bitmap = page.stream?.invoke()?.use { input ->
-                    val bytes = input.readNBytes(32 * 1024 * 1024 + 1)
+                    val bytes = readUpTo(input, 32 * 1024 * 1024)
                     if (bytes.size > 32 * 1024 * 1024) throw IllegalStateException("page image too large for OCR")
                     // SY -->
                     // Native decoder first: BitmapFactory cannot decode
@@ -1873,3 +1873,17 @@ private val PROGRESS_SAVE_DELAY = 2.seconds
 
 private const val READ_CHECKPOINT_MS = 30_000L
 private const val READ_IDLE_CAP_MS = 5 * 60 * 1000L
+
+/** Bounded read without InputStream.readNBytes (API 33+, crashes Android 11). */
+private fun readUpTo(input: java.io.InputStream, limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(8192)
+    var total = 0
+    while (total <= limit) {
+        val n = input.read(buf, 0, minOf(buf.size, limit + 1 - total))
+        if (n < 0) break
+        out.write(buf, 0, n)
+        total += n
+    }
+    return out.toByteArray()
+}

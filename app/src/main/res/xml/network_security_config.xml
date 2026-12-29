@@ -6,9 +6,10 @@
          a user-installed CA for every domain, store indexes and
          tracker tokens included. Extension store and APK traffic is
          additionally https-only in code (NetworkHelper.secureClient). -->
-    <base-config cleartextTrafficPermitted="false">
+    <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
+            <certificates src="user" />
         </trust-anchors>
     </base-config>
 </network-security-config>

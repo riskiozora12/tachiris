@@ -63,11 +63,8 @@ fun TachiyomiTheme(
     // A downloaded theme only overrides the real app (appTheme == null);
     // built-in theme previews keep showing the built-in palette untouched.
     // Observed live, so toggling a theme applies without an activity recreate.
-    val customThemeEnabled by uiPreferences.customThemeEnabled.collectAsState()
-    val customThemeJson by uiPreferences.customThemeJson.collectAsState()
-    val customTheme = remember(customThemeEnabled, customThemeJson, appTheme) {
-        if (appTheme == null && customThemeEnabled) CustomTheme.parse(customThemeJson) else null
-    }
+    // Downloaded 300-theme gallery removed; wallpaper photo stays.
+    val customTheme: CustomTheme? = null
     val wallpaperPhotoEnabled by uiPreferences.wallpaperPhotoEnabled.collectAsState()
     val wallpaperPhotoVersion by uiPreferences.wallpaperPhotoVersion.collectAsState()
     val wallpaperPhotoOpacity by uiPreferences.wallpaperPhotoOpacity.collectAsState()

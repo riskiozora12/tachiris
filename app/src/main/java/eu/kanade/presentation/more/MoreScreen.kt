@@ -47,7 +47,6 @@ fun MoreScreen(
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
     // SY -->
-    onClickLocalRecommendations: () -> Unit = {},
     onClickDuplicateMerge: () -> Unit = {},
     // SY <--
     onClickDataAndStorage: () -> Unit,
@@ -144,15 +143,6 @@ fun MoreScreen(
                     title = stringResource(MR.strings.categories),
                     icon = MaterialSymbols.AutoMirroredRounded.Label,
                     onPreferenceClick = onClickCategories,
-                )
-            }
-            item {
-                // SY -->
-                TextPreferenceWidget(
-                    title = stringResource(SYMR.strings.local_recommendations),
-                    subtitle = stringResource(SYMR.strings.local_recommendations_summary),
-                    icon = MaterialSymbols.Rounded.Favorite,
-                    onPreferenceClick = onClickLocalRecommendations,
                 )
             }
             item {

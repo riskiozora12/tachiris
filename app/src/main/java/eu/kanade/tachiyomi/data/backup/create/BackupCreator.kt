@@ -194,10 +194,11 @@ class BackupCreator(
             if (isAutoBackup) {
                 // BK18-05: prune/timestamp failure must not delete the new backup.
                 runCatching {
-                    dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
-                        .orEmpty()
-                        .sortedByDescending { it.name }
-                        .drop(MAX_AUTO_BACKUPS)
+                    val backupFiles = dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }.orEmpty()
+                    val protectedNames = setOfNotNull(pruneProtectedUri?.let { protectedBackupName(it) })
+                    val toPrune = autoBackupFilesToPrune(backupFiles.mapNotNull { it.name }, protectedNames).toSet()
+                    backupFiles
+                        .filter { it.name in toPrune }
                         .forEach { old ->
                             if (!old.delete()) {
                                 logcat(LogPriority.WARN) { "Failed to prune old auto-backup ${old.name}" }

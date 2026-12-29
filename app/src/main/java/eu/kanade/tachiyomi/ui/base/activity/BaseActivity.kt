@@ -44,9 +44,7 @@ open class BaseActivity :
                 // invisible; recreating would only throw away screen
                 // state. It applies when the custom theme is turned off,
                 // which recomposes with the new preference value.
-                if (!uiPreferences.customThemeEnabled.get()) {
-                    ActivityCompat.recreate(this)
-                }
+                ActivityCompat.recreate(this)
             }
             .launchIn(lifecycleScope)
     }

@@ -243,6 +243,9 @@ class PagerPageHolder(
                 }
                 removeErrorLayout()
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            imageSetGuard.set(false)
+            throw e
         } catch (e: Throwable) {
             imageSetGuard.set(false)
             logcat(LogPriority.ERROR, e)

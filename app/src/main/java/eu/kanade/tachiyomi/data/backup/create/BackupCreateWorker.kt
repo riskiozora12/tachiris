@@ -121,6 +121,7 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
+        graph.inject(this) // WM may ask before doWork on API<=30
         return ForegroundInfo(
             Notifications.ID_BACKUP_PROGRESS,
             notifier.showBackupProgress().build(),

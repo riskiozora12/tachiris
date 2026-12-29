@@ -767,7 +767,7 @@ AND state_last_modified_at < :cutoffSeconds
 AND coalesce((SELECT max(chapter.state_date_fetch) FROM chapter WHERE chapter.manga_id = manga.id), 0) < :cutoffMillis;
 
 selectStaleNonLibraryMangaCandidates:
-SELECT id, source_id, remote_title
+SELECT id, source_id, remote_url, remote_title
 FROM manga
 WHERE user_favorite_at IS NULL
 AND id NOT IN (SELECT manga_id FROM merged_entry)

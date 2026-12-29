@@ -63,7 +63,7 @@ interface SecureActivityDelegate {
         fun onApplicationStopped(context: Context) {
             val preferences = context.appGraph.securityPreferences
             // SY -->
-            if (!preferences.useAuthenticator.get() && preferences.pinLockHash.get().isEmpty()) return
+            if (!preferences.useAuthenticator.get()) return
             // SY <--
 
             if (!AuthenticatorUtil.isAuthenticating) {
@@ -111,7 +111,7 @@ interface SecureActivityDelegate {
         fun onApplicationStart(context: Context) {
             val preferences = context.appGraph.securityPreferences
             // SY -->
-            if (!preferences.useAuthenticator.get() && preferences.pinLockHash.get().isEmpty()) return
+            if (!preferences.useAuthenticator.get()) return
             // SY <--
 
             val lastClosedPref = preferences.lastAppClosed
@@ -142,9 +142,7 @@ interface SecureActivityDelegate {
         fun isUnlockPending(context: Context): Boolean {
             if (!requireUnlock) return false
             val preferences = context.appGraph.securityPreferences
-            val pinSet = preferences.pinLockHash.get().isNotEmpty()
-            return pinSet ||
-                (preferences.useAuthenticator.get() && context.isAuthenticationSupported())
+            return preferences.useAuthenticator.get() && context.isAuthenticationSupported()
         }
     }
 }
@@ -201,9 +199,8 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
 
     private fun setAppLock() {
         // SY -->
-        val pinSet = securityPreferences.pinLockHash.get().isNotEmpty()
-        if (!securityPreferences.useAuthenticator.get() && !pinSet) return
-        if (pinSet || activity.isAuthenticationSupported()) {
+        if (!securityPreferences.useAuthenticator.get()) return
+        if (activity.isAuthenticationSupported()) {
             // SY <--
             if (!SecureActivityDelegate.requireUnlock) return
             activity.startActivity(Intent(activity, UnlockActivity::class.java))

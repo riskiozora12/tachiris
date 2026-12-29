@@ -7,6 +7,7 @@ import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import mihon.app.di.appGraph
 import mihon.core.metro.AppCoroutineScope
 import tachiyomi.domain.manga.model.Manga
 import java.io.File
@@ -56,7 +57,8 @@ class CoverCache(
                 val files = cacheDir.listFiles()?.filter { it.isFile }.orEmpty()
                 var total = files.sumOf { it.length() }
                 files.sortedBy { it.lastModified() }.forEach { file ->
-                    if (total <= 500L * 1024 * 1024) return@forEach
+                    val capMb = if (context.appGraph.uiPreferences.lightSmallCoverCache.get()) 100L else 500L
+                    if (total <= capMb * 1024 * 1024) return@forEach
                     total -= file.length()
                     file.delete()
                 }

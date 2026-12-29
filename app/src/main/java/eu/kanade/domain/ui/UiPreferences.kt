@@ -95,6 +95,15 @@ class UiPreferences(
 
     val wallpaperPhotoFocalY: Preference<Int> = preferenceStore.getInt("wallpaper_photo_focal_y", 50)
 
+    /** Light toggles, all default OFF = previous behaviour. */
+    val lightDecodeToScreen: Preference<Boolean> = preferenceStore.getBoolean("light_decode_to_screen", false)
+
+    val lightPreloadTwoPages: Preference<Boolean> = preferenceStore.getBoolean("light_preload_two_pages", false)
+
+    val lightSmallCoverCache: Preference<Boolean> = preferenceStore.getBoolean("light_small_cover_cache", false)
+
+    val lightAnimationsOff: Preference<Boolean> = preferenceStore.getBoolean("light_animations_off", false)
+
     // SY <--
 
     companion object {

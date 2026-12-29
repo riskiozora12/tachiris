@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.LogoHeader
-import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.BuildConfig
@@ -75,12 +74,6 @@ fun AboutScreen() {
 
     // SY -->
     var showWhatsNewDialog by remember { mutableStateOf(false) }
-    val basePreferences = remember { context.appGraph.basePreferences }
-    var autoCheckUpdate by remember { mutableStateOf(basePreferences.autoCheckAppUpdate.get()) }
-    var updatesUnmeteredOnly by remember { mutableStateOf(basePreferences.updatesUnmeteredOnly.get()) }
-    var batterySaverUpdates by remember { mutableStateOf(basePreferences.batterySaverUpdates.get()) }
-    var powerSavingMode by remember { mutableStateOf(basePreferences.powerSavingMode.get()) }
-    var dataSavingMode by remember { mutableStateOf(basePreferences.dataSavingMode.get()) }
     // SY <--
 
     Scaffold(
@@ -168,93 +161,6 @@ fun AboutScreen() {
             // SY <--
 
             // SY -->
-            item {
-                SwitchPreferenceWidget(
-                    title = stringResource(SYMR.strings.app_auto_check_update),
-                    subtitle = stringResource(SYMR.strings.app_auto_check_update_summary),
-                    checked = autoCheckUpdate,
-                    onCheckedChanged = {
-                        autoCheckUpdate = it
-                        basePreferences.autoCheckAppUpdate.set(it)
-                    },
-                )
-            }
-
-            item {
-                SwitchPreferenceWidget(
-                    title = stringResource(SYMR.strings.updates_unmetered_only),
-                    subtitle = stringResource(SYMR.strings.updates_unmetered_only_summary),
-                    checked = updatesUnmeteredOnly,
-                    onCheckedChanged = {
-                        updatesUnmeteredOnly = it
-                        basePreferences.updatesUnmeteredOnly.set(it)
-                        // The extension worker's network constraint is part
-                        // of its schedule; re-enqueue so it applies now.
-                        eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker.setupTask(context)
-                    },
-                )
-            }
-
-            item {
-                SwitchPreferenceWidget(
-                    title = stringResource(SYMR.strings.power_saving_mode),
-                    subtitle = stringResource(SYMR.strings.power_saving_mode_summary),
-                    checked = powerSavingMode,
-                    onCheckedChanged = {
-                        powerSavingMode = it
-                        eu.kanade.domain.base.PowerSavingMode.setEnabled(
-                            enabled = it,
-                            base = basePreferences,
-                            source = context.appGraph.sourcePreferences,
-                            library = context.appGraph.libraryPreferences,
-                            download = context.appGraph.downloadPreferences,
-                            ui = context.appGraph.uiPreferences,
-                        )
-                        // Keep the neighbouring switches honest after the profile flips them.
-                        autoCheckUpdate = basePreferences.autoCheckAppUpdate.get()
-                        updatesUnmeteredOnly = basePreferences.updatesUnmeteredOnly.get()
-                        batterySaverUpdates = basePreferences.batterySaverUpdates.get()
-                        eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker.setupTask(context)
-                        eu.kanade.tachiyomi.data.library.LibraryUpdateWorker.setupTask(context)
-                    },
-                )
-            }
-
-            item {
-                SwitchPreferenceWidget(
-                    title = stringResource(SYMR.strings.data_saving_mode),
-                    subtitle = stringResource(SYMR.strings.data_saving_mode_summary),
-                    checked = dataSavingMode,
-                    onCheckedChanged = {
-                        dataSavingMode = it
-                        eu.kanade.domain.base.DataSavingMode.setEnabled(
-                            enabled = it,
-                            base = basePreferences,
-                            source = context.appGraph.sourcePreferences,
-                            library = context.appGraph.libraryPreferences,
-                            download = context.appGraph.downloadPreferences,
-                            ui = context.appGraph.uiPreferences,
-                        )
-                        autoCheckUpdate = basePreferences.autoCheckAppUpdate.get()
-                        updatesUnmeteredOnly = basePreferences.updatesUnmeteredOnly.get()
-                        eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker.setupTask(context)
-                        eu.kanade.tachiyomi.data.library.LibraryUpdateWorker.setupTask(context)
-                    },
-                )
-            }
-
-            item {
-                SwitchPreferenceWidget(
-                    title = stringResource(SYMR.strings.battery_saver_updates),
-                    subtitle = stringResource(SYMR.strings.battery_saver_updates_summary),
-                    checked = batterySaverUpdates,
-                    onCheckedChanged = {
-                        batterySaverUpdates = it
-                        basePreferences.batterySaverUpdates.set(it)
-                        eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker.setupTask(context)
-                    },
-                )
-            }
 
             item {
                 TextPreferenceWidget(

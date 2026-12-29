@@ -82,14 +82,6 @@ class NotificationReceiver : BroadcastReceiver() {
                 cancelRestore(context)
                 return
             }
-            ACTION_CANCEL_SYNC -> {
-                cancelSync(context)
-                return
-            }
-            ACTION_CANCEL_LIBRARY_UPDATE -> {
-                cancelLibraryUpdate(context)
-                return
-            }
         }
         context.appGraph.inject(this)
 

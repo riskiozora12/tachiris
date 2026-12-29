@@ -289,6 +289,7 @@ private val settingScreens = listOf(
     SettingsDataScreen,
     SettingsSecurityScreen,
     // SY -->
+    SettingsTachiRustScreen,
     SettingsEhScreen,
     SettingsMangadexScreen,
     // SY <--

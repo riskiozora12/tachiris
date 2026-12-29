@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <changelog bulletedList="true">
+    <changelogversion versionName="2.1.5" changeDate="December 30, 2026">
+        <changelogtext>Backup dan sinkron Drive jalan lagi di Android 11</changelogtext>
+        <changelogtext>Crash OCR, tombol Cancel notifikasi, filter sumber, dan toast diperbaiki</changelogtext>
+        <changelogtext>Merge All duplikat benar-benar menggabungkan</changelogtext>
+        <changelogtext>Peringatan keluar WebView tidak muncul terus</changelogtext>
+        <changelogtext>Menu Pengaturan TachiRust; tema 300, PIN, dan rekomendasi lokal dihapus</changelogtext>
+        <changelogtext>Toggle ringan baru default mati: decode seukuran layar, preload 2 halaman, cache cover kecil, matikan animasi</changelogtext>
+    </changelogversion>
     <changelogversion versionName="2.1.4" changeDate="December 29, 2026">
         <changelogtext>Scroll reader lebih ringan: wallpaper tema tidak lagi digambar di belakang halaman reader</changelogtext>
         <changelogtext>Halaman reader tidak lagi hitam sesudah kembali ke halaman yang sama</changelogtext>
@@ -11,6 +19,7 @@
         <changelogtext>Folder backup di kartu SD tidak lagi dianggap aksesnya dicabut sesudah dipilih ulang</changelogtext>
         <changelogtext>Log crash ditulis ke folder Download</changelogtext>
         <changelogtext>Dialog Apa yang baru hanya muncul sekali</changelogtext>
+        <changelogtext>Fitur TachiRust dipisah ke menu Pengaturan &gt; TachiRust: tema, wallpaper, hemat data, hemat baterai, dan fitur lainnya</changelogtext>
     </changelogversion>
     <changelogversion versionName="2.1.1" changeDate="December 29, 2026">
         <changelogtext>[b]Pencarian nama sumber[/b] di tab Sumber: ketik nama atau kode bahasa, koma untuk alternatif</changelogtext>

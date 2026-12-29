@@ -202,10 +202,13 @@ object OcrTranslator {
                 .build(),
         )
         try {
-            val model = com.google.mlkit.nl.translate.TranslateRemoteModel.Builder(targetLanguage).build()
-            val downloaded = com.google.mlkit.common.model.RemoteModelManager.getInstance()
-                .isModelDownloaded(model).awaitTask()
-            if (!downloaded) onDownloadingModel()
+            val downloaded = isModelDownloaded(sourceLanguage) && isModelDownloaded(targetLanguage)
+            if (!downloaded) {
+                if (!confirmModelDownload(sourceLanguage)) {
+                    return Result(text, "", sourceLanguage, modelDeclined = true)
+                }
+                onDownloadingModel()
+            }
             translator.downloadModelIfNeeded(DownloadConditions.Builder().build()).awaitTask()
             val translated = translator.translate(text).awaitTask()
             return Result(text, translated, sourceLanguage)
