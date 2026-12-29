@@ -14,7 +14,6 @@ import eu.kanade.presentation.more.settings.screen.SettingsMangadexScreen
 import eu.kanade.presentation.more.settings.screen.SettingsReaderScreen
 import eu.kanade.presentation.more.settings.screen.SettingsSearchScreen
 import eu.kanade.presentation.more.settings.screen.SettingsSecurityScreen
-import eu.kanade.presentation.more.settings.screen.SettingsTachiRustScreen
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.screen.about.OpenSourceLicensesScreen
@@ -251,9 +250,6 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
 
     // SY -->
-    entry<SettingsTachiRustScreen> {
-        SettingsTachiRustScreen.Content()
-    }
     entry<SettingsEhScreen> {
         SettingsEhScreen.Content()
     }

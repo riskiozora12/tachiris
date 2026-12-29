@@ -43,7 +43,6 @@ import mihon.icons.materialsymbols.rounded.Info
 import mihon.icons.materialsymbols.rounded.Palette
 import mihon.icons.materialsymbols.rounded.Search
 import mihon.icons.materialsymbols.rounded.Security
-import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.Storage
 import mihon.icons.materialsymbols.rounded.Sync
 import mihon.icons.sy.brands.EHentai
@@ -191,14 +190,6 @@ data object SettingsMainScreen : NavKey {
             icon = MaterialSymbols.Rounded.Palette,
             screen = SettingsAppearanceScreen,
         ),
-        // SY -->
-        Item(
-            titleRes = SYMR.strings.pref_category_tachirust,
-            subtitleRes = SYMR.strings.pref_tachirust_summary,
-            icon = MaterialSymbols.Rounded.Settings,
-            screen = SettingsTachiRustScreen,
-        ),
-        // SY <--
         Item(
             titleRes = MR.strings.pref_category_library,
             subtitleRes = MR.strings.pref_library_summary,

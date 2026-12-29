@@ -174,6 +174,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
             getExtensionsGroup(basePreferences = basePreferences),
             // SY -->
             // getDownloaderGroup(),
+            getDataSaverGroup(),
             getDeveloperToolsGroup(),
             // SY <--
         )
@@ -877,7 +878,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
     }
 
     @Composable
-    internal fun getDataSaverGroup(): Preference.PreferenceGroup {
+    private fun getDataSaverGroup(): Preference.PreferenceGroup {
         val context = LocalContext.current
         val sourcePreferences = remember { context.appGraph.sourcePreferences }
         val dataSaver by sourcePreferences.dataSaver.collectAsState()

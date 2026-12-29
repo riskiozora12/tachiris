@@ -766,13 +766,6 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="updates_unmetered_only_summary">Background app and extension update checks, including silent extension installs, wait for Wi-Fi or another unmetered network instead of spending mobile data. Manual checks still work anytime</string>
     <string name="battery_saver_updates">Battery-saving updates</string>
     <string name="battery_saver_updates_summary">Check for updates less often, and let extension auto-update run only while charging</string>
-    <string name="pref_category_tachirust">TachiRust</string>
-    <string name="pref_tachirust_summary">Themes, wallpaper, data and battery saving, and other TachiRust features</string>
-    <string name="tachirust_saving_group">Data and battery saving</string>
-    <string name="tachirust_features_group">More TachiRust features</string>
-    <string name="tachirust_pin_summary">PIN lock and other security options</string>
-    <string name="tachirust_extension_stores">Extension stores</string>
-    <string name="tachirust_extension_stores_summary">Manage the extension catalogs this app installs from</string>
     <string name="power_saving_mode">Power-saving mode</string>
     <string name="power_saving_mode_summary">One switch: background updates wait for Wi-Fi and charging, library updates run at most daily, downloads slow down and stay on Wi-Fi, auto-downloads stop. Switching it off restores your previous settings</string>
     <string name="data_saving_mode">Data-saving mode</string>
