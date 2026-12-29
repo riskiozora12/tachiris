@@ -156,7 +156,6 @@ class ChapterCache(
     }
     // SY <--
 
-
     /**
      * Removes everything, returning how many entries there were.
      */
