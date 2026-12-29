@@ -10,11 +10,11 @@ import tachiyomi.data.Database
 import tachiyomi.data.subscribeToList
 import tachiyomi.data.subscribeToOneOrNull
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.model.MergeReadState
 import tachiyomi.domain.manga.model.MergeSettings
 import tachiyomi.domain.manga.model.MergedEntry
 import tachiyomi.domain.manga.repository.MangaMergeRepository
-import tachiyomi.domain.manga.model.MangaStatus
 
 /**
  * SY-specific file

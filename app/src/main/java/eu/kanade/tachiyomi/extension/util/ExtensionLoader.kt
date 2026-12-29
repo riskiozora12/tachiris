@@ -105,6 +105,7 @@ internal object ExtensionLoader {
     }
 
     // SY -->
+
     /** The manifest content warning, or null when the APK declares none. */
     fun archiveContentWarning(packageInfo: PackageInfo): ContentWarning? {
         val metaData = packageInfo.applicationInfo?.metaData ?: return null

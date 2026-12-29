@@ -13,10 +13,12 @@ import okhttp3.Response
  */
 class HttpException(
     val code: Int,
-    /* SY --> */ val retryAfterSeconds: Long? = null /* SY <-- */,
+    /* SY --> */
+    val retryAfterSeconds: Long? = null /* SY <-- */,
 ) : IllegalStateException("HTTP error $code")
 
 // SY -->
+
 /**
  * Parses a delta-seconds Retry-After value. Junk and negatives are ignored;
  * huge values are capped instead of overflowing into a tiny delay.

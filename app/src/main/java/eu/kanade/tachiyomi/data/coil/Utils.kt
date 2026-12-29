@@ -52,6 +52,7 @@ val Options.newDecoder: Boolean
 private val newDecoderKey = Extras.Key(default = false)
 
 // SY -->
+
 /** Low-RAM reader profile: RGB565 strips with a smaller memory budget. */
 fun ImageRequest.Builder.readerLowRam(enable: Boolean) = apply {
     extras[readerLowRamKey] = enable

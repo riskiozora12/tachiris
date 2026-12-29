@@ -167,6 +167,7 @@ class ChapterCache(
 }
 
 // SY -->
+
 /**
  * Whether [head] (the first bytes of a body) starts an image the reader can
  * decode. An unknown magic is accepted only when the server claims an image

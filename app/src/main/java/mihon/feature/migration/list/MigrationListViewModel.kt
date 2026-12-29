@@ -271,7 +271,7 @@ class MigrationListViewModel(
                     },
                 )
             ) {
-            // SY <--
+                // SY <--
                 is SmartSourceSearchEngine.SmartSearchResult.Auto -> {
                     val found = searchResult.manga
                     if (found.url == manga.url && source.id == manga.source) {
@@ -319,6 +319,7 @@ class MigrationListViewModel(
     }
 
     // SY -->
+
     /**
      * Perceptual hash of [manga]'s cover, loaded small through Coil so
      * source headers and the cover cache apply. Null when there is no
@@ -476,6 +477,7 @@ class MigrationListViewModel(
     }
 
     // SY -->
+
     /** Reverse the last batch through the same migration path, then leave. */
     fun undoLastBatch() {
         // SY -->
@@ -608,6 +610,7 @@ class MigrationListViewModel(
         data class Migrate(val copy: Boolean, val totalCount: Int, val skippedCount: Int) : Dialog
         data class Progress(@FloatRange(0.0, 1.0) val progress: Float) : Dialog
         data object Exit : Dialog
+
         // SY -->
         data class Summary(
             val successCount: Int,

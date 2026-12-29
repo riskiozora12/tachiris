@@ -204,6 +204,7 @@ class MigrateDialogViewModel(
     }
 
     // SY -->
+
     /** Returns true only when the migration actually happened. */
     suspend fun migrateManga(replace: Boolean): Boolean {
         val currentState = state.value

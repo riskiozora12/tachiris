@@ -105,6 +105,7 @@ object ImageUtil {
     }
 
     // SY -->
+
     /**
      * True when the image holds more than one frame/page, whatever the format
      * (GIF/WebP/HEIF/AVIF/JXL/...). Unlike [isAnimatedAndSupported] this is not

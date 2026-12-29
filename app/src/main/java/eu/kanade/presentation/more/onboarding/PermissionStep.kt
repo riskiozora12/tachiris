@@ -145,5 +145,4 @@ internal class PermissionStep : OnboardingStep {
             content = { Text(text = title) },
         )
     }
-
 }

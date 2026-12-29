@@ -24,6 +24,7 @@ object WebViewUtil {
     const val MINIMUM_WEBVIEW_VERSION = 118
 
     // SY -->
+
     /** Major version of the installed WebView engine, or null when it cannot be read. */
     fun webViewChromeVersion(): Int? {
         return try {
@@ -100,6 +101,7 @@ fun WebView.isOutdated(): Boolean {
 }
 
 // SY -->
+
 /**
  * Whether the page looks like a Cloudflare challenge. Asks the renderer
  * for just the markers instead of pulling the whole document HTML across
@@ -276,6 +278,7 @@ private val unsafeHeaderNames = listOf(
 )
 
 // SY -->
+
 /**
  * The reduced Chrome-on-Android user agent for engine [chromeVersion]. The
  * version is the real WebView engine's: claiming a newer one than the

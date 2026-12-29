@@ -14,6 +14,7 @@ interface SourceManager {
     suspend fun getOrStub(sourceKey: Long): Source
 
     // SY -->
+
     /**
      * The live source if extensions have loaded, else the stub known from the database, without
      * waiting for extension loading. For first render paths (Library) that only need a name and

@@ -36,6 +36,7 @@ class TrustExtension(
     }
 
     // SY -->
+
     /**
      * Trusts every given extension in one preference write, so the reload
      * triggered by the trust change runs once instead of once per extension.

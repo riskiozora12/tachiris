@@ -9,13 +9,13 @@ import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import mihon.domain.manga.model.toDomain
 import mihon.domain.manga.model.toSManga
-import tachiyomi.domain.manga.model.MangaStats
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.metadata.comicinfo.ComicInfo
 import tachiyomi.core.metadata.comicinfo.ComicInfoPublishingStatus
 import tachiyomi.core.metadata.comicinfo.toComicInfoManga
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaStats
 
 // TODO: move these into the domain model
 val Manga.readingMode: Long

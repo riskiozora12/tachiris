@@ -50,6 +50,7 @@ class NewUpdateVerificationTest {
 }
 
 // SY -->
+
 /** U1/U4: bounded download copy with size/digest verification. */
 class UpdateDownloadCopyTest {
 

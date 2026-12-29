@@ -89,29 +89,29 @@ class ExtensionStoreRepositoryImpl(
             val refreshed = stores.first()
                 .filterNot { it.indexUrl in disabledIndexUrls }
                 .mapNotNull { store ->
-                service.fetch(store.indexUrl)
-                    .onFailure {
-                        logcat(LogPriority.ERROR, it) {
-                            "Failed to refresh extension store '${store.name} (${store.indexUrl})'"
-                        }
-                    }
-                    .getOrNull()
-                    // SY -->
-                    ?.also { fetched ->
-                        // A changed signing key or index URL is never
-                        // applied silently: the old store stays, and
-                        // removing + re-adding is how the user accepts.
-                        store.refreshRejection(fetched)?.let { rejection ->
-                            logcat(LogPriority.ERROR) {
-                                "Refusing to refresh extension store '${store.name}': $rejection. " +
-                                    "Remove and re-add the store to accept the change."
+                    service.fetch(store.indexUrl)
+                        .onFailure {
+                            logcat(LogPriority.ERROR, it) {
+                                "Failed to refresh extension store '${store.name} (${store.indexUrl})'"
                             }
                         }
-                    }
-                    ?.takeIf { store.refreshRejection(it) == null }
-                    // SY <--
-                    ?.let { store.indexUrl to it }
-            }
+                        .getOrNull()
+                        // SY -->
+                        ?.also { fetched ->
+                            // A changed signing key or index URL is never
+                            // applied silently: the old store stays, and
+                            // removing + re-adding is how the user accepts.
+                            store.refreshRejection(fetched)?.let { rejection ->
+                                logcat(LogPriority.ERROR) {
+                                    "Refusing to refresh extension store '${store.name}': $rejection. " +
+                                        "Remove and re-add the store to accept the change."
+                                }
+                            }
+                        }
+                        ?.takeIf { store.refreshRejection(it) == null }
+                        // SY <--
+                        ?.let { store.indexUrl to it }
+                }
             database.transaction {
                 refreshed.forEach { (indexUrl, store) ->
                     if (!database.extension_storeQueries.contains(indexUrl).awaitAsOne()) {

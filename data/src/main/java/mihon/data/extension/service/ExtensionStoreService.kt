@@ -48,7 +48,7 @@ class ExtensionStoreService(
             require(indexUrl !in visited && visited.size < MAX_INDEX_REDIRECTS) {
                 "Extension store index redirects in a loop: $indexUrl"
             }
-        // SY <--
+            // SY <--
             val response = network.secureClient.newCall(GET(updatedIndexUrl)).awaitSuccess()
             val store = response.body.source().decompressIfGzipped().use { source ->
                 val networkStore = when (source.peek().readByte()) {

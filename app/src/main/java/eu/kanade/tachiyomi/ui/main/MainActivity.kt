@@ -14,7 +14,6 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.core.view.OneShotPreDrawListener
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -47,6 +46,7 @@ import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.util.Consumer
+import androidx.core.view.OneShotPreDrawListener
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.interpolator.view.animation.LinearOutSlowInInterpolator
 import androidx.lifecycle.Lifecycle
@@ -77,8 +77,8 @@ import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
-import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker
+import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
 import eu.kanade.tachiyomi.ui.base.delegate.shouldDeferIntentUntilUnlock
@@ -221,6 +221,7 @@ class MainActivity : BaseActivity() {
     private var navigator: Navigator? = null
 
     // SY -->
+
     /** Intent action deferred until the app lock is satisfied (I4-01). */
     private var pendingLockedIntent: Intent? = null
     // SY <--
@@ -724,8 +725,10 @@ class MainActivity : BaseActivity() {
         // parse, search fan-out) before the app lock is satisfied: stash
         // the intent and replay it once unlocked (I4-01).
         val securityPreferences = graph.securityPreferences
-        val lockPending = (securityPreferences.useAuthenticator.get() ||
-            securityPreferences.pinLockHash.get().isNotEmpty()) &&
+        val lockPending = (
+            securityPreferences.useAuthenticator.get() ||
+                securityPreferences.pinLockHash.get().isNotEmpty()
+            ) &&
             SecureActivityDelegate.requireUnlock
         if (shouldDeferIntentUntilUnlock(intent.action, lockPending)) {
             pendingLockedIntent = Intent(intent)
@@ -812,6 +815,7 @@ class MainActivity : BaseActivity() {
     }
 
     // SY -->
+
     /**
      * Item 5: Instant Resume. Runs once per process, on a plain cold start, after the
      * app and database migrations finished (this point in composition is only reached

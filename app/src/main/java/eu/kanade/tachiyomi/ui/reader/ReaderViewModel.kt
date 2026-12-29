@@ -232,6 +232,7 @@ class ReaderViewModel(
         }
 
     // SY -->
+
     /**
      * The chapter [chapterPageIndex] belongs to. Crossing a chapter boundary
      * changes the current chapter before the new chapter's first page is
@@ -263,6 +264,7 @@ class ReaderViewModel(
     @Volatile
     private var pendingProgressChapter: ReaderChapter? = null
     private var pendingProgressSave: Job? = null
+
     // SY -->
     private var pendingCompletionWatch: Job? = null
     // SY <--
@@ -995,6 +997,7 @@ class ReaderViewModel(
     }
 
     // SY -->
+
     /**
      * Item 5: records the Instant Resume snapshot for this session. Called by the activity
      * whenever the reader pauses or closes — the same moments [saveHistory] runs — so a
@@ -1288,6 +1291,7 @@ class ReaderViewModel(
 
         // SY --> waiting for the user to accept the ~30 MB model download (C5-01)
         data class ConfirmModelDownload(val sourceLanguage: String, val metered: Boolean) : OcrState
+
         // SY <--
         data class Done(
             val original: String,

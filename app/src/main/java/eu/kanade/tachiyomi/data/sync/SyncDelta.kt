@@ -83,7 +83,7 @@ internal fun needsRestore(local: LocalMangaState, remote: BackupManga): Boolean 
         // keep stale notes/custom info/tracking forever.
         userFieldsDiffer(local.manga, remote) ||
         trackingDiffers(local.tracking, remote)
-        // SY <--
+// SY <--
 
 // SY -->
 private fun userFieldsDiffer(local: Manga, remote: BackupManga): Boolean {

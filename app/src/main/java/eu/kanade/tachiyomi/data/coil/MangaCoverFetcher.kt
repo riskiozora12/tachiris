@@ -16,13 +16,13 @@ import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.network.withoutCredentials
 import eu.kanade.tachiyomi.network.withoutCredentialsUnlessSameSite
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.all.MergedSource
 import exh.source.MERGED_SOURCE_ID
 import logcat.LogPriority
 import okhttp3.CacheControl
 import okhttp3.Call
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.Response
 import okio.FileSystem
@@ -421,5 +421,6 @@ private suspend fun resolveCoverSource(
         source
     }
 }
+
 // SY <--
 data class ChapterThumbnailImage(val sourceId: Long, val url: String)

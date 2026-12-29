@@ -224,7 +224,7 @@ fun WebViewScreenContent(
                         // SY -->
                         "priority=${detail.rendererPriorityAtExit()}, " +
                         "host=${redactedHost(view.url ?: currentUrl)}"
-                        // SY <--
+                    // SY <--
                 }
                 // SY -->
                 // The dead view only accepts destroy; drop its window.
@@ -261,7 +261,7 @@ fun WebViewScreenContent(
                 // SY -->
                 // Cap popups: each one is a whole renderer on a small phone
                 if (isUserGesture && windowStack.size < MAX_WEBVIEW_WINDOWS) {
-                // SY <--
+                    // SY <--
                     windowStack.add(WebViewWindow(resultMsg, WebViewNavigator(coroutineScope)))
                     return true
                 }

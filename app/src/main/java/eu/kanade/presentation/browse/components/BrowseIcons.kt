@@ -107,7 +107,7 @@ fun ExtensionIcon(
             }
             AsyncImage(
                 model = request,
-            // SY <--
+                // SY <--
                 contentDescription = null,
                 placeholder = ColorPainter(Color(0x1F888888)),
                 error = rememberResourceBitmapPainter(id = R.drawable.cover_error),

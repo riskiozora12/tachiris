@@ -24,6 +24,7 @@ interface MangaRepository {
     suspend fun getFavorites(): List<Manga>
 
     // SY -->
+
     /** Ids of all favorited manga, as one lightweight query (for batch checks during updates). */
     suspend fun getFavoriteMangaIds(): Set<Long>
     // SY <--
@@ -52,6 +53,7 @@ interface MangaRepository {
     ) /* SY --> */: List<RemovedManga> /* SY <-- */
 
     // SY -->
+
     /**
      * Item 4/P2: retention — trims the library_removal sync log. A row is removed only when it is
      * older than [cutoffSeconds] AND older than [consumedBeforeSeconds] (the last successful sync's

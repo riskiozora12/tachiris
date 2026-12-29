@@ -72,7 +72,9 @@ sealed class Preference {
             override val title: String,
             override val subtitle: String? = "%s",
             val subtitleProvider: @Composable (value: T, entries: Map<T, String>) -> String? =
-                { v, e -> /* SY --> */ formatPreferenceSubtitle(subtitle, e[v]) /* SY <-- */ },
+                { v, e ->
+                    /* SY --> */ formatPreferenceSubtitle(subtitle, e[v]) /* SY <-- */
+                },
             override val icon: ImageVector? = null,
             override val visible: Boolean = true,
             override val onValueChanged: suspend (value: T) -> Boolean = { true },
@@ -94,7 +96,9 @@ sealed class Preference {
             override val title: String,
             override val subtitle: String? = "%s",
             val subtitleProvider: @Composable (value: String, entries: Map<String, String>) -> String? =
-                { v, e -> /* SY --> */ formatPreferenceSubtitle(subtitle, e[v]) /* SY <-- */ },
+                { v, e ->
+                    /* SY --> */ formatPreferenceSubtitle(subtitle, e[v]) /* SY <-- */
+                },
             override val icon: ImageVector? = null,
             override val visible: Boolean = true,
             override val onValueChanged: suspend (value: String) -> Unit = {},
@@ -189,6 +193,7 @@ sealed class Preference {
 }
 
 // SY -->
+
 /**
  * C7-01: subtitles are only formatted when they actually carry a `%s`
  * placeholder. A translated subtitle without one may contain a literal `%`

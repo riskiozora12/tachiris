@@ -132,6 +132,7 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
     }
 
     // SY -->
+
     /**
      * Throws when a snapshot was attempted and failed, aborting the restore
      * before anything is overwritten.
@@ -249,11 +250,14 @@ private const val TAG = "BackupRestore"
 private const val LOCATION_URI_KEY = "location_uri" // String
 private const val SYNC_KEY = "sync" // Boolean
 private const val REPLACES_MANGA_CATEGORIES_KEY = "replaces_manga_categories" // Boolean
+
 // SY --> P11-102
 private const val REPLACES_TRACKING_KEY = "replaces_tracking" // Boolean
 private const val REPLACES_MANGA_PARTS_KEY = "replaces_manga_parts" // Boolean
+
 // SY <--
 private const val OPTIONS_KEY = "options" // BooleanArray
+
 // SY -->
 private const val PASSWORD_TOKEN_KEY = "password_token" // String, one-time in-memory token
 // SY <--

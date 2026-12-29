@@ -260,6 +260,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     // SY -->
+
     /** Cleans up the outgoing page view before another kind replaces it. */
     private fun disposePageView() {
         animatedGeneration++

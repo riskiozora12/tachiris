@@ -40,9 +40,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
+import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.manga.model.toDomainManga
-import logcat.LogPriority
 import tachiyomi.core.common.util.lang.SubscriberGate
 import tachiyomi.core.common.util.lang.runCatchingCancellable
 import tachiyomi.core.common.util.system.logcat
@@ -148,6 +148,7 @@ open class SourceFeedViewModel(
     }
 
     // SY -->
+
     /** Reloads the filter list from the source, e.g. after the extension
      *  asked the user to tap Reset to load its filters. */
     fun resetFilters() {
@@ -449,8 +450,10 @@ open class SourceFeedViewModel(
 
     sealed class Dialog {
         data object Filter : Dialog()
+
         // SY -->
         data class CreateSavedSearch(val currentSavedSearches: List<String>) : Dialog()
+
         // SY <--
         data class DeleteFeed(val feed: FeedSavedSearch) : Dialog()
         data class AddFeed(val feedId: Long, val name: String) : Dialog()

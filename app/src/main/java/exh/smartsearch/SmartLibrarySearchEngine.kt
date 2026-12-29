@@ -31,6 +31,7 @@ class SmartLibrarySearchEngine(
     }
 
     // SY -->
+
     /**
      * The whole smart search in one Rust call (rust/tachiris): title cleaning, the query
      * variants, the library filter and the normalized Levenshtein ranking, so the

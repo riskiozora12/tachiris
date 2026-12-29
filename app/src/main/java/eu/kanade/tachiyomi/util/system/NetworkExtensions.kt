@@ -42,6 +42,7 @@ fun Context.isConnectedToWifi(): Boolean {
 }
 
 // SY -->
+
 /**
  * True when the active network is metered (mobile data, a hotspot the
  * system marks as metered, ...), i.e. background work on it would spend

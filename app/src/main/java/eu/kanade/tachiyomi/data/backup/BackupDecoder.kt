@@ -165,6 +165,7 @@ class BackupDecoder(
 }
 
 // SY -->
+
 /**
  * Peeks at the encryption magic without consuming the stream. Streams
  * from the content resolver do not reliably support mark/reset, so the

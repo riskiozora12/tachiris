@@ -102,7 +102,7 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
 
     private suspend fun doWorkLocked(): Result {
         graph.inject(this)
-    // SY <--
+        // SY <--
 
         val automatic = tags.contains(TAG_AUTO)
         if (automatic) {
@@ -112,7 +112,7 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
             // SY -->
             // Queued/blocked manual sync counts, not only RUNNING.
             if (context.workManager.isPendingOrRunning(TAG_MANUAL)) {
-            // SY <--
+                // SY <--
                 return Result.retry()
             }
         }
@@ -156,8 +156,10 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
         const val TAG_JOB = "SyncDataJob"
         private const val TAG_AUTO = "$TAG_JOB:auto"
         const val TAG_MANUAL = "$TAG_JOB:manual"
+
         // SY -->
         private val syncMutex = kotlinx.coroutines.sync.Mutex()
+
         // SY <--
         private const val BACKOFF_DELAY_MINUTES = 1L
 
@@ -204,7 +206,7 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
                 val wm = context.workManager
                 // SY -->
                 if (wm.isRunning(TAG_JOB) || wm.isPendingOrRunning(TAG_MANUAL)) {
-                // SY <--
+                    // SY <--
                     // Already running either as a scheduled or manual job
                     return@launch
                 }

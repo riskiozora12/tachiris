@@ -175,7 +175,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
 
     private suspend fun doWorkLocked(): Result {
         graph.inject(this)
-    // SY <--
+        // SY <--
 
         if (tags.contains(WORK_NAME_AUTO)) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
@@ -747,6 +747,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         private const val TAG = "LibraryUpdate"
         private const val WORK_NAME_AUTO = "LibraryUpdate-auto"
         private const val WORK_NAME_MANUAL = "LibraryUpdate-manual"
+
         // SY -->
         private val updateMutex = kotlinx.coroutines.sync.Mutex()
         // SY <--
@@ -840,7 +841,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
             // SY -->
             // Running (any) or a manual run still queued/blocked behind sync.
             if (workManager.isRunning(TAG) || workManager.isPendingOrRunning(WORK_NAME_MANUAL)) {
-            // SY <--
+                // SY <--
                 // Already running either as a scheduled or manual job
                 return false
             }

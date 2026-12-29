@@ -30,7 +30,7 @@ fun BaseBrowseItem(
                 horizontal = LocalThemeLayout.current.browseRowHorizontalPadding,
                 vertical = LocalThemeLayout.current.browseRowVerticalPadding,
             ),
-            // SY <--
+        // SY <--
         verticalAlignment = Alignment.CenterVertically,
     ) {
         icon()

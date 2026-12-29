@@ -154,12 +154,12 @@ class MigrateMangaViewModel(
                 Mode.History -> historyList ?: listOf()
             }
 
-            val libraryCount: Int
-                get() = titleList?.size ?: 0
+        val libraryCount: Int
+            get() = titleList?.size ?: 0
 
-            val historyCount: Int
-                get() = historyList?.size ?: 0
-            // SY <--
+        val historyCount: Int
+            get() = historyList?.size ?: 0
+        // SY <--
 
         val isLoading: Boolean
             get() = source == null || titleList == null

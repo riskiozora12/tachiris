@@ -94,6 +94,7 @@ class BackupRestorer(
 
     // SY -->
     private var replacesMangaCategories = false
+
     // SY --> P11-102
     private var replacesTracking = false
     private var replacesMangaParts = false
@@ -302,7 +303,8 @@ class BackupRestorer(
         uri: Uri,
         backupCategories: List<BackupCategory>,
         categoriesRestoreJob: Job?,
-        /* SY --> */ password: CharArray? = null, /* SY <-- */
+        /* SY --> */
+        password: CharArray? = null, /* SY <-- */
     ) = launch {
         categoriesRestoreJob?.join()
 

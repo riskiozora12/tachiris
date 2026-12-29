@@ -20,11 +20,11 @@ import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.model.MergedEntry
 import tachiyomi.domain.manga.repository.MangaMergeRepository
 import tachiyomi.domain.manga.repository.MangaRepository
-import tachiyomi.domain.manga.model.MangaStatus
 import tachiyomi.domain.track.model.Track
 import tachiyomi.domain.track.repository.TrackRepository
 import kotlin.math.max
@@ -491,7 +491,8 @@ class RestoreRepositoryImpl(
     private suspend fun restoreExcludedScanlators(
         manga: Manga,
         excludedScanlators: List<String>,
-        /* SY --> */ replace: Boolean = false, /* SY <-- */
+        /* SY --> */
+        replace: Boolean = false, /* SY <-- */
     ) {
         // SY --> P11-102: a scanlator the newer copy no longer excludes was un-excluded there.
         if (replace) {

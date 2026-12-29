@@ -16,14 +16,14 @@ import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.util.storage.CbzCrypto
-import rustanything.TachirisRsNative
-import tachiyomi.core.common.util.system.RustNative
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import mihon.core.archive.ArchiveReader
 import mihon.core.archive.archiveReader
 import okio.BufferedSource
+import rustanything.TachirisRsNative
 import tachiyomi.core.common.util.system.ImageUtil
+import tachiyomi.core.common.util.system.RustNative
 import java.io.BufferedInputStream
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -215,6 +215,7 @@ class ImageDecoder(
     }
 
     // SY -->
+
     /**
      * The Rust strip session for an RGBA frame: `begin` plans the layout over the frame's native
      * buffer, `next` hands out one strip's pixels at a time and `end` releases the plan, so peak

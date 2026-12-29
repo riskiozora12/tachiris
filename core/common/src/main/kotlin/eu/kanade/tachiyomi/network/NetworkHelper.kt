@@ -53,7 +53,7 @@ open /* SY <-- */ class NetworkHelper(
             // Network level: runs after extension interceptors, guards the
             // Cloudflare retry user agent (API5-05)
             .addNetworkInterceptor(CloudflareRetryGuardInterceptor(::defaultUserAgentProvider))
-            // SY <--
+        // SY <--
 
         if (preferences.verboseLogging.get()) {
             val httpLoggingInterceptor = HttpLoggingInterceptor().apply {
@@ -105,6 +105,7 @@ open /* SY <-- */ class NetworkHelper(
     open /* SY <-- */val cloudflareClient: OkHttpClient get() = client
 
     // SY -->
+
     /**
      * For traffic that must never go cleartext: extension store indexes
      * and APK downloads. Source traffic keeps using [client], since some
@@ -128,6 +129,7 @@ open /* SY <-- */ class NetworkHelper(
 }
 
 // SY -->
+
 /** Rejects cleartext requests, including redirects down to http. */
 internal object HttpsOnlyInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): okhttp3.Response {

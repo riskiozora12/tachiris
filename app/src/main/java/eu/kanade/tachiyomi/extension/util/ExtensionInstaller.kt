@@ -1,9 +1,9 @@
 package eu.kanade.tachiyomi.extension.util
 
 import android.content.Context
-import android.os.Build
 import android.content.Intent
 import android.content.pm.PackageInfo
+import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import dev.zacsweers.metro.Inject
@@ -56,10 +56,13 @@ class ExtensionInstaller(
     // SY -->
     private val registry = InstallJobRegistry()
     private val nextDownloadId = AtomicLong(System.currentTimeMillis())
+
     // SY <--
     private val extensionInstaller = basePreferences.extensionInstaller
 
-    private val httpClient: OkHttpClient by lazy { /* SY --> */ networkHelper.secureClient /* SY <-- */ }
+    private val httpClient: OkHttpClient by lazy {
+        /* SY --> */ networkHelper.secureClient /* SY <-- */
+    }
 
     // SY -->
     fun installerMode(): BasePreferences.ExtensionInstaller = extensionInstaller.get()
@@ -104,7 +107,7 @@ class ExtensionInstaller(
         // LAZY + register-before-start: a second call can never slip in
         // between launch and registration and lose track of this job.
         val job = scope.launch(start = CoroutineStart.LAZY) {
-        // SY <--
+            // SY <--
             // SY -->
             // Wait for the cancelled attempt to actually stop before
             // touching the network/installer queue for this package.
@@ -323,6 +326,7 @@ class ExtensionInstaller(
 }
 
 // SY -->
+
 /**
  * Active install attempts keyed by package, with steps keyed by the unique
  * download id. Removal is identity-checked so a superseded attempt finishing

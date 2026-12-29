@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.data.sync
 
 import eu.kanade.domain.sync.models.SyncSettings
-import eu.kanade.tachiyomi.data.backup.SensitivePreferenceKeys
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
+import eu.kanade.tachiyomi.data.backup.SensitivePreferenceKeys
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference

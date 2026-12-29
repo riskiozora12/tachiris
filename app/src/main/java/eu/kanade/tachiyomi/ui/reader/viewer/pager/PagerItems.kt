@@ -256,7 +256,6 @@ class PagerItems(
                     }
                     itemIndex++
                 }
-
             }
 
             // Step 5: chunk em. Segments are matched to the transition
@@ -313,6 +312,7 @@ class PagerItems(
 }
 
 // SY -->
+
 /**
  * Pairs each segment's pages two by two (nulls are blanks that solo their
  * neighbour) and places transition `i` right after segment `i`.

@@ -185,6 +185,7 @@ private const val TAG_MANUAL = "$TAG_AUTO:manual"
 private const val IS_AUTO_BACKUP_KEY = "is_auto_backup" // Boolean
 private const val LOCATION_URI_KEY = "location_uri" // String
 private const val OPTIONS_KEY = "options" // BooleanArray
+
 // SY -->
 private const val PASSWORD_TOKEN_KEY = "password_token" // String, one-time in-memory token
 // SY <--

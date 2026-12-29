@@ -27,19 +27,17 @@ import eu.kanade.presentation.browse.SourceUiModel
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import eu.kanade.tachiyomi.util.system.toast
-import tachiyomi.i18n.sy.SYMR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -47,6 +45,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import mihon.core.navigation.SmartSearchConfig
 import mihon.domain.extension.model.ContentWarning
@@ -56,6 +55,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.Pin
 import tachiyomi.domain.source.model.Source
 import tachiyomi.domain.source.model.SourceCategory
+import tachiyomi.i18n.sy.SYMR
 import tachiyomi.source.local.isLocal
 import kotlin.time.Duration.Companion.seconds
 
@@ -284,6 +284,7 @@ class SourcesViewModel(
     val uninstallQueue: StateFlow<UninstallQueue?> = _uninstallQueue
 
     private var uninstallJob: Job? = null
+
     @Volatile private var currentPkgName: String? = null
     private val skipUninstallFor = MutableStateFlow<String?>(null)
 
@@ -438,6 +439,7 @@ class SourcesViewModel(
 }
 
 // SY -->
+
 /**
  * Name search for the Sources tab, mirroring the Extensions tab: comma
  * separates alternatives, matching is partial and case-insensitive, and

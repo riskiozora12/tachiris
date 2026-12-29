@@ -29,6 +29,7 @@ class MigratingManga(
         ) : SearchResult
 
         // SY -->
+
         /** Plausible but ambiguous matches; the user picks one, nothing is merged automatically. */
         data class Doubtful(
             val candidates: List<Candidate>,

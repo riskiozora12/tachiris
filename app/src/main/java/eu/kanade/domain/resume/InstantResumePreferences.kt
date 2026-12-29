@@ -53,6 +53,7 @@ class InstantResumePreferences(
     private val mangaIdPref = preferenceStore.getLong(Preference.appStateKey("instant_resume_manga"), 0L)
     private val chapterIdPref = preferenceStore.getLong(Preference.appStateKey("instant_resume_chapter"), 0L)
     private val sourceIdPref = preferenceStore.getLong(Preference.appStateKey("instant_resume_source"), 0L)
+
     // Kept as a Long because the page is nullable: NO_PAGE encodes "unknown" (page 0 is valid).
     private val pagePref = preferenceStore.getLong(Preference.appStateKey("instant_resume_page"), NO_PAGE)
 

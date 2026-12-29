@@ -13,9 +13,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -63,8 +63,10 @@ abstract class SearchViewModel(
     // Searches are network-bound waits on different hosts, so 5 in flight
     // left most sources queued behind the slowest ones.
     private val coroutineDispatcher = Dispatchers.IO.limitedParallelism(12)
+
     // SY <--
     private var searchJob: Job? = null
+
     // SY -->
     private val searchGeneration = SearchGeneration()
     // SY <--
@@ -183,6 +185,7 @@ abstract class SearchViewModel(
     }
 
     // SY -->
+
     /** Sets the extension filter shown as a chip; null clears it. */
     fun setExtensionFilter(pkgName: String?) {
         state.update {
@@ -508,6 +511,7 @@ internal fun isSourceSearchFailure(throwable: Throwable): Boolean =
     throwable !is CancellationException && throwable !is VirtualMachineError && throwable !is ThreadDeath
 
 // SY -->
+
 /** Saved choice wins; otherwise PinnedOnly only when pins actually exist. */
 internal fun resolveInitialSourceFilter(saved: String?, hasPinnedSources: Boolean): SourceFilter {
     return when (saved) {

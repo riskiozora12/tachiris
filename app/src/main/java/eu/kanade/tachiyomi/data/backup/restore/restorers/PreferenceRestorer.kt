@@ -184,6 +184,7 @@ class PreferenceRestorer(
 }
 
 // SY -->
+
 /**
  * Saver mode flags that the backup turns on without carrying the matching
  * snapshot, so restoring them would strand the pre-saver settings.

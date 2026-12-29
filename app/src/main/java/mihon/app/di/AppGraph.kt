@@ -71,11 +71,11 @@ import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.ResetCategoryFlags
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.download.service.DownloadPreferences
+import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.DeleteFavoriteEntries
 import tachiyomi.domain.manga.interactor.GetAllManga
 import tachiyomi.domain.manga.interactor.GetExhFavoriteMangaWithMetadata
-import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.manga.interactor.GetFavorites
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.ResetViewerFlags
@@ -159,6 +159,7 @@ interface AppGraph : ViewModelGraph {
     val downloadManager: DownloadManager
 
     val updateChecker: AppUpdateChecker
+
     // SY -->
     val tachirisUpdateChecker: TachiRisUpdateChecker
     // SY <--
@@ -180,8 +181,10 @@ interface AppGraph : ViewModelGraph {
     val javaScriptEngine: JavaScriptEngine
 
     val getFavorites: GetFavorites
+
     // SY -->
     val getHistory: GetHistory
+
     // SY <--
     val getCategories: GetCategories
     val resetViewerFlags: ResetViewerFlags

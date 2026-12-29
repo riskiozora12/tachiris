@@ -671,7 +671,8 @@ class Downloader(
         pageNumber: Int,
         download: Download,
         tmpDir: UniFile,
-        /* SY --> */ dataSaver: DataSaver, /* SY <-- */
+        /* SY --> */
+        dataSaver: DataSaver, /* SY <-- */
     ) {
         // If the image URL is empty, do nothing
         if (page.imageUrl == null) {
@@ -795,8 +796,10 @@ class Downloader(
                             file = tmpDir.createFile("$filename.tmp")!!
                             val originalIdentity =
                                 DownloadValidation.resumeIdentity(page.imageUrl!!)
-                            (tmpDir.findFile("$filename.tmp.meta")
-                                ?: tmpDir.createFile("$filename.tmp.meta")!!)
+                            (
+                                tmpDir.findFile("$filename.tmp.meta")
+                                    ?: tmpDir.createFile("$filename.tmp.meta")!!
+                                )
                                 .openOutputStream()
                                 .use { it.write(originalIdentity.toByteArray()) }
                         }
@@ -867,7 +870,7 @@ class Downloader(
                 val retryDelay = downloadRetryDelaySeconds(cause, attempt.toInt())
                 if (retryDelay != null) {
                     delay(retryDelay.seconds)
-            // SY <--
+                    // SY <--
                     // SY -->
                     if (source.isEhBasedSource()) {
                         page.imageUrl = source.getImageUrl(page)
@@ -1319,9 +1322,11 @@ class Downloader(
     companion object {
         const val TMP_DIR_SUFFIX = "_tmp"
         const val WARNING_NOTIF_TIMEOUT_MS = 30_000L
+
         // SY -->
         private val PAGE_LIST_TIMEOUT = 90.seconds
         private val PAGE_DOWNLOAD_TIMEOUT = 10.minutes
+
         // SY <--
         const val CHAPTERS_PER_SOURCE_QUEUE_WARNING_THRESHOLD = 15
         private const val DOWNLOADS_QUEUED_WARNING_THRESHOLD = 30
@@ -1332,6 +1337,7 @@ class Downloader(
 private const val MIN_DISK_SPACE = 200L * 1024 * 1024
 
 // SY -->
+
 /**
  * Delay before retrying a failed page download, or null to give up.
  * Permanent HTTP errors (404/403/...) are never retried; a 429 waits out a
@@ -1344,10 +1350,11 @@ internal fun downloadRetryDelaySeconds(cause: Throwable, attempt: Int): Long? {
     val backoff = 2L shl attempt
     if (cause is HttpException) {
         return when {
-            cause.code == 429 -> cause.retryAfterSeconds
-                ?.takeIf { it <= MAX_INLINE_RETRY_AFTER_SECONDS }
-                ?.coerceAtLeast(backoff)
-                ?: if (cause.retryAfterSeconds == null) backoff else null
+            cause.code == 429 ->
+                cause.retryAfterSeconds
+                    ?.takeIf { it <= MAX_INLINE_RETRY_AFTER_SECONDS }
+                    ?.coerceAtLeast(backoff)
+                    ?: if (cause.retryAfterSeconds == null) backoff else null
             cause.code in 500..599 -> backoff
             else -> null
         }
@@ -1357,6 +1364,7 @@ internal fun downloadRetryDelaySeconds(cause: Throwable, attempt: Int): Long? {
 
 private const val MAX_INLINE_RETRY_AFTER_SECONDS = 60L
 // SY <--
+
 /**
  * Lets only the first storage failure of a download run pause the queue.
  */

@@ -1,12 +1,11 @@
 package eu.kanade.presentation.theme
 
-
 import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -75,22 +74,22 @@ fun TachiyomiTheme(
             CompositionLocalProvider(
                 LocalThemeLayout provides (customTheme?.layoutSpec() ?: ThemeLayoutSpec.Default),
             ) {
-            if (showWallpaper) {
-                Box(Modifier.fillMaxSize()) {
-                    CustomWallpaperBackground(
-                        theme = customTheme,
-                        photoEnabled = wallpaperPhotoEnabled,
-                        photoVersion = wallpaperPhotoVersion,
-                        photoOpacity = wallpaperPhotoOpacity,
-                        photoBlurDp = wallpaperPhotoBlur,
-                        photoOverlay = wallpaperPhotoOverlay,
-                        context = context,
-                    )
+                if (showWallpaper) {
+                    Box(Modifier.fillMaxSize()) {
+                        CustomWallpaperBackground(
+                            theme = customTheme,
+                            photoEnabled = wallpaperPhotoEnabled,
+                            photoVersion = wallpaperPhotoVersion,
+                            photoOpacity = wallpaperPhotoOpacity,
+                            photoBlurDp = wallpaperPhotoBlur,
+                            photoOverlay = wallpaperPhotoOverlay,
+                            context = context,
+                        )
+                        content()
+                    }
+                } else {
                     content()
                 }
-            } else {
-                content()
-            }
             }
             // SY <--
         },

@@ -63,8 +63,8 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * The manager of extensions installed as another apk which extend the available sources. It handles
@@ -355,13 +355,14 @@ class ExtensionManager(
 
     // SY -->
     private suspend fun fetchExtensions(): ExtensionFetchResult {
-    // SY <--
+        // SY <--
         // SY -->
         return extensionStoreRepository.fetchExtensions(preferences.disabledExtensionStores.get())
         // SY <--
     }
 
     // SY -->
+
     /**
      * Seeds the built-in stores once: the default store active, the
      * other built-in stores present but switched off. Stores the user
@@ -436,8 +437,10 @@ class ExtensionManager(
                 .toSet() + indexUrl
         }
         var stores = extensionStoreRepository.getAll()
-        if (stores.none { OWN_STORE_INDEX_URL == it.indexUrl ||
-                BUILT_IN_STORE_MARKERS[OWN_STORE_INDEX_URL]?.any { marker -> marker in it.indexUrl } == true }
+        if (stores.none {
+                OWN_STORE_INDEX_URL == it.indexUrl ||
+                    BUILT_IN_STORE_MARKERS[OWN_STORE_INDEX_URL]?.any { marker -> marker in it.indexUrl } == true
+            }
         ) {
             if (!extensionStoreRepository.insert(OWN_STORE_INDEX_URL).isSuccess) return
             stores = extensionStoreRepository.getAll()
@@ -678,6 +681,7 @@ class ExtensionManager(
     }
 
     // SY -->
+
     /**
      * Only our own store's system-installed extensions may go through the
      * silent Shizuku path: the store that vouches for the apk's signing key
@@ -758,6 +762,7 @@ class ExtensionManager(
     }
 
     // SY -->
+
     /**
      * Trusts the named untrusted extensions at once. The caller passes
      * only the ones currently visible, so a search filter or the hidden
@@ -936,6 +941,7 @@ class ExtensionManager(
         // wait for the next run or a manual "Update all", instead of a
         // background run quietly installing dozens of APKs at once.
         private const val MAX_AUTO_UPDATES_PER_RUN = 5
+
         // SY --> per-run silent-install budget, under the ~10 min non-FGS worker limit (B8-02)
         private const val AUTO_UPDATE_BUDGET_MS = 8 * 60 * 1000L
         private const val CATALOG_FRESH_MS = 15 * 60 * 1000L

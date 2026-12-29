@@ -41,6 +41,7 @@ class JavaScriptEngine internal constructor(
     }
 
     // SY -->
+
     /**
      * Warms the engine up ahead of first use, e.g. after an extension update.
      * Warmup is only an optimisation, so a failure is logged and swallowed:
@@ -79,6 +80,7 @@ class JavaScriptEngine internal constructor(
 }
 
 // SY -->
+
 /**
  * The JavaScript sandbox died again on the retry with a fresh one, so the
  * script could not run at all. The message stays short and honest instead

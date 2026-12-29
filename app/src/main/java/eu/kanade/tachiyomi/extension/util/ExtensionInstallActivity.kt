@@ -9,9 +9,9 @@ import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.util.system.hasMiuiPackageInstaller
 import eu.kanade.tachiyomi.util.system.toast
 import logcat.LogPriority
-import tachiyomi.i18n.MR
 import mihon.app.di.appGraph
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.i18n.MR
 import kotlin.time.Duration.Companion.seconds
 
 /**

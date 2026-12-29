@@ -36,33 +36,45 @@ class SmartMigrationMatcherTest {
     fun `different season is doubtful, never auto merged`() {
         val score = SmartMigrationMatcher.score(listOf("The Boxer Season 2"), "The Boxer Season 3")
         (score < SmartMigrationMatcher.AUTO_THRESHOLD) shouldBe true
-        (SmartMigrationMatcher.classify(listOf("The Boxer Season 3" to score))
-            is SmartMigrationMatcher.Decision.Doubtful<*>) shouldBe true
+        (
+            SmartMigrationMatcher.classify(listOf("The Boxer Season 3" to score))
+                is SmartMigrationMatcher.Decision.Doubtful<*>
+            ) shouldBe true
     }
 
     @Test
     fun `different part and different bracket edition are not auto merged`() {
-        (SmartMigrationMatcher.score(listOf("Title Part 1"), "Title Part 2")
-            < SmartMigrationMatcher.AUTO_THRESHOLD) shouldBe true
-        (SmartMigrationMatcher.score(listOf("Title (Novel)"), "Title")
-            < SmartMigrationMatcher.AUTO_THRESHOLD) shouldBe true
-        (SmartMigrationMatcher.score(listOf("Title (Novel)"), "Title (Manhwa)")
-            < SmartMigrationMatcher.AUTO_THRESHOLD) shouldBe true
+        (
+            SmartMigrationMatcher.score(listOf("Title Part 1"), "Title Part 2")
+                < SmartMigrationMatcher.AUTO_THRESHOLD
+            ) shouldBe true
+        (
+            SmartMigrationMatcher.score(listOf("Title (Novel)"), "Title")
+                < SmartMigrationMatcher.AUTO_THRESHOLD
+            ) shouldBe true
+        (
+            SmartMigrationMatcher.score(listOf("Title (Novel)"), "Title (Manhwa)")
+                < SmartMigrationMatcher.AUTO_THRESHOLD
+            ) shouldBe true
     }
 
     @Test
     fun `same season on both sides stays strong`() {
-        (SmartMigrationMatcher.score(listOf("The Boxer Season 2"), "The Boxer Season 2") ) shouldBe 1.0
-        (SmartMigrationMatcher.score(listOf("The Boxer Musim 2"), "The Boxer Season 2")
-            >= SmartMigrationMatcher.AUTO_THRESHOLD) shouldBe true
+        (SmartMigrationMatcher.score(listOf("The Boxer Season 2"), "The Boxer Season 2")) shouldBe 1.0
+        (
+            SmartMigrationMatcher.score(listOf("The Boxer Musim 2"), "The Boxer Season 2")
+                >= SmartMigrationMatcher.AUTO_THRESHOLD
+            ) shouldBe true
     }
 
     @Test
     fun `completely different title never reaches the doubtful threshold`() {
         val score = SmartMigrationMatcher.score(listOf("One Piece"), "Naruto")
         (score < SmartMigrationMatcher.DOUBTFUL_THRESHOLD) shouldBe true
-        (SmartMigrationMatcher.classify(listOf("Naruto" to score))
-            is SmartMigrationMatcher.Decision.NotFound) shouldBe true
+        (
+            SmartMigrationMatcher.classify(listOf("Naruto" to score))
+                is SmartMigrationMatcher.Decision.NotFound
+            ) shouldBe true
     }
 
     @Test
@@ -82,8 +94,10 @@ class SmartMigrationMatcherTest {
 
     @Test
     fun `empty candidate list is not found`() {
-        (SmartMigrationMatcher.classify(emptyList<Pair<String, Double>>())
-            is SmartMigrationMatcher.Decision.NotFound) shouldBe true
+        (
+            SmartMigrationMatcher.classify(emptyList<Pair<String, Double>>())
+                is SmartMigrationMatcher.Decision.NotFound
+            ) shouldBe true
     }
 
     @Test

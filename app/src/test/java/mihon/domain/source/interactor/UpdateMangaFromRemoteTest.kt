@@ -59,7 +59,12 @@ class UpdateMangaFromRemoteTest {
             fetchDetails: Boolean,
             fetchChapters: Boolean,
         ): SMangaUpdate = SMangaUpdate(
-            manga = { SManga.create().apply { url = "/m"; title = "" } },
+            manga = {
+                SManga.create().apply {
+                    url = "/m"
+                    title = ""
+                }
+            },
             chapters = chapters,
         )
 

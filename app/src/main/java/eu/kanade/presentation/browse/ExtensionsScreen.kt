@@ -297,21 +297,22 @@ private fun ExtensionContent(
                                             )
                                         }
                                     }
-                                } else
-                                // SY <--
-                                if (header.textRes == MR.strings.ext_updates_pending) {
-                                    {
-                                        Button(onClick = { onClickUpdateAll() }) {
-                                            Text(
-                                                text = stringResource(MR.strings.ext_update_all),
-                                                style = LocalTextStyle.current.copy(
-                                                    color = MaterialTheme.colorScheme.onPrimary,
-                                                ),
-                                            )
-                                        }
-                                    }
                                 } else {
-                                    {}
+                                    // SY <--
+                                    if (header.textRes == MR.strings.ext_updates_pending) {
+                                        {
+                                            Button(onClick = { onClickUpdateAll() }) {
+                                                Text(
+                                                    text = stringResource(MR.strings.ext_update_all),
+                                                    style = LocalTextStyle.current.copy(
+                                                        color = MaterialTheme.colorScheme.onPrimary,
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        {}
+                                    }
                                 }
                             ExtensionHeader(
                                 textRes = header.textRes,
@@ -341,13 +342,14 @@ private fun ExtensionContent(
                             // SY -->
                             if (selectionMode) {
                                 toggleSelection(item.key)
-                            } else
-                            // SY <--
-                            when (extension) {
-                                is Extension.Available -> onInstallExtension(extension)
-                                is Extension.Loaded -> onOpenExtension(extension)
-                                is Extension.NotLoaded -> {
-                                    notLoadedState = extension
+                            } else {
+                                // SY <--
+                                when (extension) {
+                                    is Extension.Available -> onInstallExtension(extension)
+                                    is Extension.Loaded -> onOpenExtension(extension)
+                                    is Extension.NotLoaded -> {
+                                        notLoadedState = extension
+                                    }
                                 }
                             }
                         },
@@ -617,7 +619,7 @@ private fun ExtensionSelectionBar(
             ) {
                 if (installCount > 0) {
                     TextButton(
-                        onClick = onInstall
+                        onClick = onInstall,
                     ) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Download,
@@ -632,7 +634,7 @@ private fun ExtensionSelectionBar(
                 }
                 if (updateCount > 0) {
                     TextButton(
-                        onClick = onUpdate
+                        onClick = onUpdate,
                     ) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Refresh,
@@ -673,7 +675,7 @@ private fun ExtensionSelectionBar(
                 }
                 if (uninstallCount > 0) {
                     TextButton(
-                        onClick = onUninstall
+                        onClick = onUninstall,
                     ) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Delete,

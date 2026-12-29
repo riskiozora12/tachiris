@@ -173,6 +173,7 @@ class TachiRisUpdateChecker(
             "https://api.github.com/repos/riskiozora12/tachiris/releases/latest"
         private const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
         private const val BATTERY_SAVER_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000L
+
         // Both names: releases up to 1.1.0 say "TachiRis x.y.z", newer
         // ones say "TachiRust x.y.z"; either marker must be recognised.
         private val VERSION_REGEX = Regex("""Tachi(?:Ris|Rust)\s+v?(\d+\.\d+\.\d+)""")
@@ -214,6 +215,7 @@ class TachiRisUpdateChecker(
 }
 
 // SY -->
+
 /**
  * optString that treats an explicit JSON null as missing. On Android 11
  * org.json returns the text "null" for an explicit null instead of the

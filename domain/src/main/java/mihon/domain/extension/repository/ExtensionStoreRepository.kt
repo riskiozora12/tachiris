@@ -27,6 +27,7 @@ interface ExtensionStoreRepository {
 }
 
 // SY -->
+
 /**
  * Listings from the stores that answered, plus the stores that did not.
  * A dead store is not an empty store: callers must not treat its extensions

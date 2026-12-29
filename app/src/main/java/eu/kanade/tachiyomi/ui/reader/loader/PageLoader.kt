@@ -36,6 +36,7 @@ abstract class PageLoader {
     open fun retryPage(page: ReaderPage) {}
 
     // SY -->
+
     /**
      * The viewer could not decode [page]'s image. Online loaders evict it
      * from the cache so reopening refetches instead of serving the same

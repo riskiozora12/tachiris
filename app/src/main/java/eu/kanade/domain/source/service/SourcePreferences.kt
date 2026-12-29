@@ -82,6 +82,7 @@ class SourcePreferences(
     )
 
     // SY -->
+
     /** Index URLs of extension stores the user switched off; their catalogs aren't fetched. */
     val disabledExtensionStores: Preference<Set<String>> = preferenceStore.getStringSet(
         Preference.appStateKey("disabled_extension_stores"),

@@ -113,6 +113,7 @@ object MangaMapper {
     )
 
     // SY -->
+
     /**
      * For the SY queries in manga.sq (getBySource, getAll, getMangasToSync,
      * getMangasModifiedSince) that do not select the tachiyomix 1.7 columns yet;

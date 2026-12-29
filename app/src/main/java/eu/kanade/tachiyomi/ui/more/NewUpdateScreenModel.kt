@@ -4,8 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.core.content.pm.PackageInfoCompat
 import androidx.compose.runtime.Immutable
+import androidx.core.content.ContextCompat
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
@@ -26,7 +27,6 @@ import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.newCachelessCallWithProgress
 import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.startActivityOrToast
-import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -236,6 +236,7 @@ class NewUpdateScreenModel(
 }
 
 // SY -->
+
 /**
  * An update apk is acceptable only as a strictly newer build of the same
  * package, sharing at least one signing certificate with the installed
@@ -259,6 +260,7 @@ internal fun isAcceptableUpdate(
 // SY <--
 
 // SY -->
+
 /**
  * Streams [input] to [target] with a hard size cap, verifying the
  * expected size and sha256 digest (GitHub asset digest) when known.

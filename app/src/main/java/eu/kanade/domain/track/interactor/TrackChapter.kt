@@ -79,6 +79,7 @@ class TrackChapter(
 }
 
 // SY -->
+
 /** 5-01: only a chapter beyond the refreshed remote progress may be pushed. */
 internal fun shouldPushChapterProgress(remoteLastChapterRead: Double, chapterNumber: Double): Boolean {
     return chapterNumber > remoteLastChapterRead

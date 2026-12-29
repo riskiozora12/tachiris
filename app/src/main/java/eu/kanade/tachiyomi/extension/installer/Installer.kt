@@ -139,6 +139,7 @@ abstract class Installer(private val service: Service) {
     }
 
     // SY -->
+
     /** Removes and returns every queued and in-flight entry. */
     protected fun drainEntries(): List<Entry> {
         val waiting = waitingInstall.exchange(null)

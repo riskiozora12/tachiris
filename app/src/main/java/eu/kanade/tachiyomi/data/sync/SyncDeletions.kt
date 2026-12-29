@@ -178,7 +178,7 @@ private suspend fun LocalLibrary.deleteCategories(tombstones: List<CategoryTombs
                 // SY --> P11-104: a dated tombstone older than (or as old as) the local edit loses;
                 // an undated legacy tombstone keeps deleting, as before.
                 ?.takeUnless { it.lastModifiedAt.isNotOlderThan(tombstone.actionTimeSeconds) }
-                // SY <--
+            // SY <--
         }
         .map { it.id }
         .distinct()
@@ -194,7 +194,7 @@ private suspend fun LocalLibrary.deleteSourceCategories(tombstones: List<SourceC
             local.firstOrNull { it.uid == tombstone.uid }
                 // SY --> P11-104: same time gate as categories.
                 ?.takeUnless { it.lastModifiedAt.isNotOlderThan(tombstone.actionTimeSeconds) }
-                // SY <--
+            // SY <--
         }
         .map { it.id }
         .distinct()

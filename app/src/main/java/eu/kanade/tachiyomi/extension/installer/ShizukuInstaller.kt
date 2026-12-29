@@ -137,6 +137,7 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
     override var ready = false
 
     // SY -->
+
     /**
      * Shizuku is unavailable or permission was denied: hand queued entries
      * to the system installer (with its Android prompt) instead of failing.

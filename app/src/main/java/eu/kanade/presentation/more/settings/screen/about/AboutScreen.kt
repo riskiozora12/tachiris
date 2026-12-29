@@ -121,42 +121,42 @@ fun AboutScreen() {
 
             // SY -->
             item {
-                    TextPreferenceWidget(
-                        title = stringResource(MR.strings.check_for_updates),
-                        widget = {
-                            AnimatedVisibility(visible = isCheckingUpdates) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(28.dp),
-                                    strokeWidth = 3.dp,
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.check_for_updates),
+                    widget = {
+                        AnimatedVisibility(visible = isCheckingUpdates) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(28.dp),
+                                strokeWidth = 3.dp,
+                            )
+                        }
+                    },
+                    onPreferenceClick = {
+                        if (!isCheckingUpdates) {
+                            scope.launch {
+                                isCheckingUpdates = true
+
+                                checkVersion(
+                                    context = context,
+                                    onAvailableUpdate = { update ->
+                                        val updateRoute = NewUpdateRoute(
+                                            versionName = update.version,
+                                            changelogInfo = update.info,
+                                            releaseLink = update.releaseLink,
+                                            downloadLink = update.downloadLink,
+                                            downloadDigest = update.downloadDigest,
+                                            downloadSize = update.downloadSize,
+                                        )
+                                        navigator.push(updateRoute)
+                                    },
+                                    onFinish = {
+                                        isCheckingUpdates = false
+                                    },
                                 )
                             }
-                        },
-                        onPreferenceClick = {
-                            if (!isCheckingUpdates) {
-                                scope.launch {
-                                    isCheckingUpdates = true
-
-                                    checkVersion(
-                                        context = context,
-                                        onAvailableUpdate = { update ->
-                                            val updateRoute = NewUpdateRoute(
-                                                versionName = update.version,
-                                                changelogInfo = update.info,
-                                                releaseLink = update.releaseLink,
-                                                downloadLink = update.downloadLink,
-                                                downloadDigest = update.downloadDigest,
-                                                downloadSize = update.downloadSize,
-                                            )
-                                            navigator.push(updateRoute)
-                                        },
-                                        onFinish = {
-                                            isCheckingUpdates = false
-                                        },
-                                    )
-                                }
-                            }
-                        },
-                    )
+                        }
+                    },
+                )
             }
             // SY <--
 
@@ -276,8 +276,6 @@ fun AboutScreen() {
                     onPreferenceClick = { navigator.push(OpenSourceLicensesRoute) },
                 )
             }
-
-
         }
     }
 
@@ -289,6 +287,7 @@ fun AboutScreen() {
 }
 
 // SY -->
+
 /**
  * Checks our GitHub release for a newer TachiRust and prompts when found.
  */

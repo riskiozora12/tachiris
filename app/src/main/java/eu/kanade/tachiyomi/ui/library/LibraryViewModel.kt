@@ -8,6 +8,7 @@ import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastMap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -116,7 +117,6 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.GetTracksPerManga
 import tachiyomi.domain.track.model.Track
-import dev.icerock.moko.resources.StringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.source.local.LocalSource
@@ -1328,9 +1328,9 @@ class LibraryViewModel(
 
             else -> emptyMap()
         }
-        // CATLIB-01: order alone is not unique across groupings; without the
-        // id tie-break, TreeMap treats same-order groups as one key.
-        .toSortedMap(compareBy<Category> { it.order }.thenBy { it.id })
+            // CATLIB-01: order alone is not unique across groupings; without the
+            // id tie-break, TreeMap treats same-order groups as one key.
+            .toSortedMap(compareBy<Category> { it.order }.thenBy { it.id })
             .mapValues { (_, libraryItem) -> libraryItem.fastMap { it.id } }
     }
 

@@ -20,11 +20,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
-import tachiyomi.core.common.i18n.stringResource
-import tachiyomi.i18n.MR
 import okhttp3.OkHttpClient
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.track.interactor.UpsertTrack
+import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 abstract class BaseTracker(

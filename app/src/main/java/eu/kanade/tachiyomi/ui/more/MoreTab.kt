@@ -30,8 +30,8 @@ import mihon.core.navigation.AboutRoute
 import mihon.core.navigation.BatchAddRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.DownloadQueueRoute
-import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.DuplicateMergeRoute
+import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.LocalRecommendationsRoute
 import mihon.core.navigation.StatsRoute
 import mihon.presentation.core.util.isTabletUi

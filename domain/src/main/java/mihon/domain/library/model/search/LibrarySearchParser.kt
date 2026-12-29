@@ -10,6 +10,7 @@ class LibrarySearchParser(private val tokens: List<LibrarySearchLexer.Token>) {
         const val MAX_DEPTH = 64
         const val MAX_QUERY_LENGTH = 8192
     }
+
     // SY <--
     private var index = 0
 

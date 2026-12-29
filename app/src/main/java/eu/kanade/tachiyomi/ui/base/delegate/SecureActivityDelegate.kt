@@ -181,7 +181,7 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
                         (incognitoMode || incognitoExtensions.isNotEmpty())
                     )
         }
-        // SY <--
+            // SY <--
             .onEach(activity.window::setSecureScreen)
             .launchIn(activity.lifecycleScope)
     }
@@ -191,7 +191,7 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
         val pinSet = securityPreferences.pinLockHash.get().isNotEmpty()
         if (!securityPreferences.useAuthenticator.get() && !pinSet) return
         if (pinSet || activity.isAuthenticationSupported()) {
-        // SY <--
+            // SY <--
             if (!SecureActivityDelegate.requireUnlock) return
             activity.startActivity(Intent(activity, UnlockActivity::class.java))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -207,6 +207,7 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
 }
 
 // SY -->
+
 /**
  * Whether an intent action handled by MainActivity must wait for the app
  * lock. These actions resolve URLs, insert into the database, parse backup

@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.network
 import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Error
 import com.apollographql.apollo.api.Operation
+import com.apollographql.apollo.exception.ApolloException
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
@@ -14,7 +15,7 @@ class ApolloExtensionsTest {
     private fun response(
         data: Operation.Data?,
         errors: List<Error>? = null,
-        exception: Exception? = null,
+        exception: ApolloException? = null,
     ): ApolloResponse<Operation.Data> {
         val response = mockk<ApolloResponse<Operation.Data>>()
         every { response.data } returns data

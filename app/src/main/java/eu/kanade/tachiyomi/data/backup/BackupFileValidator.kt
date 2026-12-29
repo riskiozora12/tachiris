@@ -25,7 +25,7 @@ class BackupFileValidator(
             // Decode entries in full, not just tracking: corrupt chapters or
             // history must be rejected here, before a restore starts.
             backupDecoder.decodeMetadata(uri, BackupManga.serializer(), password = password) { manga ->
-            // SY <--
+                // SY <--
                 manga.tracking.mapTo(trackerIds) { it.syncId }
             }.backup
         } catch (e: Exception) {
@@ -63,5 +63,4 @@ class BackupFileValidator(
         val missingSources: List<String>,
         val missingTrackers: List<String>,
     )
-
 }

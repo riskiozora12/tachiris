@@ -128,122 +128,122 @@ fun SourcesScreen(
         )
         else -> {
             Box(Modifier.fillMaxSize()) {
-            // SY -->
-            // Letter rail on the right, same as the library, once there
-            // are enough sources for it to help
-            val sourceTitles = remember(state.items) {
-                state.items.map { model ->
-                    (model as? SourceUiModel.Item)?.source?.visualName
-                }
-            }
-            val sourceSections = remember(sourceTitles) { fastScrollSectionsFor(sourceTitles) }
-            // SY <--
-            FastScrollLazyColumn(
                 // SY -->
-                sections = sourceSections,
-                sectionLabelAt = { index ->
-                    sourceTitles.getOrNull(index)?.let { fastScrollLabel(it) }
-                },
-                // SY <--
-                contentPadding = contentPadding + topSmallPaddingValues +
-                    // SY -->
-                    if (selectionMode) PaddingValues(bottom = 132.dp) else PaddingValues(0.dp),
-                // SY <--
-            ) {
-                items(
-                    items = state.items,
-                    contentType = {
-                        when (it) {
-                            is SourceUiModel.Header -> "header"
-                            is SourceUiModel.Item -> "item"
-                        }
-                    },
-                    key = {
-                        // SY -->
-                        when (it) {
-                            is SourceUiModel.Header -> it.key
-                            is SourceUiModel.Item ->
-                                if (it.categoryId != null) {
-                                    "source-${it.categoryId}-${it.source.key()}"
-                                } else {
-                                    "source-${it.source.key()}"
-                                }
-                        }
-                        // SY <--
-                    },
-                ) { model ->
-                    when (model) {
-                        is SourceUiModel.Header -> {
-                            SourceHeader(
-                                modifier = Modifier.animateItem(),
-                                language = model.language,
-                                // SY -->
-                                isCategory = model.isCategory,
-                                count = model.count,
-                                onLongClick = model.categoryId?.let { id -> { onLongClickCategoryHeader(id) } },
-                                // SY <--
-                            )
-                        }
-                        is SourceUiModel.Item -> SourceItem(
-                            modifier = Modifier.animateItem(),
-                            source = model.source,
-                            // SY -->
-                            showLatest = state.showLatest,
-                            showPin = state.showPin,
-                            contentWarning = state.contentWarnings[model.source.id],
-                            selected = model.source.id in selectedIds,
-                            selectionMode = selectionMode,
-                            // SY <--
-                            onClickItem = { source, listing ->
-                                // SY -->
-                                if (selectionMode) {
-                                    toggleSelection(source.id)
-                                } else {
-                                    // SY <--
-                                    onClickItem(source, listing)
-                                    // SY -->
-                                }
-                                // SY <--
-                            },
-                            // SY -->
-                            onLongClickItem = { toggleSelection(it.id) },
-                            // SY <--
-                            onClickPin = onClickPin,
-                        )
+                // Letter rail on the right, same as the library, once there
+                // are enough sources for it to help
+                val sourceTitles = remember(state.items) {
+                    state.items.map { model ->
+                        (model as? SourceUiModel.Item)?.source?.visualName
                     }
                 }
-            }
-            // SY -->
-            if (selectionMode) {
-                val allPinned = selectedSources.isNotEmpty() &&
-                    selectedSources.all { Pin.Pinned in it.pin }
-                SourceSelectionBar(
-                    selectedCount = selectedSources.size,
-                    allPinned = allPinned,
-                    showOptions = selectedSources.size == 1,
-                    onSelectAll = { selectedIds = allSources.mapTo(mutableSetOf()) { it.id } },
-                    onClearSelection = { selectedIds = emptySet() },
-                    onTogglePin = {
-                        onSetPinned(selectedSources, !allPinned)
-                        selectedIds = emptySet()
+                val sourceSections = remember(sourceTitles) { fastScrollSectionsFor(sourceTitles) }
+                // SY <--
+                FastScrollLazyColumn(
+                    // SY -->
+                    sections = sourceSections,
+                    sectionLabelAt = { index ->
+                        sourceTitles.getOrNull(index)?.let { fastScrollLabel(it) }
                     },
-                    onHide = { showHideDialog = true },
-                    onUninstall = { showUninstallDialog = true },
-                    onCategories = { showCategoriesDialog = true },
-                    onOptions = {
-                        selectedSources.singleOrNull()?.let(onLongClickItem)
-                        selectedIds = emptySet()
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = MaterialTheme.padding.medium)
-                        .padding(
-                            bottom = contentPadding.calculateBottomPadding() +
-                                MaterialTheme.padding.small,
-                        ),
-                )
-            }
-            // SY <--
+                    // SY <--
+                    contentPadding = contentPadding + topSmallPaddingValues +
+                        // SY -->
+                        if (selectionMode) PaddingValues(bottom = 132.dp) else PaddingValues(0.dp),
+                    // SY <--
+                ) {
+                    items(
+                        items = state.items,
+                        contentType = {
+                            when (it) {
+                                is SourceUiModel.Header -> "header"
+                                is SourceUiModel.Item -> "item"
+                            }
+                        },
+                        key = {
+                            // SY -->
+                            when (it) {
+                                is SourceUiModel.Header -> it.key
+                                is SourceUiModel.Item ->
+                                    if (it.categoryId != null) {
+                                        "source-${it.categoryId}-${it.source.key()}"
+                                    } else {
+                                        "source-${it.source.key()}"
+                                    }
+                            }
+                            // SY <--
+                        },
+                    ) { model ->
+                        when (model) {
+                            is SourceUiModel.Header -> {
+                                SourceHeader(
+                                    modifier = Modifier.animateItem(),
+                                    language = model.language,
+                                    // SY -->
+                                    isCategory = model.isCategory,
+                                    count = model.count,
+                                    onLongClick = model.categoryId?.let { id -> { onLongClickCategoryHeader(id) } },
+                                    // SY <--
+                                )
+                            }
+                            is SourceUiModel.Item -> SourceItem(
+                                modifier = Modifier.animateItem(),
+                                source = model.source,
+                                // SY -->
+                                showLatest = state.showLatest,
+                                showPin = state.showPin,
+                                contentWarning = state.contentWarnings[model.source.id],
+                                selected = model.source.id in selectedIds,
+                                selectionMode = selectionMode,
+                                // SY <--
+                                onClickItem = { source, listing ->
+                                    // SY -->
+                                    if (selectionMode) {
+                                        toggleSelection(source.id)
+                                    } else {
+                                        // SY <--
+                                        onClickItem(source, listing)
+                                        // SY -->
+                                    }
+                                    // SY <--
+                                },
+                                // SY -->
+                                onLongClickItem = { toggleSelection(it.id) },
+                                // SY <--
+                                onClickPin = onClickPin,
+                            )
+                        }
+                    }
+                }
+                // SY -->
+                if (selectionMode) {
+                    val allPinned = selectedSources.isNotEmpty() &&
+                        selectedSources.all { Pin.Pinned in it.pin }
+                    SourceSelectionBar(
+                        selectedCount = selectedSources.size,
+                        allPinned = allPinned,
+                        showOptions = selectedSources.size == 1,
+                        onSelectAll = { selectedIds = allSources.mapTo(mutableSetOf()) { it.id } },
+                        onClearSelection = { selectedIds = emptySet() },
+                        onTogglePin = {
+                            onSetPinned(selectedSources, !allPinned)
+                            selectedIds = emptySet()
+                        },
+                        onHide = { showHideDialog = true },
+                        onUninstall = { showUninstallDialog = true },
+                        onCategories = { showCategoriesDialog = true },
+                        onOptions = {
+                            selectedSources.singleOrNull()?.let(onLongClickItem)
+                            selectedIds = emptySet()
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = MaterialTheme.padding.medium)
+                            .padding(
+                                bottom = contentPadding.calculateBottomPadding() +
+                                    MaterialTheme.padding.small,
+                            ),
+                    )
+                }
+                // SY <--
             }
         }
     }
@@ -561,29 +561,29 @@ private fun SourceItem(
                 Checkbox(checked = selected, onCheckedChange = null)
             } else {
                 // SY <--
-            // SY -->
-            contentWarning?.label?.let { label ->
-                ExtensionPill(text = stringResource(label.title), color = label.color)
-            }
-            // SY <--
-            if (source.supportsLatest /* SY --> */ && showLatest /* SY <-- */) {
-                TextButton(onClick = { onClickItem(source, Listing.Latest) }) {
-                    Text(
-                        text = stringResource(MR.strings.latest),
-                        style = LocalTextStyle.current.copy(
-                            color = MaterialTheme.colorScheme.primary,
-                        ),
+                // SY -->
+                contentWarning?.label?.let { label ->
+                    ExtensionPill(text = stringResource(label.title), color = label.color)
+                }
+                // SY <--
+                if (source.supportsLatest /* SY --> */ && showLatest /* SY <-- */) {
+                    TextButton(onClick = { onClickItem(source, Listing.Latest) }) {
+                        Text(
+                            text = stringResource(MR.strings.latest),
+                            style = LocalTextStyle.current.copy(
+                                color = MaterialTheme.colorScheme.primary,
+                            ),
+                        )
+                    }
+                }
+                // SY -->
+                if (showPin) {
+                    SourcePinButton(
+                        isPinned = Pin.Pinned in source.pin,
+                        onClick = { onClickPin(source) },
                     )
                 }
-            }
-            // SY -->
-            if (showPin) {
-                SourcePinButton(
-                    isPinned = Pin.Pinned in source.pin,
-                    onClick = { onClickPin(source) },
-                )
-            }
-            // SY -->
+                // SY -->
             }
             // SY <--
         },
