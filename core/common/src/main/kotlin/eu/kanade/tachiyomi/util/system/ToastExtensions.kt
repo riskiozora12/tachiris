@@ -21,11 +21,10 @@ fun Context.toast(
     block: (Toast) -> Unit = {},
 ) {
     val app = applicationContext
-    val show = {
-        Toast.makeText(app, text.orEmpty(), duration).also {
-            block(it)
-            it.show()
-        }
+    val show: () -> Unit = {
+        val toast = Toast.makeText(app, text.orEmpty(), duration)
+        block(toast)
+        toast.show()
     }
     if (Looper.myLooper() == Looper.getMainLooper()) {
         show()
