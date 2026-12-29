@@ -71,7 +71,7 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
             logcat(LogPriority.WARN) { "Ignored Bangumi OAuth callback without a pending login" }
             return
         }
-        trackerManager.bangumi.login(code, pending.codeVerifier)
+        trackerManager.bangumi.loginWithCode(code, pending.codeVerifier)
     }
     // SY <--
 
@@ -146,7 +146,7 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
             logcat(LogPriority.WARN) { "Ignored Shikimori OAuth callback without a pending login" }
             return
         }
-        trackerManager.shikimori.login(code, pending.codeVerifier)
+        trackerManager.shikimori.loginWithCode(code, pending.codeVerifier)
     }
 
     private suspend fun handleHikka(reference: String?, state: String?) {
