@@ -53,7 +53,7 @@ open /* SY <-- */ class NetworkHelper(
             // Network level: runs after extension interceptors, guards the
             // Cloudflare retry user agent (API5-05)
             .addNetworkInterceptor(CloudflareRetryGuardInterceptor(::defaultUserAgentProvider))
-        // SY <--
+            // SY <--
             // Manual Cookie/Authorization headers must not follow redirects
             // to a different host (OkHttp only strips Authorization itself
             // for its own redirect handling of that header).

@@ -28,6 +28,7 @@ object WebViewUtil {
     /** Major version of the installed WebView engine, or null when it cannot be read. */
     @Volatile
     private var cachedChromeVersion: Int? = null
+
     @Volatile
     private var chromeVersionRead = false
 

@@ -40,6 +40,7 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
     ).use { block(generateSequence { it.getNextEntry() }) }
 
     // SY -->
+
     /**
      * Every entry's name and uncompressed size, read back in full. Throws on a
      * truncated or unreadable archive instead of reporting what the header

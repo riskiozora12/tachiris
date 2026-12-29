@@ -8,14 +8,14 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import mihon.app.di.appGraph
 import org.json.JSONArray
 import org.json.JSONObject
-import mihon.app.di.appGraph
 import java.io.File
 
 /*
@@ -337,6 +337,7 @@ object CustomThemeStore {
 }
 
 // SY -->
+
 /**
  * optString that treats an explicit JSON null as missing. On Android 11
  * org.json returns the text "null" for an explicit null instead of the

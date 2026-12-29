@@ -22,7 +22,10 @@ class LibrarySearchParser(private val tokens: List<LibrarySearchLexer.Token>) {
         val nodes = mutableListOf<QueryNode>()
         while (index < tokens.size) {
             // Stray closing parens must not swallow the rest of the query.
-            if (peek() is LibrarySearchLexer.Token.RParen) { advance(); continue }
+            if (peek() is LibrarySearchLexer.Token.RParen) {
+                advance()
+                continue
+            }
             nodes.add(parseOr(0))
         }
         val filtered = nodes.filter { it !is EmptyQueryNode }.distinct().take(MAX_TERMS)

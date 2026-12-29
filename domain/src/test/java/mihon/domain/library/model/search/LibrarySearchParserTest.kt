@@ -99,6 +99,7 @@ class LibrarySearchParserTest {
             ),
         )
     }
+
     @Test
     fun `empty or branch does not match everything`() {
         QueryNode.from("action ||") shouldBe GeneralQueryNode("action", false)

@@ -110,23 +110,48 @@ object LibrarySearchLexer {
             val c = input[i]
             if (quote != null) {
                 out.append(c)
-                if (c == '\\' && i + 1 < input.length) { out.append(input[++i]) }
-                else if (c == quote) quote = null
-                i++; continue
+                if (c == '\\' && i + 1 < input.length) {
+                    out.append(input[++i])
+                } else if (c == quote) {
+                    quote = null
+                }
+                i++
+                continue
             }
             when {
-                c == '"' || c == '\'' -> { quote = c; out.append(c); i++ }
-                c == '\\' && i + 1 < input.length -> { out.append(c); out.append(input[i + 1]); i += 2 }
+                c == '"' || c == '\'' -> {
+                    quote = c
+                    out.append(c)
+                    i++
+                }
+                c == '\\' && i + 1 < input.length -> {
+                    out.append(c)
+                    out.append(input[i + 1])
+                    i += 2
+                }
                 input.startsWith("||", i) || input.startsWith("&&", i) -> {
-                    out.append(' ').append(input.substring(i, i + 2)).append(' '); i += 2
+                    out.append(' ').append(input.substring(i, i + 2)).append(' ')
+                    i += 2
                 }
                 // word operators OR / AND / NOT as standalone words
-                (c == 'O' || c == 'A' || c == 'N') && isWordAt(input, i, "OR") -> { out.append(" || "); i += 2 }
-                (c == 'A') && isWordAt(input, i, "AND") -> { out.append(" && "); i += 3 }
-                (c == 'N') && isWordAt(input, i, "NOT") -> { out.append(" -"); i += 3 }
+                (c == 'O' || c == 'A' || c == 'N') && isWordAt(input, i, "OR") -> {
+                    out.append(" || ")
+                    i += 2
+                }
+                (c == 'A') && isWordAt(input, i, "AND") -> {
+                    out.append(" && ")
+                    i += 3
+                }
+                (c == 'N') && isWordAt(input, i, "NOT") -> {
+                    out.append(" -")
+                    i += 3
+                }
                 // `- term` negation with a space
                 c == '-' && (out.isEmpty() || out.last() in " \t(,") &&
-                    i + 1 < input.length && input[i + 1] == ' ' -> { out.append('-'); i += 2 }
+                    i + 1 < input.length && input[i + 1] == ' ' -> {
+                    out.append('-')
+                    i += 2
+                }
                 // `field: value` and `field>= value`: drop spaces after : or comparator
                 c == ':' && i + 1 < input.length && input[i + 1] == ' ' &&
                     out.isNotEmpty() && (out.last().isLetterOrDigit() || out.last() == '_') &&
@@ -135,17 +160,25 @@ object LibrarySearchLexer {
                     !Regex("-?[a-zA-Z_][a-zA-Z0-9_]*:").matches(
                         input.substring(i + 1).trimStart().substringBefore(' '),
                     ) -> {
-                    out.append(':'); i++
+                    out.append(':')
+                    i++
                     while (i < input.length && input[i] == ' ') i++
                 }
                 (c == '>' || c == '<' || c == '=') -> {
-                    out.append(c); i++
-                    if (i < input.length && input[i] == '=') { out.append('='); i++ }
+                    out.append(c)
+                    i++
+                    if (i < input.length && input[i] == '=') {
+                        out.append('=')
+                        i++
+                    }
                     var j = i
                     while (j < input.length && input[j] == ' ') j++
                     if (j > i && j < input.length && (input[j].isDigit() || input[j] == '"' || input[j] == '\'')) i = j
                 }
-                else -> { out.append(c); i++ }
+                else -> {
+                    out.append(c)
+                    i++
+                }
             }
         }
         return out.toString()
