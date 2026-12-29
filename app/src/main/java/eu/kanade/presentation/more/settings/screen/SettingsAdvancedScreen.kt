@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
+import androidx.fragment.app.FragmentActivity
 import androidx.core.text.HtmlCompat
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.service.SourcePreferences.DataSaver
@@ -33,6 +34,7 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.download.normalizeDirName
 import eu.kanade.tachiyomi.data.maintenance.DatabaseMaintenanceWorker
 import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.network.PREF_DOH_360
@@ -48,7 +50,7 @@ import eu.kanade.tachiyomi.network.PREF_DOH_QUAD101
 import eu.kanade.tachiyomi.network.PREF_DOH_QUAD9
 import eu.kanade.tachiyomi.network.PREF_DOH_SHECAN
 import eu.kanade.tachiyomi.source.AndroidSourceManager
-import eu.kanade.tachiyomi.util.storage.DiskUtil
+import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
 import eu.kanade.tachiyomi.util.system.isDebugBuildType
 import eu.kanade.tachiyomi.util.system.isPreviewBuildType
 import eu.kanade.tachiyomi.util.system.isShizukuInstalled
@@ -116,7 +118,11 @@ data object SettingsAdvancedScreen : SearchableSettings {
                     }
                 },
             ),
-            /* SY --> Preference.PreferenceItem.SwitchPreference(
+            // SY -->
+            // Shown in every build type: a restored verbose_logging=true
+            // used to keep logging headers with no way to turn it off in
+            // release (P10-802).
+            Preference.PreferenceItem.SwitchPreference(
                 preference = networkPreferences.verboseLogging,
                 title = stringResource(MR.strings.pref_verbose_logging),
                 subtitle = stringResource(MR.strings.pref_verbose_logging_summary),
@@ -124,7 +130,8 @@ data object SettingsAdvancedScreen : SearchableSettings {
                     context.toast(MR.strings.requires_app_restart)
                     true
                 },
-            ), SY <-- */
+            ),
+            // SY <--
             Preference.PreferenceItem.SwitchPreference(
                 preference = networkPreferences.redactSensitiveHeaders,
                 title = stringResource(MR.strings.pref_redact_sensitive_headers),
@@ -639,7 +646,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
     @Composable
     fun CleanupDownloadsDialog(
         onDismissRequest: () -> Unit,
-        onCleanupDownloads: (removeRead: Boolean, removeNonFavorite: Boolean) -> Unit,
+        onCleanupDownloads: (removeOrphan: Boolean, removeRead: Boolean, removeNonFavorite: Boolean) -> Unit,
     ) {
         val context = LocalContext.current
         val options = remember { context.resources.getStringArray(R.array.clean_up_downloads).toList() }
@@ -653,15 +660,14 @@ data object SettingsAdvancedScreen : SearchableSettings {
             title = { Text(text = stringResource(SYMR.strings.clean_up_downloaded_chapters)) },
             text = {
                 LazyColumn {
-                    options.forEachIndexed { index, option ->
+                    options.forEach { option ->
                         item {
                             LabeledCheckbox(
                                 label = option,
-                                // Orphaned downloads (index 0) are always cleaned and
-                                // cannot be unchecked; show that honestly as disabled
-                                // instead of a toggle that does nothing.
-                                checked = index == 0 || selection.contains(option),
-                                enabled = index != 0,
+                                // Every destructive option, orphaned downloads
+                                // (index 0) included, starts unchecked: deleting
+                                // whole manga folders must be opted into (P10-701).
+                                checked = selection.contains(option),
                                 onCheckedChange = {
                                     when (it) {
                                         true -> selection.add(option)
@@ -679,9 +685,10 @@ data object SettingsAdvancedScreen : SearchableSettings {
             confirmButton = {
                 TextButton(
                     onClick = {
+                        val removeOrphan = options[0] in selection
                         val removeRead = options[1] in selection
                         val removeNonFavorite = options[2] in selection
-                        onCleanupDownloads(removeRead, removeNonFavorite)
+                        onCleanupDownloads(removeOrphan, removeRead, removeNonFavorite)
                     },
                 ) {
                     Text(text = stringResource(MR.strings.action_ok))
@@ -702,7 +709,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
         if (dialogOpen) {
             CleanupDownloadsDialog(
                 onDismissRequest = { dialogOpen = false },
-                onCleanupDownloads = { removeRead, removeNonFavorite ->
+                onCleanupDownloads = { removeOrphan, removeRead, removeNonFavorite ->
                     dialogOpen = false
                     if (job?.isActive == true) return@CleanupDownloadsDialog
                     context.toast(SYMR.strings.starting_cleanup)
@@ -712,18 +719,27 @@ data object SettingsAdvancedScreen : SearchableSettings {
                         var foldersCleared = 0
                         context.appGraph.sourceManager.getOnlineSources().forEach { source ->
                             val mangaFolders = downloadManager.getMangaFolders(source)
-                            val sourceManga = mangaList
-                                .asSequence()
-                                .filter { it.source == source.id }
-                                .map { it to DiskUtil.buildValidFilename(it.ogTitle) }
-                                .toList()
+                            // Match every folder name a manga may have downloaded
+                            // under (either non-ASCII filename setting), compared
+                            // case/unicode-normalized like chapter folders. Matching
+                            // only the plain title deleted hex-encoded folders of
+                            // manga still in the library as "orphans" (P10-701).
+                            val sourceMangaByFolderName = buildMap {
+                                mangaList
+                                    .filter { it.source == source.id }
+                                    .forEach { manga ->
+                                        downloadManager.getMangaDirNames(manga.ogTitle).forEach { folderName ->
+                                            putIfAbsent(normalizeDirName(folderName), manga)
+                                        }
+                                    }
+                            }
 
                             mangaFolders.forEach mangaFolder@{ mangaFolder ->
-                                val manga =
-                                    sourceManga.find { (_, folderName) ->
-                                        folderName == mangaFolder.name
-                                    }?.first
+                                val manga = mangaFolder.name?.let {
+                                    sourceMangaByFolderName[normalizeDirName(it)]
+                                }
                                 if (manga == null) {
+                                    if (!removeOrphan) return@mangaFolder
                                     // download is orphaned delete it
                                     foldersCleared += 1 + (
                                         mangaFolder.listFiles()
@@ -926,6 +942,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
                 ),
                 kotlin.run {
                     var enableEncryptDatabase by rememberSaveable { mutableStateOf(false) }
+                    val scope = rememberCoroutineScope()
 
                     if (enableEncryptDatabase) {
                         val dismiss = { enableEncryptDatabase = false }
@@ -951,7 +968,15 @@ data object SettingsAdvancedScreen : SearchableSettings {
                                 TextButton(
                                     onClick = {
                                         dismiss()
-                                        securityPreferences.encryptDatabase.set(true)
+                                        // Toggling database encryption re-authenticates (P10-202).
+                                        scope.launch {
+                                            val authenticated = (context as FragmentActivity).authenticate(
+                                                title = context.stringResource(SYMR.strings.encrypt_database),
+                                            )
+                                            if (authenticated) {
+                                                securityPreferences.encryptDatabase.set(true)
+                                            }
+                                        }
                                     },
                                 ) {
                                     Text(text = stringResource(MR.strings.action_ok))
@@ -968,7 +993,9 @@ data object SettingsAdvancedScreen : SearchableSettings {
                                 enableEncryptDatabase = true
                                 false
                             } else {
-                                true
+                                (context as FragmentActivity).authenticate(
+                                    title = context.stringResource(SYMR.strings.encrypt_database),
+                                )
                             }
                         },
                     )

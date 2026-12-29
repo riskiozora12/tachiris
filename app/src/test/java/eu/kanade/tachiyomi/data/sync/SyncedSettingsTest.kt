@@ -122,6 +122,12 @@ class SyncedSettingsTest {
                 BackupPreference("ext_updates_count", IntPreferenceValue(4)),
                 BackupPreference("extension_installer", StringPreferenceValue("SHIZUKU")),
                 BackupPreference("sync_etag", StringPreferenceValue("seq=9")),
+                // P10-201: this device's lock must not travel to other devices.
+                BackupPreference("use_biometric_lock", StringPreferenceValue("false")),
+                BackupPreference("lock_app_after", IntPreferenceValue(-1)),
+                BackupPreference("secure_screen_v2", StringPreferenceValue("NEVER")),
+                BackupPreference("hide_notification_content", StringPreferenceValue("false")),
+                BackupPreference("encryption_type", StringPreferenceValue("ZIP_STANDARD")),
                 BackupPreference("theme", StringPreferenceValue("dark")),
             ),
             sourcePreferences = listOf(BackupSourcePreferences("source_7", listOf(BackupPreference("sync_etag", StringPreferenceValue("x"))))),

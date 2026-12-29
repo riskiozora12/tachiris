@@ -46,6 +46,7 @@ import eu.kanade.tachiyomi.ui.security.PinLock
 import eu.kanade.tachiyomi.util.storage.CbzCrypto
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.isAuthenticationSupported
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import mihon.core.navigation.BiometricTimesRoute
@@ -102,6 +103,12 @@ data object SettingsSecurityScreen : SearchableSettings {
         val scope = rememberCoroutineScope()
         val isCbzPasswordSet by remember { cbzCrypto.isPasswordSetState(scope) }.collectAsState()
         val passwordProtectDownloads by securityPreferences.passwordProtectDownloads.collectAsState()
+        // Sensitive security changes re-authenticate first, like the
+        // biometric toggle already did (P10-202). authenticate() passes
+        // when the device has no credential to check against.
+        val authenticate: suspend (StringResource) -> Boolean = { titleRes ->
+            (context as FragmentActivity).authenticate(title = context.stringResource(titleRes))
+        }
         // SY <--
 
         return Preference.PreferenceGroup(
@@ -143,10 +150,19 @@ data object SettingsSecurityScreen : SearchableSettings {
                             currentHash = pinHash,
                             onDismissRequest = { dialogOpen = false },
                             onSave = { newPin ->
-                                securityPreferences.pinLockHash.set(
-                                    if (newPin == null) "" else PinLock.hash(newPin),
-                                )
                                 dialogOpen = false
+                                scope.launch {
+                                    // Setting the first PIN needs re-authentication;
+                                    // changing/removing already verifies the old PIN.
+                                    if (pinHash.isEmpty() && newPin != null &&
+                                        !authenticate(SYMR.strings.pin_lock)
+                                    ) {
+                                        return@launch
+                                    }
+                                    securityPreferences.pinLockHash.set(
+                                        if (newPin == null) "" else PinLock.hash(newPin),
+                                    )
+                                }
                             },
                         )
                     }
@@ -178,7 +194,12 @@ data object SettingsSecurityScreen : SearchableSettings {
                     preference = securityPreferences.passwordProtectDownloads,
                     title = stringResource(SYMR.strings.password_protect_downloads),
                     subtitle = stringResource(SYMR.strings.password_protect_downloads_summary),
-                    visible = isCbzPasswordSet,
+                    // Visible while stuck on without a password on this device
+                    // (P10-204), so the state can be seen and switched off.
+                    visible = isCbzPasswordSet || passwordProtectDownloads,
+                    onValueChanged = {
+                        if (!it) authenticate(SYMR.strings.password_protect_downloads) else true
+                    },
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = securityPreferences.encryptionType,
@@ -186,7 +207,13 @@ data object SettingsSecurityScreen : SearchableSettings {
                     entries = SecurityPreferences.EncryptionType.entries
                         .associateWith { stringResource(it.titleRes) },
                     visible = passwordProtectDownloads,
-
+                    onValueChanged = { newType ->
+                        if (isEncryptionDowngrade(securityPreferences.encryptionType.get(), newType)) {
+                            authenticate(SYMR.strings.encryption_type)
+                        } else {
+                            true
+                        }
+                    },
                 ),
                 kotlin.run {
                     var dialogOpen by remember { mutableStateOf(false) }
@@ -204,15 +231,24 @@ data object SettingsSecurityScreen : SearchableSettings {
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(SYMR.strings.set_cbz_zip_password),
                         onClick = {
-                            dialogOpen = true
+                            scope.launch {
+                                if (authenticate(SYMR.strings.set_cbz_zip_password)) {
+                                    dialogOpen = true
+                                }
+                            }
                         },
                     )
                 },
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(SYMR.strings.delete_cbz_archive_password),
                     onClick = {
-                        cbzCrypto.deleteKeyCbz()
-                        securityPreferences.cbzPassword.set("")
+                        scope.launch {
+                            if (authenticate(SYMR.strings.delete_cbz_archive_password)) {
+                                cbzCrypto.deleteKeyCbz()
+                                securityPreferences.cbzPassword.set("")
+                                securityPreferences.passwordProtectDownloads.set(false)
+                            }
+                        }
                     },
                     visible = isCbzPasswordSet,
                 ),
@@ -517,3 +553,16 @@ private val LockAfterValues = listOf(
     10,
     -1, // Never
 )
+
+// SY -->
+internal fun encryptionStrength(type: SecurityPreferences.EncryptionType): Int = when (type) {
+    SecurityPreferences.EncryptionType.AES_256 -> 3
+    SecurityPreferences.EncryptionType.AES_128 -> 2
+    SecurityPreferences.EncryptionType.ZIP_STANDARD -> 1
+}
+
+internal fun isEncryptionDowngrade(
+    current: SecurityPreferences.EncryptionType,
+    new: SecurityPreferences.EncryptionType,
+): Boolean = encryptionStrength(new) < encryptionStrength(current)
+// SY <--

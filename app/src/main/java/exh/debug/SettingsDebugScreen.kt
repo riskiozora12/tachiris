@@ -27,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -121,6 +122,10 @@ fun FunctionList(
     Box(Modifier.fillMaxSize()) {
         var running by remember { mutableStateOf(false) }
         var result by remember { mutableStateOf<Pair<String, String>?>(null) }
+        // Every debug function is confirmed first: several are destructive
+        // (logout trackers, clear saved searches, cancel all jobs) and this
+        // menu ships in release builds (P10-801).
+        var pendingFunction by remember { mutableStateOf<Pair<KFunction<*>, String>?>(null) }
         ScrollbarLazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = paddingValues +
@@ -138,19 +143,7 @@ fun FunctionList(
             items(functions) { (func, name) ->
                 TextPreferenceWidget(
                     title = name,
-                    onPreferenceClick = {
-                        scope.launch(Dispatchers.Default) {
-                            val text = try {
-                                running = true
-                                "Function returned result:\n\n${func.call(debugFunctions)}"
-                            } catch (e: Exception) {
-                                "Function threw exception:\n\n${Log.getStackTraceString(e)}"
-                            } finally {
-                                running = false
-                            }
-                            result = name to text
-                        }
-                    },
+                    onPreferenceClick = { pendingFunction = func to name },
                 )
             }
             item {
@@ -204,6 +197,45 @@ fun FunctionList(
             ) {
                 CircularProgressIndicator()
             }
+        }
+
+        pendingFunction?.let { (func, name) ->
+            AlertDialog(
+                onDismissRequest = { pendingFunction = null },
+                title = { Text(text = name) },
+                text = {
+                    Text(
+                        text = "Run this debug function? Some of them change or delete " +
+                            "library data, log out trackers, or cancel scheduled jobs. " +
+                            "This cannot be undone.",
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingFunction = null
+                            scope.launch(Dispatchers.Default) {
+                                val text = try {
+                                    running = true
+                                    "Function returned result:\n\n${func.call(debugFunctions)}"
+                                } catch (e: Exception) {
+                                    "Function threw exception:\n\n${Log.getStackTraceString(e)}"
+                                } finally {
+                                    running = false
+                                }
+                                result = name to text
+                            }
+                        },
+                    ) {
+                        Text(text = "Run")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingFunction = null }) {
+                        Text(text = "Cancel")
+                    }
+                },
+            )
         }
 
         ResultTextDialog(

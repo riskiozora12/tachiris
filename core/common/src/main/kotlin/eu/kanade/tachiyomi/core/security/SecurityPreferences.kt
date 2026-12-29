@@ -73,6 +73,25 @@ class SecurityPreferences(
         NEVER(MR.strings.lock_never),
     }
 
+    companion object {
+        /**
+         * Security settings that describe this device's lock, not a portable
+         * choice. They must never sync (a device without a credential
+         * silently turning its lock off would switch the lock off everywhere,
+         * P10-201) and only ride in a backup that includes private settings.
+         */
+        val DEVICE_SPECIFIC_KEYS = setOf(
+            "use_biometric_lock",
+            "lock_app_after",
+            "secure_screen",
+            "secure_screen_v2",
+            "hide_notification_content",
+            "encryption_type",
+            "biometric_time_ranges",
+            "biometric_days",
+        )
+    }
+
     // SY -->
     enum class EncryptionType(val titleRes: StringResource) {
         AES_256(SYMR.strings.aes_256),

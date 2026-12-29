@@ -16,13 +16,17 @@ import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.util.lang.use
 import eu.kanade.tachiyomi.util.system.getParcelableExtraCompat
 import eu.kanade.tachiyomi.util.system.getUriSize
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
+import java.util.IdentityHashMap
 
 class PackageInstallerInstaller(private val service: Service) : Installer(service) {
 
@@ -30,10 +34,29 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /**
+     * One session at a time, held until its terminal result arrives, so a
+     * second install can never overwrite [activeSession] and orphan the
+     * first session's result (P10-501).
+     */
+    private val installMutex = Mutex()
+
+    private val gate = InstallSessionGate()
+
+    private data class ActiveSession(val entry: Entry, val sessionId: Int, val token: InstallSessionGate.Token)
+
+    @Volatile
+    private var activeSession: ActiveSession? = null
+
+    // Guarded by itself; entries are identity-keyed because the same
+    // download can be queued again as a new Entry after a cancel.
+    private val pending = IdentityHashMap<Entry, Pair<InstallSessionGate.Token, CompletableDeferred<InstallStep>>>()
+
     private val packageActionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            val active = activeSession ?: return
             val reportedSessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
-            if (reportedSessionId != -1 && reportedSessionId != activeSession?.second) return
+            if (reportedSessionId != -1 && reportedSessionId != active.sessionId) return
             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
             when (status) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> {
@@ -43,7 +66,7 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                             // But the warnings can't be suppressed without this
                             IntentSanitizer.Builder()
                                 .allowAction(this.action!!)
-                                .allowExtra(PackageInstaller.EXTRA_SESSION_ID) { id -> id == activeSession?.second }
+                                .allowExtra(PackageInstaller.EXTRA_SESSION_ID) { id -> id == active.sessionId }
                                 .allowAnyComponent()
                                 .allowPackage {
                                     // There is no way to check the actual installer name so allow all.
@@ -56,10 +79,8 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                         logcat(LogPriority.INFO) {
                             "The system installer asked for an action it didn't provide: $intent"
                         }
-                        activeSession?.let { (_, sessionId) ->
-                            val _ = runCatching { packageInstaller.abandonSession(sessionId) }
-                        }
-                        continueQueue(InstallStep.Error)
+                        runCatching { packageInstaller.abandonSession(active.sessionId) }
+                        completeResult(active, InstallStep.Error)
                         return
                     }
                     userAction.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -68,96 +89,158 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                     } catch (e: ActivityNotFoundException) {
                         // Some devices have the system installer's confirmation screen disabled or removed
                         logcat(LogPriority.WARN, e) { "Nothing can confirm the install" }
-                        activeSession?.let { (_, sessionId) ->
-                            runCatching { packageInstaller.abandonSession(sessionId) }
-                        }
-                        continueQueue(InstallStep.Error)
+                        runCatching { packageInstaller.abandonSession(active.sessionId) }
+                        completeResult(active, InstallStep.Error)
                     }
                 }
                 PackageInstaller.STATUS_FAILURE_ABORTED -> {
-                    continueQueue(InstallStep.Idle)
+                    completeResult(active, InstallStep.Idle)
                 }
-                PackageInstaller.STATUS_SUCCESS -> continueQueue(InstallStep.Installed)
+                PackageInstaller.STATUS_SUCCESS -> completeResult(active, InstallStep.Installed)
                 else -> {
                     logcat(LogPriority.INFO) {
                         "The system installer failed ($status): ${intent.getStringExtra(
                             PackageInstaller.EXTRA_STATUS_MESSAGE,
                         )}"
                     }
-                    continueQueue(InstallStep.Error)
+                    completeResult(active, InstallStep.Error)
                 }
             }
         }
     }
-
-    @Volatile
-    private var activeSession: Pair<Entry, Int>? = null
 
     // Always ready
     override var ready = true
 
     override fun processEntry(entry: Entry) {
         super.processEntry(entry)
-        activeSession = null
+        // Register synchronously, before the coroutine runs: a cancel that
+        // arrives before the session exists must find this entry (P10-501).
+        val token = gate.register()
+        val result = CompletableDeferred<InstallStep>()
+        synchronized(pending) { pending[entry] = token to result }
         scope.launch {
-            try {
-                val installParams = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    installParams.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-                }
-                activeSession = entry to packageInstaller.createSession(installParams)
-                val fileSize = service.getUriSize(entry.uri) ?: throw IllegalStateException()
-                installParams.setSize(fileSize)
-
-                val inputStream = service.contentResolver.openInputStream(entry.uri) ?: throw IllegalStateException()
-                val session = packageInstaller.openSession(activeSession!!.second)
-                val outputStream = session.openWrite(entry.downloadId.toString(), 0, fileSize)
-                session.use {
-                    arrayOf(inputStream, outputStream).use {
-                        inputStream.copyTo(outputStream)
-                        session.fsync(outputStream)
+            installMutex.withLock {
+                try {
+                    if (gate.isCancelled(token)) {
+                        deleteApk(entry)
+                        finish(entry, token, InstallStep.Idle)
+                        return@withLock
                     }
-                    service.contentResolver.delete(entry.uri, null, null)
+                    val fileSize = service.getUriSize(entry.uri) ?: throw IllegalStateException()
+                    val installParams = PackageInstaller.SessionParams(
+                        PackageInstaller.SessionParams.MODE_FULL_INSTALL,
+                    )
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        installParams.setRequireUserAction(
+                            PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED,
+                        )
+                    }
+                    installParams.setSize(fileSize)
+                    val sessionId = packageInstaller.createSession(installParams)
+                    activeSession = ActiveSession(entry, sessionId, token)
+                    if (gate.isCancelled(token)) {
+                        runCatching { packageInstaller.abandonSession(sessionId) }
+                        deleteApk(entry)
+                        finish(entry, token, InstallStep.Idle)
+                        return@withLock
+                    }
 
-                    val intentSender = PendingIntent.getBroadcast(
-                        service,
-                        activeSession!!.second,
-                        Intent(INSTALL_ACTION).setPackage(service.packageName),
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0,
-                    ).intentSender
-                    @SuppressLint("RequestInstallPackagesPolicy")
-                    session.commit(intentSender)
+                    val inputStream = service.contentResolver.openInputStream(entry.uri)
+                        ?: throw IllegalStateException()
+                    val session = packageInstaller.openSession(sessionId)
+                    val outputStream = session.openWrite(entry.downloadId.toString(), 0, fileSize)
+                    session.use {
+                        arrayOf(inputStream, outputStream).use {
+                            inputStream.copyTo(outputStream)
+                            session.fsync(outputStream)
+                        }
+                        deleteApk(entry)
+
+                        // A cancel that landed during the copy wins here:
+                        // abandon instead of committing a cancelled install.
+                        if (!gate.tryCommit(token)) {
+                            runCatching { packageInstaller.abandonSession(sessionId) }
+                            finish(entry, token, InstallStep.Idle)
+                            return@withLock
+                        }
+                        val intentSender = PendingIntent.getBroadcast(
+                            service,
+                            sessionId,
+                            Intent(INSTALL_ACTION).setPackage(service.packageName),
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                PendingIntent.FLAG_MUTABLE
+                            } else {
+                                0
+                            },
+                        ).intentSender
+                        @SuppressLint("RequestInstallPackagesPolicy")
+                        session.commit(intentSender)
+                    }
+                    // Hold the mutex until the system reports the outcome, so
+                    // the next session cannot steal this one's result.
+                    finish(entry, token, result.await())
+                } catch (e: Exception) {
+                    logcat(LogPriority.INFO, e) { "Failed to install extension ${entry.downloadId} ${entry.uri}" }
+                    activeSession?.takeIf { it.token == token }?.let {
+                        // Already abandoned when the entry was cancelled mid-copy
+                        runCatching { packageInstaller.abandonSession(it.sessionId) }
+                    }
+                    finish(
+                        entry,
+                        token,
+                        if (gate.isCancelled(token)) InstallStep.Idle else InstallStep.Error,
+                    )
                 }
-            } catch (e: Exception) {
-                logcat(LogPriority.INFO, e) { "Failed to install extension ${entry.downloadId} ${entry.uri}" }
-                activeSession?.let { (_, sessionId) ->
-                    // Already abandoned when the entry was cancelled mid-copy
-                    runCatching { packageInstaller.abandonSession(sessionId) }
-                }
-                if (getActiveEntry() == entry) continueQueue(InstallStep.Error)
             }
         }
     }
 
     override fun cancelEntry(entry: Entry): Boolean {
-        activeSession?.let { (activeEntry, sessionId) ->
-            if (activeEntry == entry) {
-                return try {
-                    packageInstaller.abandonSession(sessionId)
-                    false
-                } catch (_: SecurityException) {
-                    // Highly likely the session has succeeded
-                    true
+        val token = synchronized(pending) { pending[entry]?.first } ?: return true
+        return when (gate.requestCancel(token)) {
+            InstallSessionGate.CancelResult.CANCELLED_BEFORE_COMMIT -> {
+                // Abandon now if the session already exists; the coroutine
+                // observes the cancel and reports Idle. Returning false keeps
+                // the queue on this entry until that terminal result, instead
+                // of starting the next install beside this one.
+                activeSession?.takeIf { it.token == token }?.let {
+                    runCatching { packageInstaller.abandonSession(it.sessionId) }
                 }
+                false
             }
+            // Too late to cancel: keep waiting so the real result (installed
+            // or failed) is reported rather than a pretend cancellation.
+            InstallSessionGate.CancelResult.ALREADY_COMMITTED -> false
+            InstallSessionGate.CancelResult.NOT_ACTIVE -> true
         }
-        return true
     }
 
     override fun onDestroy() {
         service.unregisterReceiver(packageActionReceiver)
+        synchronized(pending) {
+            pending.values.forEach { (_, result) -> result.complete(InstallStep.Error) }
+            pending.clear()
+        }
         scope.cancel()
         super.onDestroy()
+    }
+
+    /** Hands the system's outcome to the coroutine waiting on it. */
+    private fun completeResult(active: ActiveSession, step: InstallStep) {
+        val result = synchronized(pending) { pending[active.entry]?.second }
+        result?.complete(step)
+    }
+
+    private fun finish(entry: Entry, token: InstallSessionGate.Token, step: InstallStep) {
+        if (!gate.finish(token)) return
+        synchronized(pending) { pending.remove(entry) }
+        if (activeSession?.token == token) activeSession = null
+        completeEntry(entry, step)
+    }
+
+    private fun deleteApk(entry: Entry) {
+        runCatching { service.contentResolver.delete(entry.uri, null, null) }
     }
 
     init {

@@ -335,6 +335,9 @@ class DownloadManager(
         return provider.findSourceDir(source)?.listFiles()?.toList().orEmpty()
     }
 
+    /** All folder names [mangaTitle] may have downloaded under; see DownloadProvider.getMangaDirNames. */
+    fun getMangaDirNames(mangaTitle: String): Set<String> = provider.getMangaDirNames(mangaTitle)
+
     /**
      * Deletes the directories of chapters that were read or have no match
      *

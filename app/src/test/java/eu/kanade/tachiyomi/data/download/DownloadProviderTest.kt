@@ -68,6 +68,18 @@ class DownloadProviderTest {
     }
 
     @Test
+    fun `manga dir names cover both non-ascii settings`() {
+        // P10-701: cleanup matched folders against the non-ASCII-allowed name
+        // only, so a hex-encoded folder of a library manga looked orphaned.
+        // The expected hex is the UTF-8 of the title, written out by hand.
+        val title = "進撃の巨人"
+        val hexEncoded = "e980b2e69283e381aee5b7a8e4ba" + "ba"
+        provider(disallowNonAscii = true).getMangaDirNames(title) shouldBe setOf(title, hexEncoded)
+        provider(disallowNonAscii = false).getMangaDirNames(title) shouldBe setOf(title, hexEncoded)
+        provider(disallowNonAscii = true).getMangaDirNames("One Piece") shouldBe setOf("One Piece")
+    }
+
+    @Test
     fun `dir names compare equal across unicode normalization and case`() {
         // Composed vs decomposed forms of the same non-ASCII chapter folder,
         // as different SAF providers hand them back.

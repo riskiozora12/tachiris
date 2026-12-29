@@ -124,6 +124,20 @@ abstract class Installer(private val service: Service) {
 
     protected fun getActiveEntry(): Entry? = waitingInstall.load()
 
+    /**
+     * Reports the terminal step for [entry] without completing a different
+     * entry that has since become the waiting one (P10-501: a late result
+     * used to be dropped, or would have finished the wrong install).
+     */
+    protected fun completeEntry(entry: Entry, resultStep: InstallStep) {
+        if (getActiveEntry() == entry) {
+            continueQueue(resultStep)
+        } else {
+            extensionManager.updateInstallStep(entry.downloadId, resultStep)
+            checkQueue()
+        }
+    }
+
     // SY -->
     /** Removes and returns every queued and in-flight entry. */
     protected fun drainEntries(): List<Entry> {

@@ -57,6 +57,7 @@ import eu.kanade.tachiyomi.data.coil.PagePreviewFetcher
 import eu.kanade.tachiyomi.data.coil.PagePreviewKeyer
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.backup.AutoBackupPasswordStore
+import eu.kanade.tachiyomi.data.backup.PreUpdateDbSnapshot
 import eu.kanade.tachiyomi.data.backup.create.BackupCreator
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.create.EmptyBackupException
@@ -176,6 +177,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     private val disableIncognitoReceiver = DisableIncognitoReceiver()
 
+    // SY -->
+    private var preUpdateSnapshotFailed = false
+    // SY <--
+
     @SuppressLint("LaunchActivityFromNotification")
     override fun onCreate() {
         super<Application>.onCreate()
@@ -216,6 +221,12 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // storage manager, preference nodes) that the crash screen never reads. The graph object
         // itself is lazy, so the crash process only wires the few bindings CrashActivity touches.
         if (!isCrashProcess) {
+            // SY -->
+            // Before the graph exists: the raw database copy must precede
+            // any driver use, or the schema migration runs first and there
+            // is no pre-migration snapshot to fall back to (P10-101).
+            snapshotPreUpdateDatabase()
+            // SY <--
             graph.inject(this)
         }
 
@@ -312,6 +323,26 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         initializeMigrator()
     }
 
+    // SY -->
+    private fun snapshotPreUpdateDatabase() {
+        val oldVersion = PreferenceManager.getDefaultSharedPreferences(this)
+            .getInt(Preference.appStateKey("eh_last_version_code"), 0)
+        val databaseDir = getDatabasePath("tachiyomi.db").parentFile ?: return
+        val result = PreUpdateDbSnapshot.snapshot(
+            databaseDir = databaseDir,
+            snapshotRoot = File(filesDir, "pre-update-db-snapshot"),
+            oldVersion = oldVersion,
+            newVersion = BuildConfig.VERSION_CODE,
+        ) { e ->
+            android.util.Log.e("PreUpdateSnapshot", "Raw database snapshot failed", e)
+        }
+        preUpdateSnapshotFailed = result == PreUpdateDbSnapshot.Result.FAILED
+        if (result == PreUpdateDbSnapshot.Result.CREATED) {
+            android.util.Log.i("PreUpdateSnapshot", "Raw database snapshot taken before migration")
+        }
+    }
+    // SY <--
+
     private fun initializeMigrator() {
         // SY -->
         val preference = preferenceStore.getInt(Preference.appStateKey("eh_last_version_code"), 0)
@@ -368,9 +399,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             appliedMigrationVersions = appliedVersions,
             // SY <--
             // SY -->
-            // Snapshot the library before the first launch after an update
-            // migrates anything; a failed snapshot warns but does not block
-            // the update.
+            // Library backup on the first launch after an update. It reads
+            // through the repositories, so it cannot promise to precede the
+            // schema migration; the raw pre-migration copy is taken in
+            // snapshotPreUpdateDatabase before the graph is injected.
             beforeMigrations = if (oldVersion in 1 until BuildConfig.VERSION_CODE) {
                 { createPreUpdateBackup() }
             } else {
@@ -386,6 +418,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     // SY -->
     private suspend fun createPreUpdateBackup() {
+        if (preUpdateSnapshotFailed) {
+            backupNotifier.value.showBackupError("Pre-update database snapshot failed")
+        }
         // Audit fix: this used to skip the snapshot entirely when the
         // user had never picked a storage folder, leaving exactly the
         // users who never set one up unprotected. Fall back to

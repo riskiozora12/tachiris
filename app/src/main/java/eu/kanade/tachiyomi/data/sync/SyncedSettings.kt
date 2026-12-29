@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.sync
 
 import eu.kanade.domain.sync.models.SyncSettings
 import eu.kanade.tachiyomi.data.backup.SensitivePreferenceKeys
+import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
@@ -25,11 +26,14 @@ private const val ITEM_KIND_EXTENSION_STORE = "ext_store"
 private const val ITEM_KIND_SAVED_SEARCH = "saved_search"
 
 /** App preferences that describe the device rather than a choice of the user, so they never sync. */
-private val DEVICE_SPECIFIC_PREFERENCE_KEYS = setOf(
+internal val DEVICE_SPECIFIC_PREFERENCE_KEYS = setOf(
     "ext_updates_count",
     "extension_installer",
     "sync_etag",
-)
+    // Debug logging must not arrive by sync/backup and then be impossible
+    // to switch off in a release build (P10-802).
+    "verbose_logging",
+) + SecurityPreferences.DEVICE_SPECIFIC_KEYS
 
 internal fun appPreferenceItemId(key: String) = ItemId(ITEM_KIND_APP_PREFERENCE, key)
 

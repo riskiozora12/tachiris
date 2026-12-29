@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.data.backup.models.IntPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.LongPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
+import eu.kanade.tachiyomi.data.sync.DEVICE_SPECIFIC_PREFERENCE_KEYS
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.preferenceKey
 import eu.kanade.tachiyomi.source.sourcePreferences
@@ -96,7 +97,10 @@ class PreferenceBackupCreator(
         if (include) {
             this
         } else {
-            this.filter { !Preference.isPrivate(it.key) && !isSensitiveKey(it.key) }
+            this.filter {
+                !Preference.isPrivate(it.key) && !isSensitiveKey(it.key) &&
+                    it.key !in DEVICE_SPECIFIC_PREFERENCE_KEYS
+            }
         }
 
     companion object {

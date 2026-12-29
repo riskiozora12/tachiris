@@ -381,6 +381,19 @@ class DownloadProvider(
     }
 
     /**
+     * Every name a manga's download folder may have, under either state of
+     * the non-ASCII filename setting. Cleanup must match against all of
+     * them: a folder created while the setting was on is hex-encoded, and
+     * matching only the current name misreads it as orphaned (P10-701).
+     */
+    fun getMangaDirNames(mangaTitle: String): Set<String> {
+        return setOf(
+            DiskUtil.buildValidFilename(mangaTitle, disallowNonAscii = false),
+            DiskUtil.buildValidFilename(mangaTitle, disallowNonAscii = true),
+        )
+    }
+
+    /**
      * Returns the chapter directory name for a chapter.
      *
      * @param chapterName the name of the chapter to query.

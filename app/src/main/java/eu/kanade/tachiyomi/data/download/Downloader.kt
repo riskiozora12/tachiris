@@ -1128,15 +1128,28 @@ class Downloader(
         tmpDir: UniFile,
     ) {
         // SY -->
-        val encryptInfo = if (cbzCrypto.getPasswordProtectDlPref() && cbzCrypto.isPasswordSet()) {
-            {
-                ZipWriter.EncryptInfo(
-                    cbzCrypto.getPreferredEncryptionAlgo(),
-                    cbzCrypto.getDecryptedPasswordCbz(),
-                )
+        // Fail closed (P10-204): protection on but no password on this
+        // device (e.g. the preference synced without the private password)
+        // must not silently produce a plain CBZ. Throwing keeps the pages
+        // in tmpDir, so the download can finish once a password is set.
+        val encryptInfo = when (
+            downloadEncryptionDecision(
+                protectDownloads = cbzCrypto.getPasswordProtectDlPref(),
+                passwordSet = cbzCrypto.isPasswordSet(),
+            )
+        ) {
+            DownloadEncryption.ENCRYPT -> {
+                {
+                    ZipWriter.EncryptInfo(
+                        cbzCrypto.getPreferredEncryptionAlgo(),
+                        cbzCrypto.getDecryptedPasswordCbz(),
+                    )
+                }
             }
-        } else {
-            null
+            DownloadEncryption.PLAIN -> null
+            DownloadEncryption.FAIL_CLOSED -> throw IllegalStateException(
+                "Download password protection is on but no CBZ password is set on this device",
+            )
         }
         // SY <--
 
@@ -1356,3 +1369,12 @@ internal class StoragePauseGate {
         acquired.set(false)
     }
 }
+internal enum class DownloadEncryption { PLAIN, ENCRYPT, FAIL_CLOSED }
+
+internal fun downloadEncryptionDecision(protectDownloads: Boolean, passwordSet: Boolean): DownloadEncryption =
+    when {
+        !protectDownloads -> DownloadEncryption.PLAIN
+        passwordSet -> DownloadEncryption.ENCRYPT
+        else -> DownloadEncryption.FAIL_CLOSED
+    }
+// SY <--

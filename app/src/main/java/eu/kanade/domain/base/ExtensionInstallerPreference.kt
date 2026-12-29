@@ -3,8 +3,12 @@ package eu.kanade.domain.base
 import android.content.Context
 import eu.kanade.domain.base.BasePreferences.ExtensionInstaller
 import eu.kanade.tachiyomi.util.system.hasMiuiPackageInstaller
+import eu.kanade.tachiyomi.util.system.isReleaseBuildType
 import eu.kanade.tachiyomi.util.system.isShizukuInstalled
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
@@ -33,16 +37,13 @@ class ExtensionInstallerPreference(
     }
 
     private fun check(value: ExtensionInstaller): ExtensionInstaller {
-        when (value) {
-            ExtensionInstaller.PACKAGEINSTALLER -> {
-                if (context.hasMiuiPackageInstaller) return ExtensionInstaller.LEGACY
-            }
-            ExtensionInstaller.SHIZUKU -> {
-                if (!context.isShizukuInstalled) return defaultValue()
-            }
-            else -> {}
-        }
-        return value
+        return sanitizeExtensionInstaller(
+            value = value,
+            hasMiuiPackageInstaller = context.hasMiuiPackageInstaller,
+            isShizukuInstalled = context.isShizukuInstalled,
+            isReleaseBuild = isReleaseBuildType,
+            default = defaultValue(),
+        )
     }
 
     override fun get(): ExtensionInstaller {
@@ -62,7 +63,31 @@ class ExtensionInstallerPreference(
 
     override fun delete() = basePref.delete()
 
-    override fun changes() = basePref.changes()
+    // Mapped through check() so a restored PRIVATE value in a stable build
+    // never reaches the UI as a hidden, subtitle-less active installer.
+    override fun changes() = basePref.changes().map { check(it) }
 
-    override fun stateIn(scope: CoroutineScope) = basePref.stateIn(scope)
+    override fun stateIn(scope: CoroutineScope) =
+        changes().stateIn(scope, SharingStarted.Eagerly, get())
+}
+
+/**
+ * An installer this build/device cannot offer must not stay active just
+ * because a backup or sync restored it (P10-803: PRIVATE in stable builds
+ * installed silently while its settings entry was hidden).
+ */
+internal fun sanitizeExtensionInstaller(
+    value: ExtensionInstaller,
+    hasMiuiPackageInstaller: Boolean,
+    isShizukuInstalled: Boolean,
+    isReleaseBuild: Boolean,
+    default: ExtensionInstaller,
+): ExtensionInstaller = when (value) {
+    ExtensionInstaller.PACKAGEINSTALLER ->
+        if (hasMiuiPackageInstaller) ExtensionInstaller.LEGACY else value
+    ExtensionInstaller.SHIZUKU ->
+        if (isShizukuInstalled) value else default
+    ExtensionInstaller.PRIVATE ->
+        if (isReleaseBuild) default else value
+    ExtensionInstaller.LEGACY -> value
 }
