@@ -1,15 +1,14 @@
 package eu.kanade.tachiyomi.data.backup.create.creators
 
-import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.shouldBe
-import tachiyomi.core.common.preference.Preference
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
-import tachiyomi.core.common.preference.PreferenceStore
 import org.junit.jupiter.api.Test
+import tachiyomi.core.common.preference.Preference
+import tachiyomi.core.common.preference.PreferenceStore
 
 class PreferenceBackupCreatorTest {
 
@@ -56,6 +55,9 @@ class PreferenceBackupCreatorTest {
             Preference.appStateKey("disabled_extension_stores"),
             Preference.appStateKey("hidden_extensions"),
         )
+    }
+
+    @Test
     fun `device security settings never ride in a backup`() {
         val store = mockk<PreferenceStore> {
             every { getAll() } returns mapOf(
@@ -63,7 +65,7 @@ class PreferenceBackupCreatorTest {
                 "theme_mode" to "dark",
             )
         }
-        val creator = PreferenceBackupCreator(mockk(relaxed = true), store)
+        val creator = PreferenceBackupCreator(mockk(relaxed = true), store, mockk(relaxed = true))
 
         val plainKeys = creator.createApp(includePrivatePreferences = false).map { it.key }
         plainKeys shouldNotContain "use_biometric_lock"

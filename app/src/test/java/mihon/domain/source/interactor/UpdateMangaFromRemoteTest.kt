@@ -27,7 +27,7 @@ import tachiyomi.domain.source.service.SourceManager
  */
 class UpdateMangaFromRemoteTest {
 
-    private val manga = Manga.create().copy(id = 1, source = 10, url = "/m", title = "m")
+    private val manga = Manga.create().copy(id = 1, source = 10, url = "/m", ogTitle = "m")
 
     private fun interactor(
         chapterRepository: ChapterRepository,
@@ -43,7 +43,7 @@ class UpdateMangaFromRemoteTest {
         downloadManager = mockk<DownloadManager>(relaxed = true),
     )
 
-    private fun source(chapters: suspend () -> List<SChapter>): Source = object : Source {
+    private fun source(chaptersProvider: suspend () -> List<SChapter>): Source = object : Source {
         override val id = 10L
         override val name = "fake"
         override val lang = "en"
@@ -65,7 +65,7 @@ class UpdateMangaFromRemoteTest {
                     title = ""
                 }
             },
-            chapters = chapters,
+            chapters = chaptersProvider,
         )
 
         override suspend fun getPageList(chapter: SChapter): List<Page> = throw UnsupportedOperationException()
