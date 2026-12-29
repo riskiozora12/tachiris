@@ -326,3 +326,23 @@ WHERE state_is_syncing != 0;
 
 getChapterUrlsByMangaIds:
 SELECT manga_id, remote_url FROM chapter WHERE manga_id IN :mangaIds;
+
+getChapterDatesByMangaId:
+SELECT remote_date_upload, state_date_fetch
+FROM chapter C
+WHERE C.manga_id = :mangaId
+AND (
+    NOT EXISTS (SELECT 1 FROM excluded_scanlator ES WHERE ES.manga_id = C.manga_id)
+    OR EXISTS (
+        SELECT 1
+        FROM chapter EC
+        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+        WHERE EC.id = C.id
+        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+    )
+);
+
+getReadChapterNumbersByMangaId:
+SELECT remote_number
+FROM chapter
+WHERE manga_id = :mangaId AND user_read = 1;

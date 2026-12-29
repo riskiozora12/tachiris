@@ -1,5 +1,6 @@
 package tachiyomi.data
 
+import app.cash.sqldelight.ExecutableQuery
 import app.cash.sqldelight.Query
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlCursor
@@ -316,11 +317,11 @@ class UpdatesQuery(
     }
 
     // P20-FEED-01: merged tables must invalidate Updates too
-    override fun addListener(listener: Listener) {
+    override fun addListener(listener: Query.Listener) {
         driver.addListener(*UPDATES_QUERY_KEYS, listener = listener)
     }
 
-    override fun removeListener(listener: Listener) {
+    override fun removeListener(listener: Query.Listener) {
         driver.removeListener(*UPDATES_QUERY_KEYS, listener = listener)
     }
 

@@ -96,6 +96,7 @@ SELECT
 FROM updatesView
 WHERE read = 1
 AND (dateUpload IS NULL OR dateUpload > :after)
+AND (dateUpload IS NULL OR dateUpload <= :until)
 ORDER BY dateFetch DESC
 LIMIT :limit;
 
@@ -110,5 +111,6 @@ SELECT
 FROM updatesView
 WHERE read = 0
 AND (dateUpload IS NULL OR dateUpload > :after)
+AND (dateUpload IS NULL OR dateUpload <= :until)
 ORDER BY dateFetch DESC
 LIMIT :limit;

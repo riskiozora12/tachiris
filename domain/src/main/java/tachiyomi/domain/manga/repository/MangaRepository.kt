@@ -136,4 +136,11 @@ interface MangaRepository {
 
     suspend fun getExhFavoriteMangaWithMetadata(): List<Manga>
     // SY <--
+
+    suspend fun getNonLibraryMangaDeletionCandidates(
+        sourceIds: List<Long>,
+        keepReadManga: Boolean,
+    ): List<RemovedManga>
+
+    suspend fun getRemovedMangaByIds(ids: Collection<Long>): List<RemovedManga>
 }
