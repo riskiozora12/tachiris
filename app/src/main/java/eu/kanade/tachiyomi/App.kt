@@ -179,6 +179,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     // SY -->
     private var preUpdateSnapshotFailed = false
+
+    // True once Coil asks for the loader; onTrimMemory must not build it just to clear it.
+    @Volatile
+    private var imageLoaderCreated = false
     // SY <--
 
     @SuppressLint("LaunchActivityFromNotification")
@@ -483,6 +487,11 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     // SY <--
 
     override fun newImageLoader(context: Context): ImageLoader {
+        // The crash process skips graph.inject(), so every @Inject lateinit below is
+        // unset there; a plain loader keeps the crash screen (and onTrimMemory, which
+        // reaches here through SingletonImageLoader.get) from crashing on coverCache.
+        if (!::coverCache.isInitialized) return ImageLoader.Builder(context).build()
+        imageLoaderCreated = true
         return ImageLoader.Builder(this).apply {
             val callFactoryLazy = lazy { networkHelper.value.client }
             val coverCache = coverCache.value
@@ -576,7 +585,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     // previews re-decode from the disk cache; a little flicker beats a force close.
     override fun onTrimMemory(level: Int) {
         super<Application>.onTrimMemory(level)
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && imageLoaderCreated) {
             SingletonImageLoader.get(this).memoryCache?.clear()
         }
     }
