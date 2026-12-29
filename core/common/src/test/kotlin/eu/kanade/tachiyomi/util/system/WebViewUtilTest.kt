@@ -108,6 +108,7 @@ class WebViewUtilTest {
         eu.kanade.tachiyomi.network.isHttpsUrl("http://example.com/index.json") shouldBe false
         eu.kanade.tachiyomi.network.isHttpsUrl("example.com/index.json") shouldBe false
         eu.kanade.tachiyomi.network.isHttpsUrl("") shouldBe false
+    }
 
     @Test
     fun `non-chromium and stale chrome source user agents are re-based (F1)`() {
