@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -285,7 +286,9 @@ private fun PreferenceDialog(preference: DialogPreference, onDismissRequest: () 
             },
             onDismissRequest = onDismissRequest,
         )
-        is EditTextPreference -> EditTextPreferenceDialog(preference, title, message, onDismissRequest)
+        is EditTextPreference -> key(preference.key) {
+            EditTextPreferenceDialog(preference, title, message, onDismissRequest)
+        }
         else -> LaunchedEffect(preference) { onDismissRequest() }
     }
 }
@@ -307,12 +310,20 @@ private fun EditTextPreferenceDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // What's typed, kept across a configuration change
+    // What's typed, kept across a configuration change. The draft is bound
+    // to this preference's key and cleared on OK/cancel/dismiss, so it can
+    // never seed another field (e.g. username text saved as the password).
+    var draftKey by rememberSaveable { mutableStateOf<String?>(null) }
     var draft by rememberSaveable { mutableStateOf<String?>(null) }
+    fun dismiss() {
+        draftKey = null
+        draft = null
+        onDismissRequest()
+    }
     var editText by remember { mutableStateOf<EditText?>(null) }
     var confirmEnabled by remember { mutableStateOf(true) }
     AlertDialog(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = { dismiss() },
         title = title?.let { { Text(text = it) } },
         text = {
             // Like the library's dialog, which shows the keyboard as it opens
@@ -337,11 +348,21 @@ private fun EditTextPreferenceDialog(
                             addView(confirmButton)
                             val field = EditText(viewContext).apply {
                                 // In the order the library's own dialog binds it
-                                setText(draft ?: preference.text)
+                                setText(
+                                    EditTextPreferenceDraft.initialText(
+                                        savedKey = draftKey,
+                                        savedDraft = draft,
+                                        preferenceKey = preference.key,
+                                        currentText = preference.text,
+                                    ),
+                                )
                                 setSelection(text.length)
                                 setIncognito(context.appGraph.basePreferences, scope)
                                 preference.getOnBindEditTextListener()?.onBindEditText(this)
-                                doAfterTextChanged { draft = it?.toString() }
+                                doAfterTextChanged {
+                                    draftKey = preference.key
+                                    draft = it?.toString()
+                                }
                                 // Focus only takes once attached to the dialog's window
                                 post { requestFocus() }
                             }
@@ -361,14 +382,14 @@ private fun EditTextPreferenceDialog(
                     if (value != null && preference.callChangeListener(value)) {
                         preference.text = value
                     }
-                    onDismissRequest()
+                    dismiss()
                 },
             ) {
                 Text(text = stringResource(MR.strings.action_ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            TextButton(onClick = { dismiss() }) {
                 Text(text = stringResource(MR.strings.action_cancel))
             }
         },

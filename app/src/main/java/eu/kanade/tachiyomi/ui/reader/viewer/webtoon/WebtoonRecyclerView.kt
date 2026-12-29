@@ -322,11 +322,10 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 
     inner class Detector : GestureDetectorWithLongTap(context, listener) {
 
-        private var scrollPointerId = 0
-        private var downX = 0
-        private var downY = 0
         private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-        private var isZoomDragging = false
+        // SY -->
+        private val zoomPanTracker = WebtoonZoomPanTracker(touchSlop)
+        // SY <--
         var isDoubleTapping = false
         var isQuickScaling = false
 
@@ -522,75 +521,81 @@ class WebtoonRecyclerView @JvmOverloads constructor(
             val action = ev.actionMasked
             val actionIndex = ev.actionIndex
 
+            // SY -->
+            // Pan deltas are per-move (see WebtoonZoomPanTracker): measuring
+            // from the down point on every move re-applied the whole drag
+            // each event, so the pan outran the finger by the event rate.
             when (action) {
                 MotionEvent.ACTION_DOWN -> {
-                    scrollPointerId = ev.getPointerId(0)
-                    downX = (ev.x + 0.5f).toInt()
-                    downY = (ev.y + 0.5f).toInt()
+                    zoomPanTracker.onDown(
+                        ev.getPointerId(0),
+                        (ev.x + 0.5f).toInt(),
+                        (ev.y + 0.5f).toInt(),
+                    )
                 }
                 MotionEvent.ACTION_POINTER_DOWN -> {
-                    scrollPointerId = ev.getPointerId(actionIndex)
-                    downX = (ev.getX(actionIndex) + 0.5f).toInt()
-                    downY = (ev.getY(actionIndex) + 0.5f).toInt()
+                    zoomPanTracker.onPointerDown(
+                        ev.getPointerId(actionIndex),
+                        (ev.getX(actionIndex) + 0.5f).toInt(),
+                        (ev.getY(actionIndex) + 0.5f).toInt(),
+                    )
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (isDoubleTapping && isQuickScaling) {
-                        return true
-                    }
-
-                    val index = ev.findPointerIndex(scrollPointerId)
+                    val index = ev.findPointerIndex(zoomPanTracker.pointerId)
                     if (index < 0) {
-                        return false
+                        if (ev.pointerCount > 0) {
+                            zoomPanTracker.adopt(
+                                ev.getPointerId(0),
+                                (ev.getX(0) + 0.5f).toInt(),
+                                (ev.getY(0) + 0.5f).toInt(),
+                            )
+                        }
+                        return true
                     }
 
                     val x = (ev.getX(index) + 0.5f).toInt()
                     val y = (ev.getY(index) + 0.5f).toInt()
-                    var dx = x - downX
-                    var dy = if (atFirstPosition || atLastPosition) y - downY else 0
-
-                    if (!isZoomDragging && currentScale > 1f) {
-                        var startScroll = false
-
-                        if (abs(dx) > touchSlop) {
-                            if (dx < 0) {
-                                dx += touchSlop
-                            } else {
-                                dx -= touchSlop
-                            }
-                            startScroll = true
-                        }
-                        if (abs(dy) > touchSlop) {
-                            if (dy < 0) {
-                                dy += touchSlop
-                            } else {
-                                dy -= touchSlop
-                            }
-                            startScroll = true
-                        }
-
-                        if (startScroll) {
-                            isZoomDragging = true
-                        }
+                    if (isDoubleTapping && isQuickScaling) {
+                        zoomPanTracker.resync(zoomPanTracker.pointerId, x, y)
+                        return true
                     }
 
-                    if (isZoomDragging) {
+                    val (dx, dy) = zoomPanTracker.onMove(
+                        pointerId = zoomPanTracker.pointerId,
+                        x = x,
+                        y = y,
+                        panEnabled = currentScale > 1f,
+                        allowY = atFirstPosition || atLastPosition,
+                    )
+                    if (dx != 0 || dy != 0) {
                         zoomScrollBy(dx, dy)
                     }
+                }
+                MotionEvent.ACTION_POINTER_UP -> {
+                    val remainingIndex = (0 until ev.pointerCount).firstOrNull { it != actionIndex }
+                    zoomPanTracker.onPointerUp(
+                        upPointerId = ev.getPointerId(actionIndex),
+                        remainingPointerId = remainingIndex?.let { ev.getPointerId(it) },
+                        remainingX = remainingIndex?.let { (ev.getX(it) + 0.5f).toInt() } ?: 0,
+                        remainingY = remainingIndex?.let { (ev.getY(it) + 0.5f).toInt() } ?: 0,
+                        remainingCount = ev.pointerCount - 1,
+                    )
                 }
                 MotionEvent.ACTION_UP -> {
                     if (isDoubleTapping && !isQuickScaling) {
                         listener.onDoubleTapConfirmed(ev)
                     }
-                    isZoomDragging = false
+                    zoomPanTracker.reset()
                     isDoubleTapping = false
                     isQuickScaling = false
                 }
                 MotionEvent.ACTION_CANCEL -> {
-                    isZoomDragging = false
+                    zoomPanTracker.reset()
                     isDoubleTapping = false
                     isQuickScaling = false
                 }
             }
+            // SY <--
             return super.onTouchEvent(ev)
         }
 

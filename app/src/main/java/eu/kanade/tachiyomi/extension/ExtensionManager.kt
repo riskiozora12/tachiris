@@ -18,9 +18,7 @@ import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.extension.util.ExtensionInstallReceiver
 import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
-import eu.kanade.tachiyomi.network.JavaScriptEngine
 import eu.kanade.tachiyomi.util.system.isMeteredNetwork
-import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.toast
 import exh.log.xLogD
 import exh.source.BlacklistedSources
@@ -37,9 +35,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
@@ -54,16 +51,12 @@ import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.extension.interactor.UpdateExtensionStores
 import mihon.domain.extension.model.ExtensionStore
-import mihon.domain.extension.repository.ExtensionFetchResult
 import mihon.domain.extension.repository.ExtensionStoreRepository
-import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.sy.SYMR
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -86,7 +79,6 @@ class ExtensionManager(
     private val extensionUpdateNotifier: ExtensionUpdateNotifier,
     // SY -->
     private val basePreferences: BasePreferences,
-    private val javaScriptEngine: JavaScriptEngine,
     // SY <--
 ) {
 
@@ -286,8 +278,7 @@ class ExtensionManager(
             return
         }
         // SY <--
-        // SY -->
-        val result = try {
+        val extensions: List<Extension.Available> = try {
             fetchExtensions()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
@@ -295,22 +286,8 @@ class ExtensionManager(
             return
         }
 
-        if (result.failedStores.isNotEmpty()) {
-            // A dead store is an error to report, not an empty catalog.
-            withContext(Dispatchers.Main) {
-                context.toast(
-                    context.stringResource(
-                        SYMR.strings.extension_store_fetch_failed,
-                        result.failedStores.joinToString { it.name },
-                    ),
-                )
-            }
-            if (result.allFailed) {
-                // Keep the previous listings and retry on the next visit.
-                return
-            }
-        }
-        setAvailableExtensions(result.extensions, result.failedStores)
+        setAvailableExtensions(extensions)
+        // SY -->
         lastCatalogFetchAt = System.currentTimeMillis()
         // SY <--
     }
@@ -329,19 +306,16 @@ class ExtensionManager(
         }
         preferences.lastExtensionUpdateCheck.set(now)
         // SY <--
-        // SY -->
-        val result = try {
+        val extensions = try {
             updateExtensionStores(preferences.disabledExtensionStores.get())
             fetchExtensions()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             return
         }
-        if (result.allFailed) return
 
         initialized.await()
-        setAvailableExtensions(result.extensions, result.failedStores)
-        // SY <--
+        setAvailableExtensions(extensions)
 
         val names = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
             .filter {
@@ -353,20 +327,19 @@ class ExtensionManager(
         }
     }
 
-    // SY -->
-    private suspend fun fetchExtensions(): ExtensionFetchResult {
-        // SY <--
+    private suspend fun fetchExtensions(): List<Extension.Available> {
         // SY -->
         return extensionStoreRepository.fetchExtensions(preferences.disabledExtensionStores.get())
         // SY <--
     }
 
     // SY -->
-
     /**
      * Seeds the built-in stores once: the default store active, the
-     * other built-in stores present but switched off. Stores the user
-     * already added are left as they are, and a failed fetch (e.g.
+     * other built-in stores present but switched off. While seeding is
+     * still pending the switched-off state is enforced (a process death
+     * mid-seeding must not flip it on); once seeded, the user's own
+     * toggles are left alone. A failed fetch (e.g.
      * offline first launch) retries on the next launch. The default
      * store has its own
      * one-shot flag so installs upgrading from before it existed (built-ins
@@ -384,9 +357,23 @@ class ExtensionManager(
             val isOwnStore = indexUrl == OWN_STORE_INDEX_URL
             if (isOwnStore && !seedOwnStore) continue
             if (!isOwnStore && !seedBuiltIns) continue
-            val alreadyThere = existing.any { store ->
-                store.indexUrl == indexUrl ||
-                    BUILT_IN_STORE_MARKERS[indexUrl]?.any { it in store.indexUrl } == true
+            val existingUrls = existing.map { it.indexUrl }
+            val alreadyThere = BuiltInStoreMatcher.matchingUrls(indexUrl, existingUrls).isNotEmpty()
+            if (!enabledByDefault) {
+                // Switch off before inserting, and enforce off while seeding
+                // is still pending: dying between the DB insert and the
+                // (async) preference write must not leave a seeded-off store
+                // on for good. Only a genuine built-in address matches, so a
+                // foreign store is never touched here.
+                val toDisable = BuiltInStoreMatcher.urlsToEnforceDisabled(
+                    indexUrl,
+                    existingUrls,
+                    seedingPending = true,
+                )
+                val disabled = preferences.disabledExtensionStores.get()
+                if (!disabled.containsAll(toDisable)) {
+                    preferences.disabledExtensionStores.set(disabled + toDisable)
+                }
             }
             if (alreadyThere) continue
             val inserted = extensionStoreRepository.insert(indexUrl).isSuccess
@@ -398,12 +385,12 @@ class ExtensionManager(
                 // A store index can redirect (legacy index_v2), in which
                 // case it is stored under the target URL; disable that
                 // address too so the seeded-off state cannot slip off.
-                val storedUrl = extensionStoreRepository.getAll().firstOrNull { store ->
-                    store.indexUrl == indexUrl ||
-                        BUILT_IN_STORE_MARKERS[indexUrl]?.any { it in store.indexUrl } == true
-                }?.indexUrl
+                val storedUrls = BuiltInStoreMatcher.matchingUrls(
+                    indexUrl,
+                    extensionStoreRepository.getAll().map { it.indexUrl },
+                )
                 preferences.disabledExtensionStores.set(
-                    preferences.disabledExtensionStores.get() + setOfNotNull(indexUrl, storedUrl),
+                    preferences.disabledExtensionStores.get() + indexUrl + storedUrls,
                 )
             }
         }
@@ -430,18 +417,12 @@ class ExtensionManager(
     private suspend fun applyOwnStoreDefault() {
         if (preferences.ownStoreDefaultApplied.get()) return
         fun matchingUrls(indexUrl: String, stores: List<ExtensionStore>): Set<String> {
-            val markers = BUILT_IN_STORE_MARKERS[indexUrl].orEmpty()
-            return stores
-                .filter { it.indexUrl == indexUrl || markers.any { marker -> marker in it.indexUrl } }
-                .map { it.indexUrl }
-                .toSet() + indexUrl
+            // Exact host + owner/repo only: a foreign store carrying the
+            // marker in its path must not be switched on as the default.
+            return BuiltInStoreMatcher.matchingUrls(indexUrl, stores.map { it.indexUrl }) + indexUrl
         }
         var stores = extensionStoreRepository.getAll()
-        if (stores.none {
-                OWN_STORE_INDEX_URL == it.indexUrl ||
-                    BUILT_IN_STORE_MARKERS[OWN_STORE_INDEX_URL]?.any { marker -> marker in it.indexUrl } == true
-            }
-        ) {
+        if (BuiltInStoreMatcher.matchingUrls(OWN_STORE_INDEX_URL, stores.map { it.indexUrl }).isEmpty()) {
             if (!extensionStoreRepository.insert(OWN_STORE_INDEX_URL).isSuccess) return
             stores = extensionStoreRepository.getAll()
         }
@@ -473,17 +454,15 @@ class ExtensionManager(
             logcat(LogPriority.INFO) { "Extension update check skipped: metered network" }
             return 0
         }
-        val result = try {
+        val available = try {
             updateExtensionStores(preferences.disabledExtensionStores.get())
             fetchExtensions()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Extension update check: failed to fetch catalogs" }
             return 0
         }
-        if (result.allFailed) return 0
-        val available = result.extensions
         initialized.await()
-        setAvailableExtensions(available, result.failedStores)
+        setAvailableExtensions(available)
 
         val updates = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
             .filter { installed ->
@@ -495,51 +474,13 @@ class ExtensionManager(
         // With Shizuku chosen and ready, updates install silently but stay
         // system-installed. Otherwise nothing installs in the background:
         // the user is notified and updates via "Update all".
-        // SY -->
-        // Silent installs start ExtensionInstallService as a foreground
-        // service from the background. Android 12+ only allows that with a
-        // battery-optimization exemption (among few others); without it
-        // every run downloaded the APK, failed to start the service, and
-        // repeated 12 hours later, silently if notifications were denied
-        // too (K7-01). Without the exemption, don't download at all:
-        // notify-only, like the non-Shizuku path.
-        val canInstallSilently = installer.installerMode() == BasePreferences.ExtensionInstaller.SHIZUKU &&
-            installer.isShizukuReady() &&
-            context.powerManager.isIgnoringBatteryOptimizations(context.packageName)
-        if (
+        val waiting = if (
             installer.installerMode() == BasePreferences.ExtensionInstaller.SHIZUKU &&
-            installer.isShizukuReady() && !canInstallSilently
+            installer.isShizukuReady()
         ) {
-            logcat(LogPriority.WARN) {
-                "Shizuku auto-update skipped: no battery-optimization exemption, " +
-                    "background foreground-service start would be refused"
-            }
-        }
-        // SY <--
-        val waiting = if (canInstallSilently) {
             val failed = mutableListOf<String>()
-            // SY -->
-            // Total deadline for the run (B8-02): this worker has no
-            // foreground service, so the system stops it after ~10 minutes;
-            // 5 installs x 5 minutes could never fit. Stop starting new
-            // installs once the budget is spent, the rest wait (notified)
-            // for the next run instead of being killed mid-download.
-            val deadline = System.currentTimeMillis() + AUTO_UPDATE_BUDGET_MS
-            val queue = updates.take(MAX_AUTO_UPDATES_PER_RUN)
-            for ((index, installed) in queue.withIndex()) {
-                // Uninstalled while earlier updates were installing: not a
-                // failure, and never something to reinstall or prompt for.
-                if (installed.pkgName !in loadedExtensionMapFlow.value &&
-                    installed.pkgName !in notLoadedExtensionMapFlow.value
-                ) {
-                    continue
-                }
-                val remainingMs = deadline - System.currentTimeMillis()
-                if (remainingMs <= 0) {
-                    failed += queue.drop(index).map { it.name }
-                    break
-                }
-                val step = withTimeoutOrNull(minOf(5.minutes.inWholeMilliseconds, remainingMs).milliseconds) {
+            for (installed in updates.take(MAX_AUTO_UPDATES_PER_RUN)) {
+                val step = withTimeoutOrNull(5.minutes) {
                     updateExtension(installed).first {
                         it == InstallStep.Installed || it == InstallStep.Error || it == InstallStep.Idle
                     }
@@ -549,7 +490,6 @@ class ExtensionManager(
                     failed += installed.name
                 }
             }
-            // SY <--
             failed + updates.drop(MAX_AUTO_UPDATES_PER_RUN).map { it.name }
         } else {
             updates.map { it.name }
@@ -561,23 +501,10 @@ class ExtensionManager(
     }
     // SY <--
 
-    // SY -->
-    @Volatile
-    private var failedStoreSigningKeys: Set<String> = emptySet()
-    // SY <--
-
-    private fun setAvailableExtensions(
-        extensions: List<Extension.Available>,
-        // SY -->
-        failedStores: List<ExtensionStore> = emptyList(),
-        // SY <--
-    ) {
+    private fun setAvailableExtensions(extensions: List<Extension.Available>) {
         enableAdditionalSubLanguages(extensions)
 
         availableExtensionListFlow.value = extensions
-        // SY -->
-        failedStoreSigningKeys = failedStores.mapTo(HashSet()) { it.signingKey }
-        // SY <--
         refreshStatuses()
         setupAvailableExtensionsSourcesDataMap(extensions)
     }
@@ -631,27 +558,9 @@ class ExtensionManager(
      * @param extension The extension to be updated.
      */
     fun updateExtension(extension: Extension.Installed): Flow<InstallStep> {
-        // Resolve at collection time against what is installed now, not
-        // against the snapshot the caller queued earlier: batch and
-        // auto-update queues can sit for minutes per extension, and an
-        // extension the user uninstalled (or already updated) meanwhile
-        // must not be installed again. Idle ends the queue item instead
-        // of an empty flow, which first {} collectors would throw on.
-        return flow {
-            val currentInstalled =
-                loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values
-            val update = resolveExtensionUpdate(
-                snapshot = extension,
-                currentInstalled = currentInstalled,
-                available = availableExtensionListFlow.value,
-            )
-            if (update == null) {
-                emit(InstallStep.Idle)
-            } else {
-                val current = currentInstalled.first { it.pkgName == extension.pkgName }
-                emitAll(installer.downloadAndInstall(update, !current.isShared))
-            }
-        }
+        val update = extension.findUpdate(availableExtensionListFlow.value) ?: return emptyFlow()
+        val isUpdateForPrivatelyInstalled = !extension.isShared
+        return installer.downloadAndInstall(update, isUpdateForPrivatelyInstalled)
     }
 
     fun cancelInstallUpdateExtension(extension: Extension) {
@@ -681,7 +590,6 @@ class ExtensionManager(
     }
 
     // SY -->
-
     /**
      * Only our own store's system-installed extensions may go through the
      * silent Shizuku path: the store that vouches for the apk's signing key
@@ -762,19 +670,10 @@ class ExtensionManager(
     }
 
     // SY -->
-
-    /**
-     * Trusts the named untrusted extensions at once. The caller passes
-     * only the ones currently visible, so a search filter or the hidden
-     * list can never make Trust All vouch for an extension the user is
-     * not looking at. Returns how many there were.
-     */
-    fun trustAllUntrusted(onlyPkgNames: Set<String>): Int {
+    /** Trusts every currently untrusted extension at once. Returns how many there were. */
+    fun trustAllUntrusted(): Int {
         val untrusted = notLoadedExtensionMapFlow.value.values
-            .filter {
-                it.pkgName in onlyPkgNames &&
-                    it.reason is Extension.NotLoaded.Reason.Untrusted
-            }
+            .filter { it.reason is Extension.NotLoaded.Reason.Untrusted }
         trustExtension.trustAll(untrusted)
         return untrusted.size
     }
@@ -812,18 +711,10 @@ class ExtensionManager(
      */
     private inner class InstallationListener : ExtensionInstallReceiver.Listener {
 
-        override suspend fun onExtensionLoaded(extension: Extension.Loaded) {
-            loadMutex.withLock {
-                registerExtension(extension)
-                notLoadedExtensionMapFlow.update { it - extension.pkgName }
-                refreshStatuses()
-            }
-            // SY -->
-            // Warm the JS engine up after an install/update so a source's
-            // first script does not pay for it. Failure is log-only inside
-            // warmup, never a toast.
-            scope.launch { javaScriptEngine.warmup() }
-            // SY <--
+        override suspend fun onExtensionLoaded(extension: Extension.Loaded) = loadMutex.withLock {
+            registerExtension(extension)
+            notLoadedExtensionMapFlow.update { it - extension.pkgName }
+            refreshStatuses()
         }
 
         override suspend fun onExtensionNotLoaded(extension: Extension.NotLoaded) = loadMutex.withLock {
@@ -851,17 +742,7 @@ class ExtensionManager(
                     val listing = extension.findListing(available)
                     extension.copy(
                         hasUpdate = extension.findUpdate(available) != null,
-                        // SY -->
-                        // No listing because its store is unreachable is not
-                        // obsolete; keep the previous verdict for those.
-                        isObsolete = if (listing == null &&
-                            extension.signatures.any { it in failedStoreSigningKeys }
-                        ) {
-                            extension.isObsolete
-                        } else {
-                            listing == null
-                        },
-                        // SY <--
+                        isObsolete = listing == null,
                         store = if (stores.isEmpty()) extension.store else extension.pickStore(),
                         // SY -->
                         isRedundant = extension.isBlacklisted(),
@@ -923,53 +804,18 @@ class ExtensionManager(
 
     // SY -->
     companion object {
-        /**
-         * The update for [snapshot] as installed right now, or null when it
-         * is no longer installed, already up to date, or no longer listed.
-         */
-        internal fun resolveExtensionUpdate(
-            snapshot: Extension.Installed,
-            currentInstalled: Collection<Extension.Installed>,
-            available: Collection<Extension.Available>,
-        ): Extension.Available? {
-            val current = currentInstalled.firstOrNull { it.pkgName == snapshot.pkgName }
-                ?: return null
-            return current.findUpdate(available)
-        }
-
         // Silent installs are capped low per run; the rest are notified and
         // wait for the next run or a manual "Update all", instead of a
         // background run quietly installing dozens of APKs at once.
         private const val MAX_AUTO_UPDATES_PER_RUN = 5
-
-        // SY --> per-run silent-install budget, under the ~10 min non-FGS worker limit (B8-02)
-        private const val AUTO_UPDATE_BUDGET_MS = 8 * 60 * 1000L
         private const val CATALOG_FRESH_MS = 15 * 60 * 1000L
         private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
 
-        /** The default extension store since 2.0.0. */
-        private const val OWN_STORE_INDEX_URL =
-            "https://raw.githubusercontent.com/riskiozora12/tachirust-extensions/repo/index.json"
+        private const val OWN_STORE_INDEX_URL = BuiltInStoreMatcher.OWN_STORE_INDEX_URL
 
-        private const val KEIYOUSHI_STORE_INDEX_URL =
-            "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb"
+        private const val KEIYOUSHI_STORE_INDEX_URL = BuiltInStoreMatcher.KEIYOUSHI_STORE_INDEX_URL
 
-        /** Built-in stores as index URL to enabled-by-default. Verified live 22 Dec 2026. */
-        private val BUILT_IN_STORES = listOf(
-            KEIYOUSHI_STORE_INDEX_URL to false,
-            "https://raw.githubusercontent.com/komikku-app/extensions/repo/index.pb" to false,
-            OWN_STORE_INDEX_URL to true,
-        )
-
-        /** URL fragments that mean the user already added that store under another address. */
-        private val BUILT_IN_STORE_MARKERS = mapOf(
-            "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb" to
-                listOf("keiyoushi/extensions"),
-            "https://raw.githubusercontent.com/komikku-app/extensions/repo/index.pb" to
-                listOf("komikku-app/extensions", "yuzono/manga-repo", "cuong-tran/manga-repo"),
-            OWN_STORE_INDEX_URL to
-                listOf("riskiozora12/tachirust-extensions"),
-        )
+        private val BUILT_IN_STORES = BuiltInStoreMatcher.BUILT_IN_STORES
     }
     // SY <--
 }
