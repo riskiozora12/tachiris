@@ -961,7 +961,7 @@ class ExtensionManager(
             // P18-805: index the catalog once instead of scanning it per extension.
             val byPkg = available.groupBy { it.pkgName }
             loadedExtensionMapFlow.update { current ->
-                current.mapValues { (_, extension) ->
+                val updated = current.mapValues { (_, extension) ->
                     val candidates = byPkg[extension.pkgName].orEmpty()
                     val listing = extension.findListing(candidates)
                     extension.copy(
@@ -990,7 +990,7 @@ class ExtensionManager(
                 }
             }
             notLoadedExtensionMapFlow.update { current ->
-                current.mapValues { (_, extension) ->
+                val updated = current.mapValues { (_, extension) ->
                     val candidates = byPkg[extension.pkgName].orEmpty()
                     extension.copy(
                         hasUpdate = extension.findUpdate(candidates) != null,
