@@ -49,7 +49,7 @@ class UpdatesRepositoryImpl(
             includedCategories = emptyList(),
             excludedEmpty = true,
             excludedCategories = emptyList(),
-        ).awaitAsList().distinctBy { it.chapterId }.map(::mapUpdatesView)
+        ).awaitAsList().distinctBy { it.view.chapterId }.map(::mapUpdatesView)
     }
 
     override fun subscribeAll(

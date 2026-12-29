@@ -317,11 +317,11 @@ class UpdatesQuery(
     }
 
     // P20-FEED-01: merged tables must invalidate Updates too
-    override fun addListener(listener: Query.Listener) {
+    fun addListener(listener: Query.Listener) {
         driver.addListener(*UPDATES_QUERY_KEYS, listener = listener)
     }
 
-    override fun removeListener(listener: Query.Listener) {
+    fun removeListener(listener: Query.Listener) {
         driver.removeListener(*UPDATES_QUERY_KEYS, listener = listener)
     }
 
