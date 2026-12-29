@@ -4,10 +4,19 @@ deleteByTrackerId:
 DELETE FROM manga_track
 WHERE tracker_id = :trackerId;
 
+-- P16-501: skip rows whose URL already exists under the new source instead of
+-- aborting the whole migration on UNIQUE(source_id, remote_url). Conflicting
+-- rows stay under the old source (data preserved, no silent merge/delete);
+-- both entries already coexisted before the migration.
 migrateSource:
 UPDATE manga
 SET source_id = :newSourceId
-WHERE source_id = :oldSourceId;
+WHERE source_id = :oldSourceId
+AND NOT EXISTS (
+    SELECT 1 FROM manga AS existing
+    WHERE existing.source_id = :newSourceId
+    AND existing.remote_url = manga.remote_url
+);
 
 getChaptersByMangaIds:
 SELECT
@@ -25,7 +34,12 @@ migrateAllNhentaiToOtherLang:
 UPDATE manga
 SET source_id = :newSourceId
 WHERE user_favorite_at IS NOT NULL
-AND source_id IN :sourceIds;
+AND source_id IN :sourceIds
+AND NOT EXISTS (
+    SELECT 1 FROM manga AS existing
+    WHERE existing.source_id = :newSourceId
+    AND existing.remote_url = manga.remote_url
+);
 
 resetReaderViewerForAllManga:
 UPDATE manga

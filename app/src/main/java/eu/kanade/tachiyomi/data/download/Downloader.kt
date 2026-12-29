@@ -136,7 +136,9 @@ class Downloader(
 
     init {
         scope.launch(Dispatchers.Main, CoroutineStart.UNDISPATCHED) {
-            addAllToQueue(withContext(Dispatchers.IO) { store.restore() })
+            // Restored entries already live in the store; re-adding them rewrote the whole
+            // queue (serialize + preferences edit) on the main thread at every cold start.
+            addAllToQueue(withContext(Dispatchers.IO) { store.restore() }, persist = false)
         }
     }
 
@@ -1243,7 +1245,7 @@ class Downloader(
         return queueState.value.none { it.status.value <= Download.State.DOWNLOADING.value }
     }
 
-    private fun addAllToQueue(downloads: List<Download>) {
+    private fun addAllToQueue(downloads: List<Download>, persist: Boolean = true) {
         _queueState.update { queue ->
             // Callers filter off the queue's thread, so a chapter may have been queued in the meantime
             val queuedChapterIds = queue.mapTo(HashSet()) { it.chapter.id }
@@ -1251,7 +1253,7 @@ class Downloader(
             toAdd.forEach { download ->
                 download.status = Download.State.QUEUE
             }
-            store.addAll(toAdd)
+            if (persist) store.addAll(toAdd)
             queue + toAdd
         }
     }

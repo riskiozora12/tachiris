@@ -1,0 +1,84 @@
+-- Audit putaran 15 (P15-101), renumbered 58 -> 60 in integration (58 = bagian B,
+-- 59 = audit 11): merge/merged_entry changes bump the parent manga version and
+-- last-modified so they enter the SyncYomi delta, and a manga_track row moving
+-- to another manga bumps both parents. DROP+CREATE so databases that already
+-- carry the 59 bodies (version only) are upgraded to these. Metadata-only.
+
+DROP TRIGGER IF EXISTS insert_merge_update_version;
+CREATE TRIGGER insert_merge_update_version AFTER INSERT ON merge
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = new.manga_id AND state_is_syncing = 0;
+END;
+
+DROP TRIGGER IF EXISTS update_merge_update_version;
+CREATE TRIGGER update_merge_update_version AFTER UPDATE ON merge
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id IN (old.manga_id, new.manga_id) AND state_is_syncing = 0;
+END;
+
+DROP TRIGGER IF EXISTS delete_merge_update_version;
+CREATE TRIGGER delete_merge_update_version AFTER DELETE ON merge
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = old.manga_id AND state_is_syncing = 0;
+END;
+
+DROP TRIGGER IF EXISTS insert_merged_entry_update_version;
+CREATE TRIGGER insert_merged_entry_update_version AFTER INSERT ON merged_entry
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = new.merge_id AND state_is_syncing = 0;
+END;
+
+DROP TRIGGER IF EXISTS update_merged_entry_update_version;
+CREATE TRIGGER update_merged_entry_update_version AFTER UPDATE ON merged_entry
+WHEN new.merge_id != old.merge_id
+    OR new.manga_id != old.manga_id
+    OR new.fetch_chapter_updates != old.fetch_chapter_updates
+    OR new.download_chapters != old.download_chapters
+    OR new.chapter_priority != old.chapter_priority
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id IN (old.merge_id, new.merge_id) AND state_is_syncing = 0;
+END;
+
+DROP TRIGGER IF EXISTS delete_merged_entry_update_version;
+CREATE TRIGGER delete_merged_entry_update_version AFTER DELETE ON merged_entry
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = old.merge_id AND state_is_syncing = 0;
+END;
+
+DROP TRIGGER IF EXISTS update_manga_track_update_version;
+CREATE TRIGGER update_manga_track_update_version AFTER UPDATE ON manga_track
+WHEN new.remote_id IS NOT old.remote_id OR
+     new.remote_url IS NOT old.remote_url OR
+     new.library_id IS NOT old.library_id OR
+     new.title IS NOT old.title OR
+     new.last_chapter_read IS NOT old.last_chapter_read OR
+     new.total_chapters IS NOT old.total_chapters OR
+     new.status IS NOT old.status OR
+     new.score IS NOT old.score OR
+     new.start_date IS NOT old.start_date OR
+     new.finish_date IS NOT old.finish_date OR
+     new.private IS NOT old.private
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id IN (old.manga_id, new.manga_id) AND state_is_syncing = 0;
+END;

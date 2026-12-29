@@ -51,7 +51,7 @@ BEGIN
     UPDATE manga
     SET state_version = state_version + 1,
         state_last_modified_at = strftime('%s', 'now')
-    WHERE id = new.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = new.manga_id) = 0;
+    WHERE id IN (old.manga_id, new.manga_id) AND state_is_syncing = 0;
 END;
 
 CREATE TRIGGER delete_manga_track_update_version AFTER DELETE ON manga_track

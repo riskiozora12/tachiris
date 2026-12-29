@@ -46,6 +46,30 @@ data class SyncResult(
 internal fun SyncResult.hasNothingNew(uploaded: Backup?): Boolean =
     backup === uploaded || (protocolV2 && !changed && backup?.deletions.isNullOrEmpty())
 
+/**
+ * Translates a manga's category orders from one device's category list into the merged list.
+ * Matching is by uid first: a category renamed on the other device keeps its uid, so matching by
+ * name alone dropped the assignment (and ping-ponged it between devices). Name is only the
+ * fallback for legacy categories that carry no uid yet.
+ */
+internal fun remapCategoryOrders(
+    orders: List<Long>,
+    sourceByOrder: Map<Long, BackupCategory>,
+    mergedCategories: List<BackupCategory>,
+): List<Long> {
+    val mergedByUid = mergedCategories.filter { it.uid != 0L }.associateBy { it.uid }
+    val mergedByName = mergedCategories.associateBy { it.name }
+    return orders.mapNotNull { order ->
+        val category = sourceByOrder[order] ?: return@mapNotNull null
+        val merged = if (category.uid != 0L) {
+            mergedByUid[category.uid] ?: mergedByName[category.name]
+        } else {
+            mergedByName[category.name]
+        }
+        merged?.order
+    }
+}
+
 abstract class SyncService(
     val context: Context,
     val json: Json,
@@ -168,14 +192,9 @@ abstract class SyncService(
 
         val localCategoriesMapByOrder = localCategories.associateBy { it.order }
         val remoteCategoriesMapByOrder = remoteCategories.associateBy { it.order }
-        val mergedCategoriesMapByName = mergedCategories.associateBy { it.name }
 
         fun updateCategories(theManga: BackupManga, theMap: Map<Long, BackupCategory>) {
-            theManga.categories = theManga.categories.mapNotNull {
-                theMap[it]?.let { category ->
-                    mergedCategoriesMapByName[category.name]?.order
-                }
-            }
+            theManga.categories = remapCategoryOrders(theManga.categories, theMap, mergedCategories)
         }
 
         // SY -->

@@ -30,33 +30,67 @@ CREATE TABLE merged_entry(
 
 CREATE INDEX merged_entry_merge_id_index ON merged_entry(merge_id);
 CREATE INDEX merged_entry_manga_id_index ON merged_entry(manga_id);
--- SY --> P11-102: merging/unmerging (and per-entry settings) bump the merged entry's manga
--- version, so an unmerge uploads as a newer copy instead of being resurrected by other devices.
+
+
+-- SY -->
+-- Tracking/excluded/merged rows carry no timestamp of their own, so without these triggers a
+-- change to them alone never entered the SyncYomi delta (only the weekly full sync carried it).
+-- Bumping version+lastModified on the parent manga, like manga_category does, puts it in the
+-- delta and lets the other device's needsRestore see it. state_is_syncing guards the echo when
+-- sync itself applies the rows.
+CREATE TRIGGER insert_merge_update_version AFTER INSERT ON merge
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = new.manga_id AND state_is_syncing = 0;
+END;
+
+CREATE TRIGGER update_merge_update_version AFTER UPDATE ON merge
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id IN (old.manga_id, new.manga_id) AND state_is_syncing = 0;
+END;
+
+CREATE TRIGGER delete_merge_update_version AFTER DELETE ON merge
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = old.manga_id AND state_is_syncing = 0;
+END;
+
 CREATE TRIGGER insert_merged_entry_update_version AFTER INSERT ON merged_entry
 BEGIN
     UPDATE manga
-    SET state_version = state_version + 1
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
     WHERE id = new.merge_id AND state_is_syncing = 0;
+END;
+
+CREATE TRIGGER update_merged_entry_update_version AFTER UPDATE ON merged_entry
+WHEN new.merge_id != old.merge_id
+    OR new.manga_id != old.manga_id
+    OR new.fetch_chapter_updates != old.fetch_chapter_updates
+    OR new.download_chapters != old.download_chapters
+    OR new.chapter_priority != old.chapter_priority
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id IN (old.merge_id, new.merge_id) AND state_is_syncing = 0;
 END;
 
 CREATE TRIGGER delete_merged_entry_update_version AFTER DELETE ON merged_entry
 BEGIN
     UPDATE manga
-    SET state_version = state_version + 1
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
     WHERE id = old.merge_id AND state_is_syncing = 0;
 END;
-
-CREATE TRIGGER update_merged_entry_update_version AFTER UPDATE ON merged_entry
-WHEN new.fetch_chapter_updates != old.fetch_chapter_updates
-    OR new.download_chapters != old.download_chapters
-    OR new.chapter_priority != old.chapter_priority
-BEGIN
-    UPDATE manga
-    SET state_version = state_version + 1
-    WHERE id = new.merge_id AND state_is_syncing = 0;
-END;
 -- SY <--
-
 
 selectMerge:
 SELECT manga_id, chapter_sort_mode, info_manga_id, copy_read_state

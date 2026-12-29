@@ -226,6 +226,12 @@ class Kitsu(
     override suspend fun getMangaMetadata(track: DomainTrack): TrackMangaMetadata? {
         return api.getMangaMetadata(track)
     }
+
+    // P16-204: without this, auto-bind from source metadata always hit
+    // BaseTracker's NotImplementedError and fell back to manual search.
+    override suspend fun searchById(id: String): TrackSearch? {
+        return api.getMangaDetails(id.trim())
+    }
     // SY <--
 
     fun saveToken(oauth: KitsuOAuth?) {

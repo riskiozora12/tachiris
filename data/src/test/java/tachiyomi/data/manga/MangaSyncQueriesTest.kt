@@ -144,6 +144,7 @@ class MangaSyncQueriesTest {
         insertManga(id = 1, inLibrary = true)
         insertManga(id = 2, inLibrary = true)
         insertManga(id = 3, inLibrary = true)
+        db.execute("UPDATE manga SET state_is_syncing = 1 WHERE id = 1")
         db.execute(
             """
             INSERT INTO manga_track (
@@ -152,6 +153,7 @@ class MangaSyncQueriesTest {
             ) VALUES (1, 1, 7, '', 't', 0, 0, 0, 0, 0, 0, 0)
             """.trimIndent(),
         )
+        db.execute("UPDATE manga SET state_is_syncing = 0 WHERE id = 1")
         db.execute("UPDATE manga SET user_title = 'Mine' WHERE id = 2")
         // The user_title edit itself already raised manga 2's version via
         // the sync trigger; raiseVersions must add exactly one more to the
@@ -225,6 +227,77 @@ class MangaSyncQueriesTest {
 
         val touched = db.database.categoryQueries.getCategories().awaitAsList().single { it.name == "A" }
         (touched.state_last_modified_at > 100) shouldBe true
+    }
+
+    @Test
+    fun `tracking excluded and merged changes ride the delta and bump the version`() = runTest {
+        create()
+        insertManga(id = 1, inLibrary = true)
+        insertManga(id = 2, inLibrary = true)
+        insertManga(id = 3, inLibrary = true)
+        insertManga(id = 4, inLibrary = true)
+        ageAll()
+        repository.getMangasModifiedSince(since = 101).shouldBeEmpty()
+
+        db.execute(
+            "INSERT INTO manga_track (manga_id, tracker_id, remote_id, remote_url, title, last_chapter_read, " +
+                "total_chapters, status, score, private) VALUES (1, 1, 7, '', 't', 0, 0, 0, 0, 0)",
+        )
+        db.execute("INSERT INTO excluded_scanlator (manga_id, scanlator) VALUES (2, 'bad')")
+        db.execute("INSERT INTO merge (manga_id) VALUES (3)")
+        db.execute("INSERT INTO merged_entry (merge_id, manga_id) VALUES (3, 4)")
+
+        repository.getMangasModifiedSince(since = 101).map { it.id }.sorted() shouldBe listOf(1L, 2L, 3L)
+        listOf(versionOf(1), versionOf(2), versionOf(3), versionOf(4)) shouldBe listOf(1L, 1L, 2L, 0L)
+    }
+
+    @Test
+    fun `editing and deleting tracking excluded and merged rows bump the version again`() = runTest {
+        create()
+        insertManga(id = 1, inLibrary = true)
+        insertManga(id = 2, inLibrary = true)
+        db.execute(
+            "INSERT INTO manga_track (manga_id, tracker_id, remote_id, remote_url, title, last_chapter_read, " +
+                "total_chapters, status, score, private) VALUES (1, 1, 7, '', 't', 0, 0, 0, 0, 0)",
+        )
+        db.execute("INSERT INTO excluded_scanlator (manga_id, scanlator) VALUES (1, 'bad')")
+        db.execute("INSERT INTO merge (manga_id) VALUES (1)")
+        db.execute("INSERT INTO merged_entry (merge_id, manga_id) VALUES (1, 2)")
+        val afterInsert = versionOf(1)
+
+        db.execute("UPDATE manga_track SET score = 9 WHERE manga_id = 1")
+        db.execute("DELETE FROM excluded_scanlator WHERE manga_id = 1")
+        db.execute("UPDATE merged_entry SET chapter_priority = 5 WHERE merge_id = 1")
+        db.execute("DELETE FROM merged_entry WHERE merge_id = 1")
+        db.execute("DELETE FROM manga_track WHERE manga_id = 1")
+        db.execute("DELETE FROM merge WHERE manga_id = 1")
+
+        versionOf(1) shouldBe afterInsert + 6
+    }
+
+    @Test
+    fun `side table changes applied by sync do not echo back`() = runTest {
+        create()
+        insertManga(id = 1, inLibrary = true)
+        ageAll()
+        db.execute("UPDATE manga SET state_is_syncing = 1 WHERE id = 1")
+
+        db.execute(
+            "INSERT INTO manga_track (manga_id, tracker_id, remote_id, remote_url, title, last_chapter_read, " +
+                "total_chapters, status, score, private) VALUES (1, 1, 7, '', 't', 0, 0, 0, 0, 0)",
+        )
+        db.execute("INSERT INTO excluded_scanlator (manga_id, scanlator) VALUES (1, 'bad')")
+        db.execute("INSERT INTO merge (manga_id) VALUES (1)")
+        db.execute("UPDATE manga SET state_is_syncing = 0 WHERE id = 1")
+
+        versionOf(1) shouldBe 0
+        repository.getMangasModifiedSince(since = 101).shouldBeEmpty()
+    }
+
+    private suspend fun ageAll() {
+        db.execute("UPDATE manga SET state_is_syncing = 1")
+        db.execute("UPDATE manga SET state_last_modified_at = 100")
+        db.execute("UPDATE manga SET state_is_syncing = 0")
     }
 
     private suspend fun create() {

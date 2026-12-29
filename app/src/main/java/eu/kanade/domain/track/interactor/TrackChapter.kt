@@ -6,6 +6,7 @@ import eu.kanade.domain.track.model.toDbTrack
 import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.domain.track.service.DelayedTrackingUpdateWorker
 import eu.kanade.domain.track.store.DelayedTrackingStore
+import eu.kanade.tachiyomi.data.database.models.Track as DbTrack
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.mdlist.MdList
 import exh.md.utils.FollowStatus
@@ -16,6 +17,7 @@ import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.UpsertTrack
+import tachiyomi.domain.track.model.Track as DomainTrack
 
 @Inject
 class TrackChapter(
@@ -58,8 +60,11 @@ class TrackChapter(
                             }
                             // SY <--
                             val updatedTrack = refreshedTrack.copy(lastChapterRead = chapterNumber)
-                            service.update(updatedTrack.toDbTrack(), true)
-                            upsertTrack.await(updatedTrack)
+                            // P16-201: persist what update() produced (COMPLETED
+                            // status, finish date, healed library_id, server
+                            // normalization), not the pre-update snapshot.
+                            val result = service.update(updatedTrack.toDbTrack(), true)
+                            upsertTrack.await(mergeTrackUpdateResult(updatedTrack, result))
                             delayedTrackingStore.remove(track.id)
                         } catch (e: Exception) {
                             delayedTrackingStore.add(track.id, chapterNumber)
@@ -85,3 +90,30 @@ internal fun shouldPushChapterProgress(remoteLastChapterRead: Double, chapterNum
     return chapterNumber > remoteLastChapterRead
 }
 // SY <--
+
+/**
+ * Merges a tracker `update()` result into the track that gets persisted.
+ *
+ * Most trackers mutate and return the [DbTrack] they were given, but some
+ * return a freshly parsed one (e.g. Hikka) whose local identity fields
+ * (id, mangaId, title, remoteUrl) are blank. Identity always comes from
+ * [before]; personal/remote state comes from [result], falling back to
+ * [before] where the result carries no value, so a blank result can never
+ * wipe local data.
+ */
+internal fun mergeTrackUpdateResult(before: DomainTrack, result: DbTrack): DomainTrack {
+    val merged = result.toDomainTrack(idRequired = false) ?: return before
+    return before.copy(
+        remoteId = merged.remoteId.takeIf { it != 0L } ?: before.remoteId,
+        libraryId = merged.libraryId?.takeIf { it != 0L } ?: before.libraryId,
+        title = merged.title.ifBlank { before.title },
+        lastChapterRead = maxOf(before.lastChapterRead, merged.lastChapterRead),
+        totalChapters = merged.totalChapters.takeIf { it != 0L } ?: before.totalChapters,
+        status = merged.status,
+        score = merged.score.takeIf { it != 0.0 } ?: before.score,
+        remoteUrl = merged.remoteUrl.ifBlank { before.remoteUrl },
+        startDate = merged.startDate ?: before.startDate,
+        finishDate = merged.finishDate ?: before.finishDate,
+        private = before.private || merged.private,
+    )
+}

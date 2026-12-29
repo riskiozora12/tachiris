@@ -738,7 +738,7 @@ class ReaderViewModel(
         // SY -->
         // Incognito reading must not download ahead: the files, queue and
         // notifications would reveal what was read privately.
-        if (incognitoMode) return
+        if (isIncognitoFor(mangaId)) return
         // SY <--
         if (downloadAheadAmount == 0) return
         val manga = manga ?: return
@@ -883,7 +883,7 @@ class ReaderViewModel(
                     it == Page.State.Ready || it is Page.State.Error
                 }
                 if (page.status == Page.State.Ready &&
-                    !incognitoMode &&
+                    !isIncognitoFor(readerChapter.chapter.mangaId) &&
                     chapterPageChapterId == readerChapter.chapter.id &&
                     chapterPageIndex == pageIndex
                 ) {
