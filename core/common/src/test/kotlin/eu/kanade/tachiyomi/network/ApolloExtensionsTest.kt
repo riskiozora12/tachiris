@@ -6,8 +6,8 @@ import com.apollographql.apollo.api.Operation
 import com.apollographql.apollo.exception.ApolloException
 import com.apollographql.apollo.exception.ApolloNetworkException
 import io.kotest.matchers.shouldBe
-import io.mockk.every
 import io.mockk.mockk
+import java.util.UUID
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -18,11 +18,14 @@ class ApolloExtensionsTest {
         errors: List<Error>? = null,
         exception: ApolloException? = null,
     ): ApolloResponse<Operation.Data> {
-        val response = mockk<ApolloResponse<Operation.Data>>()
-        every { response.data } returns data
-        every { response.errors } returns errors
-        every { response.exception } returns exception
-        return response
+        // ApolloResponse accessors cannot be stubbed reliably (inline
+        // getters), so build a real response around a relaxed operation.
+        val operation = mockk<Operation<Operation.Data>>(relaxed = true)
+        return ApolloResponse.Builder(operation, UUID.randomUUID())
+            .data(data)
+            .errors(errors)
+            .exception(exception)
+            .build()
     }
 
     @Test
