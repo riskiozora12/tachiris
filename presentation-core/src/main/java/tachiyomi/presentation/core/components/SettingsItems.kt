@@ -318,7 +318,7 @@ fun SelectItem(
                     leadingIcon = if (index == selectedIndex) {
                         {
                             Icon(
-                                imageVector = MaterialSymbols.Rounded.Check,
+                                imageVector = MaterialSymbols.RoundedFilled.CheckBox,
                                 contentDescription = null,
                             )
                         }
