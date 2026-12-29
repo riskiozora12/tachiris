@@ -56,8 +56,7 @@ class ArchiveInputStream(
     override fun read(b: ByteArray, off: Int, len: Int): Int {
         if (len == 0) return 0
         val buffer = ByteBuffer.wrap(b, off, len)
-        val result = Archive.readData(archive, buffer)
-        if (result < 0) throw java.io.IOException("Archive read failed: $result")
+        Archive.readData(archive, buffer)
         val read = buffer.position() - off
         // SY -->
         if (read > 0) limiter.onBytes(read)
@@ -67,8 +66,7 @@ class ArchiveInputStream(
 
     private fun read(buffer: ByteBuffer) {
         buffer.clear()
-        val result = Archive.readData(archive, buffer)
-        if (result < 0) throw java.io.IOException("Archive read failed: $result")
+        Archive.readData(archive, buffer)
         buffer.flip()
     }
 
