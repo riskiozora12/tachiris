@@ -443,29 +443,26 @@ fun isDesktopUserAgent(userAgent: String?): Boolean {
  * mobile user agent for WebView and OkHttp keeps the clearance valid.
  */
 fun webViewUserAgent(sourceUserAgent: String?, defaultUserAgent: String): String {
-    if (sourceUserAgent.isNullOrBlank() || isDesktopUserAgent(sourceUserAgent)) {
-        return defaultUserAgent
+    // P26-301: a desktop default must not leak into the WebView either; keep its Chrome major.
+    val effectiveDefault = if (isDesktopUserAgent(defaultUserAgent)) {
+        val chromeMajor = CHROME_VERSION_REGEX.find(defaultUserAgent)?.groupValues?.get(1)?.toIntOrNull()
+        userAgentForChromeVersion(chromeMajor)
+    } else {
+        defaultUserAgent
     }
-    // F1: a UA claiming another engine (Firefox, iPhone Safari, Samsung
-    // Internet) cannot be made truthful in a Chromium WebView; its client
-    // hints would contradict it and loop challenges. Use the engine UA.
+    if (sourceUserAgent.isNullOrBlank() || isDesktopUserAgent(sourceUserAgent)) {
+        return effectiveDefault
+    }
     val nonChromium = listOf("Firefox/", "FxiOS/", "SamsungBrowser/", "iPhone", "iPad", "CriOS/")
         .any { it in sourceUserAgent }
-    if (nonChromium) return defaultUserAgent
-    // Re-base a Chrome claim on the engine version in the default UA.
-    val engineMajor = CHROME_VERSION_REGEX.find(defaultUserAgent)?.groupValues?.get(1)
+    if (nonChromium) return effectiveDefault
+    val engineMajor = CHROME_VERSION_REGEX.find(effectiveDefault)?.groupValues?.get(1)
     val claimedMajor = CHROME_VERSION_REGEX.find(sourceUserAgent)?.groupValues?.get(1)
     return if (engineMajor != null && claimedMajor != null && engineMajor != claimedMajor) {
         sourceUserAgent.replace("Chrome/$claimedMajor.", "Chrome/$engineMajor.")
     } else {
         sourceUserAgent
     }
-    // P26-301: a desktop default must not leak into the WebView either; keep its Chrome major.
-    if (isDesktopUserAgent(defaultUserAgent)) {
-        val chromeMajor = """Chrome/(\d+)""".toRegex().find(defaultUserAgent)?.groupValues?.get(1)?.toIntOrNull()
-        return userAgentForChromeVersion(chromeMajor)
-    }
-    return defaultUserAgent
 }
 
 /** The `Sec-CH-UA-*` values that agree with a claimed user agent. */
