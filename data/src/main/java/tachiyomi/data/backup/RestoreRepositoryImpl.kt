@@ -57,16 +57,22 @@ class RestoreRepositoryImpl(
             entries.forEach { entry ->
                 // A cancelled restore stops between entries and rolls the whole batch back
                 currentCoroutineContext().ensureActive()
-                val manga = restore(entry, /* SY --> */ syncingFlag /* SY <-- */)
+                // SY --> P11-102: restore() reports whether this copy is newer than the local
+                // one, which is what lets an absent row mean "deleted on the other device".
+                val (manga, replacesParts) = restore(entry, /* SY --> */ syncingFlag /* SY <-- */)
                 mangaRepository.update(update(manga))
-                // SY -->
-                restoreMergedManga(manga.id, entry.mergedEntries, entry.mergeSettings)
+                restoreMergedManga(
+                    manga.id,
+                    entry.mergedEntries,
+                    entry.mergeSettings,
+                    replace = replacesParts && entry.replacesMergedEntries,
+                )
                 // SY <--
             }
         }
     }
 
-    private suspend fun restore(entry: RestoredManga, /* SY --> */ syncingFlag: Long /* SY <-- */): Manga {
+    private suspend fun restore(entry: RestoredManga, /* SY --> */ syncingFlag: Long /* SY <-- */): Pair<Manga, Boolean> {
         val dbManga = mangaRepository.getMangaByUrlAndSourceId(entry.manga.url, entry.manga.source)
         // SY -->
         val isSync = syncingFlag == SYNCING
@@ -90,10 +96,16 @@ class RestoreRepositoryImpl(
             mangaRepository.setMangaCategories(manga.id, entry.categoryIds)
         }
         restoreChapters(manga, entry.chapters, /* SY --> */ syncingFlag /* SY <-- */)
-        restoreTracking(manga, entry.tracks)
+        // SY --> P11-102: only a sync copy that is strictly newer than the local row may
+        // delete local tracking / excluded scanlators / merged entries by leaving them out.
+        // At the same version the server may hold a copy from before this device added them,
+        // and a file restore never deletes by absence.
+        val replacesParts = isSync && dbManga != null && entry.manga.version > dbManga.version
+        restoreTracking(manga, entry.tracks, replace = replacesParts && entry.replacesTracks)
         restoreHistory(manga, entry.history)
-        restoreExcludedScanlators(manga, entry.excludedScanlators)
-        return manga
+        restoreExcludedScanlators(manga, entry.excludedScanlators, replace = replacesParts && entry.replacesExcludedScanlators)
+        return manga to replacesParts
+        // SY <--
     }
 
     private fun mergeManga(manga: Manga, dbManga: Manga, /* SY --> */ isSync: Boolean /* SY <-- */): Manga {
@@ -424,8 +436,17 @@ class RestoreRepositoryImpl(
         }
     }
 
-    private suspend fun restoreTracking(manga: Manga, restoredTracks: List<Track>) {
+    private suspend fun restoreTracking(manga: Manga, restoredTracks: List<Track>, /* SY --> */ replace: Boolean = false /* SY <-- */) {
         val dbTrackByTrackerId = trackRepository.getTracksByMangaId(manga.id).associateBy { it.trackerId }
+
+        // SY --> P11-102: a tracker the newer copy no longer lists was unbound there.
+        if (replace) {
+            val keptTrackerIds = restoredTracks.mapTo(mutableSetOf()) { it.trackerId }
+            dbTrackByTrackerId.values
+                .filter { it.trackerId !in keptTrackerIds }
+                .forEach { trackRepository.delete(manga.id, it.trackerId) }
+        }
+        // SY <--
 
         val (existingTracks, newTracks) = restoredTracks
             .mapNotNull { track ->
@@ -467,7 +488,23 @@ class RestoreRepositoryImpl(
         }
     }
 
-    private suspend fun restoreExcludedScanlators(manga: Manga, excludedScanlators: List<String>) {
+    private suspend fun restoreExcludedScanlators(
+        manga: Manga,
+        excludedScanlators: List<String>,
+        /* SY --> */ replace: Boolean = false, /* SY <-- */
+    ) {
+        // SY --> P11-102: a scanlator the newer copy no longer excludes was un-excluded there.
+        if (replace) {
+            val kept = excludedScanlators.toSet()
+            val removed = database.excluded_scanlatorQueries
+                .getExcludedScanlatorsByMangaId(manga.id)
+                .awaitAsList()
+                .filter { it !in kept }
+            if (removed.isNotEmpty()) {
+                database.excluded_scanlatorQueries.remove(mangaId = manga.id, scanlators = removed)
+            }
+        }
+        // SY <--
         excludedScanlators.forEach { database.excluded_scanlatorQueries.insert(manga.id, it) }
     }
 
@@ -476,8 +513,16 @@ class RestoreRepositoryImpl(
         mergeMangaId: Long,
         backupMergedEntries: List<RestoredMergedEntry>,
         mergeSettings: RestoredMergeSettings?,
+        // SY --> P11-102
+        replace: Boolean = false,
+        // SY <--
     ) {
-        if (backupMergedEntries.isEmpty()) return
+        // SY --> P11-102: an empty list on a newer copy means the merge was undone there.
+        if (backupMergedEntries.isEmpty()) {
+            if (replace) mangaMergeRepository.deleteByMergeId(mergeMangaId)
+            return
+        }
+        // SY <--
         val entries = backupMergedEntries.mapNotNull { ref ->
             val entryManga = mangaRepository.getMangaByUrlAndSourceId(ref.mangaUrl, ref.mangaSourceId)
                 ?: return@mapNotNull null
@@ -499,11 +544,23 @@ class RestoreRepositoryImpl(
             mangaMergeRepository.insertMerge(mergeMangaId, settings.chapterSortMode, infoMangaId, settings.copyReadState)
         }
         val dbMergedEntries = mangaMergeRepository.getAllEntries()
+        // SY --> P11-102: entries the newer copy no longer lists were unmerged there, and
+        // settings of entries it still lists follow the newer copy instead of staying stale.
+        if (replace) {
+            val keptMangaIds = entries.mapTo(mutableSetOf()) { it.mangaId }
+            dbMergedEntries
+                .filter { it.mergeId == mergeMangaId && it.mangaId !in keptMangaIds }
+                .forEach { mangaMergeRepository.deleteById(it.id) }
+        }
         entries.forEach { entry ->
-            if (dbMergedEntries.none { it.mergeId == mergeMangaId && it.mangaId == entry.mangaId }) {
+            val existing = dbMergedEntries.firstOrNull { it.mergeId == mergeMangaId && it.mangaId == entry.mangaId }
+            if (existing == null) {
                 mangaMergeRepository.insert(entry)
+            } else if (replace) {
+                mangaMergeRepository.updateAllEntries(listOf(entry.copy(id = existing.id)))
             }
         }
+        // SY <--
     }
 
     // SY <--

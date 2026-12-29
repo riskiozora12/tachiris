@@ -1,0 +1,74 @@
+-- Audit putaran 11 (P11-601, P11-102, P11-104), renumbered 58 -> 59 in integration:
+-- 58 is bagian B's sync-version triggers, which already cover the manga_track and
+-- excluded_scanlator triggers (with last-modified too), so those are not repeated here. Metadata-only: no row is read, modified or
+-- dropped, so existing data survives untouched. IF NOT EXISTS / DROP+CREATE so re-applying
+-- on a database that already has them (restored backup taken on this build) stays harmless.
+
+-- P11-601: covering index for the per-manga library aggregate over chapter.
+CREATE INDEX IF NOT EXISTS chapter_library_aggregate_index
+    ON chapter(manga_id, user_read, user_bookmark, remote_date_upload, state_date_fetch);
+
+-- P11-102: binding/unbinding a tracker, excluding/un-excluding a scanlator and
+-- merging/unmerging bump the manga version, so the deletion uploads as a newer copy
+-- instead of being resurrected by another device. Sync restores (state_is_syncing = 1)
+-- are gated out, so applying a deletion does not echo back as a new edit.
+CREATE TRIGGER IF NOT EXISTS insert_merged_entry_update_version AFTER INSERT ON merged_entry
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1
+    WHERE id = new.merge_id AND state_is_syncing = 0;
+END;
+
+CREATE TRIGGER IF NOT EXISTS delete_merged_entry_update_version AFTER DELETE ON merged_entry
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1
+    WHERE id = old.merge_id AND state_is_syncing = 0;
+END;
+
+CREATE TRIGGER IF NOT EXISTS update_merged_entry_update_version AFTER UPDATE ON merged_entry
+WHEN new.fetch_chapter_updates != old.fetch_chapter_updates
+    OR new.download_chapters != old.download_chapters
+    OR new.chapter_priority != old.chapter_priority
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1
+    WHERE id = new.merge_id AND state_is_syncing = 0;
+END;
+
+-- P11-104: filling/emptying a category is an edit of that category, so its edit time moves
+-- and a dated tombstone from before the assignment can no longer delete it.
+CREATE TRIGGER IF NOT EXISTS insert_manga_category_touch_category AFTER INSERT ON manga_category
+BEGIN
+    UPDATE category
+    SET state_last_modified_at = strftime('%s', 'now')
+    WHERE id = new.category_id AND state_is_syncing = 0
+        AND (SELECT state_is_syncing FROM manga WHERE id = new.manga_id) = 0;
+END;
+
+CREATE TRIGGER IF NOT EXISTS delete_manga_category_touch_category AFTER DELETE ON manga_category
+BEGIN
+    UPDATE category
+    SET state_last_modified_at = strftime('%s', 'now')
+    WHERE id = old.category_id AND state_is_syncing = 0
+        AND (SELECT state_is_syncing FROM manga WHERE id = old.manga_id) = 0;
+END;
+
+-- P11-104: source-category assignments already bumped the version; now the edit time too.
+DROP TRIGGER IF EXISTS insert_source_category_assignment_update_version;
+CREATE TRIGGER insert_source_category_assignment_update_version AFTER INSERT ON source_category_assignment
+BEGIN
+    UPDATE source_category
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = new.category_id AND (SELECT state_is_syncing FROM source_category WHERE id = new.category_id) = 0;
+END;
+
+DROP TRIGGER IF EXISTS delete_source_category_assignment_update_version;
+CREATE TRIGGER delete_source_category_assignment_update_version AFTER DELETE ON source_category_assignment
+BEGIN
+    UPDATE source_category
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = old.category_id AND (SELECT state_is_syncing FROM source_category WHERE id = old.category_id) = 0;
+END;

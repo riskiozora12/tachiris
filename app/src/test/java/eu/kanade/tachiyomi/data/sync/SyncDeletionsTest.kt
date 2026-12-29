@@ -76,7 +76,13 @@ class SyncDeletionsTest {
     fun `category tombstones are read by uid and by name`() {
         val plan = deletionPlan(listOf(item(TOMBSTONE_CATEGORY, "uid:12"), item(TOMBSTONE_CATEGORY, "name:Reading")))
 
-        assertEquals(listOf(CategoryTombstoneKey(uid = 12), CategoryTombstoneKey(name = "Reading")), plan.categories)
+        assertEquals(
+            listOf(
+                CategoryTombstone(CategoryTombstoneKey(uid = 12), null),
+                CategoryTombstone(CategoryTombstoneKey(name = "Reading"), null),
+            ),
+            plan.categories,
+        )
     }
 
     @Test
@@ -380,7 +386,7 @@ class SyncDeletionsTest {
             listOf(item(ITEM_KIND_SOURCE_CATEGORY, "uid:12"), item(ITEM_KIND_SOURCE_CATEGORY, "uid:13", actionTimeSeconds = 90)),
         )
 
-        assertEquals(listOf(12L, 13L), plan.sourceCategories)
+        assertEquals(listOf(SourceCategoryTombstone(12L, null), SourceCategoryTombstone(13L, 90)), plan.sourceCategories)
         assertEquals(emptySet<String>(), plan.skippedKinds)
     }
 
@@ -435,7 +441,7 @@ class SyncDeletionsTest {
     }
 
     @Test
-    fun `a source category tombstone deletes the row even when the row was modified after it`() = runTest {
+    fun `a source category tombstone older than the local edit keeps the row`() = runTest {
         stubSourceCategories(lastModifiedAt = 500)
 
         applyDeletions(
@@ -449,7 +455,50 @@ class SyncDeletionsTest {
             SyncSettings(),
         )
 
-        coVerify(exactly = 1) { sourceCategoryRepository.deleteAll(listOf(3L, 4L)) }
+        coVerify(exactly = 0) { sourceCategoryRepository.deleteAll(any()) }
+    }
+
+    @Test
+    fun `a source category tombstone newer than the local edit deletes the row`() = runTest {
+        stubSourceCategories(lastModifiedAt = 500)
+
+        applyDeletions(
+            deletionPlan(listOf(item(ITEM_KIND_SOURCE_CATEGORY, "uid:12", actionTimeSeconds = 501))),
+            library,
+            SyncSettings(),
+        )
+
+        coVerify(exactly = 1) { sourceCategoryRepository.deleteAll(listOf(3L)) }
+    }
+
+    @Test
+    fun `a category tombstone older than the local edit keeps the category`() = runTest {
+        coEvery { categoryRepository.getAll() } returns listOf(
+            Category(id = 3, name = "Prioritas", order = 1, flags = 0, uid = 12, lastModifiedAt = 500),
+        )
+
+        applyDeletions(
+            deletionPlan(listOf(item(TOMBSTONE_CATEGORY, "uid:12", actionTimeSeconds = 100))),
+            library,
+            SyncSettings(),
+        )
+
+        coVerify(exactly = 0) { categoryRepository.deleteAll(any()) }
+    }
+
+    @Test
+    fun `a category tombstone newer than the local edit deletes the category`() = runTest {
+        coEvery { categoryRepository.getAll() } returns listOf(
+            Category(id = 3, name = "Reading", order = 1, flags = 0, uid = 12, lastModifiedAt = 500),
+        )
+
+        applyDeletions(
+            deletionPlan(listOf(item(TOMBSTONE_CATEGORY, "uid:12", actionTimeSeconds = 501))),
+            library,
+            SyncSettings(),
+        )
+
+        coVerify(exactly = 1) { categoryRepository.deleteAll(listOf(3L)) }
     }
 
     @Test

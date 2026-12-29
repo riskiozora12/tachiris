@@ -9,6 +9,26 @@ CREATE TABLE manga_category(
 );
 
 CREATE INDEX manga_category_category_id_index ON manga_category(category_id);
+-- SY --> P11-104: filling/emptying a category is an edit of that category; without this a
+-- dated category tombstone from before the assignment would still delete the filled category.
+-- Only the time moves, not the version: the assignment itself syncs as part of the manga.
+CREATE TRIGGER insert_manga_category_touch_category AFTER INSERT ON manga_category
+BEGIN
+    UPDATE category
+    SET state_last_modified_at = strftime('%s', 'now')
+    WHERE id = new.category_id AND state_is_syncing = 0
+        AND (SELECT state_is_syncing FROM manga WHERE id = new.manga_id) = 0;
+END;
+
+CREATE TRIGGER delete_manga_category_touch_category AFTER DELETE ON manga_category
+BEGIN
+    UPDATE category
+    SET state_last_modified_at = strftime('%s', 'now')
+    WHERE id = old.category_id AND state_is_syncing = 0
+        AND (SELECT state_is_syncing FROM manga WHERE id = old.manga_id) = 0;
+END;
+-- SY <--
+
 
 -- SY -->
 CREATE TRIGGER insert_manga_category_update_version AFTER INSERT ON manga_category

@@ -17,6 +17,12 @@ data class RestoredManga(
     val mergeSettings: RestoredMergeSettings? = null,
     /** Whether [categoryIds] is every category of the entry, so that an empty list on a newer copy means it has none. */
     val replacesCategories: Boolean = false,
+    // P11-102: same contract for the other per-manga lists. Only a sync answer that is known
+    // to list them whole may set these; a file restore and a delta that leaves a part out may not,
+    // because absence there does not mean the other device deleted anything.
+    val replacesTracks: Boolean = false,
+    val replacesExcludedScanlators: Boolean = false,
+    val replacesMergedEntries: Boolean = false,
     // SY <--
 )
 

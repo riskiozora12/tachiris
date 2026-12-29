@@ -23,6 +23,7 @@ CREATE TABLE manga_track(
 
 CREATE INDEX manga_track_tracker_id_remote_id_index ON manga_track(tracker_id, remote_id);
 
+
 -- SY -->
 -- Tracking edits sync by manga version; bump it (and last-modified, which
 -- the delta upload filters on) like category edits do.

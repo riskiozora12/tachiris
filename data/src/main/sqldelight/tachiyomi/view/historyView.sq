@@ -124,3 +124,26 @@ ON chapter.id = history.chapter_id
 WHERE history.read_at IS NOT NULL
 ORDER BY history.read_at DESC
 LIMIT 1;
+
+-- SY --> P11-404: the CSV export promises one row per read chapter; the `history` query
+-- above keeps only the latest chapter per manga for the History screen, so exporting from
+-- it silently dropped every earlier chapter. This is the same view without that filter.
+historyForExport:
+SELECT
+id,
+mangaId,
+chapterId,
+title,
+thumbnailUrl,
+sourceId,
+favorite,
+coverLastModified,
+chapterNumber,
+readAt,
+readDuration,
+userTitle,
+userThumbnailUrl
+FROM historyView
+WHERE historyView.readAt IS NOT NULL
+ORDER BY readAt DESC;
+-- SY <--

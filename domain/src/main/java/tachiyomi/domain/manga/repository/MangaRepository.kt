@@ -111,9 +111,9 @@ interface MangaRepository {
 
     suspend fun getReadMangaNotInLibraryView(): List<LibraryManga>
 
-    suspend fun getMangasToSync(removedSince: Long): List<Manga>
+    suspend fun getMangasToSync(removedSince: Long, includeReadEntries: Boolean = false): List<Manga>
 
-    suspend fun getMangasModifiedSince(since: Long): List<Manga>
+    suspend fun getMangasModifiedSince(since: Long, includeReadEntries: Boolean = false): List<Manga>
 
     suspend fun resetIsSyncing()
 

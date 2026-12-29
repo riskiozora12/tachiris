@@ -56,6 +56,10 @@ class MangaRestorer(
         backupCategories: List<BackupCategory>,
         // SY -->
         replacesCategories: Boolean = false,
+        // SY --> P11-102
+        replacesTracking: Boolean = false,
+        replacesMangaParts: Boolean = false,
+        // SY <--
         // SY <--
     ) {
         val dbCategoriesByName = getCategories.await().associateBy { it.name }
@@ -105,6 +109,11 @@ class MangaRestorer(
                 },
                 mergeSettings = resolveMergeSettings(backupManga),
                 replacesCategories = answerHasNoCategories(replacesCategories, backupManga),
+                // SY --> P11-102
+                replacesTracks = isSync && replacesTracking,
+                replacesExcludedScanlators = isSync && replacesMangaParts,
+                replacesMergedEntries = isSync && replacesMangaParts,
+                // SY <--
                 // SY <--
             )
         }

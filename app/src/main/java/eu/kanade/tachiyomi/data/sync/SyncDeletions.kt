@@ -29,12 +29,19 @@ internal data class MangaTombstone(val manga: MangaTombstoneKey, val actionTimeS
 
 internal data class ChapterTombstone(val chapter: ChapterTombstoneKey, val actionTimeSeconds: Long?)
 
+// SY --> P11-104: category tombstones carry their action time like manga/chapter/history do,
+// so a local edit made after the deletion is not erased by it.
+internal data class CategoryTombstone(val key: CategoryTombstoneKey, val actionTimeSeconds: Long?)
+
+internal data class SourceCategoryTombstone(val uid: Long, val actionTimeSeconds: Long?)
+// SY <--
+
 internal class DeletionPlan(
     val manga: List<MangaTombstone>,
     val chapters: List<ChapterTombstone>,
     val history: List<ChapterTombstone>,
-    val categories: List<CategoryTombstoneKey>,
-    val sourceCategories: List<Long>,
+    val categories: List<CategoryTombstone>,
+    val sourceCategories: List<SourceCategoryTombstone>,
     val skippedKinds: Set<String>,
     val unreadable: Int,
 ) {
@@ -55,8 +62,8 @@ internal fun deletionPlan(deletions: List<BackupDeletedItem>): DeletionPlan {
     val manga = mutableListOf<MangaTombstone>()
     val chapters = mutableListOf<ChapterTombstone>()
     val history = mutableListOf<ChapterTombstone>()
-    val categories = mutableListOf<CategoryTombstoneKey>()
-    val sourceCategories = mutableListOf<Long>()
+    val categories = mutableListOf<CategoryTombstone>()
+    val sourceCategories = mutableListOf<SourceCategoryTombstone>()
     val skipped = mutableSetOf<String>()
     var unreadable = 0
 
@@ -67,9 +74,12 @@ internal fun deletionPlan(deletions: List<BackupDeletedItem>): DeletionPlan {
                 parseChapterTombstoneKey(item.key)?.let { chapters += ChapterTombstone(it, item.datedActionTimeSeconds) }
             TOMBSTONE_HISTORY ->
                 parseChapterTombstoneKey(item.key)?.let { history += ChapterTombstone(it, item.datedActionTimeSeconds) }
-            TOMBSTONE_CATEGORY -> parseCategoryTombstoneKey(item.key)?.let { categories += it }
+            TOMBSTONE_CATEGORY ->
+                parseCategoryTombstoneKey(item.key)?.let { categories += CategoryTombstone(it, item.datedActionTimeSeconds) }
             ITEM_KIND_SOURCE_CATEGORY ->
-                parseSourceCategoryItemKey(item.key)?.let { sourceCategories += it }
+                parseSourceCategoryItemKey(item.key)?.let {
+                    sourceCategories += SourceCategoryTombstone(it, item.datedActionTimeSeconds)
+                }
             else -> {
                 skipped += item.kind
                 return@forEach
@@ -159,21 +169,35 @@ private suspend fun LocalLibrary.deleteHistory(tombstones: List<ChapterTombstone
     return chapterIdsByActionTime.values.sumOf { it.size }
 }
 
-private suspend fun LocalLibrary.deleteCategories(tombstones: List<CategoryTombstoneKey>): Int {
+private suspend fun LocalLibrary.deleteCategories(tombstones: List<CategoryTombstone>): Int {
     if (tombstones.isEmpty()) return 0
     val localCategories = categories.getAll().filterNot(Category::isSystemCategory)
     val categoryIds = tombstones
-        .mapNotNull { tombstone -> localCategories.firstOrNull { it.matches(tombstone) } }
+        .mapNotNull { tombstone ->
+            localCategories.firstOrNull { it.matches(tombstone.key) }
+                // SY --> P11-104: a dated tombstone older than (or as old as) the local edit loses;
+                // an undated legacy tombstone keeps deleting, as before.
+                ?.takeUnless { it.lastModifiedAt.isNotOlderThan(tombstone.actionTimeSeconds) }
+                // SY <--
+        }
         .map { it.id }
         .distinct()
     if (categoryIds.isNotEmpty()) categories.deleteAll(categoryIds)
     return categoryIds.size
 }
 
-private suspend fun LocalLibrary.deleteSourceCategories(uids: List<Long>): Int {
-    if (uids.isEmpty()) return 0
-    val wanted = uids.toSet()
-    val categoryIds = sourceCategories.getCategoriesAsFlow().first().filter { it.uid in wanted }.map { it.id }
+private suspend fun LocalLibrary.deleteSourceCategories(tombstones: List<SourceCategoryTombstone>): Int {
+    if (tombstones.isEmpty()) return 0
+    val local = sourceCategories.getCategoriesAsFlow().first()
+    val categoryIds = tombstones
+        .mapNotNull { tombstone ->
+            local.firstOrNull { it.uid == tombstone.uid }
+                // SY --> P11-104: same time gate as categories.
+                ?.takeUnless { it.lastModifiedAt.isNotOlderThan(tombstone.actionTimeSeconds) }
+                // SY <--
+        }
+        .map { it.id }
+        .distinct()
     if (categoryIds.isNotEmpty()) sourceCategories.deleteAll(categoryIds)
     return categoryIds.size
 }

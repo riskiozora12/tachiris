@@ -101,6 +101,10 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
                         options,
                         /* SY --> */
                         inputData.replacesMangaCategories(),
+                        // SY --> P11-102
+                        inputData.replacesTracking(),
+                        inputData.replacesMangaParts(),
+                        // SY <--
                         password,
                         /* SY <-- */
                     )
@@ -196,8 +200,12 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
             options: RestoreOptions,
             sync: Boolean = false,
             replacesMangaCategories: Boolean = false,
+            // SY --> P11-102
+            replacesTracking: Boolean = false,
+            replacesMangaParts: Boolean = false,
+            // SY <--
         ): Boolean {
-            val request = enqueue(workManager, uri, options, sync, replacesMangaCategories)
+            val request = enqueue(workManager, uri, options, sync, replacesMangaCategories, replacesTracking, replacesMangaParts)
             val own = workManager.getWorkInfoByIdFlow(request.id)
                 .first { it == null || it.state.isFinished }
             // SY -->
@@ -212,9 +220,13 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
             options: RestoreOptions,
             sync: Boolean,
             replacesMangaCategories: Boolean = false,
+            // SY --> P11-102
+            replacesTracking: Boolean = false,
+            replacesMangaParts: Boolean = false,
+            // SY <--
             password: CharArray? = null,
         ): OneTimeWorkRequest {
-            val inputData = restoreInputData(uri.toString(), options, sync, replacesMangaCategories, password)
+            val inputData = restoreInputData(uri.toString(), options, sync, replacesMangaCategories, replacesTracking, replacesMangaParts, password)
             val request = OneTimeWorkRequestBuilder<BackupRestoreWorker>()
                 .addTag(TAG)
                 .setInputData(inputData)
@@ -237,6 +249,10 @@ private const val TAG = "BackupRestore"
 private const val LOCATION_URI_KEY = "location_uri" // String
 private const val SYNC_KEY = "sync" // Boolean
 private const val REPLACES_MANGA_CATEGORIES_KEY = "replaces_manga_categories" // Boolean
+// SY --> P11-102
+private const val REPLACES_TRACKING_KEY = "replaces_tracking" // Boolean
+private const val REPLACES_MANGA_PARTS_KEY = "replaces_manga_parts" // Boolean
+// SY <--
 private const val OPTIONS_KEY = "options" // BooleanArray
 // SY -->
 private const val PASSWORD_TOKEN_KEY = "password_token" // String, one-time in-memory token
@@ -248,16 +264,30 @@ internal fun restoreInputData(
     options: RestoreOptions,
     sync: Boolean,
     replacesMangaCategories: Boolean,
+    // SY --> P11-102
+    replacesTracking: Boolean = false,
+    replacesMangaParts: Boolean = false,
+    // SY <--
     password: CharArray? = null,
 ): Data =
     workDataOf(
         LOCATION_URI_KEY to uri,
         SYNC_KEY to sync,
         REPLACES_MANGA_CATEGORIES_KEY to replacesMangaCategories,
+        // SY --> P11-102
+        REPLACES_TRACKING_KEY to replacesTracking,
+        REPLACES_MANGA_PARTS_KEY to replacesMangaParts,
+        // SY <--
         OPTIONS_KEY to options.asBooleanArray(),
         PASSWORD_TOKEN_KEY to password?.takeIf { it.isNotEmpty() }
             ?.let { BackupPasswordStore.put(it) },
     )
 
 internal fun Data.replacesMangaCategories(): Boolean = getBoolean(REPLACES_MANGA_CATEGORIES_KEY, false)
+
+// SY --> P11-102
+internal fun Data.replacesTracking(): Boolean = getBoolean(REPLACES_TRACKING_KEY, false)
+
+internal fun Data.replacesMangaParts(): Boolean = getBoolean(REPLACES_MANGA_PARTS_KEY, false)
+// SY <--
 // SY <--

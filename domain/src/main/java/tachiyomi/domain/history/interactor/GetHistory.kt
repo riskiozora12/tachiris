@@ -16,6 +16,12 @@ class GetHistory(
         return repository.getHistoryByMangaId(mangaId)
     }
 
+    // SY --> P11-404: one row per read chapter, for the CSV export.
+    suspend fun awaitAllForExport(): List<HistoryWithRelations> {
+        return repository.getAllHistoryForExport()
+    }
+    // SY <--
+
     fun subscribe(query: String): Flow<List<HistoryWithRelations>> {
         return repository.getHistory(query)
     }

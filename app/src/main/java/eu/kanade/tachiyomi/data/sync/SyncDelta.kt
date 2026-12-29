@@ -21,6 +21,11 @@ import tachiyomi.domain.source.model.SourceCategory
  * Mutates the kept [BackupManga] instances (the backup models are plain classes); callers pass a freshly
  * built backup that is only used for the upload.
  */
+// SY --> P11-101: what makes a non-library entry a "read entry" worth syncing.
+internal fun BackupManga.hasReadProgress(): Boolean =
+    history.isNotEmpty() || chapters.any { it.read || it.lastPageRead != 0L }
+// SY <--
+
 internal fun changedSince(mangas: List<BackupManga>, since: Long): List<BackupManga> =
     mangas
         .filter { it.lastModifiedAt >= since || it.chapters.any { chapter -> chapter.lastModifiedAt >= since } }

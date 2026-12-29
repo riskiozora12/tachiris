@@ -63,7 +63,6 @@ import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoBuf
@@ -425,7 +424,9 @@ data object SettingsDataScreen : SearchableSettings {
         ) { uri ->
             uri?.let {
                 scope.launch {
-                    val history = context.appGraph.getHistory.subscribe("").first()
+                    // SY --> P11-404: every read chapter, not the latest per manga.
+                    val history = context.appGraph.getHistory.awaitAllForExport()
+                    // SY <--
                     LibraryExporter.exportHistoryToCsv(
                         context = context,
                         uri = it,

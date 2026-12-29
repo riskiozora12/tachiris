@@ -25,6 +25,13 @@ class RemoveHistory(
         repository.resetHistoryByMangaId(mangaId, /* SY --> */ historyTombstones.removalTimeMsToQueueOrNull() /* SY <-- */)
     }
 
+    // SY --> P11-402: migration moved these chapters' history to the target entry;
+    // delete the source rows (with sync tombstones) so duration is not counted twice.
+    suspend fun awaitChapterIds(chapterIds: Collection<Long>) {
+        repository.deleteHistoryByChapterIds(chapterIds, historyTombstones.removalTimeMsToQueueOrNull())
+    }
+    // SY <--
+
     // SY -->
     suspend fun awaitById(historyId: Long) {
         repository.resetHistory(historyId, removedAtMs = null)

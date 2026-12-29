@@ -101,6 +101,17 @@ FROM history
 JOIN chapter ON chapter.id = history.chapter_id
 JOIN manga ON manga.id = history.manga_id;
 
+-- SY --> P11-402: queue tombstones for specific chapters (migration moves their history
+-- to the target entry; the source rows must not come back from another device).
+queuePendingHistoryDeletionByChapterIds:
+INSERT OR IGNORE INTO pending_history_deletion(source_id, manga_url, chapter_url, removed_at_ms)
+SELECT manga.source_id, manga.remote_url, chapter.remote_url, :removedAtMs
+FROM history
+JOIN chapter ON chapter.id = history.chapter_id
+JOIN manga ON manga.id = history.manga_id
+WHERE history.chapter_id IN :chapterIds;
+-- SY <--
+
 getPendingHistoryDeletions:
 SELECT id, source_id, manga_url, chapter_url, removed_at_ms
 FROM pending_history_deletion

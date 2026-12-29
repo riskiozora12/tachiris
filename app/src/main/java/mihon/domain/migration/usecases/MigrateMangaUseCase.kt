@@ -21,6 +21,9 @@ import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.history.interactor.GetHistory
+// SY --> P11-402
+import tachiyomi.domain.history.interactor.RemoveHistory
+// SY <--
 import tachiyomi.domain.history.interactor.UpsertHistory
 import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.history.model.toHistoryUpdate
@@ -47,6 +50,8 @@ class MigrateMangaUseCase(
     private val updateChapter: UpdateChapter,
     // SY -->
     private val updateHistory: UpsertHistory,
+    // P11-402
+    private val removeHistory: RemoveHistory,
     // SY <--
     private val getCategories: GetCategories,
     private val setMangaCategories: SetMangaCategories,
@@ -79,6 +84,11 @@ class MigrateMangaUseCase(
         val currentSource = sourceManager.get(current.source)
         val flags = sourcePreferences.migrationFlags.get()
 
+        // SY --> P11-402: source chapters whose history was copied to the target; in replace
+        // mode their source rows are deleted after the target is saved, so the reading
+        // duration moves instead of being counted twice.
+        val copiedHistorySourceChapterIds = mutableListOf<Long>()
+        // SY <--
         try {
             val _ = updateMangaFromRemote(
                 target,
@@ -117,8 +127,19 @@ class MigrateMangaUseCase(
                                 mangaChapter.read && targetHistory.find { it.chapterId == mangaChapter.id } != null
 
                             if (updatedHistory != null && !chapterHasHistory) {
-                                updatedHistory.copy(chapterId = mangaChapter.id).toHistoryUpdate()
-                                    ?.let(historyUpdates::add)
+                                // SY --> P11-402: replace moves the duration (the source row is
+                                // deleted below); copy keeps the source in the library, so the
+                                // target gets the read time with zero duration instead of a
+                                // second copy of the same reading time.
+                                val moved = updatedHistory.copy(
+                                    chapterId = mangaChapter.id,
+                                    readDuration = if (replace) updatedHistory.readDuration else 0L,
+                                )
+                                moved.toHistoryUpdate()?.let {
+                                    historyUpdates.add(it)
+                                    if (replace) copiedHistorySourceChapterIds.add(prevChapter.id)
+                                }
+                                // SY <--
                             }
                         }
                         // SY <--
@@ -214,6 +235,13 @@ class MigrateMangaUseCase(
             // The original is only unfavorited in the same update that saves
             // the target, after chapters/history/categories/tracks moved.
             updateManga.awaitAll(listOfNotNull(currentMangaUpdate, targetMangaUpdate))
+
+            // SY --> P11-402: only now that the target is saved, drop the source history
+            // rows that were copied over (with sync tombstones, so they do not return).
+            if (replace && copiedHistorySourceChapterIds.isNotEmpty()) {
+                removeHistory.awaitChapterIds(copiedHistorySourceChapterIds)
+            }
+            // SY <--
 
             // Delete downloaded only after the target is saved, so a failed
             // migration cannot delete the original's downloads.

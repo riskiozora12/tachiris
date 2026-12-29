@@ -57,6 +57,19 @@ class SyncDeltaTest {
     }
 
     @Test
+    fun `a read entry is recognised by read chapter, progress, or history`() {
+        val read = manga("/read", 10, BackupChapter(url = "/read/1", name = "1", read = true))
+        val progress = manga("/progress", 10, BackupChapter(url = "/progress/1", name = "1", lastPageRead = 3))
+        val historyOnly = manga("/history", 10).apply { history = listOf(BackupHistory("/history/1", 100, 5)) }
+        val untouched = manga("/untouched", 10, chapter("/untouched/1", 10))
+
+        assertTrue(read.hasReadProgress())
+        assertTrue(progress.hasReadProgress())
+        assertTrue(historyOnly.hasReadProgress())
+        assertFalse(untouched.hasReadProgress())
+    }
+
+    @Test
     fun `everything is changed since zero`() {
         val mangas = listOf(manga("/a", 0, chapter("/a/1", 0)), manga("/b", 5))
 

@@ -94,6 +94,10 @@ class BackupRestorer(
 
     // SY -->
     private var replacesMangaCategories = false
+    // SY --> P11-102
+    private var replacesTracking = false
+    private var replacesMangaParts = false
+    // SY <--
     // SY <--
 
     suspend fun restore(
@@ -101,11 +105,19 @@ class BackupRestorer(
         options: RestoreOptions,
         /* SY --> */
         replacesMangaCategories: Boolean = false,
+        // SY --> P11-102
+        replacesTracking: Boolean = false,
+        replacesMangaParts: Boolean = false,
+        // SY <--
         password: CharArray? = null,
         /* SY <-- */
     ) {
         // SY -->
         this.replacesMangaCategories = restoreReplacesMangaCategories(isSync, options, replacesMangaCategories)
+        // SY --> P11-102: a file restore never replaces these lists, whatever it was asked.
+        this.replacesTracking = isSync && options.libraryEntries && replacesTracking
+        this.replacesMangaParts = isSync && options.libraryEntries && replacesMangaParts
+        // SY <--
         // SY <--
         val startTime = System.currentTimeMillis()
 
@@ -314,7 +326,7 @@ class BackupRestorer(
             .collect { chunk ->
                 val restoredAsBatch = try {
                     ensureActive()
-                    mangaRestorer.restore(chunk, backupCategories, /* SY --> */ replacesMangaCategories /* SY <-- */)
+                    mangaRestorer.restore(chunk, backupCategories, /* SY --> */ replacesMangaCategories, replacesTracking, replacesMangaParts /* SY <-- */)
                     true
                 } catch (e: Exception) {
                     ensureActive()
@@ -329,7 +341,7 @@ class BackupRestorer(
                         ensureActive()
 
                         try {
-                            mangaRestorer.restore(listOf(it), backupCategories, /* SY --> */ replacesMangaCategories /* SY <-- */)
+                            mangaRestorer.restore(listOf(it), backupCategories, /* SY --> */ replacesMangaCategories, replacesTracking, replacesMangaParts /* SY <-- */)
                         } catch (e: Exception) {
                             ensureActive()
                             val sourceName = sourceMapping[it.source] ?: it.source.toString()

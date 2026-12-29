@@ -17,6 +17,7 @@ import tachiyomi.domain.backup.model.RestoredManga
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
+import tachiyomi.domain.backup.model.RestoredMergedEntry
 import tachiyomi.domain.track.model.Track
 import kotlin.time.Instant
 
@@ -264,6 +265,170 @@ class RestoreRepositorySyncTest {
 
         localCategories() shouldBe listOf(second)
     }
+
+    @Test
+    fun `a newer sync copy without tracking excluded or merged deletes them locally`() = runTest {
+        seedParts(version = 3)
+
+        restoreParts(isSync = true, version = 4, replaces = true)
+
+        localTrackers().shouldBeEmpty()
+        localExcluded().shouldBeEmpty()
+        localMergedMangaIds().shouldBeEmpty()
+    }
+
+    @Test
+    fun `a newer sync copy that does not list the parts whole keeps them`() = runTest {
+        seedParts(version = 3)
+
+        restoreParts(isSync = true, version = 4, replaces = false)
+
+        localTrackers() shouldBe listOf(1L)
+        localExcluded() shouldBe listOf("Group A")
+        localMergedMangaIds() shouldBe listOf(2L)
+    }
+
+    @Test
+    fun `an older sync copy never deletes tracking excluded or merged by absence`() = runTest {
+        seedParts(version = 5)
+
+        restoreParts(isSync = true, version = 4, replaces = true)
+
+        localTrackers() shouldBe listOf(1L)
+        localExcluded() shouldBe listOf("Group A")
+        localMergedMangaIds() shouldBe listOf(2L)
+    }
+
+    @Test
+    fun `a file restore never deletes tracking excluded or merged by absence`() = runTest {
+        seedParts(version = 3)
+
+        restoreParts(isSync = false, version = 4, replaces = true)
+
+        localTrackers() shouldBe listOf(1L)
+        localExcluded() shouldBe listOf("Group A")
+        localMergedMangaIds() shouldBe listOf(2L)
+    }
+
+    @Test
+    fun `a newer sync copy keeps the parts it still lists and drops the rest`() = runTest {
+        seedParts(version = 3)
+        db.execute(
+            """
+            INSERT INTO manga_track (
+                manga_id, tracker_id, remote_id, remote_url, title, last_chapter_read, total_chapters,
+                status, score, start_date, finish_date, private
+            ) VALUES (${localManga().id}, 2, 8, '', 't2', 0, 0, 0, 0, 0, 0, 0)
+            """.trimIndent(),
+        )
+
+        val entry = RestoredManga(
+            manga = manga(inLibrary = true, version = 4),
+            chapters = emptyList(),
+            categoryIds = emptyList(),
+            history = emptyList(),
+            tracks = listOf(track(trackerId = 2)),
+            excludedScanlators = listOf("Group A", "Group B"),
+            mergedEntries = listOf(
+                RestoredMergedEntry(
+                    mangaUrl = "/other",
+                    mangaSourceId = SOURCE,
+                    fetchChapterUpdates = false,
+                    downloadChapters = true,
+                    chapterPriority = 5,
+                ),
+            ),
+            replacesTracks = true,
+            replacesExcludedScanlators = true,
+            replacesMergedEntries = true,
+        )
+        restoreRepository.restoreManga(listOf(entry), isSync = true) { MangaUpdate(it.id) {} }
+        mangaRepository.resetIsSyncing()
+
+        localTrackers() shouldBe listOf(2L)
+        localExcluded() shouldBe listOf("Group A", "Group B")
+        localMergedMangaIds() shouldBe listOf(2L)
+        // the kept merged entry follows the newer copy's settings
+        db.database.mergedQueries.selectEntriesByMergeId(localManga().id).awaitAsList().single().chapter_priority shouldBe 5L
+    }
+
+    private suspend fun seedParts(version: Long) {
+        // the merged member entry the merge points at
+        db.execute(
+            """
+            INSERT INTO manga (
+                id, source_id, remote_url, remote_title, remote_status, remote_update_strategy, remote_memo,
+                user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
+                state_chapter_fetch_interval, state_initialized
+            ) VALUES (2, $SOURCE, '/other', 'other', 0, 0, X'7B7D', NULL, '', 0, 0, 0, 0)
+            """.trimIndent(),
+        )
+        val entry = RestoredManga(
+            manga = manga(inLibrary = true, version = version),
+            chapters = emptyList(),
+            categoryIds = emptyList(),
+            history = emptyList(),
+            tracks = listOf(track(trackerId = 1)),
+            excludedScanlators = listOf("Group A"),
+            mergedEntries = listOf(
+                RestoredMergedEntry(
+                    mangaUrl = "/other",
+                    mangaSourceId = SOURCE,
+                    fetchChapterUpdates = true,
+                    downloadChapters = true,
+                    chapterPriority = 0,
+                ),
+            ),
+        )
+        restoreRepository.restoreManga(listOf(entry), isSync = false) { MangaUpdate(it.id) {} }
+        mangaRepository.resetIsSyncing()
+        // file-restore inserts bump the version through the P11-102 triggers; pin it back
+        // so each test starts from the version it names
+        db.execute("UPDATE manga SET state_version = $version, state_is_syncing = 0 WHERE remote_url = '$URL'")
+    }
+
+    private suspend fun restoreParts(isSync: Boolean, version: Long, replaces: Boolean) {
+        val entry = RestoredManga(
+            manga = manga(inLibrary = true, version = version),
+            chapters = emptyList(),
+            categoryIds = emptyList(),
+            history = emptyList(),
+            tracks = emptyList(),
+            excludedScanlators = emptyList(),
+            mergedEntries = emptyList(),
+            replacesTracks = replaces,
+            replacesExcludedScanlators = replaces,
+            replacesMergedEntries = replaces,
+        )
+        restoreRepository.restoreManga(listOf(entry), isSync) { MangaUpdate(it.id) {} }
+        mangaRepository.resetIsSyncing()
+    }
+
+    private fun track(trackerId: Long) = Track(
+        id = 0,
+        mangaId = 0,
+        trackerId = trackerId,
+        remoteId = 7,
+        libraryId = null,
+        title = "t",
+        lastChapterRead = 0.0,
+        totalChapters = 0,
+        status = 0,
+        score = 0.0,
+        remoteUrl = "",
+        startDate = null,
+        finishDate = null,
+        private = false,
+    )
+
+    private suspend fun localTrackers(): List<Long> =
+        db.database.manga_trackQueries.getTracksByMangaId(localManga().id).awaitAsList().map { it.tracker_id }
+
+    private suspend fun localExcluded(): List<String> =
+        db.database.excluded_scanlatorQueries.getExcludedScanlatorsByMangaId(localManga().id).awaitAsList()
+
+    private suspend fun localMergedMangaIds(): List<Long> =
+        db.database.mergedQueries.selectEntriesByMergeId(localManga().id).awaitAsList().map { it.manga_id }
 
     private suspend fun categories(vararg names: String): List<Long> {
         names.forEach { db.database.categoryQueries.insert(name = it, flags = 0) }

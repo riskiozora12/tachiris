@@ -37,6 +37,14 @@ class HistoryRepositoryImpl(
     // Item 4/P1: LIMIT/OFFSET windows over the same result set the screen used to materialize in
     // full. The paging source listens to its own queries, so any history/table change invalidates
     // it and the visible pages reload — nothing is loaded ahead of the viewport.
+    // SY --> P11-404
+    override suspend fun getAllHistoryForExport(): List<HistoryWithRelations> {
+        return database.historyViewQueries
+            .historyForExport(HistoryMapper::mapHistoryWithRelations)
+            .awaitAsList()
+    }
+    // SY <--
+
     override fun getPagedHistory(query: String, onlyUnread: Boolean): PagingSource<Long, HistoryWithRelations> {
         return QueryPagingSource(
             countQuery = { database.historyViewQueries.historyCount(query, if (onlyUnread) 1L else 0L) },
@@ -146,6 +154,21 @@ class HistoryRepositoryImpl(
     override suspend fun deleteHistory(chapterIds: Collection<Long>, actionTimeSeconds: Long?) {
         database.historyQueries.deleteHistoryByChapterIds(chapterIds = chapterIds, actionTimeSeconds = actionTimeSeconds)
     }
+
+    // SY --> P11-402
+    override suspend fun deleteHistoryByChapterIds(chapterIds: Collection<Long>, removedAtMs: Long?) {
+        if (chapterIds.isEmpty()) return
+        database.transaction {
+            removedAtMs?.let {
+                database.historyQueries.queuePendingHistoryDeletionByChapterIds(
+                    removedAtMs = it,
+                    chapterIds = chapterIds,
+                )
+            }
+            database.historyQueries.deleteHistoryByChapterIds(chapterIds = chapterIds, actionTimeSeconds = null)
+        }
+    }
+    // SY <--
 
     // Item 4/P2: retention — tombstone + delete in one transaction, the same shape as
     // deleteAllHistory, restricted to rows older than the cutoff. read_at is stored in epoch millis.

@@ -45,6 +45,13 @@ CREATE INDEX chapter_unread_state_date_fetch_index ON chapter(state_date_fetch) 
 -- SY -->
 CREATE INDEX chapter_remote_url_index ON chapter(remote_url);
 CREATE INDEX chapter_manga_id_state_last_modified_at_index ON chapter(manga_id, state_last_modified_at);
+-- P11-601: the library aggregate (count/read/bookmark/latest upload/fetched per manga) reads
+-- exactly these columns; without this index every reactive emission table-looks-up every
+-- chapter of every favorite. Fixture 5.000 manga x 100 chapter: 596ms -> 390ms median,
+-- identical output (hash checked), EXPLAIN switches to USING COVERING INDEX.
+CREATE INDEX chapter_library_aggregate_index
+    ON chapter(manga_id, user_read, user_bookmark, remote_date_upload, state_date_fetch);
+
 -- SY <--
 
 -- SY -->

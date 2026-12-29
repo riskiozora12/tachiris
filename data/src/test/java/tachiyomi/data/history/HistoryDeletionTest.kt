@@ -3,6 +3,7 @@ package tachiyomi.data.history
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -71,6 +72,43 @@ class HistoryDeletionTest {
         remainingChapterIds().shouldBeEmpty()
     }
 
+    @Test
+    fun `export history has one row per read chapter, not one per manga`() = runTest {
+        create()
+        insertReadChapter(chapterId = 11, readAt = 1_700_000_000_000L, readDuration = 60_000)
+        insertReadChapter(chapterId = 12, readAt = 1_700_000_100_000L, readDuration = 30_000)
+        insertReadChapter(chapterId = 13, readAt = null, readDuration = 5_000)
+
+        val exported = repository.getAllHistoryForExport()
+
+        exported.map { it.chapterId }.shouldContainExactly(listOf(12L, 11L))
+        exported.map { it.readDuration }.shouldContainExactly(listOf(30_000L, 60_000L))
+    }
+
+    @Test
+    fun `deleting history by chapter ids queues tombstones and keeps the other rows`() = runTest {
+        create()
+        insertReadChapter(chapterId = 11, readAt = 1_700_000_000_000L, readDuration = 60_000)
+        insertReadChapter(chapterId = 12, readAt = 1_700_000_100_000L, readDuration = 30_000)
+
+        repository.deleteHistoryByChapterIds(listOf(11L), removedAtMs = 1_700_000_200_000L)
+
+        remainingChapterIds().shouldContainExactly(listOf(12L))
+        repository.getPendingHistoryDeletions().map { it.chapterUrl }.shouldContainExactly(listOf("/m/ch11"))
+        repository.getTotalReadDuration() shouldBe 30_000L
+    }
+
+    @Test
+    fun `deleting no history chapters queues nothing`() = runTest {
+        create()
+        insertReadChapter(chapterId = 11, readAt = 1_700_000_000_000L, readDuration = 60_000)
+
+        repository.deleteHistoryByChapterIds(emptyList(), removedAtMs = 1_700_000_200_000L)
+
+        remainingChapterIds().shouldContainExactly(listOf(11L))
+        repository.getPendingHistoryDeletions().shouldBeEmpty()
+    }
+
     private suspend fun create() {
         db.create()
         db.execute(
@@ -96,6 +134,21 @@ class HistoryDeletionTest {
         db.execute(
             "INSERT INTO history (manga_id, chapter_id, read_at, read_duration) " +
                 "VALUES (1, $chapterId, ${readAt ?: "NULL"}, 0)",
+        )
+    }
+
+    private suspend fun insertReadChapter(chapterId: Long, readAt: Long?, readDuration: Long) {
+        db.execute(
+            """
+            INSERT INTO chapter (
+                id, manga_id, remote_url, remote_name, remote_scanlators, remote_order, remote_memo, remote_language, remote_content_access,
+                remote_stats, remote_has_music, user_read, user_bookmark, user_last_page_read, state_date_fetch
+            ) VALUES ($chapterId, 1, '/m/ch$chapterId', 'ch$chapterId', '[]', 0, X'7B7D', 'en', 0, '{}', 0, 1, 0, 0, 0)
+            """.trimIndent(),
+        )
+        db.execute(
+            "INSERT INTO history (manga_id, chapter_id, read_at, read_duration) " +
+                "VALUES (1, $chapterId, ${readAt ?: "NULL"}, $readDuration)",
         )
     }
 

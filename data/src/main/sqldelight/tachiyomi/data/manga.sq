@@ -553,7 +553,18 @@ SELECT
     user_title, user_author, user_artist, user_thumbnail_url, user_description, user_genre, user_status
 FROM manga
 WHERE user_favorite_at IS NOT NULL
-OR id IN (SELECT manga_id FROM library_removal WHERE removed_at >= :removedSince);
+OR id IN (SELECT manga_id FROM library_removal WHERE removed_at >= :removedSince)
+-- SY --> P11-101: "include all read entries" must reach the sync upload, not only file backups.
+OR (
+    :includeReadEntries
+    AND user_favorite_at IS NULL
+    AND EXISTS (
+        SELECT 1 FROM chapter
+        WHERE chapter.manga_id = manga.id
+        AND (user_read = 1 OR user_last_page_read != 0)
+    )
+);
+-- SY <--
 
 getMangasModifiedSince:
 SELECT
@@ -567,7 +578,19 @@ SELECT
     M.user_title, M.user_author, M.user_artist, M.user_thumbnail_url, M.user_description, M.user_genre, M.user_status
 FROM manga M
 WHERE (
-    M.user_favorite_at IS NOT NULL
+    (
+        M.user_favorite_at IS NOT NULL
+        -- SY --> P11-101: a changed read entry outside the library rides the delta too.
+        OR (
+            :includeReadEntries
+            AND EXISTS (
+                SELECT 1 FROM chapter RC
+                WHERE RC.manga_id = M.id
+                AND (RC.user_read = 1 OR RC.user_last_page_read != 0)
+            )
+        )
+        -- SY <--
+    )
     AND (
         M.state_last_modified_at >= :since
         OR EXISTS (SELECT 1 FROM chapter C WHERE C.manga_id = M.id AND C.state_last_modified_at >= :since)

@@ -46,14 +46,17 @@ END;
 CREATE TRIGGER insert_source_category_assignment_update_version AFTER INSERT ON source_category_assignment
 BEGIN
     UPDATE source_category
-    SET state_version = state_version + 1
+    -- P11-104: the edit time moves too, so a dated tombstone from before it cannot delete it.
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
     WHERE id = new.category_id AND (SELECT state_is_syncing FROM source_category WHERE id = new.category_id) = 0;
 END;
 
 CREATE TRIGGER delete_source_category_assignment_update_version AFTER DELETE ON source_category_assignment
 BEGIN
     UPDATE source_category
-    SET state_version = state_version + 1
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
     WHERE id = old.category_id AND (SELECT state_is_syncing FROM source_category WHERE id = old.category_id) = 0;
 END;
 

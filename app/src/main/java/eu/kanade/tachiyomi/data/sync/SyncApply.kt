@@ -28,6 +28,19 @@ internal fun answerListsEveryMangaCategory(
         FEATURE_ONLY_LISTED_CATEGORIES_CLEAR in serverFeatures &&
         KNOWN_FIELDS_KIND_MANGA in serverKnownFieldKinds
 
+// SY --> P11-102: the same guarantee as categories, for tracking / excluded scanlators /
+// merged entries: only a merging server that keeps unstated fields answers with the whole list,
+// so only then does absence mean the other device deleted the row.
+internal fun answerListsEveryMangaPart(
+    protocolV2: Boolean,
+    serverFeatures: Set<String>,
+    serverKnownFieldKinds: Set<String>,
+): Boolean =
+    protocolV2 &&
+        FEATURE_ONLY_LISTED_CATEGORIES_CLEAR in serverFeatures &&
+        KNOWN_FIELDS_KIND_MANGA in serverKnownFieldKinds
+// SY <--
+
 internal fun SyncPreferences.recordUnappliedMergeAnswer(cursor: Long) {
     fullSyncRequested.set(true)
     syncCursor.set(cursor)

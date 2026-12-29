@@ -30,6 +30,33 @@ CREATE TABLE merged_entry(
 
 CREATE INDEX merged_entry_merge_id_index ON merged_entry(merge_id);
 CREATE INDEX merged_entry_manga_id_index ON merged_entry(manga_id);
+-- SY --> P11-102: merging/unmerging (and per-entry settings) bump the merged entry's manga
+-- version, so an unmerge uploads as a newer copy instead of being resurrected by other devices.
+CREATE TRIGGER insert_merged_entry_update_version AFTER INSERT ON merged_entry
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1
+    WHERE id = new.merge_id AND state_is_syncing = 0;
+END;
+
+CREATE TRIGGER delete_merged_entry_update_version AFTER DELETE ON merged_entry
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1
+    WHERE id = old.merge_id AND state_is_syncing = 0;
+END;
+
+CREATE TRIGGER update_merged_entry_update_version AFTER UPDATE ON merged_entry
+WHEN new.fetch_chapter_updates != old.fetch_chapter_updates
+    OR new.download_chapters != old.download_chapters
+    OR new.chapter_priority != old.chapter_priority
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1
+    WHERE id = new.merge_id AND state_is_syncing = 0;
+END;
+-- SY <--
+
 
 selectMerge:
 SELECT manga_id, chapter_sort_mode, info_manga_id, copy_read_state

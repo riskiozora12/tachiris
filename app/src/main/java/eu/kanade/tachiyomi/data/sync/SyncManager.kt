@@ -159,11 +159,13 @@ class SyncManager(
 
         pendingTombstones.dropHistoryNoServerCanReceive()
 
+        // SY --> P11-101: readEntries selects read non-library entries for upload too.
         val databaseManga = if (full) {
-            getAllMangaThatNeedsSync()
+            getAllMangaThatNeedsSync(syncOptions.readEntries)
         } else {
-            getMangasModifiedSince(syncPreferences.lastPushedAt.get())
+            getMangasModifiedSince(syncPreferences.lastPushedAt.get(), syncOptions.readEntries)
         }
+        // SY <--
 
         logcat(LogPriority.DEBUG) { "Begin create backup (full=$full)" }
         val backupManga = backupCreator.backupMangas(databaseManga, backupOptions)
@@ -261,6 +263,13 @@ class SyncManager(
                 serverFeatures = serverFeatures,
                 serverKnownFieldKinds = serverKnownFieldKinds,
             )
+            // SY --> P11-102
+            val listsEveryMangaPart = answerListsEveryMangaPart(
+                protocolV2 = result.protocolV2,
+                serverFeatures = serverFeatures,
+                serverKnownFieldKinds = serverKnownFieldKinds,
+            )
+            // SY <--
             applyRemote(
                 remoteBackup,
                 remoteSettings,
@@ -270,6 +279,10 @@ class SyncManager(
                 itemsMode,
                 sourceCategories.sent,
                 listsEveryMangaCategory,
+                // SY --> P11-102: tracking only replaces when this device syncs it at all.
+                replacesTracking = listsEveryMangaPart && syncOptions.tracking,
+                replacesMangaParts = listsEveryMangaPart,
+                // SY <--
             )
         }
         val settledSettings = if (settingsAsDelta && result.protocolV2 && outcome.isSettled) {
@@ -318,8 +331,14 @@ class SyncManager(
         itemsMode: Boolean,
         sentItems: Map<ItemId, SyncedItem>,
         listsEveryMangaCategory: Boolean,
+        // SY --> P11-102
+        replacesTracking: Boolean,
+        replacesMangaParts: Boolean,
+        // SY <--
     ): ApplyOutcome {
-        val changedManga = mangaToRestore(remoteBackup)
+        // SY --> P11-101: and accepts them back when the option is on.
+        val changedManga = mangaToRestore(remoteBackup, syncOptions.readEntries)
+        // SY <--
         val sourceCategoryPlan = planSourceCategories(
             itemsMode = itemsMode,
             enabled = syncOptions.sourceCategories,
@@ -424,6 +443,10 @@ class SyncManager(
             backupUri,
             sync = true,
             replacesMangaCategories = listsEveryMangaCategory,
+            // SY --> P11-102
+            replacesTracking = replacesTracking,
+            replacesMangaParts = replacesMangaParts,
+            // SY <--
             options = RestoreOptions(
                 appSettings = syncOptions.appSettings,
                 sourceSettings = syncOptions.sourceSettings,
@@ -555,12 +578,12 @@ class SyncManager(
         return mangaRepository.getAll()
     }
 
-    private suspend fun getAllMangaThatNeedsSync(): List<Manga> {
-        return mangaRepository.getMangasToSync(syncPreferences.lastPushedAt.get())
+    private suspend fun getAllMangaThatNeedsSync(includeReadEntries: Boolean): List<Manga> {
+        return mangaRepository.getMangasToSync(syncPreferences.lastPushedAt.get(), includeReadEntries)
     }
 
-    private suspend fun getMangasModifiedSince(since: Long): List<Manga> {
-        return mangaRepository.getMangasModifiedSince(since)
+    private suspend fun getMangasModifiedSince(since: Long, includeReadEntries: Boolean): List<Manga> {
+        return mangaRepository.getMangasModifiedSince(since, includeReadEntries)
     }
 
     private suspend fun localStateOf(manga: Manga): LocalMangaState {
@@ -583,7 +606,7 @@ class SyncManager(
         )
     }
 
-    private suspend fun mangaToRestore(backup: Backup): List<BackupManga> {
+    private suspend fun mangaToRestore(backup: Backup, includeReadEntries: Boolean): List<BackupManga> {
         val localMangaByKey = getAllMangaFromDB().associateBy { Pair(it.source, it.url) }
         val toRestore = mutableListOf<BackupManga>()
 
@@ -591,7 +614,10 @@ class SyncManager(
             backup.backupManga.forEach { remoteManga ->
                 val localManga = localMangaByKey[Pair(remoteManga.source, remoteManga.url)]
                 val restore = when (localManga) {
-                    null -> remoteManga.favorite
+                    // SY --> P11-101: a read entry this device never had is restored when the
+                    // option is on; a non-favorite with no read chapter/history stays out.
+                    null -> remoteManga.favorite || (includeReadEntries && remoteManga.hasReadProgress())
+                    // SY <--
                     else -> needsRestore(localStateOf(localManga), remoteManga)
                 }
                 if (restore) toRestore.add(remoteManga)

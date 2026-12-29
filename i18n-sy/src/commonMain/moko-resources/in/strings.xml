@@ -199,7 +199,7 @@
     <string name="eh_boost_page_errored">Halaman gagal dimuat, tekan tombol muat ulang!</string>
     <string name="eh_boost_page_downloading">Halaman ini sedang diunduh!</string>
     <string name="eh_boost_page_downloaded">Halaman ini sudah diunduh!</string>
-    <string name="eh_boost_boosted">Percepat halaman ini!</string>
+    <string name="eh_boost_boosted">Halaman ini dipercepat!</string>
     <string name="eh_boost_invalid_loader">Halaman ini tak bisa dipercepat (page loader tidak valid)!</string>
     <string name="pref_crop_borders_pager">Potong tepi di mode halaman</string>
     <string name="pref_crop_borders_continuous_vertical">Potong tepi di mode tegak kontinu</string>
@@ -271,7 +271,7 @@
     <!-- Library Actions -->
     <string name="no_valid_entry">Tak ada yang dipilih</string>
     <!-- Library Sheet -->
-    <string name="lewd">Lembar Perpustakaan</string>
+    <string name="lewd">Mesum</string>
     <!-- Library Grouping -->
     <string name="tracking_status">Status pelacakan</string>
     <string name="ungrouped">Tidak dikelompokkan</string>
@@ -582,9 +582,9 @@
     <string name="pref_include_chapter_url_hash_desc">Tambahkan enam karakter pertama dari hash MD5 URL bab ke nama file atau folder bab.</string>
     <string name="action_stop">Berhenti</string>
     <string name="eh_autoscroll_gestures">Gerakan gulir otomatis</string>
-    <string name="eh_autoscroll_gestures_help_message">Gulir otomatis aktif:\n- Ketuk untuk menjeda atau melanjutkan\n- Geser ke atas atau ke bawah untuk mengatur kecepatan\n- Seret dengan dua jari untuk menggulir manual\n- Geser ke samping untuk berhenti\n\nGulir otomatis nonaktif:\n- Geser ke samping untuk memulai, jika kontrol gulir otomatis aktif\n\nTutup menu pembaca untuk menggunakan gerakan.</string>
+    <string name="eh_autoscroll_gestures_help_message">Gulir otomatis aktif:\n- Ketuk untuk menjeda atau melanjutkan\n- Geser ke atas atau bawah untuk mengatur kecepatan\n- Seret dengan dua jari untuk menggulir manual\n- Geser ke samping untuk berhenti\n\nGulir otomatis nonaktif:\n- Geser ke samping untuk memulai, jika kontrol gulir otomatis aktif\n\nTutup menu pembaca untuk menggunakan gerakan.</string>
     <string name="eh_autoscroll_gesture_toasts">Pesan pop-up gerakan</string>
-    <string name="eh_autoscroll_gesture_toasts_help_message">Saat opsi ini diaktifkan, pembaca akan menampilkan pesan pop-up setelah gerakan gulir otomatis melakukan tindakan seperti memulai, menjeda, melanjutkan, berhenti, mengubah kecepatan, atau berpindah antar bab.\n\nSaat opsi ini dinonaktifkan, gerakan tetap bekerja dengan cara yang sama, tetapi pesan pop-up informatif tersebut tidak ditampilkan.</string>
+    <string name="eh_autoscroll_gesture_toasts_help_message">Saat opsi ini diaktifkan, pembaca menampilkan pesan pop-up setelah gerakan gulir otomatis melakukan tindakan seperti memulai, menjeda, melanjutkan, berhenti, mengubah kecepatan, atau berpindah bab.\n\nSaat opsi ini dinonaktifkan, gerakan tetap bekerja dengan cara yang sama, tetapi pesan pop-up informasional tersebut tidak ditampilkan.</string>
     <string name="remove_merged_entries">Hapus entri dari perpustakaan</string>
     <string name="collate_tags">Kumpulkan tag</string>
     <string name="entry_description">Deskripsi</string>

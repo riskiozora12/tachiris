@@ -11,6 +11,10 @@ interface HistoryRepository {
 
     fun getHistory(query: String): Flow<List<HistoryWithRelations>>
 
+    // SY --> P11-404: every read chapter for the CSV export, not the latest per manga.
+    suspend fun getAllHistoryForExport(): List<HistoryWithRelations>
+    // SY <--
+
     /** Item 4/P1: windows over the same result set as [getHistory]; the screen loads page by page. */
     fun getPagedHistory(query: String, onlyUnread: Boolean = false): PagingSource<Long, HistoryWithRelations>
 
@@ -56,6 +60,11 @@ interface HistoryRepository {
     suspend fun clearAllPendingHistoryDeletions()
 
     suspend fun deleteHistory(chapterIds: Collection<Long>, actionTimeSeconds: Long?)
+
+    // SY --> P11-402: delete these chapters' history rows and queue sync tombstones for
+    // them in the same transaction (migration moving history to the target entry).
+    suspend fun deleteHistoryByChapterIds(chapterIds: Collection<Long>, removedAtMs: Long?)
+    // SY <--
 
     /**
      * Item 4/P2: retention — deletes read-history rows older than [cutoffMs] (epoch millis).
