@@ -62,7 +62,7 @@ CREATE TRIGGER update_last_modified_at_chapter
 AFTER UPDATE ON chapter
 FOR EACH ROW
 WHEN (old.state_is_syncing != 0 OR new.state_is_syncing != 1)
-  AND NOT (old.state_is_syncing = 1 AND new.state_is_syncing = 0)
+  AND (old.state_is_syncing != 1 OR new.state_is_syncing != 0)
 BEGIN
   UPDATE chapter
   SET state_last_modified_at = strftime('%s', 'now'),
@@ -74,16 +74,6 @@ BEGIN
   WHERE id = new.id;
 END;
 
-CREATE TRIGGER update_chapter_version AFTER UPDATE ON chapter
-WHEN (old.state_is_syncing != 0 OR new.state_is_syncing != 1) AND (
-    new.user_read != old.user_read OR
-    new.user_bookmark != old.user_bookmark OR
-    new.user_last_page_read != old.user_last_page_read
-)
-BEGIN
-    UPDATE chapter SET state_version = state_version + 1
-    WHERE id = new.id;
-END;
 -- SY <--
 
 getChapterById:

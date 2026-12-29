@@ -74,8 +74,7 @@ insert:
 -- RETURNING id (P22 D22-DB-6): insert-then-lookup-by-name could return a
 -- different row's id if the name was deleted and recreated in between.
 INSERT INTO source_category(name, `order`)
-SELECT :name, coalesce(max(`order`), -1) + 1
-FROM source_category
+VALUES (:name, (SELECT coalesce(max(`order`), -1) + 1 FROM source_category))
 RETURNING id;
 
 getIdByName:
