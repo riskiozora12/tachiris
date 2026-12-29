@@ -59,9 +59,11 @@ object LibrarySearchLexer {
                         Token.CompField(
                             field = groups["CompField"]!!.value,
                             comparator = groups["Comparator"]!!.value,
-                            value = unescape(groups["CompValQuoted"]?.value
-                                ?: groups["CompValSingleQuoted"]?.value
-                                ?: groups["CompVal"]!!.value),
+                            value = unescape(
+                                groups["CompValQuoted"]?.value
+                                    ?: groups["CompValSingleQuoted"]?.value
+                                    ?: groups["CompVal"]!!.value,
+                            ),
                         ),
                     )
                 }
@@ -70,9 +72,11 @@ object LibrarySearchLexer {
                     tokens.add(
                         Token.Field(
                             field = groups["Field"]!!.value,
-                            value = unescape(groups["FieldValQuoted"]?.value
-                                ?: groups["FieldValSingleQuoted"]?.value
-                                ?: groups["FieldVal"]!!.value),
+                            value = unescape(
+                                groups["FieldValQuoted"]?.value
+                                    ?: groups["FieldValSingleQuoted"]?.value
+                                    ?: groups["FieldVal"]!!.value,
+                            ),
                         ),
                     )
                 }
