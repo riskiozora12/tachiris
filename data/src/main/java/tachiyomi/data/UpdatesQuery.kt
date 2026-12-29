@@ -291,12 +291,10 @@ class UpdatesQuery(
             LIMIT :limit;
             """.trimIndent(),
             mapper,
-            9 + includedCategories.size + includedCategories.size + excludedCategories.size + excludedCategories.size,
+            8 + includedCategories.size + includedCategories.size + excludedCategories.size + excludedCategories.size,
             binders = {
                 var parameterIndex = 0
-                bindLong(parameterIndex++, InstantColumnAdapter.encode(after)) // merged_base
                 bindLong(parameterIndex++, InstantColumnAdapter.encode(after))
-                bindLong(parameterIndex++, System.currentTimeMillis() + 86_400_000L)
                 bindBoolean(parameterIndex++, read)
                 bindLong(parameterIndex++, started)
                 bindBoolean(parameterIndex++, bookmarked)

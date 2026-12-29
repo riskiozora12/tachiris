@@ -24,7 +24,7 @@ END;
 
 -- SY -->
 CREATE TRIGGER update_category_version AFTER UPDATE ON category
-WHEN (old.state_is_syncing != 0 OR new.state_is_syncing != 1) AND (
+WHEN new.state_is_syncing = 0 AND (
     new.name != old.name OR
     new.`order` != old.`order` OR
     new.flags != old.flags

@@ -61,7 +61,7 @@ CREATE INDEX chapter_syncing_partial_index ON chapter(state_is_syncing) WHERE st
 CREATE TRIGGER update_last_modified_at_chapter
 AFTER UPDATE ON chapter
 FOR EACH ROW
-WHEN (old.state_is_syncing != 0 OR new.state_is_syncing != 1)
+WHEN new.state_is_syncing = 0
   AND (old.state_is_syncing != 1 OR new.state_is_syncing != 0)
 BEGIN
   UPDATE chapter

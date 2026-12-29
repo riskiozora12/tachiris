@@ -22,7 +22,7 @@ CREATE INDEX source_category_assignment_category_id_index
     ON source_category_assignment(category_id);
 
 CREATE TRIGGER update_source_category_version AFTER UPDATE ON source_category
-WHEN (old.state_is_syncing != 0 OR new.state_is_syncing != 1) AND (
+WHEN new.state_is_syncing = 0 AND (
     new.name != old.name OR
     new.`order` != old.`order`
 )

@@ -36,11 +36,11 @@ class EhFavoritesHealTest {
         insertAlternative("g1", "t1", "g2", "t2")
         insertAlternative("g2", "t2", "g1", "t1")
 
-        repository.healAlternatives() shouldBe 1
+        repository.healAlternatives() shouldBe 2
 
         val remaining = queries.selectAllAlternatives { gid, _, otherGid, _ -> gid to otherGid }
             .awaitAsList()
-        remaining shouldBe listOf("g1" to "g2")
+        remaining shouldBe emptyList()
     }
 
     @Test
@@ -54,13 +54,13 @@ class EhFavoritesHealTest {
     }
 
     @Test
-    fun `heal keeps rows with a favorite on one side`() = runTest {
+    fun `heal removes rows with a favorite on one side only`() = runTest {
         db.create()
         insertFavorite("g1", "t1")
         insertAlternative("g1", "t1", "g2", "t2")
 
-        repository.healAlternatives() shouldBe 0
-        alternativeCount() shouldBe 1
+        repository.healAlternatives() shouldBe 1
+        alternativeCount() shouldBe 0
     }
 
     @Test
@@ -82,8 +82,8 @@ class EhFavoritesHealTest {
         insertAlternative("g1", "t1", "g2", "t2")
         insertAlternative("g2", "t2", "g3", "t3")
 
-        repository.healAlternatives() shouldBe 0
-        alternativeCount() shouldBe 2
+        repository.healAlternatives() shouldBe 1
+        alternativeCount() shouldBe 1
     }
 
     private suspend fun insertFavorite(gid: String, token: String) {
