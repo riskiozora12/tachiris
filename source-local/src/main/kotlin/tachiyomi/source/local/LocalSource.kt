@@ -469,8 +469,10 @@ class LocalSource(
         // or sync deletes chapters and history (NB-011).
         val mangaDir = fileSystem.getMangaDirectory(manga.url)
             ?: throw java.io.IOException("Local manga directory inaccessible: ${manga.url}")
-        val chapters = (mangaDir.listFiles()?.toList()
-            ?: throw java.io.IOException("Local manga directory unreadable: ${manga.url}"))
+        val chapters = (
+            mangaDir.listFiles()?.toList()
+                ?: throw java.io.IOException("Local manga directory unreadable: ${manga.url}")
+            )
             // Only keep supported formats
             .filterNot { it.name.orEmpty().startsWith('.') }
             .filter { it.isDirectory || Archive.isSupported(it) || it.extension.equals("epub", true) }

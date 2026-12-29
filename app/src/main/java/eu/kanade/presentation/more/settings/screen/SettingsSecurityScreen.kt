@@ -333,7 +333,6 @@ data object SettingsSecurityScreen : SearchableSettings {
         )
     }
 
-
     @Composable
     fun PasswordDialog(
         onDismissRequest: () -> Unit,
