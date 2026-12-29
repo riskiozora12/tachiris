@@ -33,6 +33,13 @@ jobs:
           ./gradlew :app:testDebugUnitTest :core:common:test
           :data:testDebugUnitTest :domain:testDebugUnitTest --max-workers=2
 
+      - name: Show unit test failures
+        if: failure()
+        run: |
+          find . -path '*/test-results/*' -name '*.xml' -print0 |
+            xargs -0 grep -l '<failure' 2>/dev/null |
+            while read -r f; do echo "== $f"; cat "$f"; done | head -n 200
+
       - name: Build app
         run: ./gradlew spotlessCheck assembleDebug
 
