@@ -793,6 +793,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
                         val mangaList = context.appGraph.getAllManga.await()
                         val downloadManager: DownloadManager = context.appGraph.downloadManager
                         var foldersCleared = 0
+                        var failures = 0
                         // UND-17-01: sources sharing a sanitized display name share one
                         // folder; process each folder once with manga from ALL of them,
                         // or cleanup for one source deletes the other's downloads.
@@ -838,15 +839,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
                                         removeNonFavorite,
                                     )
                                 }
-                              } catch (e: Exception) {
-                                  if (e is kotlinx.coroutines.CancellationException) throw e
-                                  failures++
-                              }
                             }
-                          } catch (e: Exception) {
-                              if (e is kotlinx.coroutines.CancellationException) throw e
-                              failures++
-                          }
                         }
                         withContext(Dispatchers.Main) {
                             val cleanupString =

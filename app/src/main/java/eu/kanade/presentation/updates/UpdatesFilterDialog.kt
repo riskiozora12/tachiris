@@ -147,18 +147,16 @@ private fun ColumnScope.CategoryFilterSheet(
     val excluded by viewModel.updatesPreferences.filterExcludedCategories.collectAsState()
     val included by viewModel.updatesPreferences.filterIncludedCategories.collectAsState()
 
-    val selected = remember(included, excluded, allCategories) {
-        allCategories.map { category ->
-            when (category.id) {
-                in included -> TriState.ENABLED_IS
-                in excluded -> TriState.ENABLED_NOT
-                else -> TriState.DISABLED
-            }
-            TriStateItem(
-                label = category.visualName,
-                state = state,
-                onClick = { viewModel.cycleCategory(category) },
-            )
+    allCategories.forEach { category ->
+        val state = when (category.id) {
+            in included -> TriState.ENABLED_IS
+            in excluded -> TriState.ENABLED_NOT
+            else -> TriState.DISABLED
         }
+        TriStateItem(
+            label = category.visualName,
+            state = state,
+            onClick = { viewModel.cycleCategory(category) },
+        )
     }
 }

@@ -41,6 +41,7 @@ class CategoriesRestorer(
 
         // SY -->
         if (isSync) {
+            try {
             // KLIB-NEW-03: per-category sort off locally -> synced flags must not
             // silently turn it on; keep local flags (global sort for new ones).
             val perCategorySort = libraryPreferences.categorizedDisplaySettings.get()

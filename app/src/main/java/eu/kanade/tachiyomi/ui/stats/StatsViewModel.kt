@@ -103,7 +103,7 @@ class StatsViewModel(
                 val chaptersStatData = StatsData.Chapters(
                     totalChapterCount = distinctLibraryManga.sumOf { it.totalChapters }.toInt(),
                     readChapterCount = distinctLibraryManga.sumOf { it.readCount }.toInt(),
-                    downloadCount = downloadManager.getDownloadCount(),
+                    downloadCount = downloadManager.getDownloadCount().toInt(),
                 )
 
                 val trackersStatData = StatsData.Trackers(

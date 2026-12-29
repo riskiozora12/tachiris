@@ -168,7 +168,7 @@ class NotificationReceiver : BroadcastReceiver() {
      *
      * @param notificationId the id of the notification
      */
-    private fun dismissNotification(context: Context, notificationId: Int) {
+    internal fun dismissNotification(context: Context, notificationId: Int) {
         context.cancelNotification(notificationId)
     }
 
@@ -239,17 +239,15 @@ class NotificationReceiver : BroadcastReceiver() {
                 val manga = getManga.await(mangaId)
                 val source = manga?.let { sourceManager.get(it.source) }
                 if (manga != null && source != null) {
-                    // P22-DL-05: present chapters as already read, like
-                    // SetReadStatus does, so the remove-exclude-categories
-                    // protection applies; delete once for all chapters.
                     downloadManager.deleteChapters(
                         chapters.map { it.copy(read = true) },
                         manga,
                         source,
                     )
                 }
+            }
+            val toUpdate = chapters.map { ChapterUpdate(it.id) { read = true } }
             updateChapter.awaitAll(toUpdate)
-            // Badge follows mark-as-read, not only opening the Updates tab (P23-FEED-02)
             if (toUpdate.isNotEmpty()) {
                 libraryPreferences.newUpdatesCount.getAndSet {
                     (it - toUpdate.size).coerceAtLeast(0)
@@ -288,6 +286,15 @@ class NotificationReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        internal fun dismissNotification(context: Context, notificationId: Int, groupId: Int = 0) {
+            val manager = context.getSystemService(android.app.NotificationManager::class.java)
+            if (groupId != 0) {
+                manager?.cancel(groupId.toString(), notificationId)
+            } else {
+                manager?.cancel(notificationId)
+            }
+        }
+
         private const val NAME = "NotificationReceiver"
 
         private const val ACTION_SHARE_IMAGE = "$ID.$NAME.SHARE_IMAGE"

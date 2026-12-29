@@ -159,7 +159,7 @@ abstract class SyncService(
         val mergedBackup = Backup(
             backupManga = mergedMangaList,
             backupCategories = mergedCategoriesList,
-            backupSources = mergedSourcesList,
+            backupSources = (localSyncData.backup?.backupSources.orEmpty() + remoteSyncData.backup?.backupSources.orEmpty()).distinctBy { it.sourceId },
             backupPreferences = mergedPreferencesList,
             backupSourcePreferences = mergedSourcePreferencesList,
             backupExtensionStores = if (settings.extensionStores) {

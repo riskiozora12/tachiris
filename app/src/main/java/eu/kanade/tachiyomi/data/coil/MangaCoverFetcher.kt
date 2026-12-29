@@ -126,7 +126,7 @@ class MangaCoverFetcher(
             coverLastModified != null &&
             cachedModified < coverLastModified.toEpochMilliseconds()
         if (cachedExists && options.diskCachePolicy.readEnabled && !cachedCoverStale) {
-            return fileLoader(libraryCoverCacheFile)
+            return fileLoader(libraryCoverCacheFile!!)
         }
         // A revalidation that just failed is not retried by every dedup waiter (P21-RC-04).
         if (cachedCoverStale && libraryCoverCacheFile?.exists() == true &&

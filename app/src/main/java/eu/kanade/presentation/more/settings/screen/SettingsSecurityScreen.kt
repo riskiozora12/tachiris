@@ -488,6 +488,7 @@ data object SettingsSecurityScreen : SearchableSettings {
         onReturnPassword: (String) -> Unit,
     ) {
         var password by remember { mutableStateOf("") }
+        var confirmPassword by remember { mutableStateOf("") }
         var passwordVisibility by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = onDismissRequest,

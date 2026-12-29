@@ -129,7 +129,8 @@ class MangaRestorer(
             )
         }
 
-        val warnings = restoreRepository.restoreManga(entries, /* SY --> */ isSync /* SY <-- */) { manga ->
+        val warnings = try {
+            restoreRepository.restoreManga(entries, /* SY --> */ isSync /* SY <-- */) { manga ->
             fetchInterval.withFetchInterval(manga, now, timeZone, currentFetchWindow).apply {
                 // A next update still ahead was worked out with the chapters the backup came from
                 manga.nextUpdate
@@ -148,7 +149,6 @@ class MangaRestorer(
         }
         return warnings
         // SY <--
-        }
     }
 
     // SY -->

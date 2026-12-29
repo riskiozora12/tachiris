@@ -428,9 +428,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             // versionCode bump must not hold the migrating screen for a full backup.
             beforeMigrations = if (
                 oldVersion in 1 until BuildConfig.VERSION_CODE &&
-                migrations.any { !it.isAlways && it.version.toInt() in (oldVersion + 1)..BuildConfig.VERSION_CODE }
+                migrations.value.any { !it.isAlways && it.version.toInt() in (oldVersion + 1)..BuildConfig.VERSION_CODE }
             ) {
-                { createPreUpdateBackup() }
+                { createPreUpdateBackup(oldVersion) }
             } else {
                 null
             },

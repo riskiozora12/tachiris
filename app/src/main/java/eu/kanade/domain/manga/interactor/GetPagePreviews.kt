@@ -160,7 +160,8 @@ class GetPagePreviews(
         val pagePreviews = cached
             ?: previewSource.getPagePreviewList(entryManga.toSManga(), chapters.map { it.toSChapter() }, page)
                 .also { pagePreviewCache.putPageList(entryManga, chapterIds, it) }
-        EntryPreviews(previewSource.id, pagePreviews, chapters.minByOrNull { it.sourceOrder }?.url)    }
+        return EntryPreviews(previewSource.id, pagePreviews, chapters.minByOrNull { it.sourceOrder }?.url)
+    }
 
     private data class EntryPreviews(
         val sourceId: Long,

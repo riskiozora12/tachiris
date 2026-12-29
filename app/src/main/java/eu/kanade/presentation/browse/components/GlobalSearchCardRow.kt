@@ -44,7 +44,7 @@ fun GlobalSearchCardRow(
             MangaItem(
                 title = title.title,
                 cover = title.asMangaCover(),
-                isFavorite = title.favorite || title.inLibraryViaMerge || initial.inLibraryViaMerge,
+                isFavorite = title.favorite || title.inLibraryViaMerge,
                 onClick = { onClick(title) },
                 onLongClick = { onLongClick(title) },
             )

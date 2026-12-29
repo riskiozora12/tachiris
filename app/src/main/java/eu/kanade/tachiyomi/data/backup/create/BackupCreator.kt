@@ -181,7 +181,7 @@ class BackupCreator(
             }
             // SY <--
 
-            writeValidatedBackup(/* SY --> */ outputFile /* SY <-- */, file)
+            writeValidatedBackup(outputFile!!, file)
             installed = true
 
             if (isAutoBackup) {

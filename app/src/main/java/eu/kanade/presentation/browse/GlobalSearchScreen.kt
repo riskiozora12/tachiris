@@ -216,7 +216,7 @@ internal fun GlobalSearchContent(
                             )
                         }
                         is SearchItemResult.Error -> {
-                            GlobalSearchErrorResultItem(message = with(LocalContext.current) { result.throwable.formattedMessage })
+                            GlobalSearchErrorResultItem(message = with(LocalContext.current) { result.message })
                         }
                     }
                 }

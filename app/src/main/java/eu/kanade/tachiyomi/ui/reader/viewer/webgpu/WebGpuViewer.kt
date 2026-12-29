@@ -878,6 +878,7 @@ open class WebGpuViewer(
                 onPageSettingsChanged(remakeCache = remake)
             }
         }
+        }
         if (isContinuous) {
             settingsViewModel.longStrip.collectChanges(scope) { old, _ ->
                 if (old != null) {

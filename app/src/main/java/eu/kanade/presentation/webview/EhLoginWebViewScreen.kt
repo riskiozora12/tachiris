@@ -112,10 +112,6 @@ fun EhLoginWebViewScreen(
         },
     ) { contentPadding ->
 
-        if (loading) {
-            return@Scaffold
-        }
-
         var loginWebView by remember { mutableStateOf<WebView?>(null) }
         fun confirmLeave() {
             val webView = loginWebView

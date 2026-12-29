@@ -305,7 +305,7 @@ class DownloadProvider(
             chapters
                 .map { chapter ->
                     async(chapterDirLookupDispatcher) {
-                        chapter.findDir(mangaDir::findFileNormalized)?.let { chapter.id to it }
+                        chapter.findDir { name -> mangaDir?.findFileNormalized(name) }?.let { chapter.id to it }
                     }
                 }
                 .awaitAll()

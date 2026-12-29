@@ -137,7 +137,7 @@ fun RestoreBackupScreen(uri: String) {
                     SectionCard {
                         Column(modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium)) {
                             Text(
-                                text = state.preview,
+                                text = state.preview.orEmpty(),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }

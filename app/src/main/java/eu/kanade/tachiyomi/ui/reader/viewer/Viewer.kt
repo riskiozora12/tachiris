@@ -94,6 +94,7 @@ private data class MouseWheelInputElement(val viewer: Viewer, val onUserInput: (
 
 private class MouseWheelInputNode(var easing: ViewerEasing, var onUserInput: () -> Unit) :
     Modifier.Node(), PointerInputModifierNode {
+    private var accumulatedDelta = 0f
 
     override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
         // The initial pass comes before the content's own handling, so the wheel never scrolls it as well

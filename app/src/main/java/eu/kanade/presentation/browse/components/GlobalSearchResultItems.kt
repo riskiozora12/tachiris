@@ -19,6 +19,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -90,7 +92,7 @@ fun GlobalSearchLoadingResultItem() {
             modifier = Modifier
                 .size(16.dp)
                 .align(Alignment.Center)
-                .androidx.compose.ui.semantics.semantics {
+                .semantics {
                     contentDescription = "Loading"
                 },
             strokeWidth = 2.dp,

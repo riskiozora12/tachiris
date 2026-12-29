@@ -181,7 +181,6 @@ fun MangaCoverDialog(
                 }
                 // Theme background instead of transparent black (P23-HQ-05)
                 val coverBackground = MaterialTheme.colorScheme.background
-                state.backgroundColor = coverBackground.toArgb()
                 LaunchedEffect(manga) {
                     val request = ImageRequest.Builder(view.context)
                         .data(manga)

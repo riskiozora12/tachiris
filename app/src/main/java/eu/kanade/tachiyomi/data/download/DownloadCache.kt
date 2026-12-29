@@ -536,7 +536,7 @@ class DownloadCache(
             try {
                 // Dugaan kat8: temp + rename so a cancelled/older write can't
                 // overwrite a newer index halfway.
-                val tmp = java.io.File(diskCacheFile.parentFile, diskCacheFile.name + ".tmp")
+                val tmp = java.io.File(diskCacheFile.baseFile.parentFile, diskCacheFile.baseFile.name + ".tmp")
                 tmp.writeBytes(bytes)
                 ensureActive()
                 if (!tmp.renameTo(diskCacheFile)) {

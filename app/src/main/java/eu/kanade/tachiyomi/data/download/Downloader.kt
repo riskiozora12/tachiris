@@ -1462,6 +1462,7 @@ class Downloader(
     }
 
     companion object {
+        private const val QUEUE_WARNING_THROTTLE_MS = 60_000L
         const val TMP_DIR_SUFFIX = "_tmp"
         const val WARNING_NOTIF_TIMEOUT_MS = 30_000L
 
