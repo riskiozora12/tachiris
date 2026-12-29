@@ -327,7 +327,7 @@ class ImageDecoder(
         private fun isAnimatedExotic(source: BufferedSource): Boolean {
             val head = source.peek().use { it.readByteArray(minOf(it.buffer.size, 4096L)) }
             val text = head.decodeToString()
-            return "avis" in text || "msf1" in text || "jxla" in text || "anim" in text && "ftyp" in text
+            return "avis" in text || "msf1" in text || "jxla" in text || ("anim" in text && "ftyp" in text)
         }
 
         private fun isApplicable(source: BufferedSource): Boolean {

@@ -6,7 +6,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupTracking
 
-/**
+/*
  * SY-specific file
  *
  * Merge helpers for the client-side sync merge (Google Drive / SyncYomi v1).

@@ -18,7 +18,7 @@ import org.json.JSONObject
 import mihon.app.di.appGraph
 import java.io.File
 
-/**
+/*
  * SY-specific file
  *
  * Downloadable themes (300 in the catalog). One small JSON per theme; the

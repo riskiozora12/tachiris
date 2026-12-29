@@ -3,10 +3,8 @@ package eu.kanade.tachiyomi.ui.setting.track
 import android.net.Uri
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
-// SY -->
 import eu.kanade.tachiyomi.data.track.OAuthPendingFlowStore
 import eu.kanade.tachiyomi.data.track.OAuthPendingFlows
-// SY <--
 import eu.kanade.tachiyomi.data.track.comick.ComickMissingScopesException
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
@@ -14,8 +12,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
-import tachiyomi.i18n.MR
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.i18n.MR
 
 class TrackLoginActivity : BaseOAuthLoginActivity() {
 

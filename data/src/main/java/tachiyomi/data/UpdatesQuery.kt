@@ -8,7 +8,7 @@ import exh.source.MERGED_SOURCE_ID
 import tachiyomi.view.UpdatesView
 import kotlin.time.Instant
 
-/**
+/*
  * SY-specific file
  */
 /** An [UpdatesView] row plus the constituent the chapter belongs to. */

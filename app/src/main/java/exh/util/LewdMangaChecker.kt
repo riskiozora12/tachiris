@@ -28,8 +28,8 @@ private fun isHentaiTag(tag: String): Boolean {
     val normalized = tag.trim().lowercase()
     return tag.contains("hentai", true) ||
         // "Young Adult" is a demographic, not an adult-content tag.
-        (normalized == "adult" || normalized.startsWith("adult ") || normalized.endsWith(" adult")) &&
-        !normalized.contains("young adult") ||
+        ((normalized == "adult" || normalized.startsWith("adult ") || normalized.endsWith(" adult")) &&
+            !normalized.contains("young adult")) ||
         tag.contains("smut", true) ||
         tag.contains("lewd", true) ||
         tag.contains("nsfw", true) ||

@@ -1,6 +1,6 @@
 package eu.kanade.tachiyomi.data.sync
 
-/**
+/*
  * SY-specific file
  *
  * Wall clocks on two devices can disagree, and a clock can jump. Sync must not turn that into

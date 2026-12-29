@@ -1,6 +1,6 @@
 package eu.kanade.tachiyomi.data.download
 
-/**
+/*
  * SY-specific file
  */
 
