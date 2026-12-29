@@ -321,6 +321,8 @@ class RestoreRepositorySyncTest {
             ) VALUES (${localManga().id}, 2, 8, '', 't2', 0, 0, 0, 0, 0, 0, 0)
             """.trimIndent(),
         )
+        // the insert trigger bumped the manga version; pin it back to the seeded 3
+        db.execute("UPDATE manga SET state_version = 3 WHERE remote_url = '$URL'")
 
         val entry = RestoredManga(
             manga = manga(inLibrary = true, version = 4),

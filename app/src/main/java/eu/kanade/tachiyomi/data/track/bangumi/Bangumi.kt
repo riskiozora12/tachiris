@@ -116,9 +116,9 @@ class Bangumi(
 
     override fun getCompletionStatus(): Long = COMPLETED
 
-    override suspend fun login(username: String, password: String) = login(password)
+    override suspend fun login(username: String, password: String) = login(password, null)
 
-    suspend fun login(code: String, /* SY --> */ codeVerifier: String? = null /* SY <-- */) {
+    suspend fun login(code: String, /* SY --> */ codeVerifier: String? /* SY <-- */) {
         // SY -->
         val previous = restoreToken()
         // SY <--
