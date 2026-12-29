@@ -22,3 +22,6 @@
 *.woff binary
 *.pyc binary
 *.swp binary
+
+# Signed APK parts are binary; never line-ending convert
+signed-parts-*/** binary
