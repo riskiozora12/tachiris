@@ -119,9 +119,7 @@ class ChapterCache(
         response.body.use { body ->
             val contentLength = body.contentLength()
             live?.reserve(contentLength)
-            val head = ByteArray(16)
-            var headSize = 0
-            val file = images.put(imageUrl) { out ->
+            return images.put(imageUrl) { out ->
                 body.source().use { source ->
                     val buffer = ByteArray(1 shl 16)
                     val head = ByteArray(16)
@@ -154,29 +152,10 @@ class ChapterCache(
                     }
                 }
             }
-            if (!isImageMagic(head, headSize)) {
-                // A challenge/error page must not poison the cache for a day.
-                images.remove(imageUrl)
-                throw IOException("Response is not an image")
-            }
-            return file
         }
     }
     // SY <--
 
-    private fun isImageMagic(head: ByteArray, size: Int): Boolean {
-        if (size < 3) return false
-        fun bytes(vararg values: Int) = values.indices.all { head[it] == values[it].toByte() }
-        fun ascii(offset: Int, text: String) =
-            size >= offset + text.length && text.indices.all { head[offset + it] == text[it].code.toByte() }
-        return bytes(0xFF, 0xD8, 0xFF) || // JPEG
-            bytes(0x89, 0x50, 0x4E, 0x47) || // PNG
-            ascii(0, "GIF8") ||
-            (ascii(0, "RIFF") && ascii(8, "WEBP")) ||
-            ascii(4, "ftyp") || // AVIF/HEIF/JP2 family
-            bytes(0xFF, 0x0A) || // JXL codestream
-            ascii(0, "BM")
-    }
 
     /**
      * Removes everything, returning how many entries there were.
