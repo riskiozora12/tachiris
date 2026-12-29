@@ -42,9 +42,9 @@ class PagerPageHolder(
      * Item that identifies this view. Needed by the adapter to not recreate views.
      */
     override val item
-        get() = /* SY --> */page to extraPage/* SY <-- */
+        get() = /* SY --> */page to extraPage/* SY <-- *
 
-    /**
+    *
      * Loading progress bar to indicate the current progress.
      */
     private var progressIndicator: ReaderProgressIndicator? = null // = ReaderProgressIndicator(readerThemedContext)

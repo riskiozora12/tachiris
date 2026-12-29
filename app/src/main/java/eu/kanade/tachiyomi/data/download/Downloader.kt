@@ -164,8 +164,8 @@ class Downloader(
      * to download.
      *
      * @return true if the downloader is started, false otherwise.
-     */
-    /**
+     *
+    *
      * P22-DL-01: a manual pause is only lifted by an explicit resume
      * ([force] = FAB / notification resume / start-now). Automatic callers
      * (leaving the reader, library update finishing, auto-download) must not
