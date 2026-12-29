@@ -200,7 +200,6 @@ class MainActivity : BaseActivity() {
     private val isAppMigrating = MutableStateFlow(Migrator.isRunning)
 
     // SY -->
-    private val didMigration = MutableStateFlow(false)
     // SY <--
 
     @Inject private lateinit var getIncognitoState: GetIncognitoState
@@ -334,7 +333,6 @@ class MainActivity : BaseActivity() {
             // dialog is dismissed cannot lose the announcement forever.
             if (migrated) {
                 preferences.whatsNewPendingVersion.set(BuildConfig.VERSION_CODE)
-                didMigration.value = true
             }
             // SY <--
             isAppMigrating.value = false
@@ -600,10 +598,11 @@ class MainActivity : BaseActivity() {
 
             var showChangelog by rememberSaveable { mutableStateOf(false) }
             // SY -->
-            val didMigration by didMigration.collectAsState()
             val whatsNewPending by preferences.whatsNewPendingVersion.collectAsState()
-            LaunchedEffect(didMigration, whatsNewPending) {
-                if ((didMigration || whatsNewPending != 0) && preferences.shownOnboardingFlow.get() &&
+            // Pending version alone gates the dialog: dismissing clears it to
+            // 0, and this effect must not re-show from a stale migration flag.
+            LaunchedEffect(whatsNewPending) {
+                if (whatsNewPending != 0 && preferences.shownOnboardingFlow.get() &&
                     !BuildConfig.DEBUG && !isBenchmarkBuildType
                 ) {
                     showChangelog = true
