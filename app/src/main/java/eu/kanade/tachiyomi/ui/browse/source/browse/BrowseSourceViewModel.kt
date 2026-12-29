@@ -250,13 +250,13 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
             }.flow.map { pagingData ->
                 pagingData.map { /* SY --> */(manga, metadata)/* SY <-- */ ->
                     getManga.subscribe(manga.url, manga.source)
-                        .map { it ?: manga }
+                        .map { it?.copy(inLibraryViaMerge = manga.inLibraryViaMerge) ?: manga }
                         // SY -->
                         .combineMetadata(metadata)
                         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), manga to metadata)
                     // SY <--
                 }
-                    .filter { !hideInLibraryItems || !it.value/* SY --> */.first/* SY <-- */.favorite }
+                    .filter { !hideInLibraryItems || !(it.value.first.favorite || it.value.first.inLibraryViaMerge) }
             }
                 .cachedIn(viewModelScope)
         }
@@ -421,17 +421,21 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
             val defaultCategoryId = libraryPreferences.defaultCategory.get()
             val defaultCategory = categories.find { it.id == defaultCategoryId.toLong() }
 
+            // Re-adding a previously removed manga keeps its old categories (P23-CAT-01)
+            val existingIds = getCategories.await(manga.id).map { it.id }.filter { it != 0L }
             when {
                 // Default category set
                 defaultCategory != null -> {
-                    moveMangaToCategories(manga, defaultCategory)
+                    moveMangaToCategories(manga, (existingIds + defaultCategory.id).distinct())
 
                     changeMangaFavorite(manga)
                 }
 
                 // Automatic 'Default' or no categories
                 defaultCategoryId == 0 || categories.isEmpty() -> {
-                    moveMangaToCategories(manga)
+                    if (existingIds.isNotEmpty()) {
+                        moveMangaToCategories(manga, existingIds)
+                    }
 
                     changeMangaFavorite(manga)
                 }
@@ -477,7 +481,8 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
     }
 
     fun moveMangaToCategories(manga: Manga, categoryIds: List<Long>) {
-        viewModelScope.launch(Dispatchers.IO) {
+        // appScope: leaving the screen must not silently cancel the assignment (P23-CAT-02)
+        appScope.launch(Dispatchers.IO) {
             setMangaCategories.await(
                 mangaId = manga.id,
                 categoryIds = categoryIds.toList(),

@@ -45,18 +45,17 @@ class FilterChaptersForDownload(
         if (!downloadPreferences.downloadNewUnreadChaptersOnly.get()) return newChapters
 
         // SY -->
-        val existingChapters = if (manga.source == MERGED_SOURCE_ID) {
+        val readChapterNumbers = if (manga.source == MERGED_SOURCE_ID) {
             getMergedChaptersByMangaId.await(manga.id)
+                .asSequence()
+                .filter { it.read && it.isRecognizedNumber }
+                .map { it.chapterNumber }
+                .toSet()
         } else {
-            getChaptersByMangaId.await(manga.id)
+            // Light query: only read chapter numbers, not every chapter row (P23-PERF-02)
+            getChaptersByMangaId.awaitReadNumbers(manga.id)
         }
-
-        val readChapterNumbers = existingChapters
-            // SY <--
-            .asSequence()
-            .filter { it.read && it.isRecognizedNumber }
-            .map { it.chapterNumber }
-            .toSet()
+        // SY <--
 
         return newChapters.filterNot { it.chapterNumber in readChapterNumbers }
     }

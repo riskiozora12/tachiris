@@ -1,5 +1,6 @@
 package eu.kanade.domain.track.service
 
+import mihon.core.migration.Migrator
 import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -33,6 +34,8 @@ class DelayedTrackingUpdateWorker(private val context: Context, workerParams: Wo
     @Inject lateinit var delayedTrackingStore: DelayedTrackingStore
 
     override suspend fun doWork(): Result {
+        // P22 D22-5: never run against pre-migration data after an update.
+        Migrator.await()
         graph.inject(this)
 
         if (runAttemptCount > 3) {

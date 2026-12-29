@@ -91,6 +91,10 @@ class UiPreferences(
 
     val wallpaperPhotoOverlay: Preference<Int> = preferenceStore.getInt("wallpaper_photo_overlay", 40)
 
+    val wallpaperPhotoFocalX: Preference<Int> = preferenceStore.getInt("wallpaper_photo_focal_x", 50)
+
+    val wallpaperPhotoFocalY: Preference<Int> = preferenceStore.getInt("wallpaper_photo_focal_y", 50)
+
     // SY <--
 
     companion object {

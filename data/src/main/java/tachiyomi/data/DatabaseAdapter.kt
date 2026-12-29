@@ -24,11 +24,17 @@ object InstantColumnAdapter : ColumnAdapter<Instant, Long> {
     override fun encode(value: Instant): Long = value.toEpochMilliseconds()
 }
 
+// P22 D22-DB-1: one malformed JSON cell (corruption, downgrade, foreign
+// writer) must not take down every query that touches the row. Decode
+// failures fall back to the empty/default value for that cell only.
+private inline fun <T> decodeOr(default: T, decode: () -> T): T =
+    try { decode() } catch (e: Exception) { default }
+
 object StringListColumnAdapter : ColumnAdapter<List<String>, String> {
     override fun decode(databaseValue: String): List<String> = if (databaseValue.isEmpty()) {
         emptyList()
     } else {
-        json.decodeFromString(databaseValue)
+        decodeOr(emptyList()) { json.decodeFromString(databaseValue) }
     }
     override fun encode(value: List<String>): String = json.encodeToString(value)
 }
@@ -53,46 +59,48 @@ object MangaStatusColumnAdapter : ColumnAdapter<MangaStatus, Long> {
 }
 
 object ExternalLinksColumnAdapter : ColumnAdapter<List<ExternalLink>, String> {
-    override fun decode(databaseValue: String): List<ExternalLink> = json.decodeFromString(databaseValue)
+    override fun decode(databaseValue: String): List<ExternalLink> = decodeOr(emptyList()) { json.decodeFromString(databaseValue) }
     override fun encode(value: List<ExternalLink>): String = json.encodeToString(value)
 }
 
 object ExtraInfoColumnAdapter : ColumnAdapter<List<ExtraInfo>, String> {
-    override fun decode(databaseValue: String): List<ExtraInfo> = json.decodeFromString(databaseValue)
+    override fun decode(databaseValue: String): List<ExtraInfo> = decodeOr(emptyList()) { json.decodeFromString(databaseValue) }
     override fun encode(value: List<ExtraInfo>): String = json.encodeToString(value)
 }
 
 object MangaTrackersColumnAdapter : ColumnAdapter<Map<MangaTracker, String>, String> {
     override fun decode(databaseValue: String): Map<MangaTracker, String> =
-        json.decodeFromString<Map<String, String>>(databaseValue)
-            .mapNotNull { (key, id) -> MangaTracker.fromKey(key)?.let { it to id } }
-            .toMap()
+        decodeOr(emptyMap()) {
+            json.decodeFromString<Map<String, String>>(databaseValue)
+                .mapNotNull { (key, id) -> MangaTracker.fromKey(key)?.let { it to id } }
+                .toMap()
+        }
 
     override fun encode(value: Map<MangaTracker, String>): String = json.encodeToString(value.mapKeys { it.key.key })
 }
 
 object MangaStatsColumnAdapter : ColumnAdapter<MangaStats, String> {
-    override fun decode(databaseValue: String): MangaStats = json.decodeFromString(databaseValue)
+    override fun decode(databaseValue: String): MangaStats = decodeOr(MangaStats()) { json.decodeFromString(databaseValue) }
     override fun encode(value: MangaStats): String = json.encodeToString(value)
 }
 
 object ChapterStatsColumnAdapter : ColumnAdapter<ChapterStats, String> {
-    override fun decode(databaseValue: String): ChapterStats = json.decodeFromString(databaseValue)
+    override fun decode(databaseValue: String): ChapterStats = decodeOr(ChapterStats()) { json.decodeFromString(databaseValue) }
     override fun encode(value: ChapterStats): String = json.encodeToString(value)
 }
 
 object MangaRatingColumnAdapter : ColumnAdapter<MangaRating, String> {
-    override fun decode(databaseValue: String): MangaRating = json.decodeFromString(databaseValue)
+    override fun decode(databaseValue: String): MangaRating = decodeOr(MangaRating(0)) { json.decodeFromString(databaseValue) }
     override fun encode(value: MangaRating): String = json.encodeToString(value)
 }
 
 object ChapterThumbnailColumnAdapter : ColumnAdapter<ChapterThumbnail, String> {
-    override fun decode(databaseValue: String): ChapterThumbnail = json.decodeFromString(databaseValue)
+    override fun decode(databaseValue: String): ChapterThumbnail = decodeOr(ChapterThumbnail("")) { json.decodeFromString(databaseValue) }
     override fun encode(value: ChapterThumbnail): String = json.encodeToString(value)
 }
 
 object MemoColumnAdapter : ColumnAdapter<JsonObject, ByteArray> {
-    override fun decode(databaseValue: ByteArray): JsonObject = databaseValue.toJsonObject()
+    override fun decode(databaseValue: ByteArray): JsonObject = decodeOr(JsonObject(emptyMap())) { databaseValue.toJsonObject() }
     override fun encode(value: JsonObject): ByteArray = value.toByteArray()
 }
 

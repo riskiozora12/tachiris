@@ -40,9 +40,30 @@ interface CatalogueSource : Source {
         fetchDetails: Boolean,
         fetchChapters: Boolean,
     ): SMangaUpdate = supervisorScope {
-        val asyncManga = if (fetchDetails) async { fetchMangaDetails(manga).awaitSingle() } else null
-        val asyncChapters = if (fetchChapters) async { fetchChapterList(manga).awaitSingle() } else null
-        SMangaUpdate(asyncManga?.await() ?: manga, asyncChapters?.await() ?: chapters)
+        // P22-API-04: each side is judged on its own. A details failure must
+        // not cancel a chapter list that succeeded (and vice versa); only
+        // when every requested side fails is the first error thrown.
+        val asyncManga = if (fetchDetails) {
+            async { runCatching { fetchMangaDetails(manga).awaitSingle() } }
+        } else {
+            null
+        }
+        val asyncChapters = if (fetchChapters) {
+            async { runCatching { fetchChapterList(manga).awaitSingle() } }
+        } else {
+            null
+        }
+        val mangaResult = asyncManga?.await()
+        val chaptersResult = asyncChapters?.await()
+        val failures = listOfNotNull(mangaResult?.exceptionOrNull(), chaptersResult?.exceptionOrNull())
+        val requested = listOfNotNull(mangaResult, chaptersResult)
+        if (requested.isNotEmpty() && failures.size == requested.size) {
+            throw failures.first()
+        }
+        SMangaUpdate(
+            mangaResult?.getOrNull() ?: manga,
+            chaptersResult?.getOrNull() ?: chapters,
+        )
     }
 
     @Suppress("DEPRECATION")

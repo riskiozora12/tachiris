@@ -549,8 +549,11 @@ class LibraryViewModel(
                 when {
                     entry.value.isEmpty() -> null
                     else ->
+                        // P22-TRK-07: score 0 means unrated, not a zero
+                        // rating dragging the mean down (same as Stats).
                         entry.value
                             .mapNotNull { trackerMap[it.trackerId]?.get10PointScore(it) }
+                            .filter { it > 0.0 }
                             .takeIf { it.isNotEmpty() }
                             ?.average()
                 }
@@ -778,7 +781,7 @@ class LibraryViewModel(
             ?.categories
             // The library reports no category as 0
             ?.filterTo(mutableSetOf()) { it != 0L }
-            ?: getCategories.await(manga.id).mapTo(mutableSetOf()) { it.id }
+            ?: getCategories.await(manga.id).mapTo(mutableSetOf()) { it.id }.apply { remove(0L) } // P20-CAT-05
     }
 
     suspend fun getNextUnreadChapter(manga: Manga): Chapter? {
@@ -1145,7 +1148,7 @@ class LibraryViewModel(
     }
     // SY <--
 
-    private data class LastSelection(val categoryId: Long, val mangaId: Long)
+    private data class LastSelection(val categoryId: Long, val mangaId: Long, val groupType: Int) // D-P20-CAT-4
 
     private var lastSelection: LastSelection? = null
 
@@ -1169,7 +1172,7 @@ class LibraryViewModel(
             val newSelection = selection.mutate { set ->
                 if (!set.remove(manga.id)) set.add(manga.id)
             }
-            lastSelection = LastSelection(category.id, manga.id).takeIf { manga.id in newSelection }
+            lastSelection = LastSelection(category.id, manga.id, state.value.groupType).takeIf { manga.id in newSelection }
             newSelection
         }
     }
@@ -1184,7 +1187,7 @@ class LibraryViewModel(
             val newSelection = selection.mutate { list ->
                 val items = state.getItemsForCategoryId(category.id).fastMap { it.id }
                 val lastMangaIndex = lastSelection
-                    ?.takeIf { it.categoryId == category.id && it.mangaId in list }
+                    ?.takeIf { it.categoryId == category.id && it.groupType == state.groupType && it.mangaId in list }
                     ?.let { items.indexOf(it.mangaId) }
                     ?: -1
                 val curMangaIndex = items.indexOf(manga.id)
@@ -1199,7 +1202,7 @@ class LibraryViewModel(
                 }
                 list.addAll(items.subList(selectionRange.first, selectionRange.last + 1))
             }
-            lastSelection = LastSelection(category.id, manga.id)
+            lastSelection = LastSelection(category.id, manga.id, state.groupType)
             newSelection
         }
     }

@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -17,9 +18,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MultiChoiceSegmentedButtonRow
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.net.toUri
@@ -64,6 +64,7 @@ import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoBuf
 import logcat.LogPriority
@@ -244,24 +245,27 @@ data object SettingsDataScreen : SearchableSettings {
                 ) {
                     BasePreferenceWidget(
                         subcomponent = {
-                            MultiChoiceSegmentedButtonRow(
+                            // One-shot actions, not toggles (P21-A11Y-03).
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(intrinsicSize = IntrinsicSize.Min)
                                     .padding(horizontal = PrefsHorizontalPadding),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                SegmentedButton(
-                                    modifier = Modifier.fillMaxHeight(),
-                                    checked = false,
-                                    onCheckedChange = { navigator.push(CreateBackupRoute) },
-                                    shape = SegmentedButtonDefaults.itemShape(0, 2),
+                                OutlinedButton(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                    onClick = { navigator.push(CreateBackupRoute) },
                                 ) {
                                     Text(stringResource(MR.strings.pref_create_backup))
                                 }
-                                SegmentedButton(
-                                    modifier = Modifier.fillMaxHeight(),
-                                    checked = false,
-                                    onCheckedChange = {
+                                OutlinedButton(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                    onClick = {
                                         scope.launch {
                                             if (!BackupRestoreWorker.isRunning(context.workManager)) {
                                                 if (DeviceUtil.isMiui && DeviceUtil.isMiuiOptimizationDisabled()) {
@@ -273,7 +277,6 @@ data object SettingsDataScreen : SearchableSettings {
                                             }
                                         }
                                     },
-                                    shape = SegmentedButtonDefaults.itemShape(1, 2),
                                 ) {
                                     Text(stringResource(MR.strings.pref_restore_backup))
                                 }
@@ -302,6 +305,26 @@ data object SettingsDataScreen : SearchableSettings {
                 Preference.PreferenceItem.InfoPreference(
                     stringResource(MR.strings.backup_info) + "\n\n" +
                         stringResource(MR.strings.last_auto_backup_info, relativeTimeSpanString(lastAutoBackup)),
+                ),
+                // Automatic/pre-update snapshots are restorable from inside the app (P21-BK-03).
+                Preference.PreferenceItem.TextPreference(
+                    title = "Restore latest automatic backup",
+                    onClick = {
+                        scope.launch(Dispatchers.IO) {
+                            val latest = eu.kanade.tachiyomi.data.backup.create.BackupCreator
+                                .latestAutomaticBackupUri(
+                                    context,
+                                    context.appGraph.storagePreferences.baseStorageDirectory.get(),
+                                )
+                            withContext(Dispatchers.Main) {
+                                if (latest != null) {
+                                    navigator.push(RestoreBackupRoute(latest.toString()))
+                                } else {
+                                    context.toast("No automatic backup found")
+                                }
+                            }
+                        }
+                    },
                 ),
             ),
         )
@@ -707,7 +730,7 @@ data object SettingsDataScreen : SearchableSettings {
             },
             confirmButton = {
                 TextButton(onClick = onConfirm) {
-                    Text(text = stringResource(MR.strings.action_ok))
+                    Text(text = stringResource(MR.strings.action_delete))
                 }
             },
         )

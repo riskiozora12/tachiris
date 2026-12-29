@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader.model
 
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicLong
 import java.io.InputStream
 
 /**
@@ -15,6 +16,7 @@ class DownloadStream {
     private var size = 0
     private var done = false
     private var error: Throwable? = null
+    private var countedBytes = 0L
 
     /** Presizes for [bytes], e.g. Content-Length; ignored if implausible. */
     fun reserve(bytes: Long) {
@@ -33,7 +35,8 @@ class DownloadStream {
         synchronized(lock) {
             if (error != null || done) return
             val needed = size.toLong() + length
-            if (needed > MAX_BYTES) {
+            // D-P20-HQ-7: global budget across parallel streams
+            if (needed > MAX_BYTES || globalBuffered.get() + length > MAX_GLOBAL_BYTES) {
                 // Too big to decode while downloading; the whole-file decode takes over.
                 drop("Download too large to stream")
                 return
@@ -49,6 +52,8 @@ class DownloadStream {
             }
             System.arraycopy(src, offset, data, size, length)
             size += length
+            countedBytes += length
+            globalBuffered.addAndGet(length.toLong())
             lock.notifyAll()
         }
     }
@@ -68,15 +73,20 @@ class DownloadStream {
     // Rather than hold a second copy of the page.
     private fun drop(why: String) {
         if (error == null) error = IOException(why)
+        if (countedBytes > 0) {
+            globalBuffered.addAndGet(-countedBytes)
+            countedBytes = 0
+        }
         data = ByteArray(0)
         size = 0
         lock.notifyAll()
     }
 
     private companion object {
-        // As the decoder's own input limit.
-        const val MAX_BYTES = 1L shl 30
-        const val MAX_RESERVE = 64L shl 20
+        const val MAX_BYTES = 256L shl 20
+        const val MAX_GLOBAL_BYTES = 384L shl 20
+        const val MAX_RESERVE = 16L shl 20
+        val globalBuffered = AtomicLong(0)
     }
 
     inner class Reader : InputStream() {

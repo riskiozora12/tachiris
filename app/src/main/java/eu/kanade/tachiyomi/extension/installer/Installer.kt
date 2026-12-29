@@ -35,6 +35,15 @@ abstract class Installer(private val service: Service) {
      */
     abstract var ready: Boolean
 
+    /** P22-INT-01: service decides when to stop, since several installers share it. */
+    var onQueueEmpty: (() -> Unit)? = null
+
+    fun isIdle(): Boolean = synchronized(queue) { queue.isEmpty() } && waitingInstall.load() == null
+
+    protected fun notifyQueueEmpty() {
+        onQueueEmpty?.invoke() ?: service.stopSelf()
+    }
+
     /**
      * Add an item to install queue.
      *
@@ -95,7 +104,7 @@ abstract class Installer(private val service: Service) {
         }
         val nextEntry = synchronized(queue) {
             if (queue.isEmpty()) {
-                service.stopSelf()
+                notifyQueueEmpty()
                 return
             }
             if (!waitingInstall.compareAndSet(null, queue.first())) return

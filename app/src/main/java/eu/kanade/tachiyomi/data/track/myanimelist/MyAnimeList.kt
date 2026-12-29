@@ -120,7 +120,7 @@ class MyAnimeList(
     override suspend fun search(query: String): List<TrackSearch> {
         if (query.startsWith(SEARCH_ID_PREFIX)) {
             query.substringAfter(SEARCH_ID_PREFIX).trim().toIntOrNull()?.let { id ->
-                return listOf(api.getMangaDetails(id))
+                return listOfNotNull(api.getMangaDetails(id))
             }
         }
 
@@ -172,7 +172,7 @@ class MyAnimeList(
         return api.getMangaMetadata(track)
     }
 
-    override suspend fun searchById(id: String): TrackSearch {
+    override suspend fun searchById(id: String): TrackSearch? {
         return api.getMangaDetails(id.toInt())
     }
     // SY <--

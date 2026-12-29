@@ -202,6 +202,12 @@ internal class FallbackDns(
     @Volatile
     private var primaryCooldownUntilMs = 0L
 
+    // P22-API-03: failures per distinct host inside the window. One dead
+    // hostname (NXDOMAIN, stale mirror) must not switch every lookup to
+    // system DNS for a minute; a provider that is actually down fails for
+    // many distinct hosts in quick succession.
+    private val recentFailures = mutableMapOf<String, Long>()
+
     override fun lookup(hostname: String): List<InetAddress> {
         if (clock() < primaryCooldownUntilMs) {
             return fallback.lookup(hostname)
@@ -209,7 +215,15 @@ internal class FallbackDns(
         return try {
             primary.lookup(hostname)
         } catch (e: Exception) {
-            primaryCooldownUntilMs = clock() + cooldownMs
+            val now = clock()
+            synchronized(recentFailures) {
+                recentFailures[hostname.lowercase()] = now
+                recentFailures.entries.removeAll { now - it.value > cooldownMs }
+                if (recentFailures.size >= DISTINCT_HOST_FAILURES_FOR_COOLDOWN) {
+                    primaryCooldownUntilMs = now + cooldownMs
+                    recentFailures.clear()
+                }
+            }
             try {
                 fallback.lookup(hostname)
             } catch (fallbackError: Exception) {
@@ -221,6 +235,7 @@ internal class FallbackDns(
 
     companion object {
         const val DEFAULT_COOLDOWN_MS = 60_000L
+        const val DISTINCT_HOST_FAILURES_FOR_COOLDOWN = 3
     }
 }
 

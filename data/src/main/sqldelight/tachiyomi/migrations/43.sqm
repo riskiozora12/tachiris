@@ -540,7 +540,8 @@ FROM manga_sync T
 LEFT JOIN duplicate_mangas D
 ON D._id = T.manga_id;
 
-DROP TABLE duplicate_mangas;
+-- P22-DB-02: duplicate_mangas stays alive until merged/search below have
+-- remapped their references to keep_id; it is dropped after search_titles.
 
 -- `idx_manga_sync_manga_id` is a prefix of the unique constraint
 DROP TABLE manga_sync;
@@ -686,10 +687,19 @@ CREATE TABLE merged_new(
 );
 
 INSERT INTO merged_new(_id, info_manga, get_chapter_updates, chapter_sort_mode, chapter_priority, download_chapters, merge_id, merge_url, manga_id, manga_url, manga_source)
-SELECT _id, info_manga, get_chapter_updates, chapter_sort_mode, chapter_priority, download_chapters, merge_id, merge_url, manga_id, manga_url, manga_source
+SELECT _id, info_manga, get_chapter_updates, chapter_sort_mode, chapter_priority, download_chapters,
+    coalesce(DM.keep_id, merge_id), merge_url, coalesce(DC.keep_id, manga_id), manga_url, manga_source
 FROM merged
-WHERE merge_id IN (SELECT id FROM manga)
-AND (manga_id IS NULL OR manga_id IN (SELECT id FROM manga));
+LEFT JOIN duplicate_mangas DM ON DM._id = merged.merge_id
+LEFT JOIN duplicate_mangas DC ON DC._id = merged.manga_id
+WHERE coalesce(DM.keep_id, merge_id) IN (SELECT id FROM manga)
+AND (manga_id IS NULL OR coalesce(DC.keep_id, manga_id) IN (SELECT id FROM manga))
+AND _id IN (
+    SELECT min(M2._id) FROM merged M2
+    LEFT JOIN duplicate_mangas DM2 ON DM2._id = M2.merge_id
+    LEFT JOIN duplicate_mangas DC2 ON DC2._id = M2.manga_id
+    GROUP BY coalesce(DM2.keep_id, M2.merge_id), coalesce(DC2.keep_id, M2.manga_id)
+);
 
 DROP TABLE merged;
 ALTER TABLE merged_new RENAME TO merged;
@@ -706,10 +716,12 @@ CREATE TABLE search_metadata_new (
     ON DELETE CASCADE
 );
 
-INSERT INTO search_metadata_new(manga_id, uploader, extra, indexed_extra, extra_version)
-SELECT manga_id, uploader, extra, indexed_extra, extra_version
+INSERT OR IGNORE INTO search_metadata_new(manga_id, uploader, extra, indexed_extra, extra_version)
+SELECT coalesce(D.keep_id, manga_id), uploader, extra, indexed_extra, extra_version
 FROM search_metadata
-WHERE manga_id IN (SELECT id FROM manga);
+LEFT JOIN duplicate_mangas D ON D._id = search_metadata.manga_id
+WHERE coalesce(D.keep_id, manga_id) IN (SELECT id FROM manga)
+ORDER BY CASE WHEN manga_id IN (SELECT id FROM manga) THEN 0 ELSE 1 END;
 
 DROP TABLE search_metadata;
 ALTER TABLE search_metadata_new RENAME TO search_metadata;
@@ -728,9 +740,15 @@ CREATE TABLE search_tags_new (
 );
 
 INSERT INTO search_tags_new(_id, manga_id, namespace, name, type)
-SELECT _id, manga_id, namespace, name, type
+SELECT _id, coalesce(D.keep_id, manga_id), namespace, name, type
 FROM search_tags
-WHERE manga_id IN (SELECT id FROM manga);
+LEFT JOIN duplicate_mangas D ON D._id = search_tags.manga_id
+WHERE coalesce(D.keep_id, manga_id) IN (SELECT id FROM manga)
+AND _id IN (
+    SELECT min(T2._id) FROM search_tags T2
+    LEFT JOIN duplicate_mangas D2 ON D2._id = T2.manga_id
+    GROUP BY coalesce(D2.keep_id, T2.manga_id), T2.namespace, T2.name, T2.type
+);
 
 DROP TABLE search_tags;
 ALTER TABLE search_tags_new RENAME TO search_tags;
@@ -748,14 +766,22 @@ CREATE TABLE search_titles_new (
 );
 
 INSERT INTO search_titles_new(_id, manga_id, title, type)
-SELECT _id, manga_id, title, type
+SELECT _id, coalesce(D.keep_id, manga_id), title, type
 FROM search_titles
-WHERE manga_id IN (SELECT id FROM manga);
+LEFT JOIN duplicate_mangas D ON D._id = search_titles.manga_id
+WHERE coalesce(D.keep_id, manga_id) IN (SELECT id FROM manga)
+AND _id IN (
+    SELECT min(T2._id) FROM search_titles T2
+    LEFT JOIN duplicate_mangas D2 ON D2._id = T2.manga_id
+    GROUP BY coalesce(D2.keep_id, T2.manga_id), T2.title, T2.type
+);
 
 DROP TABLE search_titles;
 ALTER TABLE search_titles_new RENAME TO search_titles;
 CREATE INDEX search_titles_manga_id_index ON search_titles(manga_id);
 CREATE INDEX search_titles_title_index ON search_titles(title);
+
+DROP TABLE duplicate_mangas;
 
 -- ---------------------------------------------------------------------------------------------------------
 -- SY-specific triggers

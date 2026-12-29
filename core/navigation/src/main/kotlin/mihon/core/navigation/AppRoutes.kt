@@ -4,7 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object HomeRoute : NavKey
+data class HomeRoute(val initialTab: String? = null) : NavKey
 
 @Serializable
 data class DeepLinkRoute(val query: String) : NavKey

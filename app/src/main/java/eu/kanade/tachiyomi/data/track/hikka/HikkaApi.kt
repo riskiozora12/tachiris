@@ -118,7 +118,8 @@ class HikkaApi(
                 } else {
                     response
                         .parseAs<HKManga>()
-                        .toTrack(trackerId)
+                        .takeUnless { it.mediaType?.contains("novel", ignoreCase = true) == true }
+                        ?.toTrack(trackerId)
                 }
             }
         }

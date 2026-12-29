@@ -36,6 +36,9 @@ abstract class BaseOAuthLoginActivity : BaseActivity() {
     }
 
     internal fun returnToSettings() {
+        // P22-INT-06: user already backed out (or activity destroyed) while
+        // the callback was processing; do not resurrect MainActivity.
+        if (isFinishing || isDestroyed) return
         finish()
 
         val intent = Intent(this, MainActivity::class.java).apply {

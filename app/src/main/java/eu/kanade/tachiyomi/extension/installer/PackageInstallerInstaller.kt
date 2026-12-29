@@ -86,6 +86,11 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                     userAction.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     try {
                         service.startActivity(userAction)
+                    } catch (e: SecurityException) {
+                        // P22 D-P22-2/3: background-start / permission refusal
+                        // must fail the entry, not crash the service.
+                        logcat(LogPriority.WARN, e) { "System installer prompt refused" }
+                        continueQueue(InstallStep.Error)
                     } catch (e: ActivityNotFoundException) {
                         // Some devices have the system installer's confirmation screen disabled or removed
                         logcat(LogPriority.WARN, e) { "Nothing can confirm the install" }

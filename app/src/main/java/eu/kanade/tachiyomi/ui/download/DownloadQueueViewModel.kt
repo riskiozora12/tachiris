@@ -54,7 +54,11 @@ class DownloadQueueViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), false)
 
     fun startDownloads() {
-        downloadManager.startDownloads()
+        downloadManager.startDownloads(force = true)
+    }
+
+    fun retry(download: Download) {
+        viewModelScope.launch { downloadManager.startDownloadNow(download.chapter.id) }
     }
 
     fun pauseDownloads() {

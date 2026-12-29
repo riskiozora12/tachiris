@@ -12,7 +12,8 @@ import tachiyomi.domain.category.repository.CategoryRepository
 class ReorderCategory(
     private val categoryRepository: CategoryRepository,
 ) {
-    private val mutex = Mutex()
+    // D-P20-CAT-1: shared across instances (VM vs EH sync)
+    private val mutex get() = sharedMutex
 
     suspend fun await(category: Category, newIndex: Int) = mutex.withLock {
         val categories = categoryRepository.getAll()
@@ -34,6 +35,8 @@ class ReorderCategory(
             Result.InternalError(e)
         }
     }
+
+    companion object { private val sharedMutex = Mutex() }
 
     sealed interface Result {
         data object Success : Result

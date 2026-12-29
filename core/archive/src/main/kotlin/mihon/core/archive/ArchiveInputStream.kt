@@ -56,7 +56,8 @@ class ArchiveInputStream(
     override fun read(b: ByteArray, off: Int, len: Int): Int {
         if (len == 0) return 0
         val buffer = ByteBuffer.wrap(b, off, len)
-        Archive.readData(archive, buffer)
+        val result = Archive.readData(archive, buffer)
+        if (result < 0) throw java.io.IOException("Archive read failed: $result")
         val read = buffer.position() - off
         // SY -->
         if (read > 0) limiter.onBytes(read)
@@ -66,7 +67,8 @@ class ArchiveInputStream(
 
     private fun read(buffer: ByteBuffer) {
         buffer.clear()
-        Archive.readData(archive, buffer)
+        val result = Archive.readData(archive, buffer)
+        if (result < 0) throw java.io.IOException("Archive read failed: $result")
         buffer.flip()
     }
 
@@ -81,7 +83,17 @@ class ArchiveInputStream(
 
     fun getNextEntry(): MihonArchiveEntry? {
         return Archive.readNextHeader(archive).takeUnless { it == 0L }?.let { entry ->
-            val name = ArchiveEntry.pathnameUtf8(entry) ?: ArchiveEntry.pathname(entry)?.decodeToString() ?: return null
+            val name = ArchiveEntry.pathnameUtf8(entry) ?: ArchiveEntry.pathname(entry)?.let { bytes ->
+                // Non-UTF8 names (Shift-JIS/CP437) mojibake with plain decode (D-P23-CBZ-2)
+                runCatching {
+                    Charsets.UTF_8.newDecoder()
+                        .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                        .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+                }.getOrElse {
+                    runCatching { String(bytes, charset("Shift_JIS")) }
+                        .getOrElse { bytes.decodeToString() }
+                }
+            } ?: return null
             // SY -->
             limiter.onEntry()
             // SY <--

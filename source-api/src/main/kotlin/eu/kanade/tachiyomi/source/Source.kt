@@ -64,6 +64,11 @@ interface Source {
 
     /**
      * Returns the list of filters for the source.
+     *
+     * P22-API-D1: must return a NEW [FilterList] with new filter instances
+     * on every call. The host mutates filter state in place (saved-search
+     * deserialization, filter UI), so returning a cached singleton leaks
+     * state between searches and permanently changes the defaults.
      */
     fun getFilterList(): FilterList = FilterList()
 

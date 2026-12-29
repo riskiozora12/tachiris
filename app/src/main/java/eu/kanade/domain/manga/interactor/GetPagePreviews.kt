@@ -70,6 +70,8 @@ class GetPagePreviews(
             val entries = mergedChapters
                 .groupBy { it.mangaId }
                 .mapNotNull { (entryMangaId, entryChapters) ->
+                    // One entry failing must not discard the others' previews (P21-RC-05).
+                    try {
                     val entryManga = getManga.await(entryMangaId) ?: return@mapNotNull null
                     val previewSource = sourceManager.getOrStub(entryManga.source)
                         .getMainSource<PagePreviewSource>() ?: return@mapNotNull null
@@ -95,6 +97,10 @@ class GetPagePreviews(
                                 pagePreviewCache.putPageList(entryManga, chapterIds, fresh)
                             }
                     EntryPreviews(previewSource.id, pagePreviews, chapters.minByOrNull { it.sourceOrder }?.url)
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        null
+                    }
                 }
             if (entries.isEmpty()) return Result.Unused
             // Entries whose previews fit in fewer pages stop contributing once the current page passes them

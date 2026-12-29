@@ -16,6 +16,11 @@ import coil3.request.ImageRequest
 import coil3.request.transformations
 import coil3.transform.CircleCropTransformation
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
@@ -172,6 +177,9 @@ class LibraryUpdateNotifier(
             setContentTitle(context.pluralStringResource(MR.plurals.notification_update_error, failed, failed))
             setContentText(context.stringResource(MR.strings.action_show_errors))
             setSmallIcon(R.drawable.ic_mihon)
+            // P22-NTF-D02: the log lives in cache; do not keep pointing at it forever.
+            setAutoCancel(true)
+            setTimeoutAfter(7 * 24 * 60 * 60 * 1000L)
 
             if (uri != null) {
                 setContentIntent(NotificationReceiver.openErrorLogPendingActivity(context, uri))
@@ -228,17 +236,24 @@ class LibraryUpdateNotifier(
             setAutoCancel(true)
         }
 
-        // Per-manga notification
+        // Per-manga notification, capped and with icons loaded in parallel (P23-PERF-05);
+        // the group summary above still lists every manga.
         if (!securityPreferences.hideNotificationContent.get()) {
-            context.notify(
-                updates.map { (manga, chapters) ->
-                    NotificationManagerCompat.NotificationWithIdAndTag(
-                        "new-chapters-${manga.id}-$batchTag",
-                        manga.id.hashCode(),
-                        createNewChaptersNotification(manga, chapters),
-                    )
-                },
-            )
+            val capped = updates.take(MAX_PER_MANGA_NOTIFICATIONS)
+            val semaphore = Semaphore(4)
+            val notifications = coroutineScope {
+                capped.map { (manga, chapters) ->
+                    async {
+                        semaphore.withPermit {
+                            NotificationManagerCompat.NotificationWithIdAndTag(
+                                manga.id.hashCode(),
+                                createNewChaptersNotification(manga, chapters),
+                            )
+                        }
+                    }
+                }.awaitAll()
+            }
+            context.notify(notifications)
         }
     }
 
@@ -308,6 +323,11 @@ class LibraryUpdateNotifier(
      */
     fun cancelProgressNotification() {
         context.cancelNotification(Notifications.ID_LIBRARY_PROGRESS)
+    }
+
+    /** P22-NTF-02: a clean run invalidates the previous run's error. */
+    fun cancelErrorNotification() {
+        context.cancelNotification(Notifications.ID_LIBRARY_ERROR)
     }
 
     private suspend fun getMangaIcon(manga: Manga): Bitmap? {
@@ -405,6 +425,7 @@ class LibraryUpdateNotifier(
 }
 
 private const val NOTIF_MAX_CHAPTERS = 5
+private const val MAX_PER_MANGA_NOTIFICATIONS = 50
 private const val NOTIF_TITLE_MAX_LEN = 45
 private const val NOTIF_ICON_SIZE = 192
 private const val MANGA_PER_SOURCE_QUEUE_WARNING_THRESHOLD = 60

@@ -371,6 +371,7 @@ class FavoritesSyncHelper(
         var index = 0
         changeSet.added.chunked(CHECKPOINT_BATCH_SIZE).forEach { batch ->
             val succeeded = mutableListOf<FavoriteEntry>()
+            val insertedMangaCategories = mutableListOf<Pair<Long, Manga>>()
             batch.forEach {
                 index++
                 status.value = FavoritesSyncStatus.Processing.AddingGalleryToRemote(
@@ -436,7 +437,6 @@ class FavoritesSyncHelper(
             setMangaCategories.await(it.id, emptyList())
         }
 
-        val insertedMangaCategories = mutableListOf<Pair<Long, Manga>>()
         val categories = getCategories.await()
             .filterNot(Category::isSystemCategory)
 
@@ -500,16 +500,19 @@ class FavoritesSyncHelper(
                         val (accepted, _, _) = updateHelper.findAcceptedRootAndDiscardOthers(manga.source, chapters)
                         accepted.manga
                     }
-                    insertedMangaCategories += categories[it.category].id to target
-                    succeeded += it
+                    // P20-CAT-04: stale snapshot / deleted category must not crash or checkpoint unassigned
+                    val categoryId = categories.getOrNull(it.category)?.id
+                    if (categoryId != null) {
+                        insertedMangaCategories += categoryId to target
+                        succeeded += it
+                    }
                 }
             }
+            // P20-CAT-04: assign before checkpoint so checkpointed additions are complete
+            insertedMangaCategories.forEach { (category, manga) ->
+                setMangaCategories.await(manga.id, listOf(category))
+            }
             storage.checkpointAdditions(succeeded)
-        }
-
-        // Can't do too many DB OPs in one go
-        insertedMangaCategories.forEach { (category, manga) ->
-            setMangaCategories.await(manga.id, listOf(category))
         }
     }
 

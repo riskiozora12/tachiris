@@ -50,6 +50,7 @@ import exh.eh.EHentaiUpdaterStats
 import exh.metadata.metadata.EHentaiSearchMetadata
 import exh.metadata.metadata.raiseMetadata
 import exh.metadata.metadata.syMetadata
+import exh.source.EXH_SOURCE_ID
 import exh.source.ExhPreferences
 import exh.ui.login.EhLoginActivity
 import exh.ui.login.EhSession
@@ -280,6 +281,7 @@ data object SettingsEhScreen : SearchableSettings {
                     WebViewActivity.newIntent(
                         context,
                         url = "https://exhentai.org/mytags",
+                        sourceId = EXH_SOURCE_ID,
                         title = context.stringResource(SYMR.strings.watched_tags_exh),
                     ),
                     null,
@@ -328,10 +330,20 @@ data object SettingsEhScreen : SearchableSettings {
                 ) {
                     OutlinedTextField(
                         value = value,
-                        onValueChange = { value = it },
+                        onValueChange = { value = it.filter { c -> c.isDigit() } },
                         maxLines = 1,
                         singleLine = true,
                         isError = !isValid,
+                        label = { Text(text = title) },
+                        supportingText = if (!isValid) {
+                            { Text(text = outsideRangeError) }
+                        } else {
+                            null
+                        },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                         trailingIcon = if (!isValid) {
                             { Icon(MaterialSymbols.RoundedFilled.Error, outsideRangeError) }
@@ -339,14 +351,6 @@ data object SettingsEhScreen : SearchableSettings {
                             null
                         },
                     )
-                    if (!isValid) {
-                        Text(
-                            text = outsideRangeError,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(start = 16.dp),
-                        )
-                    }
                 }
             },
         )

@@ -61,7 +61,7 @@ class CategoryViewModel(
 
     fun createCategory(name: String) {
         viewModelScope.launch {
-            when (createCategoryWithName.await(name)) {
+            when (appScope.async { createCategoryWithName.await(name) }.await()) {
                 is CreateCategoryWithName.Result.InternalError -> _events.send(CategoryEvent.InternalError)
                 else -> {}
             }
@@ -80,7 +80,7 @@ class CategoryViewModel(
 
     fun changeOrder(category: Category, newIndex: Int) {
         viewModelScope.launch {
-            when (reorderCategory.await(category, newIndex)) {
+            when (appScope.async { reorderCategory.await(category, newIndex) }.await()) {
                 is ReorderCategory.Result.InternalError -> _events.send(CategoryEvent.InternalError)
                 else -> {}
             }
@@ -89,7 +89,7 @@ class CategoryViewModel(
 
     fun renameCategory(category: Category, name: String) {
         viewModelScope.launch {
-            when (renameCategory.await(category, name)) {
+            when (appScope.async { renameCategory.await(category, name) }.await()) {
                 is RenameCategory.Result.InternalError -> _events.send(CategoryEvent.InternalError)
                 else -> {}
             }

@@ -89,7 +89,15 @@ internal data class ReleaseSchedule(
         }
 
         /** Estimates the schedule from the recent release days of [chapters], by upload date or else fetch date. */
-        fun estimate(chapters: List<Chapter>, zone: TimeZone, today: LocalDate): ReleaseSchedule {
+        fun estimate(chapters: List<Chapter>, zone: TimeZone, today: LocalDate): ReleaseSchedule =
+            estimateDates(chapters.map { it.dateUpload to it.dateFetch }, zone, today)
+
+        fun estimateDates(
+            dates: List<Pair<Instant?, Instant>>,
+            zone: TimeZone,
+            today: LocalDate,
+        ): ReleaseSchedule {
+            val chapters = dates
             val recentReleases = if (chapters.size <= FEW_CHAPTERS) FEW_CHAPTERS_RELEASES else RECENT_RELEASES
             // Sources that date chapters ahead of their release would otherwise pull the schedule into the future
             val latestPlausibleDay = today.plus(DatePeriod(days = 1))
@@ -102,8 +110,8 @@ internal data class ReleaseSchedule(
                     .toList()
             }
 
-            val uploadDays = releaseDays(chapters.asSequence().mapNotNull { it.dateUpload })
-            val fetchDays = releaseDays(chapters.asSequence().map { it.dateFetch })
+            val uploadDays = releaseDays(chapters.asSequence().mapNotNull { it.first })
+            val fetchDays = releaseDays(chapters.asSequence().map { it.second })
             val history = uploadDays.takeIf { it.size >= MIN_RELEASES }
                 ?: fetchDays.takeIf { it.size >= MIN_RELEASES }
                 ?: run {

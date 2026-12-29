@@ -99,7 +99,7 @@ internal class DeletionUpload(
 
     private suspend fun pendingMangaStillGone(): List<PendingMangaDeletion> {
         val (readded, gone) = syncPreferences.pendingMangaDeletions().partition {
-            mangaRepository.getMangaByUrlAndSourceId(it.manga.url, it.manga.sourceId) != null
+            mangaRepository.getMangaByUrlAndSourceId(it.manga.url, it.manga.sourceId)?.favorite == true
         }
         syncPreferences.forgetDeletedManga(readded)
         return gone

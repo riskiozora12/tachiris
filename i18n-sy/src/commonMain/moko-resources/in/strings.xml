@@ -23,7 +23,7 @@
     <string name="use_hentai_at_home_option_2">Hanya klien port default</string>
     <string name="show_japanese_titles">Tampilkan judul berbahasa Jepang di hasil pencarian</string>
     <string name="show_japanese_titles_option_1">Saat ini menampilkan judul berbahasa Jepang di hasil pencarian. Bersihkan cache bab setelah mengubah ini (di bagian Lanjutan)</string>
-    <string name="show_japanese_titles_option_2">Saat ini menunjukkan judul bahasa Inggris/Romanisasi dalam hasil pencarian. Hapus Bab Cache Setelah Mengubah Ini (di bagian Lanjutan)</string>
+    <string name="show_japanese_titles_option_2">Saat ini menampilkan judul bahasa Inggris/Romanisasi di hasil pencarian. Bersihkan cache bab setelah mengubah ini (di bagian Lanjutan)</string>
     <string name="use_original_images">Gunakan gambar asli</string>
     <string name="use_original_images_on">Saat ini menggunakan gambar asli</string>
     <string name="use_original_images_off">Saat ini menggunakan gambar yang telah di-resample</string>
@@ -84,7 +84,9 @@
     <string name="gallery_updater_stats_time">\nGaleri yang diperiksa dalam waktu terakhir:\n- 1 jam: %1$d\n- 6 jam: %2$d\n- 12 jam: %3$d\n- 1 hari: %4$d\n- 2 hari: %5$d\n- 1 minggu: %6$d\n- 1 bulan: %7$d\n- 1 tahun: %8$d</string>
     <!-- EH Settings Upload Dialogs -->
     <string name="settings_profile_note">Catatan profil pengaturan</string>
-    <string name="settings_profile_note_message">Aplikasi ini akan menambahkan profil pengaturan baru di E-Hentai dan ExHentai untuk mengoptimalkan kinerja aplikasi. Pastikan Anda memiliki kurang dari tiga profil di kedua situs tersebut.\n\nJika Anda tidak tahu apa itu profil pengaturan, maka mungkin tidak masalah, cukup tekan ‘OK’.</string>
+    <string name="settings_profile_note_message">Aplikasi ini akan menambahkan profil pengaturan baru di E-Hentai dan ExHentai untuk mengoptimalkan kinerja aplikasi. Pastikan Anda memiliki kurang dari tiga profil di kedua situs tersebut.
+
+Jika Anda tidak tahu apa itu profil pengaturan, maka mungkin tidak masalah, cukup tekan ‘OK’.</string>
     <string name="eh_settings_successfully_uploaded">Pengaturan berhasil diunggah!</string>
     <string name="eh_settings_configuration_failed">Konfigurasi Gagal!</string>
     <string name="eh_settings_configuration_failed_message">Terjadi kesalahan selama proses konfigurasi: %1$s</string>
@@ -115,7 +117,7 @@
     <string name="no_folders_to_cleanup">Tidak ada folder yang perlu dibersihkan</string>
     <string name="clean_orphaned_downloads">Hapus folder kosong</string>
     <string name="clean_read_downloads">Hapus yang sudah dibaca</string>
-    <string name="clean_read_entries_not_in_library">Hapus manga yang tak ada di pustaka</string>
+    <string name="clean_read_entries_not_in_library">Bersihkan unduhan entri di luar pustaka</string>
     <string name="data_saver">Penghemat Data</string>
     <string name="data_saver_summary">Kompres gambar sebelum mengunduh atau memuat di pembaca, membutuhkan server Bandwidth Hero Proxy</string>
     <string name="data_saver_downloader">Gunakan penghemat data saat mengunduh</string>
@@ -156,18 +158,18 @@
     <string name="pref_source_navigation">Ganti tombol Terbaru</string>
     <string name="pref_source_navigation_summery">Ganti tombol Terbaru dengan tampilan penelusuran khusus yang mencakup bab terbaru dan daftar manga</string>
     <string name="pref_local_source_hidden_folders">Folder tersembunyi sumber lokal</string>
-    <string name="pref_local_source_hidden_folders_summery">Izinkan sumber lokal untuk melihat folder tersembunyi</string>
+    <string name="pref_local_source_hidden_folders_summery">Izinkan sumber lokal membaca folder tersembunyi</string>
     <!-- Backup settings -->
     <string name="custom_entry_info">Info entri kustom</string>
     <!-- Security settings -->
     <string name="biometric_lock_times">Waktu kunci biometrik</string>
     <string name="action_edit_biometric_lock_times">Edit waktu kunci</string>
-    <string name="biometric_lock_times_empty">Anda belum menambahkan kunci biometrik. Tekan tombol tambah untuk membuatnya.</string>
+    <string name="biometric_lock_times_empty">Anda belum memiliki jadwal kunci biometrik. Ketuk tombol tambah untuk membuatnya.</string>
     <string name="biometric_lock_time_conflicts">Kunci biometrik bertentangan dengan yang sudah ada!</string>
-    <string name="biometric_lock_start_time">Dimulai pada</string>
-    <string name="biometric_lock_end_time">Berakhir pada</string>
-    <string name="biometric_lock_days">Hari kunci biometrik diaktifkan</string>
-    <string name="biometric_lock_days_summary">Hari tertentu untuk mengunci aplikasi</string>
+    <string name="biometric_lock_start_time">Masukkan waktu mulai kunci</string>
+    <string name="biometric_lock_end_time">Masukkan waktu selesai kunci</string>
+    <string name="biometric_lock_days">Hari kunci biometrik</string>
+    <string name="biometric_lock_days_summary">Hari-hari aplikasi dikunci</string>
     <string name="sunday">Minggu</string>
     <string name="monday">Senin</string>
     <string name="tuesday">Selasa</string>
@@ -179,7 +181,7 @@
     <string name="page_downloading">Pengunduhan Halaman</string>
     <string name="reader_cache_size">Ukuran cache Pembaca</string>
     <string name="reader_cache_size_summary">Jumlah gambar yang disimpan di perangkat saat membaca. Nilai yang lebih tinggi akan menghasilkan pengalaman membaca yang lebih lancar, tapi menggunakan lebih banyak ruang penyimpanan</string>
-    <string name="preserve_reading_position">Pertahankan posisi membaca pada manga yang dibaca</string>
+    <string name="preserve_reading_position">Pertahankan posisi membaca pada entri yang sudah dibaca</string>
     <string name="auto_webtoon_mode">Mode Webtoon Otomatis</string>
     <string name="auto_webtoon_mode_summary">Gunakan mode webtoon secara otomatis untuk manga yang terdeteksi menggunakan format longstrip</string>
     <string name="tap_scroll_page">Ketuk gulir per halaman</string>
@@ -223,7 +225,7 @@
     <string name="single_page">Halaman Tunggal</string>
     <string name="automatic_orientation">Otomatis (berdasarkan orientasi)</string>
     <string name="automatic_can_still_switch">Saat menggunakan tata letak halaman otomatis, kamu masih dapat beralih di antara tata letak saat membaca tanpa mengesampingkan pengaturan ini</string>
-    <string name="invert_double_pages">Balikkan halaman ganda</string>
+    <string name="invert_double_pages">Tukar urutan halaman ganda</string>
     <!-- Manga Page -->
     <!-- Manga Info -->
     <string name="az_recommends">Lihat Rekomendasi</string>
@@ -335,7 +337,7 @@
     <string name="batch_add_not_exist_log_message">Manga does not exist: %1$s</string>
     <string name="gallery_adder_importing_gallery">Importing manga (url: %1$s, fav: %2$s, forceSource: %3$s)…</string>
     <string name="gallery_adder_source_uri_must_match">Kesalahan verifikasi kesesuaian URI sumber!</string>
-    <string name="gallery_adder_uri_map_to_gallery_error">Source URI map-to-manga error!</string>
+    <string name="gallery_adder_uri_map_to_gallery_error">Kesalahan pemetaan URI sumber ke galeri!</string>
     <string name="gallery_adder_uri_map_to_chapter_error">Sumber URI Kesalahan peta-ke-bab!</string>
     <string name="gallery_adder_uri_clean_error">Sumber URI Bersihkan Kesalahan!</string>
     <string name="gallery_adder_could_not_add_gallery">Could not add manga (url: %1$s)!</string>
@@ -477,7 +479,7 @@
     <string name="pref_google_drive_sign_in">Masuk</string>
     <string name="google_drive_sync_data_purged">Data sinkronisasi dihapus dari Google Drive</string>
     <string name="google_drive_sync_data_not_found">Tidak ada data sinkronisasi yang ditemukan di Google Drive</string>
-    <string name="google_drive_sync_data_purge_error">Kesalahan membersihkan data sinkronisasi dari Google Drive, Coba masuk lagi.</string>
+    <string name="google_drive_sync_data_purge_error">Gagal menghapus permanen data sinkronisasi dari Google Drive. Coba masuk lagi.</string>
     <string name="google_drive_login_success">Masuk ke Google Drive</string>
     <string name="pref_hide_feed">Sembunyikan tab Daftar Konten</string>
     <string name="pref_feed_position">Posisi tab Daftar Konten</string>
@@ -491,14 +493,14 @@
     <string name="sync_on_app_resume">Sinkronisasi saat aplikasi dilanjutkan</string>
     <string name="sync_library">Sinkronkan pustaka</string>
     <string name="delete_time_range_confirmation">Apakah Anda ingin menghapus rentang waktu %s?</string>
-    <string name="encrypt_database_subtitle">Membutuhkan restart aplikasi untuk menerapkannya</string>
+    <string name="encrypt_database_subtitle">Membutuhkan aplikasi dimulai ulang untuk menerapkannya</string>
     <string name="set_cbz_zip_password">Tetapkan kata sandi arsip CBZ</string>
     <string name="pref_sync_options_summ">Dapat digunakan untuk mengatur pemicu sinkronisasi</string>
-    <string name="encrypt_database">Enkripsi database</string>
+    <string name="encrypt_database">Enkripsi basis data</string>
     <string name="pref_purge_confirmation_message">Menghapus data sinkronisasi akan menghapus semua data sinkronisasi dari Google Drive. Apakah Anda yakin ingin melanjutkan?</string>
     <string name="sync_on_app_start">Sinkronisasi pada saat Aplikasi Dibuka</string>
     <string name="delete_time_range">Hapus rentang waktu</string>
-    <string name="encrypt_database_message"><![CDATA[<font color=\'red\'>MENGAKTIFKAN INI AKAN MEMBUAT DATABASE BARU. GUNAKAN LANGKAH-LANGKAH INI UNTUK MENYIMPAN DATA ANDA<br>1. PENGATURAN -> CADANGAN -> BUAT<br>2. PENGATURAN SISTEM -> HAPUS DATA APLIKASI<br>3. BUKA APLIKASI DAN AKTIFKAN INI<br>4. PENGATURAN SISTEM -> PAKSA MULAI ULANG<br>5. PENGATURAN -> CADANGAN -> PULIHKAN</font>]]></string>
+    <string name="encrypt_database_message"><![CDATA[<font color=\'red\'>MENGAKTIFKAN INI AKAN MEMBUAT BASIS DATA BARU. IKUTI LANGKAH INI AGAR DATA ANDA TIDAK HILANG<br>1. PENGATURAN -&gt; PENCADANGAN DAN PEMULIHAN -&gt; BUAT CADANGAN<br>2. PENGATURAN SISTEM -&gt; HAPUS DATA APLIKASI<br>3. BUKA APLIKASI DAN AKTIFKAN INI<br>4. PENGATURAN SISTEM -&gt; PAKSA BERHENTI, LALU BUKA APLIKASI LAGI<br>5. PENGATURAN -&gt; PENCADANGAN DAN PEMULIHAN -&gt; PULIHKAN CADANGAN</font>]]></string>
     <string name="favorites_sync_conformation_message">Apakah Anda yakin untuk menyinkronkan favorit Anda dengan E-Hentai?</string>
     <string name="relation_similar">Mirip</string>
     <string name="relation_prequel">Prekuel</string>
@@ -520,7 +522,7 @@
     <string name="relation_main_story">Cerita Utama</string>
     <string name="relation_doujinshi">Doujinshi</string>
     <string name="relation_alternate_version">Versi Alternatif</string>
-    <string name="standard_zip_encryption">Enkripsi zip standar (cepat tetapi kurang aman)</string>
+    <string name="standard_zip_encryption">Enkripsi zip standar (cepat tetapi tidak aman)</string>
     <string name="center_margin_double_and_wide_page">Tambahkan ke keduanya</string>
     <string name="delete_tag">Hapus tag</string>
     <string name="relation_sequel">Sekuel</string>
@@ -612,7 +614,7 @@ Saat opsi ini dinonaktifkan, gerakan tetap bekerja dengan cara yang sama, tetapi
     <string name="total_downloads">Total unduhan</string>
     <string name="disowned">Dilepas</string>
     <string name="merge_duplicate_chapters">Bab duplikat</string>
-    <string name="merge_dedupe_keep_all">Simpan semua</string>
+    <string name="merge_dedupe_keep_all">Pertahankan semua</string>
     <string name="merge_dedupe_priority">Prioritas</string>
     <string name="merge_dedupe_most">Terbanyak</string>
     <string name="merge_dedupe_highest">Tertinggi</string>
@@ -687,5 +689,8 @@ Saat opsi ini dinonaktifkan, gerakan tetap bekerja dengan cara yang sama, tetapi
     <string name="source_uninstall_selected">Copot</string>
     <string name="source_uninstall_selected_confirmation">Copot extension di balik %d sumber terpilih? Android akan meminta konfirmasi untuk tiap extension yang terpasang di sistem.</string>
     <string name="library_search_syntax">Sintaks pencarian</string>
-    <string name="library_search_syntax_help">title:foo  genre:action  genre:action$ (persis)  author:foo  status:ongoing  source:foo  id:123\nunread&gt;5  read&gt;=10  total&lt;100  added&gt;2024-01-01  fetch_interval&gt;3\n-foo (kecualikan)  foo || bar (atau)  foo OR bar  (foo bar) || baz\nTag: female:glasses  female: (apa saja)  a:foo$ (tag artis persis)</string>
+    <string name="library_search_syntax_help">title:foo  genre:action  genre:action$ (persis)  author:foo  status:ongoing  source:foo  id:123
+unread&gt;5  read&gt;=10  total&lt;100  added&gt;2024-01-01  fetch_interval&gt;3
+-foo (kecualikan)  foo || bar (atau)  foo OR bar  (foo bar) || baz
+Tag: female:glasses  female: (apa saja)  a:foo$ (tag artis persis)</string>
 </resources>

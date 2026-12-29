@@ -90,13 +90,13 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
     // SY -->
     private fun checkEncryptionStatus() {
         val archive = ArchiveInputStream(address, size, null)
+        val encryptedEntries = mutableListOf<String>()
         try {
             while (true) {
                 val entry = archive.getNextEntry() ?: break
                 if (entry.isEncrypted) {
                     encrypted = true
-                    isPasswordIncorrect(entry.name)
-                    break
+                    encryptedEntries.add(entry.name)
                 }
             }
         } catch (e: ArchiveException) {
@@ -104,21 +104,29 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
             throw e
         }
         archive.close()
+        if (encrypted) isPasswordIncorrect(encryptedEntries)
     }
 
-    private fun isPasswordIncorrect(entryName: String) {
-        try {
-            getInputStream(entryName).use { stream ->
-                stream!!.read()
+    private fun isPasswordIncorrect(entryNames: List<String>) {
+        // A 0-byte first entry proves nothing; try entries until one yields bytes.
+        // If none do, wrongPassword stays null (unknown), not false (P23-CBZ-07).
+        for (entryName in entryNames) {
+            try {
+                val read = getInputStream(entryName).use { stream ->
+                    stream?.read(ByteArray(8192)) ?: -1
+                }
+                if (read > 0) {
+                    wrongPassword = false
+                    return
+                }
+            } catch (e: ArchiveException) {
+                if (e.message == "Incorrect passphrase") {
+                    wrongPassword = true
+                    return
+                }
+                throw e
             }
-        } catch (e: ArchiveException) {
-            if (e.message == "Incorrect passphrase") {
-                wrongPassword = true
-                return
-            }
-            throw e
         }
-        wrongPassword = false
     }
     // SY <--
 

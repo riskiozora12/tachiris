@@ -51,7 +51,12 @@ object Migrator {
             return
         }
         result = scope.async {
-            beforeMigrations?.invoke()
+            try {
+                beforeMigrations?.invoke()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                // A failed snapshot never blocks the update (P21-COLD-02).
+            }
             val migrated = strategy(migrations).await()
             if (!migrated && old in 1 until new) {
                 _migrationFailed.value = true

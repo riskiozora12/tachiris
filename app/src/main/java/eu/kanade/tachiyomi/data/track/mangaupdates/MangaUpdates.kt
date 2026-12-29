@@ -114,7 +114,9 @@ class MangaUpdates(
                 val stringId = query.substringAfter(SEARCH_ID_PREFIX).trim()
                 val searchId = stringId.toLongOrNull() ?: stringId.toLong(36)
 
-                api.getSeriesDetails(searchId)?.let { listOf(it.toTrackSearch(id)) } ?: emptyList()
+                api.getSeriesDetails(searchId)
+                    ?.takeUnless { it.type?.contains("novel", ignoreCase = true) == true }
+                    ?.let { listOf(it.toTrackSearch(id)) } ?: emptyList()
             } catch (_: NumberFormatException) {
                 emptyList()
             }
@@ -136,10 +138,20 @@ class MangaUpdates(
         score = rating?.rating ?: 0.0
     }
 
+    override fun logout() {
+        super.logout()
+        interceptor.newAuth(null)
+    }
+
     override suspend fun login(username: String, password: String) {
         val authenticated = api.authenticate(username, password)
         interceptor.newAuth(authenticated.sessionToken)
-        val currentUser = api.getCurrentUser()
+        val currentUser = try {
+            api.getCurrentUser()
+        } catch (e: Exception) {
+            logout()
+            throw e
+        }
         saveDisplayUsername(currentUser.username)
         saveCredentials(authenticated.uid.toString(), authenticated.sessionToken)
     }

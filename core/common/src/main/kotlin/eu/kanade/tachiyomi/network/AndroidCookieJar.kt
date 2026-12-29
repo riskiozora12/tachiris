@@ -48,6 +48,36 @@ class AndroidCookieJar : CookieJar {
     }
 
     fun remove(url: HttpUrl, cookieNames: List<String>? = null, maxAge: Int = -1): Int {
+        // Cookies scoped to other paths/subdomains are invisible at this exact URL; enumerate
+        // host and path variants so clearing actually clears them (P23-WV-03)
+        val hosts = buildSet {
+            add(url.host)
+            add(url.host.removePrefix("www."))
+            if (!url.host.startsWith("www.")) add("www." + url.host)
+            val parts = url.host.split(".")
+            if (parts.size > 2) add(parts.drop(1).joinToString("."))
+        }
+        val paths = buildSet {
+            add("/")
+            var p = url.encodedPath
+            while (p.length > 1) {
+                add(p)
+                p = p.substringBeforeLast("/", "/")
+            }
+            add("/account")
+            add("/login")
+        }
+        var total = 0
+        for (host in hosts) {
+            for (path in paths) {
+                val variant = url.newBuilder().host(host).encodedPath(path).query(null).build()
+                total += removeExact(variant, cookieNames, maxAge)
+            }
+        }
+        return total
+    }
+
+    private fun removeExact(url: HttpUrl, cookieNames: List<String>?, maxAge: Int): Int {
         val urlString = url.toString()
         val cookies = manager.getCookie(urlString) ?: return 0
 

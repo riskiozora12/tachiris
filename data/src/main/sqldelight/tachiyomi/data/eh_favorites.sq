@@ -72,13 +72,16 @@ WHERE id > (
 );
 
 deleteOrphanedAlternatives:
+-- P22 D22-DB-5: BOTH endpoints must still be favorites. Keeping a row when
+-- only one side survives lets a deleted gallery X bridge A-X and X-B into
+-- one group even though X is gone.
 DELETE FROM eh_favorites_alternatives
 WHERE NOT EXISTS (
     SELECT 1 FROM eh_favorites F
     WHERE F.gid = eh_favorites_alternatives.gid
       AND F.token = eh_favorites_alternatives.token
 )
-AND NOT EXISTS (
+OR NOT EXISTS (
     SELECT 1 FROM eh_favorites F
     WHERE F.gid = eh_favorites_alternatives.otherGid
       AND F.token = eh_favorites_alternatives.otherToken

@@ -57,14 +57,18 @@ class ExtensionInstallService : Service() {
                     return START_NOT_STICKY
                 }
             }
+            created.onQueueEmpty = {
+                if (installers.values.all { it.isIdle() }) stopSelf()
+            }
+            created
         }
-        installer!!.addToQueue(id, uri)
+        installer.addToQueue(id, uri)
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
-        installer?.onDestroy()
-        installer = null
+        installers.values.forEach { it.onDestroy() }
+        installers.clear()
     }
 
     override fun onBind(i: Intent?): IBinder? = null

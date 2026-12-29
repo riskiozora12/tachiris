@@ -104,7 +104,7 @@ private fun MangaFragment.toTrackSearch(trackId: Long): TrackSearch {
 internal fun KitsuGetMangaMetadataQuery.Media.toTrackMangaMetadata(): TrackMangaMetadata {
     val staff = staff.nodes.orEmpty().filterNotNull()
     fun staffNames(vararg roles: String) = staff
-        .filter { it.role in roles }
+        .filter { staff -> roles.any { staff.role.contains(it) } }
         .map { it.person.name }
         .joinToString(", ")
         .ifEmpty { null }

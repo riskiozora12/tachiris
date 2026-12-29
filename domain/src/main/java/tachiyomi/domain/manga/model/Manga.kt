@@ -62,6 +62,8 @@ data class Manga(
     val userDescription: String? = null,
     val userGenre: List<String>? = null,
     val userStatus: Long? = null,
+    /** Constituent of a merged entry that is in the library (P21-GS-02); display/filter only. */
+    val inLibraryViaMerge: Boolean = false,
     // SY <--
 ) : JavaSerializable {
 

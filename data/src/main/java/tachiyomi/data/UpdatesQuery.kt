@@ -1,6 +1,6 @@
 package tachiyomi.data
 
-import app.cash.sqldelight.ExecutableQuery
+import app.cash.sqldelight.Query
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
@@ -148,10 +148,10 @@ class UpdatesQuery(
                         (
                             SELECT min(ES.scanlator)
                             FROM chapter EC
-                            JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+                            JOIN json_each((CASE WHEN json_valid(EC.remote_scanlators) AND json_type(EC.remote_scanlators) = 'array' AND json_array_length(EC.remote_scanlators) > 0 THEN EC.remote_scanlators ELSE '[""]' END)) S
                             JOIN excluded_scanlator ES ON ES.manga_id = EC.manga_id AND ES.scanlator = S.value
                             WHERE EC.id = chapter.id
-                            HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
+                            HAVING count(*) = max(1, CASE WHEN json_valid(EC.remote_scanlators) AND json_type(EC.remote_scanlators) = 'array' THEN json_array_length(EC.remote_scanlators) ELSE 0 END)
                         ) AS excludedScanlator,
                         manga.user_title AS userTitle,
                         manga.user_thumbnail_url AS userThumbnailUrl,
@@ -195,7 +195,7 @@ class UpdatesQuery(
                             JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
                             JOIN excluded_scanlator ES ON ES.manga_id = manga.id AND ES.scanlator = S.value
                             WHERE EC.id = chapter.id
-                            HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
+                            HAVING count(*) = max(1, CASE WHEN json_valid(EC.remote_scanlators) AND json_type(EC.remote_scanlators) = 'array' THEN json_array_length(EC.remote_scanlators) ELSE 0 END)
                         ) AS excludedScanlator,
                         manga.user_title AS userTitle,
                         manga.user_thumbnail_url AS userThumbnailUrl,
@@ -210,7 +210,7 @@ class UpdatesQuery(
                     JOIN manga AS constituent
                         ON constituent.id = chapter.manga_id
                     WHERE manga.source_id = $MERGED_SOURCE_ID
-                    AND chapter.state_date_fetch > manga.user_favorite_at
+                    AND chapter.state_date_fetch > COALESCE(constituent.user_favorite_at, manga.user_favorite_at)
                     AND (
                         base.sort_mode IN (0, 1)
                         OR (base.sort_mode = 2 AND (
@@ -250,7 +250,7 @@ class UpdatesQuery(
                     AND (
                         :started IS NULL
                         OR (:started = 1 AND last_page_read > 0 AND read = 0)
-                        OR (:started = 0 AND last_page_read = 0 AND read = 0)
+                        OR (:started = 0 AND NOT (last_page_read > 0 AND read = 0))
                     )
                     AND (:bookmarked IS NULL OR bookmark = :bookmarked)
                     AND (
@@ -287,10 +287,11 @@ class UpdatesQuery(
             LIMIT :limit;
             """.trimIndent(),
             mapper,
-            8 + includedCategories.size + includedCategories.size + excludedCategories.size + excludedCategories.size,
+            9 + includedCategories.size + includedCategories.size + excludedCategories.size + excludedCategories.size,
             binders = {
                 var parameterIndex = 0
                 bindLong(parameterIndex++, InstantColumnAdapter.encode(after))
+                bindLong(parameterIndex++, System.currentTimeMillis() + 86_400_000L)
                 bindBoolean(parameterIndex++, read)
                 bindLong(parameterIndex++, started)
                 bindBoolean(parameterIndex++, bookmarked)
@@ -314,5 +315,18 @@ class UpdatesQuery(
         )
     }
 
+    // P20-FEED-01: merged tables must invalidate Updates too
+    override fun addListener(listener: Listener) {
+        driver.addListener(*UPDATES_QUERY_KEYS, listener = listener)
+    }
+
+    override fun removeListener(listener: Listener) {
+        driver.removeListener(*UPDATES_QUERY_KEYS, listener = listener)
+    }
+
     override fun toString(): String = "UpdatesQuery"
 }
+
+private val UPDATES_QUERY_KEYS = arrayOf(
+    "manga", "chapter", "manga_category", "excluded_scanlator", "merged_entry", "merge",
+)

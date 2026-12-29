@@ -12,6 +12,9 @@ import java.io.InputStream
  */
 class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
 
+    val wrongPassword: Boolean? get() = reader.wrongPassword
+    val encrypted: Boolean get() = reader.encrypted
+
     /**
      * Path separator used by this epub.
      */
@@ -107,10 +110,15 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
             val imageBasePath = getParentDirectory(entryPath)
 
             document.allElements.forEach {
-                when (it.tagName()) {
-                    "img" -> result.add(resolveZipPath(imageBasePath, it.attr("src")))
-                    "image" -> result.add(resolveZipPath(imageBasePath, it.attr("xlink:href")))
+                val ref = when (it.tagName()) {
+                    "img" -> it.attr("src").ifBlank {
+                        it.attr("srcset").substringBefore(',').trim().substringBefore(' ')
+                    }
+                    // EPUB3 uses plain href, EPUB2 xlink:href (P23-CBZ-05)
+                    "image" -> it.attr("href").ifBlank { it.attr("xlink:href") }
+                    else -> ""
                 }
+                if (ref.isNotBlank()) result.add(resolveZipPath(imageBasePath, ref))
                 // SY -->
                 if (result.size > ArchiveLimits.MAX_ENTRIES) {
                     throw ArchiveLimitExceededException(

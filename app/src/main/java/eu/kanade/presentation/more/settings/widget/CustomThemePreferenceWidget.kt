@@ -39,10 +39,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +56,7 @@ import eu.kanade.presentation.theme.custom.CustomTheme
 import eu.kanade.presentation.theme.custom.CustomThemeStore
 import eu.kanade.presentation.theme.custom.CustomWallpaperPhoto
 import eu.kanade.presentation.theme.custom.ProceduralWallpaper
+import eu.kanade.tachiyomi.util.system.launchOrToast
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -84,8 +89,8 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
 
     var themes by remember { mutableStateOf<List<CustomTheme>>(emptyList()) }
     var downloadedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var query by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
     var busyThemeId by remember { mutableStateOf<String?>(null) }
     var refreshing by remember { mutableStateOf(false) }
 
@@ -129,8 +134,9 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         ) {
             Text(
-                text = if (themeEnabled && activeThemeId.isNotEmpty()) {
-                    themes.firstOrNull { it.id == activeThemeId }?.name ?: activeThemeId
+                text = if (activeThemeId.isNotEmpty()) {
+                    val name = themes.firstOrNull { it.id == activeThemeId }?.name ?: activeThemeId
+                    if (themeEnabled) name else "$name (off)"
                 } else {
                     stringResource(SYMR.strings.theme_default_active)
                 },
@@ -140,6 +146,10 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
             if (themeEnabled) {
                 TextButton(onClick = { uiPreferences.customThemeEnabled.set(false) }) {
                     Text(stringResource(SYMR.strings.theme_turn_off))
+                }
+            } else if (activeThemeId.isNotEmpty()) {
+                TextButton(onClick = { uiPreferences.customThemeEnabled.set(true) }) {
+                    Text("Turn on")
                 }
             }
             if (activeThemeId.isNotEmpty()) {
@@ -179,8 +189,7 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                     label = { Text(name) },
                 )
             }
-            FilterChip(
-                selected = false,
+            androidx.compose.material3.AssistChip(
                 onClick = {
                     if (!refreshing) {
                         refreshing = true
@@ -209,6 +218,7 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
         }
 
         LazyVerticalGrid(
+            state = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
             columns = GridCells.Fixed(3),
             modifier = Modifier
                 .fillMaxWidth()
@@ -228,11 +238,19 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                     } else {
                         null
                     },
-                    modifier = Modifier.clickable(enabled = busyThemeId == null) {
+                    modifier = Modifier.clickable(
+                        role = androidx.compose.ui.semantics.Role.RadioButton,
+                    ) {
+                        if (busyThemeId == theme.id) return@clickable
                         busyThemeId = theme.id
                         scope.launch {
-                            val online = withContext(Dispatchers.IO) {
-                                CustomThemeStore.downloadTheme(context, theme)
+                            // Downloaded/active themes apply offline (P21-THEME-01).
+                            val online = if (isDownloaded || theme.id == activeThemeId) {
+                                true
+                            } else {
+                                withContext(Dispatchers.IO) {
+                                    CustomThemeStore.downloadTheme(context, theme)
+                                }
                             }
                             val appliedJson = withContext(Dispatchers.IO) {
                                 runCatching {
@@ -250,7 +268,12 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                         }
                     },
                 ) {
-                    Column {
+                    Column(
+                        modifier = Modifier.semantics {
+                            selected = isActive
+                            contentDescription = theme.name
+                        },
+                    ) {
                         Box(
                             Modifier
                                 .fillMaxWidth()
@@ -375,16 +398,62 @@ fun CustomWallpaperPhotoWidget(uiPreferences: UiPreferences) {
     val overlay by uiPreferences.wallpaperPhotoOverlay.collectAsState()
     val hasPhoto = remember(version) { CustomWallpaperPhoto.file(context).exists() }
 
+    var pendingPhoto by remember { mutableStateOf<Uri?>(null) }
+    var pendingFocalX by remember { mutableStateOf(uiPreferences.wallpaperPhotoFocalX.get()) }
+    var pendingFocalY by remember { mutableStateOf(uiPreferences.wallpaperPhotoFocalY.get()) }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        if (uri != null) {
-            scope.launch {
-                val saved = withContext(Dispatchers.IO) { saveWallpaperPhoto(context, uri) }
-                if (saved) {
-                    uiPreferences.wallpaperPhotoVersion.set(version + 1)
-                    uiPreferences.wallpaperPhotoEnabled.set(true)
+        // Preview first; the old photo is only replaced on confirm (P21-THEME-04).
+        pendingPhoto = uri
+    }
+    pendingPhoto?.let { uri ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingPhoto = null },
+            title = { Text(stringResource(SYMR.strings.wallpaper_photo_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+                    val bitmap = remember(uri) {
+                        runCatching {
+                            context.contentResolver.openInputStream(uri)?.use {
+                                BitmapFactory.decodeStream(it)
+                            }?.let { androidx.compose.ui.graphics.asImageBitmap(it) }
+                        }.getOrNull()
+                    }
+                    if (bitmap != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = bitmap,
+                            contentDescription = null,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            alignment = androidx.compose.ui.BiasAlignment(
+                                (pendingFocalX - 50) / 50f,
+                                (pendingFocalY - 50) / 50f,
+                            ),
+                            modifier = Modifier.fillMaxWidth().height(220.dp),
+                        )
+                    }
+                    WallpaperSlider("Focal X", pendingFocalX, 0f..100f) { pendingFocalX = it }
+                    WallpaperSlider("Focal Y", pendingFocalY, 0f..100f) { pendingFocalY = it }
                 }
-            }
-        }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingPhoto = null }) { Text("Cancel") }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingPhoto = null
+                        scope.launch {
+                            val saved = withContext(Dispatchers.IO) { saveWallpaperPhoto(context, uri) }
+                            if (saved) {
+                                uiPreferences.wallpaperPhotoFocalX.set(pendingFocalX)
+                                uiPreferences.wallpaperPhotoFocalY.set(pendingFocalY)
+                                uiPreferences.wallpaperPhotoVersion.set(version + 1)
+                                uiPreferences.wallpaperPhotoEnabled.set(true)
+                            }
+                        }
+                    },
+                ) { Text("Apply") }
+            },
+        )
     }
 
     Column(
@@ -406,11 +475,12 @@ fun CustomWallpaperPhotoWidget(uiPreferences: UiPreferences) {
             Switch(
                 checked = enabled,
                 onCheckedChange = { uiPreferences.wallpaperPhotoEnabled.set(it) },
-                enabled = hasPhoto,
+                // Always allow turning off, even if the photo file is gone (P21-THEME-03).
+                enabled = hasPhoto || enabled,
             )
         }
 
-        OutlinedButton(onClick = { pickPhoto.launch("image/*") }) {
+        OutlinedButton(onClick = { pickPhoto.launchOrToast(context, "image/*") }) {
             Icon(MaterialSymbols.Rounded.Photo, contentDescription = null, Modifier.size(18.dp))
             Text(
                 text = stringResource(
@@ -432,6 +502,18 @@ fun CustomWallpaperPhotoWidget(uiPreferences: UiPreferences) {
                 value = blur,
                 valueRange = 0f..25f,
                 onValueChange = { uiPreferences.wallpaperPhotoBlur.set(it) },
+            )
+            WallpaperSlider(
+                label = "Focal X",
+                value = uiPreferences.wallpaperPhotoFocalX.collectAsState().value,
+                valueRange = 0f..100f,
+                onValueChange = { uiPreferences.wallpaperPhotoFocalX.set(it) },
+            )
+            WallpaperSlider(
+                label = "Focal Y",
+                value = uiPreferences.wallpaperPhotoFocalY.collectAsState().value,
+                valueRange = 0f..100f,
+                onValueChange = { uiPreferences.wallpaperPhotoFocalY.set(it) },
             )
             WallpaperSlider(
                 label = stringResource(SYMR.strings.wallpaper_overlay),

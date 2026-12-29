@@ -32,6 +32,8 @@ class R2LPagerViewer(activity: ReaderActivity) : PagerViewer(activity) {
  * Implementation of a vertical (top to bottom) PagerViewer.
  */
 class VerticalPagerViewer(activity: ReaderActivity) : PagerViewer(activity) {
+    override val isVertical = true
+
     /**
      * Creates a new vertical pager.
      */

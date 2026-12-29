@@ -84,17 +84,29 @@ class MdList(
 
             // this updates the follow status in the metadata
             // allow follow status to update
+            var followError: Exception? = null
             if (remoteTrack.status != followStatus.long) {
-                if (mdex.updateFollowStatus(MdUtil.getMangaId(track.tracking_url), followStatus)) {
-                    remoteTrack.status = followStatus.long
-                } else {
-                    track.status = remoteTrack.status
+                try {
+                    if (mdex.updateFollowStatus(MdUtil.getMangaId(track.tracking_url), followStatus)) {
+                        remoteTrack.status = followStatus.long
+                    } else {
+                        followError = IllegalStateException(
+                            "Follow MangaDex sudah berubah, tetapi status baca gagal diperbarui",
+                        )
+                        track.status = remoteTrack.status
+                    }
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    followError = e
                 }
             }
 
+            // P22-TRK-06: don't skip the rating because the follow step
+            // half-failed; surface the follow error after trying it.
             if (remoteTrack.score != track.score) {
                 mdex.updateRating(track)
             }
+            followError?.let { throw it }
 
             // mangadex wont update chapters if manga is not follows this prevents unneeded network call
 

@@ -45,7 +45,7 @@ object WebGpuShaders {
             val values = fields.getOrNull(2).orEmpty().split(';').mapNotNull { entry ->
                 val (name, value) = entry.split('=', limit = 2).takeIf { it.size == 2 && it[0].isNotEmpty() }
                     ?: return@mapNotNull null
-                value.toFloatOrNull()?.let { name to it }
+                value.toFloatOrNull()?.takeIf { it.isFinite() }?.let { name to it } // D-P20-HQ-5
             }.toMap()
             WebGpuShader(fields[0], fields[1], values)
         }
@@ -54,6 +54,7 @@ object WebGpuShaders {
 
     /** Sets [shader]'s [param] in [pref]; null goes back to the default. */
     fun setValue(pref: Preference<List<WebGpuShader>>, shader: WebGpuShader, param: String, value: Float?) {
+        if (value != null && !value.isFinite()) return
         synchronized(lock) {
             pref.set(
                 pref.get().map {
@@ -69,7 +70,7 @@ object WebGpuShaders {
 
     fun applyValues(filter: ImageFilterWgsl, shader: WebGpuShader) {
         for (param in filter.params) {
-            val value = shader.values[param.name] ?: param.default
+            val value = (shader.values[param.name] ?: param.default).takeIf { it.isFinite() } ?: param.default
             if (filter[param.name] == value) continue
             try {
                 filter[param.name] = value

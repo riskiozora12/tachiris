@@ -583,6 +583,8 @@ data object SettingsAdvancedScreen : SearchableSettings {
         val uriHandler = LocalUriHandler.current
         val extensionInstallerPref = basePreferences.extensionInstaller
         var shizukuMissing by rememberSaveable { mutableStateOf(false) }
+        var revokeInstallApps by rememberSaveable { mutableStateOf(false) }
+        var revokeTrustConfirm by rememberSaveable { mutableStateOf(false) }
         val trustExtension = remember { context.appGraph.trustExtension }
 
         if (shizukuMissing) {
@@ -604,6 +606,70 @@ data object SettingsAdvancedScreen : SearchableSettings {
                         },
                     ) {
                         Text(text = stringResource(MR.strings.action_ok))
+                    }
+                },
+            )
+        }
+        if (revokeInstallApps) {
+            // P22 D22-4: Android gives no API to revoke install-apps special
+            // access, so point at the system screen when the chosen installer
+            // no longer needs it but the grant is still held.
+            val dismiss = { revokeInstallApps = false }
+            AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text(text = stringResource(MR.strings.ext_installer_pref)) },
+                text = {
+                    Text(
+                        text = "Installer ini tidak butuh izin memasang aplikasi. " +
+                            "Izin itu masih aktif; cabut di Pengaturan sistem bila tidak diperlukan.",
+                    )
+                },
+                dismissButton = {
+                    TextButton(onClick = dismiss) {
+                        Text(text = stringResource(MR.strings.action_cancel))
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            dismiss()
+                            context.startActivityOrToast(
+                                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+                                    .setData("package:${context.packageName}".toUri()),
+                            )
+                        },
+                    ) {
+                        Text(text = stringResource(MR.strings.action_ok))
+                    }
+                },
+            )
+        }
+        if (revokeTrustConfirm) {
+            val dismiss = { revokeTrustConfirm = false }
+            AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text(text = stringResource(MR.strings.ext_revoke_trust)) },
+                text = {
+                    Text(
+                        text = "Kepercayaan yang pernah diberikan ke ekstensi tidak dikenal akan dicabut. " +
+                            "Ekstensi itu tidak akan dimuat lagi sampai dipercaya ulang. " +
+                            "Ini tidak mencabut izin Android apa pun.",
+                    )
+                },
+                dismissButton = {
+                    TextButton(onClick = dismiss) {
+                        Text(text = stringResource(MR.strings.action_cancel))
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            dismiss()
+                            trustExtension.revokeAll()
+                            context.toast("Kepercayaan ekstensi tidak dikenal dicabut")
+                        },
+                    ) {
+                        Text(text = stringResource(MR.strings.ext_revoke_trust))
                     }
                 },
             )
@@ -631,13 +697,20 @@ data object SettingsAdvancedScreen : SearchableSettings {
                             shizukuMissing = true
                             false
                         } else {
+                            if (!it.requiresSystemPermission &&
+                                context.packageManager.canRequestPackageInstalls()
+                            ) {
+                                revokeInstallApps = true
+                            }
                             true
                         }
                     },
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.ext_revoke_trust),
-                    onClick = { trustExtension.revokeAll() },
+                    // P22-IDN-04: this revokes trust, not an Android
+                    // permission, and must not run on a stray tap.
+                    onClick = { revokeTrustConfirm = true },
                 ),
             ),
         )
@@ -763,7 +836,15 @@ data object SettingsAdvancedScreen : SearchableSettings {
                                         removeNonFavorite,
                                     )
                                 }
+                              } catch (e: Exception) {
+                                  if (e is kotlinx.coroutines.CancellationException) throw e
+                                  failures++
+                              }
                             }
+                          } catch (e: Exception) {
+                              if (e is kotlinx.coroutines.CancellationException) throw e
+                              failures++
+                          }
                         }
                         withContext(Dispatchers.Main) {
                             val cleanupString =
@@ -776,7 +857,14 @@ data object SettingsAdvancedScreen : SearchableSettings {
                                         foldersCleared,
                                     )
                                 }
-                            context.toast(cleanupString, Toast.LENGTH_LONG)
+                            context.toast(
+                                if (failures > 0) {
+                                    "$cleanupString ($failures gagal)"
+                                } else {
+                                    cleanupString
+                                },
+                                Toast.LENGTH_LONG,
+                            )
                         }
                     }
                 },

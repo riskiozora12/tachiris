@@ -48,6 +48,8 @@ fun CustomWallpaperBackground(
     photoBlurDp: Int,
     photoOverlay: Int,
     context: Context,
+    photoFocalX: Int = 50,
+    photoFocalY: Int = 50,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -58,6 +60,10 @@ fun CustomWallpaperBackground(
                     bitmap = bitmap,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    alignment = androidx.compose.ui.BiasAlignment(
+                        horizontalBias = (photoFocalX.coerceIn(0, 100) - 50) / 50f,
+                        verticalBias = (photoFocalY.coerceIn(0, 100) - 50) / 50f,
+                    ),
                     modifier = Modifier
                         .fillMaxSize()
                         .alpha(photoOpacity.coerceIn(0, 100) / 100f)

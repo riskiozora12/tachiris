@@ -175,6 +175,8 @@ class DownloadNotifier(
     @Synchronized
     fun onComplete() {
         dismissProgress()
+        // P22-NTF-02: success invalidates the previous download error/warning.
+        context.cancelNotification(Notifications.ID_DOWNLOAD_CHAPTER_ERROR)
 
         // Reset states to default
         isDownloading = false

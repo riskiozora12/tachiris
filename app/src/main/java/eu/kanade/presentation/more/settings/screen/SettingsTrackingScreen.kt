@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.track.model.AutoTrackState
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.anilist.AnilistApi
@@ -54,6 +56,7 @@ import eu.kanade.tachiyomi.data.track.shikimori.ShikimoriApi
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -95,6 +98,20 @@ data object SettingsTrackingScreen : SearchableSettings {
         val sourceManager = remember { context.appGraph.sourceManager }
 
         var dialog by remember { mutableStateOf<Any?>(null) }
+        // P22-TRK-01: surface a quarantined account switch for a choice.
+        LaunchedEffect(trackerManager) {
+            combine(
+                trackerManager.trackers.filterIsInstance<BaseTracker>().map { tracker ->
+                    trackPreferences.trackAccountSwitchPending(tracker).changes()
+                        .let { flow -> combine(flow, flow) { pending, _ -> tracker to pending } }
+                },
+            ) { states -> states.firstOrNull { it.second }?.first }
+                .collect { pendingTracker ->
+                    if (pendingTracker != null && dialog == null) {
+                        dialog = AccountSwitchDialog(pendingTracker)
+                    }
+                }
+        }
         dialog?.run {
             when (this) {
                 is LoginDialog -> {
@@ -106,6 +123,12 @@ data object SettingsTrackingScreen : SearchableSettings {
                 }
                 is LogoutDialog -> {
                     TrackingLogoutDialog(
+                        tracker = tracker,
+                        onDismissRequest = { dialog = null },
+                    )
+                }
+                is AccountSwitchDialog -> {
+                    TrackingAccountSwitchDialog(
                         tracker = tracker,
                         onDismissRequest = { dialog = null },
                     )
@@ -339,6 +362,58 @@ data object SettingsTrackingScreen : SearchableSettings {
     }
 
     @Composable
+    private fun TrackingAccountSwitchDialog(
+        tracker: BaseTracker,
+        onDismissRequest: () -> Unit,
+    ) {
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(text = "Akun ${tracker.name} berbeda") },
+            text = {
+                Text(
+                    text = "Akun yang baru login berbeda dari akun pemilik track lokal. " +
+                        "Sinkronisasi ditahan supaya riwayat akun lama tidak terkirim ke akun baru. " +
+                        "Pilih: hapus track lokal layanan ini, pertahankan track sebagai milik akun baru " +
+                        "(library_id lama dikosongkan), atau batal dan keluar dari akun baru.",
+                )
+            },
+            confirmButton = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            scope.launch(Dispatchers.IO) {
+                                context.appGraph.trackRepository.deleteByTrackerId(tracker.id)
+                                tracker.resolveAccountSwitch()
+                                withContext(Dispatchers.Main) { onDismissRequest() }
+                            }
+                        },
+                    ) { Text(text = "Hapus track lokal") }
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            scope.launch(Dispatchers.IO) {
+                                context.appGraph.trackRepository.clearLibraryIdByTrackerId(tracker.id)
+                                tracker.resolveAccountSwitch()
+                                withContext(Dispatchers.Main) { onDismissRequest() }
+                            }
+                        },
+                    ) { Text(text = "Pertahankan untuk akun baru") }
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            tracker.logout()
+                            onDismissRequest()
+                        },
+                    ) { Text(text = stringResource(MR.strings.action_cancel)) }
+                }
+            },
+        )
+    }
+
+    @Composable
     private fun TrackingLogoutDialog(
         tracker: Tracker,
         onDismissRequest: () -> Unit,
@@ -388,4 +463,8 @@ private data class LoginDialog(
 
 private data class LogoutDialog(
     val tracker: Tracker,
+)
+
+private data class AccountSwitchDialog(
+    val tracker: BaseTracker,
 )

@@ -89,7 +89,7 @@ fun extensionsTab(
                 onClickItemCancel = extensionsViewModel::cancelInstallUpdateExtension,
                 onClickUpdateAll = extensionsViewModel::updateAllExtensions,
                 onOpenWebView = { extension ->
-                    extension.sources.getOrNull(0)?.let {
+                    (extension.sources.firstOrNull { it.lang == java.util.Locale.getDefault().language } ?: extension.sources.getOrNull(0))?.let {
                         navigator.push(
                             WebViewRoute(
                                 url = it.baseUrl,

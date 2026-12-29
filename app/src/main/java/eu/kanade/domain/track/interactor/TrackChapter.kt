@@ -16,6 +16,7 @@ import logcat.LogPriority
 import mihon.core.common.extensions.toInstantOrNull
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.track.interactor.GetTracks
+import tachiyomi.domain.track.interactor.TrackWorkGuard
 import tachiyomi.domain.track.interactor.UpsertTrack
 import eu.kanade.tachiyomi.data.database.models.Track as DbTrack
 import tachiyomi.domain.track.model.Track as DomainTrack
@@ -44,6 +45,7 @@ class TrackChapter(
                     return@mapNotNull null
                 }
 
+                val generation = TrackWorkGuard.generation(mangaId, track.trackerId)
                 async {
                     runCatching {
                         try {

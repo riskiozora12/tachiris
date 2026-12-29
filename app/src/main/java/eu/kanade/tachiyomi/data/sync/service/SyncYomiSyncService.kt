@@ -193,13 +193,17 @@ class SyncYomiSyncService(
         syncPreferences.recordUnappliedMergeAnswer(cursor)
         // Only drop the uids we actually sent; a category deleted during the request stays pending.
         categoryDeletions.forget(pendingCategories)
-        if (full) {
-            syncPreferences.lastFullSync.set(Clock.System.now().toEpochMilliseconds())
-        }
         logcat(LogPriority.DEBUG) { "SyncYomi v2 merge done: cursor=$cursor changed=$changed fullRequested=$fullRequested" }
+        return SyncResult(remote, changed = changed, protocolV2 = true, fullRequested = fullRequested, wasFull = full)
+    }
 
-        reportSyncEvent(SyncEventStatus.SYNC_SUCCESS)
-        return SyncResult(remote, changed = changed, protocolV2 = true, fullRequested = fullRequested)
+    override suspend fun onAnswerApplied(result: SyncResult, success: Boolean) {
+        if (success) {
+            if (result.wasFull) syncPreferences.lastFullSync.set(Clock.System.now().toEpochMilliseconds())
+            reportSyncEvent(SyncEventStatus.SYNC_SUCCESS)
+        } else {
+            reportSyncEvent(SyncEventStatus.SYNC_FAILED, "Answer was not applied locally")
+        }
     }
 
     override suspend fun needsFullSync(): Boolean {

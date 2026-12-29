@@ -27,6 +27,7 @@ class SourceCategoriesRestorer(
         if (backupSourceCategories.isEmpty()) return
 
         if (isSync) {
+            try {
             repository.applySynced(
                 backupSourceCategories.map {
                     SyncedSourceCategory(
@@ -39,7 +40,9 @@ class SourceCategoriesRestorer(
                     )
                 },
             )
-            repository.resetIsSyncing()
+            } finally {
+                repository.resetIsSyncing()
+            }
             return
         }
 

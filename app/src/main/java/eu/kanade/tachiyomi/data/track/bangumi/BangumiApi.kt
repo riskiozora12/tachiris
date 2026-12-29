@@ -171,16 +171,8 @@ class BangumiApi(
                             title = it.nameCn,
                             thumbnailUrl = it.images?.common,
                             description = it.summary,
-                            authors = it.infobox
-                                .filter { it.key == "作者" }
-                                .filterIsInstance<Infobox.SingleValue>()
-                                .map { it.value }
-                                .joinToString(", "),
-                            artists = it.infobox
-                                .filter { it.key == "插图" }
-                                .filterIsInstance<Infobox.SingleValue>()
-                                .map { it.value }
-                                .joinToString(", "),
+                            authors = it.infobox.infoboxValues("作者"),
+                            artists = it.infobox.infoboxValues("插图"),
                         )
                     }
             }
@@ -258,3 +250,14 @@ class BangumiApi(
         )
     }
 }
+
+
+private fun List<Infobox>.infoboxValues(key: String): String =
+    filter { it.key == key }
+        .flatMap { entry ->
+            when (entry) {
+                is Infobox.SingleValue -> listOf(entry.value)
+                is Infobox.MultipleValues -> entry.value.map { it.value }
+            }
+        }
+        .joinToString(", ")

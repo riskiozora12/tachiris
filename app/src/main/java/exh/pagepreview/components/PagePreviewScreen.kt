@@ -24,6 +24,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.manga.model.PagePreview
 import eu.kanade.presentation.components.AppBar
@@ -33,6 +36,7 @@ import eu.kanade.presentation.manga.components.PagePreview
 import exh.pagepreview.PagePreviewState
 import exh.util.floor
 import kotlinx.coroutines.launch
+import mihon.icons.materialsymbols.rounded.Refresh
 import mihon.icons.sy.materialsymbols.SYMaterialSymbols
 import mihon.icons.sy.materialsymbols.rounded.UTurnRight
 import tachiyomi.i18n.MR
@@ -58,6 +62,7 @@ fun PagePreviewScreen(
     onOpenPageDialog: () -> Unit,
     onDismissPageDialog: () -> Unit,
     navigateUp: () -> Unit,
+    onRetry: () -> Unit = {},
 ) {
     Scaffold(
         topBar = { scrollBehavior ->
@@ -72,7 +77,17 @@ fun PagePreviewScreen(
         },
     ) { paddingValues ->
         when (state) {
-            is PagePreviewState.Error -> EmptyScreen(state.error.message.orEmpty())
+            is PagePreviewState.Error -> EmptyScreen(
+                message = state.error.message?.takeIf { it.isNotBlank() }
+                    ?: stringResource(MR.strings.unknown_error),
+                actions = listOf(
+                    tachiyomi.presentation.core.screens.EmptyScreenAction(
+                        stringRes = MR.strings.action_retry,
+                        icon = mihon.icons.materialsymbols.MaterialSymbols.Rounded.Refresh,
+                        onClick = onRetry,
+                    ),
+                ),
+            )
             PagePreviewState.Loading -> LoadingScreen()
             is PagePreviewState.Success -> {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -158,7 +173,12 @@ fun PagePreviewPageDialog(
                 endLayout = { Text(text = pageCount.toString()) },
                 content = {
                     Slider(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics {
+                                contentDescription = "Page ${page.roundToInt()} of $pageCount"
+                                stateDescription = "Page ${page.roundToInt()} of $pageCount"
+                            },
                         value = page,
                         onValueChange = { page = it },
                         onValueChangeFinished = {
@@ -172,6 +192,7 @@ fun PagePreviewPageDialog(
                             }
                         },
                         valueRange = 1F..pageCount.toFloat(),
+                        steps = (pageCount - 2).coerceAtLeast(0),
                     )
                 },
             )

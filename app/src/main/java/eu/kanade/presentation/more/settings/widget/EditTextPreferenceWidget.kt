@@ -11,12 +11,15 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.presentation.more.settings.formatPreferenceSubtitle
@@ -55,24 +58,37 @@ fun EditTextPreferenceWidget(
         val onDismissRequest = { isDialogShown = false }
         val textFieldState = rememberTextFieldState(value)
         val text = textFieldState.text.toString()
+        val focusRequester = remember { FocusRequester() }
+        LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
         AlertDialog(
             onDismissRequest = onDismissRequest,
             title = { Text(text = title) },
             text = {
                 OutlinedTextField(
                     state = textFieldState,
+                    label = { Text(text = title) },
+                    supportingText = if (text.isBlank()) {
+                        { Text(text = "Value must not be empty") }
+                    } else {
+                        null
+                    },
                     trailingIcon = {
                         if (text.isBlank()) {
-                            Icon(imageVector = MaterialSymbols.RoundedFilled.Error, contentDescription = null)
+                            Icon(
+                                imageVector = MaterialSymbols.RoundedFilled.Error,
+                                contentDescription = "Value must not be empty",
+                            )
                         } else {
                             IconButton(onClick = { textFieldState.clearText() }) {
-                                Icon(imageVector = MaterialSymbols.RoundedFilled.Cancel, contentDescription = null)
+                                Icon(imageVector = MaterialSymbols.RoundedFilled.Cancel, contentDescription = "Clear")
                             }
                         }
                     },
                     isError = text.isBlank(),
                     lineLimits = TextFieldLineLimits.SingleLine,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester),
                 )
             },
             properties = DialogProperties(

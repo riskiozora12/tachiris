@@ -24,6 +24,12 @@ class UpdatesSettingsViewModel(
     val excludedCategories = updatesPreferences.filterExcludedCategories
 
     fun cycleCategory(category: Category) {
+        // Restored state can hold a category in both lists; one tap clears both (P23-FEED-06)
+        if (category.id in includedCategories.get() && category.id in excludedCategories.get()) {
+            includedCategories.getAndSet { it - category.id }
+            excludedCategories.getAndSet { it - category.id }
+            return
+        }
         when (category.id) {
             in includedCategories.get() -> {
                 includedCategories.getAndSet { it - category.id }

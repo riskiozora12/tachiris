@@ -12,6 +12,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel
 import tachiyomi.i18n.MR
@@ -33,7 +41,11 @@ fun OcrTranslateDialog(
         onDismissRequest = onDismissRequest,
         title = { Text(text = stringResource(SYMR.strings.ocr_translate)) },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
                 when (ocrState) {
                     ReaderViewModel.OcrState.Idle,
                     ReaderViewModel.OcrState.Running,
@@ -94,6 +106,7 @@ fun OcrTranslateDialog(
                                     Text(
                                         text = stringResource(SYMR.strings.ocr_translated),
                                         style = MaterialTheme.typography.titleSmall,
+                                        modifier = Modifier.semantics { heading() },
                                     )
                                     Text(text = ocrState.translated)
                                     if (ocrState.original != ocrState.translated) {

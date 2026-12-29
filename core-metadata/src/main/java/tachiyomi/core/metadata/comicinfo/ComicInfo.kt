@@ -72,7 +72,10 @@ fun SManga.copyFromComicInfo(comicInfo: ComicInfo) {
     comicInfo.languageISO?.value?.trim()?.takeIf { it.isNotEmpty() }?.let { language = it }
     comicInfo.manga?.toReadingMode()?.let { readingMode = it }
 
-    status = ComicInfoPublishingStatus.toSMangaValue(comicInfo.publishingStatus?.value)
+    // External ComicInfo without our status field must not reset status to Unknown
+    comicInfo.publishingStatus?.value?.let {
+        status = ComicInfoPublishingStatus.toSMangaValue(it)
+    }
 }
 
 /** Only right to left has a value of its own; "Yes" says the entry is manga without telling its direction. */

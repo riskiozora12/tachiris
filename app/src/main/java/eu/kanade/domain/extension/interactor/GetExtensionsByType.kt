@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.model.Extension
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 
 @Inject
 class GetExtensionsByType(
@@ -62,6 +63,6 @@ class GetExtensionsByType(
                 available = available,
                 notLoaded = notLoaded.sortedWith(byName),
             )
-        }
+        }.debounce(250)
     }
 }

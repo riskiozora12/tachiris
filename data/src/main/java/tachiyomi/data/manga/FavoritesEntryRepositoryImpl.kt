@@ -67,6 +67,9 @@ class FavoritesEntryRepositoryImpl(
                     category = it.category.toLong(),
                 )
             }
+            // P22 D22-DB-5: alternatives pointing at galleries that are no
+            // longer favorites die with the replacement, not on manual heal.
+            database.eh_favoritesQueries.deleteOrphanedAlternatives()
         }
     }
 

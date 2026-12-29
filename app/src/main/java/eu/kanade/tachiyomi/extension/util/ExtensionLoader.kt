@@ -436,6 +436,8 @@ internal object ExtensionLoader {
                     sourceClass
                 }
             }
+            // P22-API-D2: same class listed twice = two instances, same id.
+            .distinct()
             .flatMap {
                 try {
                     when (val obj = Class.forName(it, false, classLoader).getDeclaredConstructor().newInstance()) {
@@ -492,7 +494,7 @@ internal object ExtensionLoader {
             libVersion = libVersion,
             lang = lang,
             contentWarning = contentWarning,
-            sources = sources,
+            sources = distinctSources,
             pkgFactory = metaData.getString(METADATA_SOURCE_FACTORY),
             isShared = extensionInfo.isShared,
             signatures = signatures,

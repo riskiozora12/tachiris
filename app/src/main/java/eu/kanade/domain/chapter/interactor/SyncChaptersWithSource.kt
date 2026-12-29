@@ -100,14 +100,23 @@ class SyncChaptersWithSource(
         // to a higher value than newer chapters
         var maxSeenUploadDate: Instant? = null
 
-        // Update metadata from source if necessary.
+        // P22-API-09: prepareNewChapter's contract is "before a NEW chapter
+        // is inserted". Calling it for every chapter on every sync let a
+        // non-idempotent override rewrite existing metadata repeatedly, and
+        // a url mutation landed after dedup, breaking the DB key. Only new
+        // chapters are prepared, and the url is restored afterwards.
         val preparedChapters = if (source is HttpSource) {
             val sManga = manga.toSManga()
             sourceChapters.map { chapter ->
-                val sChapter = chapter.toSChapter()
-                @Suppress("DEPRECATION")
-                source.prepareNewChapter(sChapter, sManga)
-                chapter.copyFromSChapter(sChapter)
+                if (chapter.url in dbChaptersByUrl) {
+                    chapter
+                } else {
+                    val sChapter = chapter.toSChapter()
+                    @Suppress("DEPRECATION")
+                    source.prepareNewChapter(sChapter, sManga)
+                    sChapter.url = chapter.url
+                    chapter.copyFromSChapter(sChapter)
+                }
             }
         } else {
             sourceChapters
@@ -129,11 +138,13 @@ class SyncChaptersWithSource(
             val dbChapter = dbChaptersByUrl[chapter.url]
 
             if (dbChapter == null) {
-                val toAddChapter = if (chapter.dateUpload == null) {
+                // P20-FEED-03: future upload dates clamp to now, never inherited
+                val clamped = chapter.dateUpload?.let { minOf(it, nowInstant) }
+                val toAddChapter = if (clamped == null) {
                     chapter.copy(dateUpload = maxSeenUploadDate ?: nowInstant)
                 } else {
-                    maxSeenUploadDate = listOfNotNull(maxSeenUploadDate, chapter.dateUpload).maxOrNull()
-                    chapter
+                    maxSeenUploadDate = listOfNotNull(maxSeenUploadDate, clamped).maxOrNull()
+                    chapter.copy(dateUpload = clamped)
                 }
                 newChapters.add(toAddChapter)
             } else {
@@ -166,7 +177,7 @@ class SyncChaptersWithSource(
                             stats = chapter.stats,
                             hasMusic = chapter.hasMusic,
                             sourceOrder = chapter.sourceOrder,
-                            dateUpload = chapter.dateUpload,
+                            dateUpload = chapter.dateUpload?.let { minOf(it, nowInstant) },
                             memo = chapter.memo,
                         ),
                     )

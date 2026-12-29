@@ -39,7 +39,7 @@
     <string name="action_previous_chapter">Bab sebelumnya</string>
     <string name="action_next_chapter">Bab selanjutnya</string>
     <string name="action_retry">Coba lagi</string>
-    <string name="action_remove">Hapus</string>
+    <string name="action_remove">Keluarkan</string>
     <string name="action_resume">Lanjut</string>
     <string name="action_open_in_browser">Buka di peramban</string>
     <string name="action_display_mode">Mode tampilan</string>
@@ -72,7 +72,7 @@
     <string name="update_48hour">Tiap 2 hari</string>
     <string name="update_weekly">Tiap minggu</string>
     <string name="all">Semua</string>
-    <string name="pref_library_update_restriction">Pembatasan pembaruan otomatis</string>
+    <string name="pref_library_update_restriction">Pembatasan perangkat pembaruan otomatis</string>
     <string name="charging">Saat mengisi daya</string>
     <string name="pref_update_only_non_completed">Lewati daftar dengan status \"Selesai\"</string>
     <string name="pref_auto_update_manga_sync">Perbarui kemajuan setelah membaca</string>
@@ -159,8 +159,8 @@
     <string name="chapter_paused">Jeda</string>
     <string name="show_title">Judul</string>
     <string name="show_chapter_number">Nomor bab</string>
-    <string name="sort_by_source">Sumber</string>
-    <string name="sort_by_number">Nomor bab</string>
+    <string name="sort_by_source">Menurut sumber</string>
+    <string name="sort_by_number">Menurut nomor bab</string>
     <string name="manga_download">Unduh</string>
     <string name="download_unread">Belum dibaca</string>
     <string name="confirm_delete_chapters">Yakin ingin menghapus bab yang dipilih?</string>
@@ -218,9 +218,9 @@
     <string name="ext_downloading">Mengunduh</string>
     <string name="ext_installing">Memasang</string>
     <string name="ext_installed">Terpasang</string>
-    <string name="ext_trust">Percaya</string>
+    <string name="ext_trust">Percayai</string>
     <string name="ext_untrusted">Tidak terpercaya</string>
-    <string name="ext_uninstall">Lepas</string>
+    <string name="ext_uninstall">Copot</string>
     <string name="untrusted_extension">Ekstensi tidak terpercaya</string>
     <string name="untrusted_extension_message">Ekstensi berbahaya dapat membaca semua kredensial login yang disimpan atau menjalankan kode berbahaya. \n \nDengan mempercayai sertifikat ekstensi ini, Anda menerima risiko ini.</string>
     <string name="pref_double_tap_anim_speed">Kecepatan animasi ketukan dua kali</string>
@@ -283,7 +283,7 @@
     <string name="lock_always">Selalu</string>
     <string name="lock_never">Tidak pernah</string>
     <string name="ext_updates_pending">Pembaruan tertunda</string>
-    <string name="pref_cutout_short">Tampilkan konten di area yang terpotong</string>
+    <string name="pref_cutout_short">Tampilkan konten di area notch kamera</string>
     <string name="secure_screen_summary">Sembunyikan konten aplikasi saat berpindah aplikasi dan blokir tangkapan layar</string>
     <string name="hide_notification_content">Sembunyikan konten notifikasi</string>
     <string name="pref_always_show_chapter_transition">Selalu tampilkan transisi bab</string>
@@ -310,7 +310,7 @@
     <string name="recent_manga_time">Bab %1$s - %2$s</string>
     <string name="updating_library">Memperbarui pustaka</string>
     <string name="add_tracking">Tambahkan pelacak</string>
-    <string name="manga_info_collapse">Lebih sedikit</string>
+    <string name="manga_info_collapse">Lebih ringkas</string>
     <string name="manga_info_expand">Selengkapnya</string>
     <string name="in_library">Di pustaka</string>
     <string name="add_to_library">Tambah ke pustaka</string>
@@ -321,7 +321,7 @@
     <string name="pref_skip_filtered_chapters">Lewati bab yang difilter</string>
     <string name="action_unpin">Hilangkan tanda</string>
     <string name="action_pin">Tandai</string>
-    <string name="action_select_inverse">Pilih kebalikan</string>
+    <string name="action_select_inverse">Balik pilihan</string>
     <string name="label_downloaded_only">Hanya yang sudah diunduh</string>
     <string name="pinned_sources">Tersemat</string>
     <string name="website">Situs web</string>
@@ -390,7 +390,7 @@
     <string name="action_search_settings">Cari pengaturan</string>
     <string name="downloaded_chapters">Bab terunduh</string>
     <string name="manga_from_library">Dari pustaka</string>
-    <string name="pref_incognito_mode_summary">Jeda riwayat membaca</string>
+    <string name="pref_incognito_mode_summary">Riwayat membaca dijeda</string>
     <string name="pref_incognito_mode">Mode penyamaran</string>
     <string name="pref_clear_history">Hapus riwayat</string>
     <string name="clear_history_confirmation">Apakah anda yakin? Semua riwayat akan terhapus.</string>
@@ -449,7 +449,7 @@
     <string name="local_invalid_format">Format bab tidak valid</string>
     <string name="chapter_not_found">Bab tak ditemukan</string>
     <string name="pref_dual_page_invert_summary">Jika penempatan halaman lebar terpisah tidak sesuai dengan arah membaca</string>
-    <string name="pref_dual_page_invert">Balikkan penempatan halaman pemisah</string>
+    <string name="pref_dual_page_invert">Tukar posisi belahan halaman lebar</string>
     <string name="pref_show_navigation_mode_summary">Tunjukkan secara singkat saat pembaca dibuka</string>
     <string name="restrictions">Batasan: %s</string>
     <string name="action_display_local_badge">Sumber lokal</string>
@@ -479,7 +479,7 @@
     <string name="label_background_activity">Aktivitas latar belakang</string>
     <string name="pref_lowest">Terendah</string>
     <string name="pref_low">Rendah</string>
-    <string name="pref_hide_threshold">Sensitivitas untuk menyembunyikan menu dalam gulir</string>
+    <string name="pref_hide_threshold">Sensitivitas menyembunyikan menu saat menggulir</string>
     <string name="pref_high">Tinggi</string>
     <string name="pref_highest">Tertinggi</string>
     <string name="pref_inverted_colors">Terbalik</string>
@@ -574,7 +574,7 @@
     <string name="download_ahead">Unduh di depan</string>
     <string name="auto_download_while_reading">Unduh otomatis ketika sedang membaca</string>
     <string name="download_ahead_info">Hanya berfungsi jika bab saat ini + bab berikutnya sudah diunduh.</string>
-    <string name="remove_manga">Kamu akan menghapus \"%s\" dari pustaka</string>
+    <string name="remove_manga">Anda akan mengeluarkan \"%s\" dari pustaka</string>
     <string name="updates_last_update_info">Pustaka terakhir diperbarui: %s</string>
     <string name="multi_lang">Multi-bahasa</string>
     <string name="are_you_sure">Apa kamu yakin?</string>
@@ -614,7 +614,7 @@
     <string name="label_mean_score">Rata-rata nilai</string>
     <string name="label_used">Telah digunakan</string>
     <string name="hour_short">%djam</string>
-    <string name="label_started">Dimulai</string>
+    <string name="label_started">Sudah dimulai</string>
     <string name="label_local">Lokal</string>
     <string name="label_downloaded">Terunduh</string>
     <string name="label_read_duration">Durasi baca</string>
@@ -644,7 +644,7 @@
     <string name="pref_chapter_swipe_start">Bab tentang geser ke kiri</string>
     <string name="pref_double_tap_zoom">Ketuk dua kali untuk memperbesar</string>
     <string name="action_filter_interval_custom">Penyesuaian frekuensi update</string>
-    <string name="skipped_reason_not_in_release_period">Dilewati karena tidak ada rilis yang diharapkan hari ini</string>
+    <string name="skipped_reason_not_in_release_period">Dilewati karena tidak ada rilis yang diperkirakan hari ini</string>
     <string name="pref_update_only_in_release_period">Prediksikan waktu rilis selanjutnya</string>
     <string name="track_delete_title">Hapus %s pelacakan?</string>
     <string name="action_ok">Oke</string>
@@ -716,12 +716,12 @@
     <string name="manga_interval_custom_amount">Frekuensi pembaruan khusus:</string>
     <string name="theme_nord">Nord</string>
     <string name="manga_interval_expected_update_soon">Segera</string>
-    <string name="ext_revoke_trust">Cabut izin ekstensi tidak dikenal yang tepercaya</string>
+    <string name="ext_revoke_trust">Cabut kepercayaan ekstensi tidak dikenal</string>
     <string name="pref_webtoon_disable_zoom_out">Menonaktifkan zoom out</string>
     <string name="label_upcoming">Yang akan datang</string>
     <string name="action_add_anyway">Tambahkan saja</string>
     <string name="action_view_upcoming">Lihat Pembaruan Mendatang</string>
-    <string name="upcoming_guide">Panduan Mendatang</string>
+    <string name="upcoming_guide">Panduan fitur Mendatang</string>
     <string name="upcoming_calendar_next">Bulan Depan</string>
     <string name="upcoming_calendar_prev">Bulan Kemarin</string>
     <string name="manga_interval_expected_update_null">Manga ini sudah selesai, atau belum ada tanggal rilis yang diperkirakan.</string>
@@ -751,7 +751,7 @@
     <string name="trackers_updated_summary">Pelacak diperbarui ke bab %d</string>
     <string name="pref_incognito_mode_extension_summary">Jeda riwayat membaca untuk ekstensi</string>
     <string name="label_auto">Otomatis</string>
-    <string name="pref_mark_duplicate_read_chapter_read">Tandai bab duplikat yang telah dibaca sebagai telah dibaca</string>
+    <string name="pref_mark_duplicate_read_chapter_read">Tandai duplikat bab terbaca sebagai terbaca</string>
     <string name="theme_monochrome">Monokrom</string>
     <string name="export">Ekspor</string>
     <string name="library_list">Daftar pustaka</string>
@@ -774,7 +774,7 @@
     <string name="storage_failed_to_create_directory">Gagal membuat direktori: %s</string>
     <string name="clear_database_text">Anda akan menghapus entri dari database</string>
     <string name="clear_database_history_warning">Membaca bab dan kemajuan entri non-pustaka akan hilang</string>
-    <string name="clear_db_exclude_read">Simpan entri dengan bab yang sudah dibaca</string>
+    <string name="clear_db_exclude_read">Pertahankan entri dengan bab yang sudah dibaca</string>
     <string name="pref_update_library_manga_titles">Perbarui judul manga pustaka agar sesuai dengan sumbernya</string>
     <string name="pref_update_library_manga_titles_summary">Peringatan: Jika sebuah manga diganti namanya, maka manga tersebut akan dihapus dari antrean unduhan (jika ada).</string>
     <string name="logging_in">Sedang masuk…</string>
@@ -825,6 +825,11 @@
     <string name="pref_download_concurrent_pages">Unduhan halaman bersamaan</string>
     <string name="pref_download_concurrent_pages_summary">Halaman yang diunduh secara bersamaan per sumber</string>
     <string name="action_webview_close_tab">Tutup tab</string>
+    <string name="action_webview_find">Cari di halaman</string>
+    <string name="action_webview_print">Cetak / simpan PDF</string>
+    <string name="action_webview_resend_form">Kirim ulang data formulir?</string>
+    <string name="action_webview_open_external">Buka di aplikasi lain?</string>
+    <string name="action_webview_leave_page">Keluar halaman? Perubahan belum disimpan bisa hilang.</string>
     <string name="action_filter_excluded_scanlators">Filter pengecualian scanlator</string>
     <string name="label_support_us">Dukung Kami</string>
     <string name="extensionStores">Tempat ekstensi</string>
@@ -892,7 +897,7 @@
     <string name="transition_animation_stack_right">Tumpuk (kanan)</string>
     <string name="transition_animation_stack_up">Tumpuk (atas)</string>
     <string name="transition_animation_stack_down">Tumpuk (bawah)</string>
-    <string name="transition_animation_sphere">Melengkung</string>
+    <string name="transition_animation_sphere">Bola</string>
     <string name="transition_animation_cube_inside">Kubus (Dalam)</string>
     <string name="transition_animation_cube_outside">Kubus (Luar)</string>
     <string name="transition_animation_fade">Memudar</string>

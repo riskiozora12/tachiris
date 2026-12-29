@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.extension
 
+import mihon.core.migration.Migrator
 import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -31,6 +32,8 @@ class ExtensionAutoUpdateWorker(
 ) : CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result {
+        // P22 D22-5: never run against pre-migration data after an update.
+        Migrator.await()
         val graph = context.appGraph
         if (!graph.sourcePreferences.autoUpdateExtensions.get()) {
             return Result.success()

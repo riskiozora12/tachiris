@@ -132,6 +132,19 @@ fun RestoreBackupScreen(uri: String) {
             }
             // SY <--
 
+            if (state.canRestore && state.preview != null) {
+                item {
+                    SectionCard {
+                        Column(modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium)) {
+                            Text(
+                                text = state.preview,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+            }
+
             if (state.canRestore) {
                 item {
                     SectionCard {
@@ -308,6 +321,7 @@ class RestoreBackupViewModel(
             return
         }
 
+        state.update { it.copy(preview = results.summary) }
         if (results.missingSources.isNotEmpty() || results.missingTrackers.isNotEmpty()) {
             setError(
                 error = MissingRestoreComponents(uri, results.missingSources, results.missingTrackers),
@@ -334,6 +348,7 @@ class RestoreBackupViewModel(
         val canRestore: Boolean = false,
         val options: RestoreOptions = RestoreOptions(),
         // SY -->
+        val preview: String? = null,
         val needsPassword: Boolean = false,
         val password: String = "",
         val wrongPassword: Boolean = false,

@@ -5,6 +5,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -13,9 +16,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.more.settings.widget.EditTextPreferenceWidget
@@ -30,6 +36,7 @@ import eu.kanade.presentation.more.settings.widget.TitleFontSize
 import eu.kanade.presentation.more.settings.widget.TrackingPreferenceWidget
 import eu.kanade.tachiyomi.data.track.RefreshResult
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
@@ -52,10 +59,30 @@ fun StatusWrapper(
         enter = expandVertically() + fadeIn(),
         exit = shrinkVertically() + fadeOut(),
         content = {
-            CompositionLocalProvider(
-                LocalPreferenceHighlighted provides highlighted,
-                content = content,
-            )
+            val focusRequester = remember { FocusRequester() }
+            LaunchedEffect(highlighted) {
+                if (highlighted) {
+                    // Let the settings search scroll settle, then move
+                    // TalkBack/keyboard focus to the destination (P21-A11Y-02).
+                    delay(800)
+                    runCatching { focusRequester.requestFocus() }
+                }
+            }
+            Box(
+                modifier = if (highlighted) {
+                    Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                        .focusable()
+                } else {
+                    Modifier.fillMaxWidth()
+                },
+            ) {
+                CompositionLocalProvider(
+                    LocalPreferenceHighlighted provides highlighted,
+                    content = content,
+                )
+            }
         },
     )
 }
@@ -171,8 +198,9 @@ internal fun PreferenceItem(
                     icon = item.icon,
                     value = values,
                     onConfirm = {
-                        val accepted = item.onValueChanged(it)
-                        if (accepted) item.preference.set(it)
+                        val value = item.transformValue(it)
+                        val accepted = item.onValueChanged(value)
+                        if (accepted) item.preference.set(value)
                         accepted
                     },
                 )

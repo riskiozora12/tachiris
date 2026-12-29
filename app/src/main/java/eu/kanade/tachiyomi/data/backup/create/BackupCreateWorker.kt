@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.backup.create
 
+import mihon.core.migration.Migrator
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.net.Uri
@@ -23,9 +24,11 @@ import eu.kanade.tachiyomi.data.backup.BackupPasswordStore
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreWorker
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
+import eu.kanade.tachiyomi.util.system.PeriodicScheduleGuard
 import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
 import eu.kanade.tachiyomi.util.system.workManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
@@ -50,6 +53,8 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
     @Inject private lateinit var notifier: BackupNotifier
 
     override suspend fun doWork(): Result {
+        // P22 D22-5: never run against pre-migration data after an update.
+        Migrator.await()
         graph.inject(this)
 
         val isAutoBackup = inputData.getBoolean(IS_AUTO_BACKUP_KEY, true)
@@ -58,7 +63,7 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
 
         val uri = inputData.getString(LOCATION_URI_KEY)?.toUri()
             ?: withContext(Dispatchers.IO) { getAutomaticBackupLocation() }
-            ?: return Result.failure()
+            ?: return if (isAutoBackup && runAttemptCount < 3) Result.retry() else Result.failure()
 
         setForegroundSafely()
 
@@ -92,12 +97,21 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
                 notifier.showBackupComplete(UniFile.fromUri(context, location.toUri())!!)
             }
             Result.success()
+        } catch (e: CancellationException) {
+            // P22-NTF-01: a cancelled worker is not a failed backup.
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             // Automatic backups failing silently leaves the user believing
             // they have a recent backup when they do not.
-            notifier.showBackupError(e.message)
-            Result.failure()
+            // Transient auto-backup failures retry with backoff (P21-BK-02);
+            // only the final attempt notifies.
+            if (isAutoBackup && runAttemptCount < 3) {
+                Result.retry()
+            } else {
+                notifier.showBackupError(e.message)
+                Result.failure()
+            }
         } finally {
             // SY -->
             password?.fill('\u0000')
@@ -127,9 +141,13 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
             return context.workManager.isRunning(TAG_MANUAL)
         }
 
-        fun setupTask(context: Context, prefInterval: Int? = null) {
+        fun setupTask(context: Context, prefInterval: Int? = null, force: Boolean = false) {
             val backupPreferences = context.appGraph.backupPreferences
             val interval = prefInterval ?: backupPreferences.backupInterval.get()
+            // Guarded (P21-COLD-05): unchanged schedule must not reset the periodic timer.
+            val lastSchedule = PeriodicScheduleGuard.signaturePref(context.appGraph.preferenceStore, TAG_AUTO)
+            val signature = if (interval > 0) "${interval}h|10m|batteryNotLow|EXPONENTIAL-10m" else ""
+            if (!PeriodicScheduleGuard.shouldEnqueue(lastSchedule, signature, force)) return
             if (interval > 0) {
                 val constraints = Constraints(
                     requiresBatteryNotLow = true,
@@ -151,6 +169,7 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
             } else {
                 context.workManager.cancelUniqueWork(TAG_AUTO)
             }
+            PeriodicScheduleGuard.markEnqueued(lastSchedule, signature)
         }
 
         fun startNow(

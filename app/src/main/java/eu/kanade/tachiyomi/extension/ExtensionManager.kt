@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.extension
 
+import eu.kanade.tachiyomi.data.coil.SourceIconGeneration
 import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
@@ -113,6 +114,7 @@ class ExtensionManager(
     // Stores sharing a signing key serve the same apks, so only the newest of their listings is shown. Stores
     // with different keys offer different apks, each installable, so each keeps its own.
     val availableExtensionsFlow = availableExtensionListFlow
+        .distinctUntilChanged()
         .map { extensions ->
             extensions
                 // SY -->
@@ -155,6 +157,16 @@ class ExtensionManager(
                 preferences.applyContentWarningsToInstalled.changes().distinctUntilChanged().drop(1).map {},
                 // SY -->
                 preferences.disabledExtensionStores.changes().distinctUntilChanged().drop(1).map {},
+                // P22-ONB-01: trust also rests on which signing keys the enabled
+                // stores in the DB vouch for (seeding finishing, a store added,
+                // restored or deleted). Reload when that set changes; renames and
+                // catalog refreshes keep the same keys, so they do not reload.
+                extensionStoreRepository.getAllAsFlow()
+                    .map { stores ->
+                        val disabled = preferences.disabledExtensionStores.get()
+                        stores.filter { it.indexUrl !in disabled }.map { it.signingKey }.toSet()
+                    }
+                    .distinctUntilChanged().drop(1).map {},
                 // SY <--
             )
                 .collectLatest { loadExtensions() }
@@ -180,20 +192,25 @@ class ExtensionManager(
         return notLoadedExtensionMapFlow.value.values.toList()
     }
 
-    suspend fun getExtensionPackage(sourceId: Long): String? {
-        return getLoadedExtensions().find { extension ->
-            extension.sources.any { it.id == sourceId }
+    // P20-PERF-06: sourceId -> pkgName index rebuilt only when the loaded set changes
+    @Volatile private var sourcePackageIndex: Pair<List<Extension.Loaded>, Map<Long, String>>? = null
+
+    private fun sourcePackageMap(extensions: List<Extension.Loaded>): Map<Long, String> {
+        sourcePackageIndex?.let { (cachedFor, map) -> if (cachedFor === extensions) return map }
+        val map = buildMap {
+            extensions.forEach { extension -> extension.sources.forEach { put(it.id, extension.pkgName) } }
         }
-            ?.pkgName
+        sourcePackageIndex = extensions to map
+        return map
+    }
+
+    suspend fun getExtensionPackage(sourceId: Long): String? {
+        return sourcePackageMap(getLoadedExtensions())[sourceId]
     }
 
     fun getExtensionPackageAsFlow(sourceId: Long): Flow<String?> {
-        return loadedExtensionsFlow.map { extensions ->
-            extensions.find { extension ->
-                extension.sources.any { it.id == sourceId }
-            }
-                ?.pkgName
-        }
+        return loadedExtensionsFlow.map { extensions -> sourcePackageMap(extensions)[sourceId] }
+            .distinctUntilChanged()
     }
 
     // SY -->
@@ -201,9 +218,10 @@ class ExtensionManager(
         val pkgName = getExtensionPackage(sourceId)
 
         if (pkgName != null) {
-            return iconMap[pkgName] ?: iconMap.getOrPut(pkgName) {
-                ExtensionLoader.getExtensionPackageInfoFromPkgName(context, pkgName)!!.applicationInfo!!
-                    .loadIcon(context.packageManager)
+            val info = ExtensionLoader.getExtensionPackageInfoFromPkgName(context, pkgName)
+            val key = "$pkgName:${info?.longVersionCode ?: 0}"
+            return iconMap[key] ?: iconMap.getOrPut(key) {
+                info!!.applicationInfo!!.loadIcon(context.packageManager)
             }
         }
 
@@ -233,6 +251,7 @@ class ExtensionManager(
      * that still pass keep the instances they already had.
      */
     private suspend fun loadExtensions() = loadMutex.withLock {
+        SourceIconGeneration.bump()
         try {
             val extensions = ExtensionLoader.loadExtensions(context, loadedExtensionMapFlow.value)
 
@@ -394,10 +413,41 @@ class ExtensionManager(
      * already seeded) still get it added once, while deleting it afterwards
      * is respected.
      */
+    // P22 D22-1: set when seeding just failed this launch, so applyOwnStoreDefault
+    // does not immediately repeat the same fetch.
+    @Volatile private var seedingFailedThisLaunch = false
+
+    /** Exponential backoff after repeated seeding failures: 1h, 2h, 4h ... capped at 24h. */
+    private fun seedingBackedOff(): Boolean {
+        val failures = preferences.storeSeedingFailures.get()
+        if (failures < 3) return false
+        val waitMs = minOf(24L, 1L shl minOf(failures - 3, 5)) * 60 * 60 * 1000
+        return System.currentTimeMillis() - preferences.storeSeedingLastFailure.get() < waitMs
+    }
+
+    private fun recordSeedingFailure() {
+        val failures = preferences.storeSeedingFailures.get() + 1
+        preferences.storeSeedingFailures.set(failures)
+        preferences.storeSeedingLastFailure.set(System.currentTimeMillis())
+        seedingFailedThisLaunch = true
+        logcat(LogPriority.WARN) { "Built-in store seeding failed ($failures in a row); will retry with backoff" }
+        if (failures == 3) {
+            // Surface it once instead of retrying silently forever (D22-1).
+            context.toast("Store ekstensi bawaan gagal dimuat. Akan dicoba lagi nanti.")
+        }
+    }
+
+    private fun recordSeedingSuccess() {
+        if (preferences.storeSeedingFailures.get() != 0) {
+            preferences.storeSeedingFailures.set(0)
+        }
+    }
+
     private suspend fun seedBuiltInStores() {
         val seedBuiltIns = !preferences.seededExtensionStores.get()
         val seedOwnStore = !preferences.seededOwnExtensionStore.get()
         if (!seedBuiltIns && !seedOwnStore) return
+        if (seedingBackedOff()) return
         val existing = extensionStoreRepository.getAll()
         var builtInsSeeded = true
         var ownStoreSeeded = true
@@ -441,6 +491,11 @@ class ExtensionManager(
                     preferences.disabledExtensionStores.get() + indexUrl + storedUrls,
                 )
             }
+        }
+        if ((seedBuiltIns && !builtInsSeeded) || (seedOwnStore && !ownStoreSeeded)) {
+            recordSeedingFailure()
+        } else {
+            recordSeedingSuccess()
         }
         var seededAny = false
         if (seedBuiltIns && builtInsSeeded) {

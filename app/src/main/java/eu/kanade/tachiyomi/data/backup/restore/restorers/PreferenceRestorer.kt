@@ -105,12 +105,14 @@ class PreferenceRestorer(
         val categoriesByName = allCategories.associateBy { it.name }
         val backupCategoriesById = backupCategories?.associateBy { it.id.toString() }.orEmpty()
         val prefs = preferenceStore.getAll()
+        val batch = linkedMapOf<String, Any>() // D20-2
         toRestore.forEach { (key, value) ->
             // SY -->
             // A backup/sync payload must not plant a PIN, flip biometrics,
             // or repoint sync at another server: those keys are device-local.
             if (SensitivePreferenceKeys.isDenied(key)) return@forEach
             // SY <--
+            if (key.startsWith("wallpaper_photo_")) return@forEach
             try {
                 when (value) {
                     is IntPreferenceValue -> {
@@ -122,27 +124,27 @@ class PreferenceRestorer(
                                 value.value
                             }
 
-                            newValue?.let { preferenceStore.getInt(key).set(it) }
+                            newValue?.let { batch[key] = it }
                         }
                     }
                     is LongPreferenceValue -> {
                         if (prefs[key] is Long?) {
-                            preferenceStore.getLong(key).set(value.value)
+                            batch[key] = value.value
                         }
                     }
                     is FloatPreferenceValue -> {
                         if (prefs[key] is Float?) {
-                            preferenceStore.getFloat(key).set(value.value)
+                            batch[key] = value.value
                         }
                     }
                     is StringPreferenceValue -> {
                         if (prefs[key] is String?) {
-                            preferenceStore.getString(key).set(value.value)
+                            batch[key] = value.value
                         }
                     }
                     is BooleanPreferenceValue -> {
                         if (prefs[key] is Boolean?) {
-                            preferenceStore.getBoolean(key).set(value.value)
+                            batch[key] = value.value
                         }
                     }
                     is StringSetPreferenceValue -> {
@@ -151,11 +153,12 @@ class PreferenceRestorer(
                                 key,
                                 value.value,
                                 preferenceStore,
+                                batch,
                                 backupCategoriesById,
                                 categoriesByName,
                                 replaceCategorySets,
                             )
-                            if (!restored) preferenceStore.getStringSet(key).set(value.value)
+                            if (!restored) batch[key] = value.value
                         }
                     }
                 }
@@ -163,12 +166,14 @@ class PreferenceRestorer(
                 Log.e("PreferenceRestorer", "Failed to restore preference <$key>", e)
             }
         }
+        preferenceStore.setAll(batch)
     }
 
     private fun restoreCategoriesPreference(
         key: String,
         value: Set<String>,
         preferenceStore: PreferenceStore,
+        batch: MutableMap<String, Any>,
         backupCategoriesById: Map<String, BackupCategory>,
         categoriesByName: Map<String, Category>,
         replace: Boolean = false,
@@ -185,9 +190,9 @@ class PreferenceRestorer(
         // P18-101: sync must converge, so a category removed on the other
         // device is removed here too; a manual backup restore only adds.
         if (replace) {
-            preferenceStore.getStringSet(key).set(ids.toSet())
+            batch[key] = ids.toSet()
         } else if (ids.isNotEmpty()) {
-            preferenceStore.getStringSet(key) += ids
+            batch[key] = preferenceStore.getStringSet(key).get() + ids
         }
         return true
     }

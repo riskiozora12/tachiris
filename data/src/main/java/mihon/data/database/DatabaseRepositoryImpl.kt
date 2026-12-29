@@ -20,10 +20,15 @@ class DatabaseRepositoryImpl(
 ) : DatabaseRepository {
 
     override val isMigrating = MutableStateFlow(false)
+    override val isOpen = MutableStateFlow(false)
 
     override suspend fun awaitOpen() {
-        withContext(Dispatchers.IO) {
-            driver.value.executeQuery(null, "SELECT 1", { QueryResult.Value(Unit) }, 0).await()
+        try {
+            withContext(Dispatchers.IO) {
+                driver.value.executeQuery(null, "SELECT 1", { QueryResult.Value(Unit) }, 0).await()
+            }
+        } finally {
+            isOpen.value = true
         }
     }
 }

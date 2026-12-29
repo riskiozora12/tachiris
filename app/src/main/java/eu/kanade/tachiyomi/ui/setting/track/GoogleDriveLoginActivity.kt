@@ -7,6 +7,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveService
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import tachiyomi.core.common.i18n.stringResource
@@ -31,6 +32,7 @@ class GoogleDriveLoginActivity : BaseOAuthLoginActivity() {
         // SY <--
         if (!code.isNullOrBlank()) {
             lifecycleScope.launch(Dispatchers.IO) {
+                if (!isActive || isFinishing || isDestroyed) return@launch
                 googleDriveService.handleAuthorizationCode(
                     code,
                     // SY -->

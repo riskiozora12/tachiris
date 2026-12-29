@@ -9,7 +9,7 @@ fun List<Double>.missingChaptersCount(): Int {
     }
 
     val chapters = this
-        // Ignore unknown (-1) and special (-2) chapter numbers
+        // Ignore unknown/negative chapter numbers: -2 is a valid source number, not a gap (P21-STAT-01)
         .filter { it >= 0.0 }
         // Convert to integers, as we cannot check if 16.5 is missing
         .map(Double::toInt)
@@ -34,7 +34,8 @@ fun List<Double>.missingChaptersCount(): Int {
         previousChapter = currentChapter
     }
 
-    return missingChaptersCount
+    // A giant chapter number must not produce a giant warning count.
+    return missingChaptersCount.coerceAtMost(9999)
 }
 
 fun calculateChapterGap(higherChapter: Chapter?, lowerChapter: Chapter?): Int {

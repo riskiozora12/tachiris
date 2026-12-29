@@ -150,6 +150,10 @@ class EnhancedHttpSource(
      */
     override val lang get() = source().lang
 
+    override val language get() = source().language
+
+    override val versionId get() = source().versionId
+
     // ===> OPTIONAL FIELDS
 
     /**

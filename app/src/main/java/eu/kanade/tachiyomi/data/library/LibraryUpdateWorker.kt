@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.library
 
+import mihon.core.migration.Migrator
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.net.NetworkCapabilities
@@ -713,7 +714,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     private suspend fun writeErrorFile(errors: List<Pair<Manga, String?>>): File? {
         try {
             if (errors.isNotEmpty()) {
-                val file = context.createFileInCacheDir("mihon_update_errors.txt")
+                val file = context.createFileInCacheDir("mihon_update_errors_${System.currentTimeMillis()}.txt")
                 file.bufferedWriter().use { out ->
                     out.write(context.stringResource(MR.strings.library_errors_help, ERROR_LOG_HELP_URL) + "\n\n")
                     // Error file format:
@@ -786,9 +787,17 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         fun setupTask(
             context: Context,
             prefInterval: Int? = null,
+            force: Boolean = false,
         ) {
             val preferences = context.appGraph.libraryPreferences
             val interval = prefInterval ?: preferences.autoUpdateInterval.get()
+            val restrictions0 = preferences.autoUpdateDeviceRestrictions.get()
+            val lastSchedule = eu.kanade.tachiyomi.util.system.PeriodicScheduleGuard
+                .signaturePref(context.appGraph.preferenceStore, WORK_NAME_AUTO)
+            val signature = if (interval > 0) "${interval}h|10m|${restrictions0.sorted()}|LINEAR-10m" else ""
+            if (!eu.kanade.tachiyomi.util.system.PeriodicScheduleGuard.shouldEnqueue(lastSchedule, signature, force)) {
+                return
+            }
             if (interval > 0) {
                 val restrictions = preferences.autoUpdateDeviceRestrictions.get()
                 val networkType = if (DEVICE_NETWORK_NOT_METERED in restrictions) {
@@ -833,6 +842,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
             } else {
                 context.workManager.cancelUniqueWork(WORK_NAME_AUTO)
             }
+            eu.kanade.tachiyomi.util.system.PeriodicScheduleGuard.markEnqueued(lastSchedule, signature)
         }
 
         suspend fun startNow(
@@ -912,7 +922,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
 
                     // Re-enqueue cancelled scheduled work
                     if (it.tags.contains(WORK_NAME_AUTO)) {
-                        setupTask(context)
+                        setupTask(context, force = true)
                     }
                 }
         }

@@ -109,6 +109,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.DeleteTrack
+import tachiyomi.domain.track.interactor.TrackWorkGuard
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.model.Track
 import tachiyomi.i18n.MR
@@ -1047,8 +1048,7 @@ fun TrackerRemoveScreen(
                 }
                 FilledTonalButton(
                     onClick = {
-                        viewModel.unregisterTracking(serviceId)
-                        if (removeRemoteTrack) viewModel.deleteMangaFromService()
+                        viewModel.unregisterTracking(serviceId, removeRemoteTrack)
                         navigator.pop()
                     },
                     colors = ButtonDefaults.filledTonalButtonColors(
@@ -1086,18 +1086,22 @@ class TrackerRemoveViewModel(
 
     fun isDeletable() = tracker is DeletableTracker
 
-    fun deleteMangaFromService() {
+    fun unregisterTracking(serviceId: Long, removeRemote: Boolean = false) {
+        // P22-TRK-02: one locked sequence. In-flight refresh/update work
+        // either finished before this lock (remote delete then runs after
+        // it) or sees the bumped generation and drops its upsert.
         appScope.launch {
-            try {
-                (tracker as DeletableTracker).delete(track)
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Failed to delete entry from service" }
+            TrackWorkGuard.withLock(mangaId, serviceId) {
+                deleteTrack.await(mangaId, serviceId)
+                if (removeRemote && tracker is DeletableTracker) {
+                    try {
+                        tracker.delete(track)
+                    } catch (e: Exception) {
+                        logcat(LogPriority.ERROR, e) { "Failed to delete entry from service" }
+                    }
+                }
             }
         }
-    }
-
-    fun unregisterTracking(serviceId: Long) {
-        appScope.launch { deleteTrack.await(mangaId, serviceId) }
     }
 }
 

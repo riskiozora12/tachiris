@@ -8,6 +8,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.ui.setting.track.BaseOAuthLoginActivity
 import exh.md.utils.MdUtil
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import tachiyomi.domain.source.service.SourceManager
@@ -30,13 +31,15 @@ class MangaDexLoginActivity : BaseOAuthLoginActivity() {
         val code = uri.getQueryParameter("code")
         if (code != null) {
             lifecycleScope.launch(Dispatchers.IO) {
+                if (!isActive || isFinishing || isDestroyed) return@launch
                 MdUtil.getEnabledMangaDex(sourcePreferences, sourceManager)?.login(code)
-                returnToSettings()
+                if (isActive) returnToSettings()
             }
         } else {
             lifecycleScope.launch(Dispatchers.IO) {
+                if (!isActive || isFinishing || isDestroyed) return@launch
                 MdUtil.getEnabledMangaDex(sourcePreferences, sourceManager)?.logout()
-                returnToSettings()
+                if (isActive) returnToSettings()
             }
         }
     }

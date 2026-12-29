@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.backup
 
 import android.content.Context
+import android.provider.OpenableColumns
 import android.net.Uri
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.models.Backup
@@ -37,6 +38,8 @@ class BackupDecoder(
      * Decode everything but the entries of a potentially-gzipped backup, counting the entries without decoding them.
      */
     fun decodeMetadata(uri: Uri, /* SY --> */ password: CharArray? = null /* SY <-- */): Metadata {
+        // P20-PERF-04: reuse validator's metadata pass (same uri+size, short TTL, consumed once)
+        takeCachedMetadata(uri)?.let { return it }
         return read(uri, /* SY --> */ password /* SY <-- */) { reader ->
             orInvalid {
                 var entryCount = 0
@@ -67,7 +70,7 @@ class BackupDecoder(
         // SY <--
         onEntry: (T) -> Unit,
     ): Metadata {
-        return read(uri, /* SY --> */ password /* SY <-- */) { reader ->
+        val metadata = read(uri, /* SY --> */ password /* SY <-- */) { reader ->
             var entryCount = 0
             while (orInvalid { reader.nextEntry() }) {
                 onEntry(orInvalid { reader.readEntry(entry) })
@@ -75,7 +78,36 @@ class BackupDecoder(
             }
             Metadata(entryCount, orInvalid { reader.readMetadata() })
         }
+        cacheMetadata(uri, metadata)
+        return metadata
     }
+
+    private fun fileSize(uri: Uri): Long? = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getLong(0) else null
+        }
+    }.getOrNull()
+
+    private fun cacheMetadata(uri: Uri, metadata: Metadata) {
+        synchronized(metadataCacheLock) {
+            cachedMetadata = CachedMetadata(uri.toString(), fileSize(uri), System.currentTimeMillis(), metadata)
+        }
+    }
+
+    private fun takeCachedMetadata(uri: Uri): Metadata? = synchronized(metadataCacheLock) {
+        val cached = cachedMetadata ?: return null
+        val fresh = System.currentTimeMillis() - cached.atMs < 10 * 60_000L
+        if (fresh && cached.uri == uri.toString() && cached.size == fileSize(uri)) {
+            cachedMetadata = null
+            cached.metadata
+        } else {
+            if (!fresh) cachedMetadata = null
+            null
+        }
+    }
+
+    private data class CachedMetadata(val uri: String, val size: Long?, val atMs: Long, val metadata: Metadata)
+
 
     /**
      * Decode the entries of a potentially-gzipped backup one at a time.
@@ -164,6 +196,8 @@ class BackupDecoder(
     )
 
     companion object {
+        private val metadataCacheLock = Any()
+        @Volatile private var cachedMetadata: CachedMetadata? = null
         private const val MAGIC_JSON_SIGNATURE1 = 0x7b7d // `{}`
         private const val MAGIC_JSON_SIGNATURE2 = 0x7b22 // `{"`
         private const val MAGIC_JSON_SIGNATURE3 = 0x7b0a // `{\n`

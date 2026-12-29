@@ -10,6 +10,20 @@ val Context.cacheImageDir: File
     get() = File(cacheDir, "shared_image")
 
 /**
+ * P22-INT-04: prune shared-image cache by age instead of wiping the whole
+ * directory on every share/copy, which dangled the previous clipboard URI
+ * and any still-pending share.
+ */
+fun Context.pruneCacheImageDir(maxAgeMs: Long = 24 * 60 * 60 * 1000L) {
+    val cutoff = System.currentTimeMillis() - maxAgeMs
+    cacheImageDir.listFiles()?.forEach { file ->
+        if (file.isFile && file.lastModified() < cutoff) {
+            file.delete()
+        }
+    }
+}
+
+/**
  * Returns the uri of a file
  *
  * @param context context of application

@@ -68,10 +68,14 @@ class DownloadManager(
     /**
      * Starts the download worker, which runs the downloader.
      */
-    fun startDownloads() {
-        if (downloader.isRunning) return
-
-        DownloadWorker.start(context)
+    fun startDownloads(force: Boolean = false) {
+        // P22-DL-01: automatic starts do not lift a manual pause.
+        if (downloader.isPaused && !force) return
+        // P22-DL-03: even if the downloader is already running (e.g. an
+        // editQueue restart detached it from its worker), enqueue the
+        // worker so the FGS is (re)attached; the worker attaches to a
+        // running downloader instead of failing.
+        DownloadWorker.start(context, force)
     }
 
     /**
@@ -445,24 +449,28 @@ class DownloadManager(
      * @param oldSource the old source.
      * @param newSource the new source.
      */
-    suspend fun renameSource(oldSource: Source, newSource: Source) = withContext(Dispatchers.IO) {
-        val oldFolder = provider.findSourceDir(oldSource) ?: return@withContext
+    suspend fun renameSource(oldSource: Source, newSource: Source): Boolean = withContext(Dispatchers.IO) {
+        val oldFolder = provider.findSourceDir(oldSource) ?: return@withContext true
         val newName = provider.getSourceDirName(newSource)
 
-        if (oldFolder.name == newName) return@withContext
+        if (oldFolder.name == newName) return@withContext true
 
         val capitalizationChanged = oldFolder.name.equals(newName, ignoreCase = true)
         if (capitalizationChanged) {
             val tempName = newName + Downloader.TMP_DIR_SUFFIX
             if (!oldFolder.renameTo(tempName)) {
                 logcat(LogPriority.ERROR) { "Failed to rename source download folder: ${oldFolder.name}" }
-                return@withContext
+                return@withContext false
             }
         }
 
-        if (!oldFolder.renameTo(newName)) {
+        val renamed = oldFolder.renameTo(newName)
+        if (!renamed) {
             logcat(LogPriority.ERROR) { "Failed to rename source download folder: ${oldFolder.name}" }
+        } else {
+            cache.invalidateCache()
         }
+        renamed
     }
 
     /**

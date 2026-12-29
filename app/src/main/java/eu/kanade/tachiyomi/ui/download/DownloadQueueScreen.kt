@@ -232,6 +232,7 @@ fun DownloadQueueScreen() {
             onMoveSeries = viewModel::moveSeries,
             onCancel = { viewModel.cancel(listOf(it)) },
             onCancelSeries = viewModel::cancelSeries,
+            onRetry = viewModel::retry,
             modifier = Modifier.nestedScroll(nestedScrollConnection),
         )
     }

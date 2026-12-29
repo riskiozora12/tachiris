@@ -75,11 +75,10 @@ class ReaderNavigationOverlayState {
     private var navigation: ViewerNavigation? = null
 
     fun setNavigation(navigation: ViewerNavigation, showOnStart: Boolean) {
-        val firstLaunch = this.navigation == null
         this.navigation = navigation
         regions = navigation.getRegions()
 
-        if (visible || (!showOnStart && firstLaunch) || navigation is DisabledNavigation) {
+        if (visible || !showOnStart || navigation is DisabledNavigation) { // D-P20-RG-1 respect setting every change
             return
         }
         visible = true

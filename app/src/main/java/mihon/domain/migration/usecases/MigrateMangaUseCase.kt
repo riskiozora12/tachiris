@@ -30,6 +30,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
+import tachiyomi.domain.track.interactor.DeleteTrack
 import tachiyomi.domain.track.interactor.UpsertTrack
 import kotlin.time.Clock
 
@@ -55,6 +56,7 @@ class MigrateMangaUseCase(
     private val setMangaCategories: SetMangaCategories,
     private val getTracks: GetTracks,
     private val upsertTrack: UpsertTrack,
+    private val deleteTrack: DeleteTrack,
     private val coverCache: CoverCache,
     // SY -->
     private val setMangaUserInfo: SetMangaUserInfo,
@@ -78,6 +80,7 @@ class MigrateMangaUseCase(
         throttleFunc: suspend () -> Unit = {},
         // SY <--
     ): Boolean {
+        if (current.id == target.id) return false
         val targetSource = sourceManager.get(target.source) ?: return false
         val currentSource = sourceManager.get(current.source)
         val flags = sourcePreferences.migrationFlags.get()
@@ -178,20 +181,39 @@ class MigrateMangaUseCase(
             }
 
             // Update track
-            getTracks.await(current.id).mapNotNull { track ->
-                val updatedTrack = track.copy(mangaId = target.id)
-
-                val service = enhancedServices
-                    .firstOrNull { it.isTrackFrom(updatedTrack, current, currentSource) }
-
-                if (service != null) {
-                    service.migrateTrack(updatedTrack, target, targetSource)
-                } else {
-                    updatedTrack
+            // P22-TRK-04: never overwrite a target binding wholesale.
+            // Same tracker + same remote entry: merge progress/score max.
+            // Same tracker, different remote entry: keep target's binding.
+            // Copy mode does not duplicate a binding onto two manga;
+            // replace mode moves it and deletes the current rows below.
+            val targetTracksByTracker = getTracks.await(target.id).associateBy { it.trackerId }
+            val currentTracks = getTracks.await(current.id)
+            currentTracks.mapNotNull { track ->
+                val existing = targetTracksByTracker[track.trackerId]
+                when {
+                    existing != null && existing.remoteId == track.remoteId -> existing.copy(
+                        lastChapterRead = maxOf(existing.lastChapterRead, track.lastChapterRead),
+                        score = maxOf(existing.score, track.score),
+                    )
+                    existing != null -> null
+                    !replace -> null
+                    else -> {
+                        val updatedTrack = track.copy(mangaId = target.id)
+                        val service = enhancedServices
+                            .firstOrNull { it.isTrackFrom(updatedTrack, current, currentSource) }
+                        if (service != null) {
+                            service.migrateTrack(updatedTrack, target, targetSource)
+                        } else {
+                            updatedTrack
+                        }
+                    }
                 }
             }
                 .takeIf { it.isNotEmpty() }
                 ?.let { upsertTrack.awaitAll(it) }
+            if (replace) {
+                currentTracks.forEach { deleteTrack.await(current.id, it.trackerId) }
+            }
 
             // SY -->
             // Update custom cover and custom manga info (recheck if they exist)

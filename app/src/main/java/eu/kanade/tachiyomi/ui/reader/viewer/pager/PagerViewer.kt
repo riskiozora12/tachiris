@@ -215,7 +215,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         }
         AndroidView(
             factory = { context -> DisallowInterceptBarrier(context).apply { addView(pager) } },
-            modifier = modifier.mouseWheelInput(this),
+            modifier = modifier.mouseWheelInput(this) { activity.onViewerUserInput() },
         )
     }
 
@@ -308,6 +308,8 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
      */
     protected open val isReversed = false
 
+    protected open val isVertical = false
+
     override fun moveForward() = if (isReversed) moveLeft() else moveRight()
 
     override fun moveBackward() = if (isReversed) moveRight() else moveLeft()
@@ -318,7 +320,9 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
     private fun moveRight() {
         if (pager.currentItem != adapter.count - 1) {
             val holder = (tracker.currentPage as? ReaderPage)?.let(::getPageHolder)
-            if (holder != null && paged.navigateToPan && holder.canPanRight()) {
+            if (holder != null && paged.navigateToPan && isVertical && holder.canPanDown()) {
+                holder.panDown()
+            } else if (holder != null && paged.navigateToPan && !isVertical && holder.canPanRight()) {
                 holder.panRight()
             } else {
                 pager.setCurrentItem(pager.currentItem + 1, simplePaged.usePageTransitions)
@@ -332,7 +336,9 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
     private fun moveLeft() {
         if (pager.currentItem != 0) {
             val holder = (tracker.currentPage as? ReaderPage)?.let(::getPageHolder)
-            if (holder != null && paged.navigateToPan && holder.canPanLeft()) {
+            if (holder != null && paged.navigateToPan && isVertical && holder.canPanUp()) {
+                holder.panUp()
+            } else if (holder != null && paged.navigateToPan && !isVertical && holder.canPanLeft()) {
                 holder.panLeft()
             } else {
                 pager.setCurrentItem(pager.currentItem - 1, simplePaged.usePageTransitions)

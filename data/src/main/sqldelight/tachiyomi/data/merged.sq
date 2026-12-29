@@ -199,7 +199,8 @@ UPDATE merge SET
     chapter_sort_mode = :chapterSortMode,
     info_manga_id = :infoMangaId,
     copy_read_state = :copyReadState
-WHERE manga_id = :mangaId;
+WHERE manga_id = :mangaId
+RETURNING manga_id;
 
 selectEntriesByMergeId:
 SELECT
@@ -234,7 +235,8 @@ UPDATE merged_entry SET
     fetch_chapter_updates = :fetchChapterUpdates,
     download_chapters = :downloadChapters,
     chapter_priority = :chapterPriority
-WHERE _id = :id;
+WHERE _id = :id
+RETURNING _id;
 
 deleteEntryById:
 DELETE FROM merged_entry
@@ -295,3 +297,9 @@ FROM (
 ) AS M
 JOIN manga
 ON manga.id = M.manga_id;
+
+selectInLibraryViaMergeIds:
+SELECT ME.manga_id
+FROM merged_entry AS ME
+JOIN manga AS M ON M.id = ME.merge_id
+WHERE ME.manga_id IN :mangaIds AND M.user_favorite_at IS NOT NULL;

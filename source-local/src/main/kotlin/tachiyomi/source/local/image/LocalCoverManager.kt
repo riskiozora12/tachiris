@@ -80,6 +80,8 @@ class LocalCoverManager(
         targetFile!!
         // SY <--
 
+        // Write to a temp file first; a failure must not truncate the old cover (P23-CBZ-12)
+        val tempFile = directory.createFile(targetFile.name + ".tmp") ?: targetFile
         inputStream.use { input ->
             // SY -->
             // A4C2-02: a cover entry is copied automatically, so cap it and
@@ -118,6 +120,17 @@ class LocalCoverManager(
                 return null
             }
             // SY <--
+        }
+    }
+
+    private fun replaceWithTemp(directory: UniFile, tempFile: UniFile, targetFile: UniFile): UniFile {
+        if (tempFile === targetFile) return targetFile
+        val targetName = targetFile.name ?: return tempFile
+        targetFile.delete()
+        return if (tempFile.renameTo(targetName)) {
+            directory.findFile(targetName) ?: tempFile
+        } else {
+            tempFile
         }
     }
 }

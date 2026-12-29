@@ -102,7 +102,7 @@ class SmartSearchMerge(
             )
             .copyFrom(originalManga.toSManga())
             .copy(
-                favoriteAt = Clock.System.now(),
+                favoriteAt = listOfNotNull(originalManga.favoriteAt, manga.favoriteAt).minOrNull() ?: Clock.System.now(),
                 lastUpdate = originalManga.lastUpdate,
                 viewerFlags = originalManga.viewerFlags,
                 chapterFlags = originalManga.chapterFlags,

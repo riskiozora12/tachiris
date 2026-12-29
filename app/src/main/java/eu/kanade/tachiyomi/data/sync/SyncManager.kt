@@ -128,8 +128,10 @@ class SyncManager(
         }
 
         // Whether to upload the whole library or only what changed since the last successful sync (SyncYomi v2).
+        val owedSections = syncPreferences.unappliedSyncSections.get()
         var full = try {
-            syncService?.needsFullSync() ?: true
+            (syncService?.needsFullSync() ?: true) ||
+                owedSections.any { syncSectionEnabled(it, syncOptions) }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e) { "Failed to probe sync server" }
@@ -224,6 +226,7 @@ class SyncManager(
         val remoteSettings = remoteBackup.settingsItems()
             .let { if (settingsAsDelta) it.forServerMerge() else it.withoutDeviceSpecific() }
 
+        var appliedDeletionPlan: DeletionPlan? = null
         if (!nothingNew && remoteBackup.deletions.isNotEmpty()) {
             val library = LocalLibrary(
                 mangaRepository,
@@ -232,7 +235,8 @@ class SyncManager(
                 categoryRepository,
                 sourceCategoryRepository,
             )
-            applyDeletions(deletionPlan(remoteBackup.deletions), library, syncOptions)
+            appliedDeletionPlan = deletionPlan(remoteBackup.deletions)
+            applyDeletions(appliedDeletionPlan, library, syncOptions)
         }
 
         if (!nothingNew && !result.protocolV2) {
@@ -242,6 +246,7 @@ class SyncManager(
                 remoteBackup.backupSources.isEmpty()
             ) {
                 notifier.showSyncError("No data found on remote server.")
+                syncService.onAnswerApplied(result, success = false)
                 return SyncOutcome.FAILED
             }
 
@@ -299,7 +304,17 @@ class SyncManager(
         } else {
             null
         }
-        if (result.protocolV2) syncPreferences.settleMergeAnswer(outcome, result.fullRequested, settledSettings)
+        if (result.protocolV2) {
+            syncPreferences.settleMergeAnswer(outcome, result.fullRequested, settledSettings)
+            val newlyOwed = if (nothingNew) emptySet() else unappliedSections(remoteBackup, syncOptions, appliedDeletionPlan)
+            val cleared = if (outcome.isSettled && full) {
+                owedSections.filter { syncSectionEnabled(it, syncOptions) || (!nothingNew && it !in newlyOwed) }.toSet()
+            } else {
+                emptySet()
+            }
+            syncPreferences.unappliedSyncSections.set((owedSections - cleared) + newlyOwed)
+        }
+        syncService?.onAnswerApplied(result, success = outcome.isSettled && result.pushSucceeded)
         if (itemsMode && syncOptions.sourceCategories && outcome.isSettled) {
             settleSourceCategoryItems(remoteBackup.items, sourceCategories.sent)
         }

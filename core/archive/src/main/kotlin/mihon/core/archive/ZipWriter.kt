@@ -60,15 +60,23 @@ class ZipWriter(
             ArchiveEntry.setPathnameUtf8(entry, file.name)
             val stat = Os.fstat(fd)
             ArchiveEntry.setStat(entry, stat.toArchiveStat())
-            Archive.writeHeader(archive, entry)
+            checkArchive(Archive.writeHeader(archive, entry), "writeHeader")
             while (true) {
                 buffer.clear()
-                Os.read(fd, buffer)
-                if (buffer.position() == 0) break
+                // P22-DL-D02: Os.read returning -1 (error) was treated as
+                // data because buffer.position() was checked instead.
+                val read = Os.read(fd, buffer)
+                if (read < 0) throw java.io.IOException("Failed to read ${file.name} for archive")
+                if (read == 0) break
                 buffer.flip()
-                Archive.writeData(archive, buffer)
+                val written = Archive.writeData(archive, buffer)
+                if (written < 0 || written.toInt() != read) {
+                    throw java.io.IOException(
+                        "Archive writeData wrote $written of $read bytes for ${file.name}",
+                    )
+                }
             }
-            Archive.writeFinishEntry(archive)
+            checkArchive(Archive.writeFinishEntry(archive), "writeFinishEntry")
         }
     }
 
@@ -78,7 +86,7 @@ class ZipWriter(
         ArchiveEntry.setPathnameUtf8(entry, fileName)
         ArchiveEntry.setSize(entry, fileData.size.toLong())
         ArchiveEntry.setFiletype(entry, AE_IFREG)
-        Archive.writeHeader(archive, entry)
+        checkArchive(Archive.writeHeader(archive, entry), "writeHeader")
 
         var position = 0
         while (position < fileData.size) {
@@ -86,12 +94,26 @@ class ZipWriter(
             buffer.clear()
             buffer.put(fileData, position, lengthToRead)
             buffer.flip()
-            Archive.writeData(archive, buffer)
+            val written = Archive.writeData(archive, buffer)
+            if (written < 0 || written.toInt() != lengthToRead) {
+                throw java.io.IOException(
+                    "Archive writeData wrote $written of $lengthToRead bytes for $fileName",
+                )
+            }
             position += lengthToRead
         }
-        Archive.writeFinishEntry(archive)
+        checkArchive(Archive.writeFinishEntry(archive), "writeFinishEntry")
     }
     // SY <--
+
+    // libarchive: ARCHIVE_OK = 0, ARCHIVE_WARN = -20 (tolerated),
+    // ARCHIVE_FAILED = -25 / ARCHIVE_FATAL = -30 must not produce a
+    // silently truncated CBZ that then replaces the page folder.
+    private fun checkArchive(result: Int, operation: String) {
+        if (result < -20) {
+            throw java.io.IOException("Archive $operation failed with code $result")
+        }
+    }
 
     override fun close() {
         // SY -->

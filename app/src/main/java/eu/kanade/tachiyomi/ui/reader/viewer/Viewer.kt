@@ -79,18 +79,21 @@ val LocalPageColorFilter = compositionLocalOf<ColorFilter?> { null }
 /**
  * Zooms with Ctrl and the mouse wheel, and otherwise scrolls with it, or turns pages in a viewer that doesn't scroll.
  */
-fun Modifier.mouseWheelInput(viewer: Viewer): Modifier = this then MouseWheelInputElement(viewer)
+fun Modifier.mouseWheelInput(viewer: Viewer, onUserInput: () -> Unit = {}): Modifier =
+    this then MouseWheelInputElement(viewer, onUserInput)
 
-private data class MouseWheelInputElement(val viewer: Viewer) : ModifierNodeElement<MouseWheelInputNode>() {
-    override fun create() = MouseWheelInputNode(ViewerEasing(viewer))
+private data class MouseWheelInputElement(val viewer: Viewer, val onUserInput: () -> Unit) :
+    ModifierNodeElement<MouseWheelInputNode>() {
+    override fun create() = MouseWheelInputNode(ViewerEasing(viewer), onUserInput)
 
     override fun update(node: MouseWheelInputNode) {
         if (node.easing.viewer != viewer) node.easing = ViewerEasing(viewer)
+        node.onUserInput = onUserInput
     }
 }
 
-private class MouseWheelInputNode(var easing: ViewerEasing) : Modifier.Node(), PointerInputModifierNode {
-    private var accumulatedDelta = 0f
+private class MouseWheelInputNode(var easing: ViewerEasing, var onUserInput: () -> Unit) :
+    Modifier.Node(), PointerInputModifierNode {
 
     override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
         // The initial pass comes before the content's own handling, so the wheel never scrolls it as well
@@ -99,6 +102,7 @@ private class MouseWheelInputNode(var easing: ViewerEasing) : Modifier.Node(), P
         val delta = if (change.scrollDelta.y != 0f) change.scrollDelta.y else change.scrollDelta.x
         if (delta == 0f) return
 
+        onUserInput()
         val viewer = easing.viewer
         when {
             // Zooms in by 1.25x for each notch the wheel turns up, and out by as much for each notch down

@@ -149,7 +149,7 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
         // SY <--
         val entries = drainEntries()
         if (entries.isEmpty()) {
-            service.stopSelf()
+            notifyQueueEmpty()
             return
         }
         logcat(LogPriority.WARN) { "Falling back to system installer for ${entries.size} extension(s)" }
@@ -164,7 +164,7 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
                 logcat(LogPriority.ERROR, e) { "System installer fallback failed" }
             }
         }
-        service.stopSelf()
+        notifyQueueEmpty()
     }
     // SY <--
 

@@ -266,6 +266,12 @@ data object SettingsMainScreen : NavKey {
  */
 fun Navigator.openSettings(screen: NavKey? = null, twoPane: Boolean) {
     if (!twoPane) {
+        // P22-ONB-04: same stack hygiene as two-pane. Re-running onboarding
+        // from Settings > Advanced then restoring must not leave Advanced
+        // under the Data screen on phones while tablets pop back to Main.
+        if (screen != null && screen != SettingsMainScreen) {
+            popTo { it == SettingsMainScreen }
+        }
         push(screen ?: SettingsMainScreen)
         return
     }

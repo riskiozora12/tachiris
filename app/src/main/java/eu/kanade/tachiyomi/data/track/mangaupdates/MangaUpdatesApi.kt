@@ -85,6 +85,13 @@ class MangaUpdatesApi(
     }
 
     suspend fun updateSeriesListItem(track: Track) {
+        // D22-3: preserve the web volume progress; the local model has
+        // no volume column, and omitting it may reset it server-side.
+        val existingVolume = try {
+            getSeriesListItem(track).first.status?.volume
+        } catch (_: Exception) {
+            null
+        }
         val body = buildJsonArray {
             addJsonObject {
                 putJsonObject("series") {
@@ -93,6 +100,7 @@ class MangaUpdatesApi(
                 put("list_id", track.status)
                 putJsonObject("status") {
                     put("chapter", track.last_chapter_read.toInt())
+                    existingVolume?.let { put("volume", it) }
                 }
             }
         }
@@ -153,10 +161,16 @@ class MangaUpdatesApi(
             )
                 .awaitSuccess().close()
         } else {
-            authClient.newCall(
-                DELETE(url = "$BASE_URL/v1/series/${track.remote_id}/rating"),
-            )
-                .awaitSuccess().close()
+            // D22-2: deleting a rating that never existed may 404; that
+            // must not fail the whole update / retry forever.
+            try {
+                authClient.newCall(
+                    DELETE(url = "$BASE_URL/v1/series/${track.remote_id}/rating"),
+                )
+                    .awaitSuccess().close()
+            } catch (e: Exception) {
+                if (e !is eu.kanade.tachiyomi.network.HttpException || e.code != 404) throw e
+            }
         }
     }
 

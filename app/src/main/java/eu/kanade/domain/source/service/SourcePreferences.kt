@@ -107,6 +107,18 @@ class SourcePreferences(
         false,
     )
 
+    /** Consecutive built-in store seeding failures (P22 D22-1 backoff). */
+    val storeSeedingFailures: Preference<Int> = preferenceStore.getInt(
+        Preference.appStateKey("store_seeding_failures"),
+        0,
+    )
+
+    /** Last built-in store seeding failure time, epoch millis (P22 D22-1). */
+    val storeSeedingLastFailure: Preference<Long> = preferenceStore.getLong(
+        Preference.appStateKey("store_seeding_last_failure"),
+        0,
+    )
+
     /** Check enabled stores for extension updates in the background and notify. */
     val autoUpdateExtensions: Preference<Boolean> = preferenceStore.getBoolean(
         "auto_update_extensions",

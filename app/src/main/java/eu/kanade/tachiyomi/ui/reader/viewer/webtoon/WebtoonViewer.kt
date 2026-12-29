@@ -135,14 +135,16 @@ class WebtoonViewer(
                 }
             },
         )
+        recycler.onScaleChanged = { activity.hideMenu() } // P20-RG-07
         recycler.tapListener = { event ->
-            val viewPosition = IntArray(2)
-            recycler.getLocationOnScreen(viewPosition)
-            val viewPositionRelativeToWindow = IntArray(2)
-            recycler.getLocationInWindow(viewPositionRelativeToWindow)
+            // Fraction of the (unscaled) parent frame: the recycler itself is scaled/translated
+            // when zoomed, so dividing by its own size pushed tap zones off-screen (P23-RG-01).
+            val frame = (recycler.parent as? android.view.View) ?: recycler
+            val framePosition = IntArray(2)
+            frame.getLocationOnScreen(framePosition)
             val pos = Offset(
-                (event.rawX - viewPosition[0] + viewPositionRelativeToWindow[0]) / recycler.width,
-                (event.rawY - viewPosition[1] + viewPositionRelativeToWindow[1]) / recycler.originalHeight,
+                ((event.rawX - framePosition[0]) / frame.width.coerceAtLeast(1)).coerceIn(0f, 1f),
+                ((event.rawY - framePosition[1]) / frame.height.coerceAtLeast(1)).coerceIn(0f, 1f),
             )
             activity.onViewerTap(pos)
         }
@@ -216,7 +218,7 @@ class WebtoonViewer(
         }
         AndroidView(
             factory = { frame },
-            modifier = modifier.mouseWheelInput(this),
+            modifier = modifier.mouseWheelInput(this) { activity.onViewerUserInput() },
         )
     }
 

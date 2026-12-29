@@ -48,13 +48,13 @@ class MangaMergeRepositoryImpl(
         copyReadState: Boolean,
     ): Boolean {
         return try {
+            // P22-DB-05: an UPDATE matching no row is not success.
             database.mergedQueries.updateMerge(
                 mangaId = mergeId,
                 chapterSortMode = chapterSortMode.toLong(),
                 infoMangaId = infoMangaId,
                 copyReadState = copyReadState,
-            )
-            true
+            ).awaitAsOneOrNull() != null
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             false
@@ -125,17 +125,19 @@ class MangaMergeRepositoryImpl(
 
     override suspend fun updateAllEntries(entries: List<MergedEntry>): Boolean {
         return try {
+            var allUpdated = true
             database.transaction {
                 entries.forEach { entry ->
-                    database.mergedQueries.updateEntry(
+                    val updated = database.mergedQueries.updateEntry(
                         id = entry.id,
                         fetchChapterUpdates = entry.fetchChapterUpdates,
                         downloadChapters = entry.downloadChapters,
                         chapterPriority = entry.chapterPriority.toLong(),
-                    )
+                    ).awaitAsOneOrNull()
+                    if (updated == null) allUpdated = false
                 }
             }
-            true
+            allUpdated
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             false

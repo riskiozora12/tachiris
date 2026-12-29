@@ -446,12 +446,16 @@ class BackupRestorer(
     private fun writeErrorLog(): File {
         try {
             if (errors.isNotEmpty()) {
-                val file = context.createFileInCacheDir("tachiris_restore_error.txt")
+                // Unique per restore so the next restore/sync cannot overwrite it (P21-BK-07).
+                val file = context.createFileInCacheDir(
+                    "tachiris_restore_error_${System.currentTimeMillis()}.txt",
+                )
                 val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
 
                 file.bufferedWriter().use { out ->
                     errors.forEach { (date, message) ->
-                        out.write("[${sdf.format(date)}] $message\n")
+                        // Titles must not inject fake log lines.
+                        out.write("[${sdf.format(date)}] ${message.replace(Regex("[\\r\\n]+"), " ")}\n")
                     }
                 }
                 return file

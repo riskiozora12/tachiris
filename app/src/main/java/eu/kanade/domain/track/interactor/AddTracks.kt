@@ -15,6 +15,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.track.interactor.TrackWorkGuard
 import tachiyomi.domain.track.interactor.UpsertTrack
 import kotlin.time.Instant
 
@@ -29,12 +30,15 @@ class AddTracks(
 
     // TODO: update all trackers based on common data
     suspend fun bind(tracker: Tracker, item: Track, mangaId: Long) = withContext(Dispatchers.IO) {
+        val generation = TrackWorkGuard.generation(mangaId, tracker.id)
         val allChapters = getChaptersByMangaId.await(mangaId)
         val hasReadChapters = allChapters.any { it.read }
         tracker.bind(item, hasReadChapters)
 
         var track = item.toDomainTrack(idRequired = false) ?: return@withContext
 
+        // P22-TRK-02: unregister during bind wins; do not resurrect.
+        if (!TrackWorkGuard.isCurrent(mangaId, tracker.id, generation)) return@withContext
         upsertTrack.await(track)
 
         // TODO: merge into [SyncChapterProgressWithTrack]?

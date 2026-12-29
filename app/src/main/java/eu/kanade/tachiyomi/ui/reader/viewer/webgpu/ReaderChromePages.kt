@@ -101,6 +101,7 @@ class ErrorPage internal constructor(
             modifier = strip,
             message = with(context) { error?.formattedMessage },
             onRetry = { viewerPage?.let { viewer.retryLoad(it) } },
+            onButtonPressChange = { pressed -> viewer.errorButtonPressed = pressed },
             onOpenInWebView = imageUrl?.let {
                 {
                     val sourceId = viewer.activity.viewModel.manga?.source

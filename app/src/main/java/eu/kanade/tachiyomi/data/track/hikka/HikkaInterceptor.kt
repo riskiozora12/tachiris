@@ -15,12 +15,15 @@ class HikkaInterceptor(
     @Volatile
     private var oauth: HKOAuth? = hikka.loadOAuth()
 
+    @Volatile
+    private var refreshBackoffUntilMs: Long = 0
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
         var currAuth = oauth ?: throw Exception("Hikka: You are not authorized")
 
-        if (currAuth.isExpired()) {
+        if (currAuth.isExpired() && System.currentTimeMillis() >= refreshBackoffUntilMs) {
             currAuth = refreshToken(chain, currAuth)
         }
 
@@ -38,7 +41,13 @@ class HikkaInterceptor(
 
         val refreshTokenResponse = chain.proceed(HikkaApi.refreshTokenRequest(currAuth.accessToken))
         if (!refreshTokenResponse.isSuccessful) {
+            val code = refreshTokenResponse.code
             refreshTokenResponse.close()
+            if (code in 500..599) {
+                // Transient server error is not proof the token died.
+                refreshBackoffUntilMs = System.currentTimeMillis() + 5 * 60 * 1000
+                return@synchronized currAuth
+            }
             hikka.logout()
             throw Exception("Hikka: The token is expired")
         }
@@ -52,6 +61,11 @@ class HikkaInterceptor(
 
         val authTokenInfo = with(json) {
             authTokenInfoResponse.parseAs<HKAuthTokenInfo>()
+        }
+        if (authTokenInfo.expiration <= currAuth.expiration) {
+            // Server didn't extend it; don't pay two extra requests on
+            // every call until the token really dies.
+            refreshBackoffUntilMs = System.currentTimeMillis() + 30 * 60 * 1000
         }
         HKOAuth(currAuth.accessToken, authTokenInfo.expiration, authTokenInfo.created).also(::setAuth)
     }

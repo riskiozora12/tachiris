@@ -41,6 +41,8 @@ data class SyncResult(
     val protocolV2: Boolean,
     val fullRequested: Boolean = false,
     val failure: Throwable? = null,
+    val wasFull: Boolean = false,
+    val pushSucceeded: Boolean = true,
 )
 
 internal fun SyncResult.hasNothingNew(uploaded: Backup?): Boolean =
@@ -79,6 +81,9 @@ abstract class SyncService(
      * @param full true when [syncData] carries the complete library rather than a delta.
      */
     abstract suspend fun doSync(syncData: SyncData, full: Boolean, itemsMode: Boolean, knownFields: String?): SyncResult
+
+    /** Called after the answer was applied locally; success reporting waits for this (P21-SYNC-06). */
+    open suspend fun onAnswerApplied(result: SyncResult, success: Boolean) = Unit
 
     /**
      * Whether the next upload has to carry the complete library. Services without delta support always do.

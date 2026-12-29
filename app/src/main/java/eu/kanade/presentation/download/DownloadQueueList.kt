@@ -73,6 +73,7 @@ fun DownloadQueueList(
     onMoveSeries: (Download, toTop: Boolean) -> Unit,
     onCancel: (Download) -> Unit,
     onCancelSeries: (Download) -> Unit,
+    onRetry: (Download) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val sectionsState = remember { sections.toMutableStateList() }
@@ -191,6 +192,7 @@ fun DownloadQueueList(
                             onMoveSeries = { toTop -> onMoveSeries(download, toTop) },
                             onCancel = { onCancel(download) },
                             onCancelSeries = { onCancelSeries(download) },
+                            onRetry = { onRetry(download) },
                         )
                     }
                 }
@@ -308,9 +310,12 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
     onMoveSeries: (toTop: Boolean) -> Unit,
     onCancel: () -> Unit,
     onCancelSeries: () -> Unit,
+    onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val progress by remember(download) { download.pagesProgressFlow() }.collectAsState(null)
+    // P22-DL-06: ERROR / QUEUE / DOWNLOADING were visually identical.
+    val status by download.statusFlow.collectAsState()
     val animatedProgress by animateFloatAsState(progress?.fraction ?: 0f, label = "progress")
 
     Surface(
@@ -357,6 +362,21 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall,
                 )
+                Text(
+                    text = when (status) {
+                        Download.State.ERROR -> stringResource(MR.strings.download_notifier_title_error)
+                        Download.State.DOWNLOADING -> stringResource(MR.strings.ext_downloading)
+                        Download.State.DOWNLOADED -> stringResource(MR.strings.label_downloaded)
+                        else -> stringResource(MR.strings.label_download_queue)
+                    },
+                    maxLines = 1,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (status == Download.State.ERROR) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
                 LinearProgressIndicator(
                     progress = { animatedProgress },
                     modifier = Modifier
@@ -371,6 +391,7 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
                 onMoveSeries = onMoveSeries,
                 onCancel = onCancel,
                 onCancelSeries = onCancelSeries,
+                onRetry = if (status == Download.State.ERROR) onRetry else null,
             )
         }
     }
@@ -398,6 +419,7 @@ private fun DownloadQueueItemMenu(
     onMoveSeries: (toTop: Boolean) -> Unit,
     onCancel: () -> Unit,
     onCancelSeries: () -> Unit,
+    onRetry: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val closeMenu = { expanded = false }
@@ -409,6 +431,15 @@ private fun DownloadQueueItemMenu(
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = closeMenu) {
+            if (onRetry != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(MR.strings.action_retry)) },
+                    onClick = {
+                        closeMenu()
+                        onRetry()
+                    },
+                )
+            }
             if (canMoveToTop) {
                 DropdownMenuItem(
                     text = { Text(stringResource(MR.strings.action_move_to_top)) },

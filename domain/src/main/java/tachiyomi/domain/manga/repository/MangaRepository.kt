@@ -53,7 +53,6 @@ interface MangaRepository {
     ) /* SY --> */: List<RemovedManga> /* SY <-- */
 
     // SY -->
-
     /**
      * Item 4/P2: retention — trims the library_removal sync log. A row is removed only when it is
      * older than [cutoffSeconds] AND older than [consumedBeforeSeconds] (the last successful sync's

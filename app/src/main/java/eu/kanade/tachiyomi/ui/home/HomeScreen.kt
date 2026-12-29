@@ -142,8 +142,17 @@ sealed interface TopLevelRoute : NavKey {
 }
 
 @Composable
-fun HomeScreen() {
-    val tabNavigator = rememberNavigator(TopLevelRoute.Library)
+fun HomeScreen(initialTab: String? = null) {
+    // Start on the tab the launch intent asked for instead of building Library first (P21-COLD-03).
+    val tabNavigator = rememberNavigator(
+        when (initialTab) {
+            "updates" -> TopLevelRoute.Updates
+            "history" -> TopLevelRoute.History
+            "browse" -> TopLevelRoute.Browse
+            "more" -> TopLevelRoute.More
+            else -> TopLevelRoute.Library
+        },
+    )
     val navigator = LocalNavigator.current
 
     // SY -->

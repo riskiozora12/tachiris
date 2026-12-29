@@ -120,10 +120,18 @@ class MangaCoverFetcher(
         // A cached cover older than the last cover refresh is revalidated
         // over the network; the old file stays in place as the fallback
         // when that refresh fails.
-        val cachedCoverStale = libraryCoverCacheFile?.exists() == true &&
+        val cachedModified = libraryCoverCacheFile?.lastModified() ?: 0L
+        val cachedExists = cachedModified != 0L
+        val cachedCoverStale = cachedExists &&
             coverLastModified != null &&
-            libraryCoverCacheFile.lastModified() < coverLastModified.toEpochMilliseconds()
-        if (libraryCoverCacheFile?.exists() == true && options.diskCachePolicy.readEnabled && !cachedCoverStale) {
+            cachedModified < coverLastModified.toEpochMilliseconds()
+        if (cachedExists && options.diskCachePolicy.readEnabled && !cachedCoverStale) {
+            return fileLoader(libraryCoverCacheFile)
+        }
+        // A revalidation that just failed is not retried by every dedup waiter (P21-RC-04).
+        if (cachedCoverStale && libraryCoverCacheFile?.exists() == true &&
+            System.currentTimeMillis() - (failedRevalidations[diskCacheKey] ?: 0L) < REVALIDATION_RETRY_MS
+        ) {
             return fileLoader(libraryCoverCacheFile)
         }
 
@@ -133,6 +141,7 @@ class MangaCoverFetcher(
             if (snapshot != null) {
                 val snapshotCoverCache = moveSnapshotToCoverCache(snapshot, libraryCoverCacheFile)
                 if (snapshotCoverCache != null) {
+                    snapshot.close()
                     // Read from cover cache after added to library
                     return fileLoader(snapshotCoverCache)
                 }
@@ -152,12 +161,14 @@ class MangaCoverFetcher(
                 // Read from cover cache after library manga cover updated
                 val responseCoverCache = writeResponseToCoverCache(response, libraryCoverCacheFile)
                 if (responseCoverCache != null) {
+                    response.close()
                     return fileLoader(responseCoverCache)
                 }
 
                 // Read from disk cache
                 snapshot = writeToDiskCache(response)
                 if (snapshot != null) {
+                    response.close()
                     return SourceFetchResult(
                         source = snapshot.toImageSource(),
                         mimeType = "image/*",
@@ -177,6 +188,7 @@ class MangaCoverFetcher(
             }
         } catch (e: Exception) {
             snapshot?.close()
+            if (cachedCoverStale) failedRevalidations[diskCacheKey] = System.currentTimeMillis()
             if (cachedCoverStale && libraryCoverCacheFile?.exists() == true) {
                 logcat(LogPriority.WARN, e) { "Cover refresh failed, keeping previous cover" }
                 return fileLoader(libraryCoverCacheFile)
@@ -413,6 +425,8 @@ class MangaCoverFetcher(
         private const val HTTP_NOT_MODIFIED = 304
 
         private val concurrentRequests = DeDupeConcurrentRequests<FetchResult>()
+        private val failedRevalidations = java.util.concurrent.ConcurrentHashMap<String, Long>()
+        private const val REVALIDATION_RETRY_MS = 5 * 60 * 1000L
     }
 }
 

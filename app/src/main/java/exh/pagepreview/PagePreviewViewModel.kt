@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -55,6 +56,7 @@ class PagePreviewViewModel(
     }
 
     private val page = MutableStateFlow(1)
+    private val retryTick = MutableStateFlow(0)
 
     var pageDialogOpen by mutableStateOf(false)
 
@@ -74,6 +76,7 @@ class PagePreviewViewModel(
             }
             val source = sourceManager.getOrStub(manga.source)
             page
+                .combine(retryTick) { p, _ -> p }
                 .onEach { page ->
                     when (
                         val previews = getPagePreviews.await(manga, source, page)
@@ -116,6 +119,11 @@ class PagePreviewViewModel(
 
     fun moveToPage(page: Int) {
         this.page.value = page
+    }
+
+    fun retry() {
+        state.update { PagePreviewState.Loading }
+        retryTick.value++
     }
 }
 

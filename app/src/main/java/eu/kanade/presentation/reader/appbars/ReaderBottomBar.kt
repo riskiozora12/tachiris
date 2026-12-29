@@ -16,6 +16,7 @@ import mihon.icons.custommaterialsymbols.rounded.CropOff
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Crop
 import mihon.icons.materialsymbols.rounded.FormatListNumbered
+import mihon.icons.materialsymbols.rounded.MoreVert
 import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.Share
@@ -38,6 +39,7 @@ fun ReaderBottomBar(
     cropEnabled: Boolean,
     onClickCropBorder: () -> Unit,
     onClickSettings: () -> Unit,
+    onClickPageActions: () -> Unit = {},
     // SY -->
     currentReadingMode: ReadingMode,
     dualPageSplitEnabled: Boolean,
@@ -150,6 +152,15 @@ fun ReaderBottomBar(
                     contentDescription = stringResource(SYMR.strings.shift_double_pages),
                 )
             }
+        }
+
+        // Always present (not gated by enabledButtons) so page actions/OCR are
+        // reachable without long-press, e.g. TalkBack/keyboard (P21-A11Y-01).
+        IconButton(onClick = onClickPageActions) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.MoreVert,
+                contentDescription = "Page actions",
+            )
         }
 
         IconButton(onClick = onClickSettings) {

@@ -157,7 +157,7 @@ class Anilist(
         reopenCompletedIfNewChapters(track, didReadChapter)
         // If user was using API v1 fetch library_id
         if (track.library_id == null || track.library_id!! == 0L) {
-            val libManga = api.findLibManga(track, getUsername().toInt())
+            val libManga = api.findLibManga(track, getUsername().toIntOrNull() ?: throw Exception("AniList: login ulang diperlukan"))
                 ?: throw Exception("$track not found on user library")
             track.library_id = libManga.library_id
         }
@@ -179,7 +179,7 @@ class Anilist(
 
     override suspend fun delete(track: DomainTrack) {
         if (track.libraryId == null || track.libraryId == 0L) {
-            val libManga = api.findLibManga(track.toDbTrack(), getUsername().toInt()) ?: return
+            val libManga = api.findLibManga(track.toDbTrack(), getUsername().toIntOrNull() ?: throw Exception("AniList: login ulang diperlukan")) ?: return
             return api.deleteLibManga(track.copy(id = libManga.library_id!!))
         }
 
@@ -187,7 +187,7 @@ class Anilist(
     }
 
     override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
-        val remoteTrack = api.findLibManga(track, getUsername().toInt())
+        val remoteTrack = api.findLibManga(track, getUsername().toIntOrNull() ?: throw Exception("AniList: login ulang diperlukan"))
         return if (remoteTrack != null) {
             track.copyPersonalFrom(remoteTrack) /* SY --> 5-02: keep remote private flag SY <-- */
             track.library_id = remoteTrack.library_id
@@ -217,8 +217,10 @@ class Anilist(
     }
 
     override suspend fun refresh(track: Track): Track {
-        val remoteTrack = api.findLibManga(track, getUsername().toInt()) ?: throw Exception("Could not find manga")
+        val remoteTrack = api.findLibManga(track, getUsername().toIntOrNull() ?: throw Exception("AniList: login ulang diperlukan")) ?: throw Exception("Could not find manga")
         track.copyPersonalFrom(remoteTrack)
+        // D22-8: refresh heals a missing library_id like bind does.
+        track.library_id = remoteTrack.library_id ?: track.library_id
         track.title = remoteTrack.title
         track.total_chapters = remoteTrack.total_chapters
         return track

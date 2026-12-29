@@ -59,7 +59,11 @@ internal fun Modifier.reportPress(onPressChange: (Boolean) -> Unit) = pointerInp
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         onPressChange(true)
-        waitForUpOrCancellation(pass = PointerEventPass.Initial)
-        onPressChange(false)
+        try {
+            waitForUpOrCancellation(pass = PointerEventPass.Initial)
+        } finally {
+            // P20-RG-01: disposal mid-press cancels wait; still re-enable viewer gestures
+            onPressChange(false)
+        }
     }
 }

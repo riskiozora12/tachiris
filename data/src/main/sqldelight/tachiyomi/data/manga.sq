@@ -209,7 +209,7 @@ SELECT
         AND EXISTS (
             SELECT 1
             FROM chapter EC
-            JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+            JOIN json_each((CASE WHEN json_valid(EC.remote_scanlators) AND json_type(EC.remote_scanlators) = 'array' AND json_array_length(EC.remote_scanlators) > 0 THEN EC.remote_scanlators ELSE '[""]' END)) S
             WHERE EC.id = C.id
             AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
         )
@@ -241,6 +241,7 @@ SELECT
     -- SY <--
 FROM manga
 WHERE state_chapter_next_update >= :startOfDay
+AND state_chapter_next_update <= :endOfWindow
 AND user_favorite_at IS NOT NULL
 AND remote_status IN :statuses
 AND (
@@ -270,7 +271,8 @@ AND (
         )
     )
 )
-ORDER BY state_chapter_next_update ASC;
+ORDER BY state_chapter_next_update ASC
+LIMIT 2000;
 
 resetViewerFlags:
 UPDATE manga
@@ -306,6 +308,32 @@ AND id NOT IN (SELECT manga_id FROM merge)
 RETURNING source_id, remote_url, state_last_modified_at
 -- SY <--
 ;
+
+-- P22-DB-04: same predicate as deleteNonLibraryManga, read BEFORE the delete
+-- so the sync tombstone can be recorded first; a crash after the delete
+-- commit then cannot lose it.
+selectNonLibraryMangaDeletionCandidates:
+SELECT source_id, remote_url, state_last_modified_at
+FROM manga
+WHERE user_favorite_at IS NULL
+AND source_id IN :sourceIds
+AND (
+    :keepReadManga = 0
+    OR NOT EXISTS (
+        SELECT 1
+        FROM chapter
+        WHERE chapter.manga_id = manga.id
+        AND (user_read = 1 OR user_last_page_read != 0)
+    )
+)
+AND id NOT IN (
+    SELECT manga_id FROM merged_entry
+);
+
+selectRemovedMangaByIds:
+SELECT source_id, remote_url, state_last_modified_at
+FROM manga
+WHERE id IN :ids;
 
 insertReturningId:
 INSERT INTO manga(
@@ -351,7 +379,8 @@ UPDATE manga SET
     -- SY -->
     remote_url = coalesce(:remoteUrl, remote_url)
     -- SY <--
-WHERE id = :id;
+WHERE id = :id
+RETURNING id;
 
 updateFromBackup:
 UPDATE manga SET
@@ -420,7 +449,8 @@ UPDATE manga SET
     remote_stats = :remoteStats,
     state_cover_last_modified = coalesce(:stateCoverLastModified, state_cover_last_modified),
     state_initialized = :stateInitialized
-WHERE id = :id;
+WHERE id = :id
+RETURNING id;
 
 -- SY -->
 updateUserInfo:
@@ -567,7 +597,6 @@ BEGIN
 END;
 
 
-
 getMangasToSync:
 SELECT
     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
@@ -674,7 +703,7 @@ WHERE user_title IS NOT NULL OR user_author IS NOT NULL OR user_artist IS NOT NU
 resetIsSyncing:
 UPDATE manga
 SET state_is_syncing = 0
-WHERE state_is_syncing = 1;
+WHERE state_is_syncing != 0;
 
 -- Item 4/P2: retention for the library_removal log. The table only has one consumer:
 -- getMangasToSync(removedSince = lastPushedAt) — SyncYomi pushes removals newer than its last
@@ -791,3 +820,22 @@ AND user_status IS NULL
 AND state_last_modified_at < :cutoffSeconds
 AND coalesce((SELECT max(chapter.state_date_fetch) FROM chapter WHERE chapter.manga_id = manga.id), 0) < :cutoffMillis
 RETURNING source_id, remote_url, state_last_modified_at;
+
+-- P22 D22-DB-3: no CHECK constraints in this schema, so guard the boolean /
+-- syncing columns with triggers; a value like state_is_syncing=2 would
+-- otherwise freeze the row out of sync forever.
+CREATE TRIGGER validate_manga_syncing_insert
+BEFORE INSERT ON manga
+FOR EACH ROW
+WHEN new.state_is_syncing NOT IN (0, 1)
+BEGIN
+  SELECT RAISE(ABORT, 'invalid boolean/syncing value in manga');
+END;
+
+CREATE TRIGGER validate_manga_syncing_update
+BEFORE UPDATE ON manga
+FOR EACH ROW
+WHEN new.state_is_syncing NOT IN (0, 1)
+BEGIN
+  SELECT RAISE(ABORT, 'invalid boolean/syncing value in manga');
+END;

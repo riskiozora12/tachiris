@@ -83,7 +83,17 @@ abstract class WebViewInterceptor(
 
     fun createWebView(request: Request): WebView {
         return WebView(context).apply {
+            // D20-WV-2: give solve WebView a real viewport size even unattached
+            val w = context.resources.displayMetrics.widthPixels.coerceAtLeast(360)
+            val h = context.resources.displayMetrics.heightPixels.coerceAtLeast(640)
+            measure(
+                android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY),
+            )
+            layout(0, 0, w, h)
             setDefaultSettings()
+            // D20-WV-5: stale HTTP cache must not serve an old challenge page to solve
+            settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
             // SY -->
             // Never run the WebView under a source's desktop user agent:
             // one mobile user agent for WebView and OkHttp, or the

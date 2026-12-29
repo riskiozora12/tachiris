@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.download
 
+import mihon.core.migration.Migrator
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -60,6 +61,8 @@ class DownloadWorker(context: Context, workerParams: WorkerParameters) : Corouti
     }
 
     override suspend fun doWork(): Result {
+        // P22 D22-5: never run against pre-migration data after an update.
+        Migrator.await()
         var networkIssue = networkIssue()
         if (networkIssue != null) {
             downloader.stop(networkIssue)
@@ -71,7 +74,17 @@ class DownloadWorker(context: Context, workerParams: WorkerParameters) : Corouti
         try {
             setForegroundSafely()
 
-            while (networkIssue == null && downloader.isRunning) {
+            var stoppedPolls = 0
+            while (networkIssue == null) {
+                if (downloader.isRunning) {
+                    stoppedPolls = 0
+                } else {
+                    // Grace period: editQueue pauses and restarts the
+                    // downloader around a queue edit; a single poll seeing
+                    // isRunning=false used to detach the FGS for good.
+                    stoppedPolls++
+                    if (stoppedPolls > EDIT_GRACE_POLLS) break
+                }
                 delay(1.seconds)
                 networkIssue = networkIssue()
             }
@@ -98,10 +111,15 @@ class DownloadWorker(context: Context, workerParams: WorkerParameters) : Corouti
 
     companion object {
         private const val TAG = "Downloader"
+        private const val KEY_FORCE = "force"
+        private const val EDIT_GRACE_POLLS = 5
 
-        fun start(context: Context) {
+        fun start(context: Context, force: Boolean = false) {
             val request = OneTimeWorkRequestBuilder<DownloadWorker>()
                 .addTag(TAG)
+                .setInputData(
+                    androidx.work.workDataOf(KEY_FORCE to force),
+                )
                 .build()
             WorkManager.getInstance(context)
                 .enqueueUniqueWork(TAG, ExistingWorkPolicy.KEEP, request) // UND-17-02: REPLACE killed the new run

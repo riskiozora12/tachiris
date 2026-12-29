@@ -111,8 +111,12 @@ class DatabaseMaintenance(
                 val candidates = mangaRepository.getStaleNonLibraryMangaCandidates(cutoffSeconds, cutoffMs)
                 val deletableIds = candidates.filterNot { candidate -> hasDownloads(candidate) }
                     .map { it.id }
+                // P22-DB-04: tombstone first, delete second; reconcile after.
+                val planned = mangaRepository.getRemovedMangaByIds(deletableIds)
+                syncPreferences.rememberDeletedManga(planned)
                 val removed = mangaRepository.deleteStaleNonLibraryManga(cutoffSeconds, cutoffMs, deletableIds)
-                syncPreferences.rememberDeletedManga(removed)
+                val removedKeys = removed.mapTo(mutableSetOf()) { it.key }
+                syncPreferences.forgetRemovedManga(planned.filterNot { it.key in removedKeys })
                 removed.size.toLong()
             }
                 .onFailure { logcat(LogPriority.ERROR, it) { "Maintenance: non-library cleanup failed" } }

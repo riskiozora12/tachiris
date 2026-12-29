@@ -86,13 +86,13 @@ private fun BrowseSourceComfortableGridItem(
         coverData = MangaCover(
             mangaId = manga.id,
             sourceId = manga.source,
-            isMangaFavorite = manga.favorite,
+            isMangaFavorite = manga.favorite || manga.inLibraryViaMerge,
             /* SY --> */ ogUrl /* SY <-- */ = manga.thumbnailUrl,
             lastModified = manga.coverLastModified,
         ),
-        coverAlpha = if (manga.favorite) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f,
+        coverAlpha = if (manga.favorite || manga.inLibraryViaMerge) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f,
         coverBadgeStart = {
-            InLibraryBadge(enabled = manga.favorite)
+            InLibraryBadge(enabled = manga.favorite || manga.inLibraryViaMerge)
         },
         // SY -->
         coverBadgeEnd = {

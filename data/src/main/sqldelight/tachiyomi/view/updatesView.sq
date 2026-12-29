@@ -21,10 +21,10 @@ SELECT
     (
         SELECT min(ES.scanlator)
         FROM chapter EC
-        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+        JOIN json_each((CASE WHEN json_valid(EC.remote_scanlators) AND json_type(EC.remote_scanlators) = 'array' AND json_array_length(EC.remote_scanlators) > 0 THEN EC.remote_scanlators ELSE '[""]' END)) S
         JOIN excluded_scanlator ES ON ES.manga_id = EC.manga_id AND ES.scanlator = S.value
         WHERE EC.id = chapter.id
-        HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
+        HAVING count(*) = max(1, CASE WHEN json_valid(EC.remote_scanlators) AND json_type(EC.remote_scanlators) = 'array' THEN json_array_length(EC.remote_scanlators) ELSE 0 END)
     ) AS excludedScanlator,
     -- SY -->
     manga.user_title AS userTitle,
@@ -51,7 +51,7 @@ AND (:read IS NULL OR read = :read)
 AND (
     :started IS NULL
     OR (:started = 1 AND lastPageRead > 0 AND read = 0)
-    OR (:started = 0 AND lastPageRead = 0 AND read = 0)
+    OR (:started = 0 AND NOT (lastPageRead > 0 AND read = 0))
 )
 AND (:bookmarked IS NULL OR bookmark = :bookmarked)
 AND (excludedScanlator IS NULL OR :hideExcludedScanlators = 0)

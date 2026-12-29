@@ -81,9 +81,24 @@ class InstalledExtensionIconKeyer : Keyer<InstalledExtensionIcon> {
     }
 }
 
+/**
+ * P22-API-07: bumped whenever the installed-extension set changes, so a
+ * source icon cached under only its sourceId cannot survive an extension
+ * update (new icon) or a different extension providing the same sourceId.
+ */
+object SourceIconGeneration {
+    @Volatile
+    var value: Long = 0L
+        private set
+
+    fun bump() {
+        value++
+    }
+}
+
 class InstalledSourceIconKeyer : Keyer<InstalledSourceIcon> {
     override fun key(data: InstalledSourceIcon, options: Options): String {
-        return "source;${data.sourceId};${options.iconTargetSizePx()}"
+        return "source;${data.sourceId};${options.iconTargetSizePx()};${SourceIconGeneration.value}"
     }
 }
 

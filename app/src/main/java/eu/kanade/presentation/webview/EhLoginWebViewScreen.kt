@@ -1,9 +1,12 @@
 package eu.kanade.presentation.webview
 
+import android.app.AlertDialog
 import android.content.pm.ApplicationInfo
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.os.Message
+import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -50,6 +53,7 @@ import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.Button
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.core.common.i18n.stringResource as contextStringResource
 
 private val EH_LOGIN_HOSTS = setOf("forums.e-hentai.org", "e-hentai.org", "exhentai.org")
 
@@ -108,6 +112,29 @@ fun EhLoginWebViewScreen(
         },
     ) { contentPadding ->
 
+        if (loading) {
+            return@Scaffold
+        }
+
+        var loginWebView by remember { mutableStateOf<WebView?>(null) }
+        fun confirmLeave() {
+            val webView = loginWebView
+            if (webView == null) { onUp(); return }
+            webView.evaluateJavascript(
+                "(()=>{try{const e=new Event('beforeunload',{cancelable:true});const ok=window.dispatchEvent(e);" +
+                    "return (!ok||e.defaultPrevented||!!e.returnValue).toString()}catch(_){return 'false'}})()",
+            ) { result ->
+                if (result == "\"true\"") {
+                    AlertDialog.Builder(webView.context)
+                        .setMessage(webView.context.contextStringResource(MR.strings.action_webview_leave_page))
+                        .setPositiveButton(android.R.string.ok) { _, _ -> onUp() }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                } else {
+                    onUp()
+                }
+            }
+        }
         val webClient = remember {
             object : AccompanistWebViewClient() {
                 override fun shouldOverrideUrlLoading(
@@ -152,6 +179,15 @@ fun EhLoginWebViewScreen(
                                 "code=${error?.errorCode}"
                         }
                     }
+                override fun onFormResubmission(view: WebView?, dontResend: Message?, resend: Message?) {
+                    val ctx = view?.context
+                    if (ctx == null) { dontResend?.sendToTarget(); return }
+                    AlertDialog.Builder(ctx)
+                        .setMessage(ctx.contextStringResource(MR.strings.action_webview_resend_form))
+                        .setPositiveButton(android.R.string.ok) { _, _ -> resend?.sendToTarget() }
+                        .setNegativeButton(android.R.string.cancel) { _, _ -> dontResend?.sendToTarget() }
+                        .setOnCancelListener { dontResend?.sendToTarget() }
+                        .show()
                 }
             }
         }
@@ -168,6 +204,7 @@ fun EhLoginWebViewScreen(
                         .fillMaxSize()
                         .padding(bottom = 48.dp),
                     onCreated = { webView ->
+                        loginWebView = webView
                         webView.setDefaultSettings()
                         // The one E-Hentai requests are sent with, so the session is made with the user agent it's used with
                         webView.setUserAgent(userAgent)
@@ -189,7 +226,7 @@ fun EhLoginWebViewScreen(
                         .align(Alignment.BottomCenter),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Button(onClick = onUp, Modifier.weight(0.5F)) {
+                    Button(onClick = { confirmLeave() }, Modifier.weight(0.5F)) {
                         Text(text = stringResource(MR.strings.action_cancel))
                     }
                     Button(onClick = { showAdvancedOptions = true }, Modifier.weight(0.5F)) {

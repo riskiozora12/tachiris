@@ -76,7 +76,7 @@ class SyncNotifier(
 
         with(completeNotificationBuilder) {
             setContentTitle(context.stringResource(SYMR.strings.sync_error))
-            setContentText(error)
+            setContentText(error.takeIf { !preferences.hideNotificationContent.get() })
 
             show(Notifications.ID_RESTORE_COMPLETE)
         }
@@ -87,7 +87,7 @@ class SyncNotifier(
 
         with(completeNotificationBuilder) {
             setContentTitle(context.stringResource(SYMR.strings.sync_complete))
-            setContentText(message)
+            setContentText(message.takeIf { !preferences.hideNotificationContent.get() })
 
             show(Notifications.ID_RESTORE_COMPLETE)
         }

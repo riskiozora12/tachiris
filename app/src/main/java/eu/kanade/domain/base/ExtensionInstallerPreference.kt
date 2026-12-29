@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.util.system.isReleaseBuildType
 import eu.kanade.tachiyomi.util.system.isShizukuInstalled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import tachiyomi.core.common.preference.Preference
@@ -46,17 +47,14 @@ class ExtensionInstallerPreference(
         )
     }
 
-    override fun get(): ExtensionInstaller {
-        val value = basePref.get()
-        val checkedValue = check(value)
-        if (value != checkedValue) {
-            basePref.set(checkedValue)
-        }
-        return checkedValue
-    }
+    // P22-ONB-02: check() is a momentary environment correction (Shizuku not
+    // installed yet on a restored device, MIUI installer present). It must
+    // never be written back over the user's stored choice, or a restore loses
+    // SHIZUKU permanently before Shizuku is even installed.
+    override fun get(): ExtensionInstaller = check(basePref.get())
 
     override fun set(value: ExtensionInstaller) {
-        basePref.set(check(value))
+        basePref.set(value)
     }
 
     override fun isSet() = basePref.isSet()

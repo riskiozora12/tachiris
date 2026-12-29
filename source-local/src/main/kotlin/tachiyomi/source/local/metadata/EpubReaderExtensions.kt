@@ -22,8 +22,15 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
         date = doc.select("meta[property=dcterms:modified]").first()
     }
 
-    creator?.text()?.let { manga.author = it }
+    val creators = doc.getElementsByTag("dc:creator").eachText().filter { it.isNotBlank() }
+    if (creators.isNotEmpty()) manga.author = creators.joinToString(", ")
     description?.text()?.let { manga.description = it }
+    doc.getElementsByTag("dc:subject").eachText().filter { it.isNotBlank() }
+        .takeIf { it.isNotEmpty() }
+        ?.let { manga.genre = it.joinToString(", ") }
+    doc.getElementsByTag("dc:language").first()?.text()?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { manga.language = it }
 
     title?.text()?.let { chapter.name = it }
 
@@ -33,14 +40,24 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
         ?.let { chapter.scanlators = it }
 
     if (date != null) {
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.getDefault())
-        try {
-            val parsedDate = dateFormat.parse(date.text())
-            if (parsedDate != null) {
-                chapter.date_upload = parsedDate.time
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ssZ",
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd'T'HH:mm:ss",
+            "yyyy-MM-dd",
+            "yyyy-MM",
+            "yyyy",
+        )
+        for (pattern in patterns) {
+            try {
+                val parsedDate = SimpleDateFormat(pattern, Locale.getDefault()).parse(date.text().trim())
+                if (parsedDate != null) {
+                    chapter.date_upload = parsedDate.time
+                    break
+                }
+            } catch (e: ParseException) {
+                // Try next pattern
             }
-        } catch (e: ParseException) {
-            // Empty
         }
     }
 }

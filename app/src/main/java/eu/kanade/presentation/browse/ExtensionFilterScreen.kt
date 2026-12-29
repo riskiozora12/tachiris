@@ -14,6 +14,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
@@ -84,9 +87,21 @@ private fun ExtensionFilterContent(
                 .fillMaxWidth()
                 .padding(horizontal = androidx.compose.material3.MaterialTheme.padding.medium),
             singleLine = true,
+            label = { Text(text = stringResource(MR.strings.action_search_hint)) },
             placeholder = { Text(text = stringResource(MR.strings.action_search_hint)) },
         )
         LazyColumn {
+            if (languages.isEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(MR.strings.no_results_found),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(androidx.compose.material3.MaterialTheme.padding.medium)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+            }
             items(languages, key = { it }) { language ->
                 SwitchPreferenceWidget(
                     modifier = Modifier.animateItem(),

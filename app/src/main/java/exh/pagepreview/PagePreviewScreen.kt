@@ -30,6 +30,7 @@ fun PagePreviewScreen(mangaId: Long) {
         onOpenPageDialog = { viewModel.pageDialogOpen = true },
         onDismissPageDialog = { viewModel.pageDialogOpen = false },
         navigateUp = navigator::pop,
+        onRetry = viewModel::retry,
     )
 }
 

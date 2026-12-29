@@ -64,7 +64,33 @@ AND lower(historyView.title) LIKE ('%' || :query || '%')
 -- SY -->
 AND (:onlyUnread = 0 OR EXISTS (
     SELECT 1 FROM chapter
-    WHERE chapter.manga_id = historyView.mangaId AND chapter.user_read = 0
+    WHERE chapter.user_read = 0
+    AND (
+        chapter.manga_id = historyView.mangaId
+        OR chapter.manga_id IN (
+            SELECT manga_id FROM merged_entry WHERE merge_id = historyView.mangaId
+        )
+    )
+    -- A duplicate of an already-read chapter number is not unread (P23-FEED-05)
+    AND NOT EXISTS (
+        SELECT 1 FROM chapter read_chapter
+        WHERE read_chapter.user_read = 1
+        AND read_chapter.remote_number = chapter.remote_number
+        AND (
+            read_chapter.manga_id = historyView.mangaId
+            OR read_chapter.manga_id IN (
+                SELECT manga_id FROM merged_entry WHERE merge_id = historyView.mangaId
+            )
+            OR read_chapter.manga_id IN (
+                SELECT merge_id FROM merged_entry WHERE manga_id = historyView.mangaId
+            )
+            OR read_chapter.manga_id IN (
+                SELECT ME2.manga_id FROM merged_entry ME1
+                JOIN merged_entry ME2 ON ME2.merge_id = ME1.merge_id
+                WHERE ME1.manga_id = historyView.mangaId
+            )
+        )
+    )
 ))
 -- SY <--
 ;
@@ -93,7 +119,33 @@ AND lower(historyView.title) LIKE ('%' || :query || '%')
 -- SY -->
 AND (:onlyUnread = 0 OR EXISTS (
     SELECT 1 FROM chapter
-    WHERE chapter.manga_id = historyView.mangaId AND chapter.user_read = 0
+    WHERE chapter.user_read = 0
+    AND (
+        chapter.manga_id = historyView.mangaId
+        OR chapter.manga_id IN (
+            SELECT manga_id FROM merged_entry WHERE merge_id = historyView.mangaId
+        )
+    )
+    -- A duplicate of an already-read chapter number is not unread (P23-FEED-05)
+    AND NOT EXISTS (
+        SELECT 1 FROM chapter read_chapter
+        WHERE read_chapter.user_read = 1
+        AND read_chapter.remote_number = chapter.remote_number
+        AND (
+            read_chapter.manga_id = historyView.mangaId
+            OR read_chapter.manga_id IN (
+                SELECT manga_id FROM merged_entry WHERE merge_id = historyView.mangaId
+            )
+            OR read_chapter.manga_id IN (
+                SELECT merge_id FROM merged_entry WHERE manga_id = historyView.mangaId
+            )
+            OR read_chapter.manga_id IN (
+                SELECT ME2.manga_id FROM merged_entry ME1
+                JOIN merged_entry ME2 ON ME2.merge_id = ME1.merge_id
+                WHERE ME1.manga_id = historyView.mangaId
+            )
+        )
+    )
 ))
 -- SY <--
 ORDER BY readAt DESC

@@ -145,6 +145,7 @@ sealed class Preference {
             override val subtitle: String? = "%s",
             override val visible: Boolean = true,
             override val onValueChanged: suspend (value: String) -> Boolean = { true },
+            val transformValue: (String) -> String = { it },
         ) : PreferenceItem<String, Boolean>() {
             override val icon: ImageVector? = null
         }

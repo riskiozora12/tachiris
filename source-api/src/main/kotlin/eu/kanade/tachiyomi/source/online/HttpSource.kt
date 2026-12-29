@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
+import eu.kanade.tachiyomi.source.model.SMangaUpdate
 import eu.kanade.tachiyomi.source.model.SManga
 import exh.log.maybeInjectEHLogger
 import exh.source.DelegatedHttpSource
@@ -21,6 +22,7 @@ import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import rx.Observable
 import tachiyomi.core.common.util.lang.awaitSingle
 import uy.kohesive.injekt.Injekt
@@ -275,6 +277,58 @@ abstract class HttpSource : CatalogueSource {
      *
      * @param manga the manga to be updated.
      */
+    /**
+     * P22-API-04: when details and chapters are the same request (the
+     * classic ParsedHttpSource shape: both GET baseUrl + manga.url), fetch
+     * it once and parse both sides from that response instead of hitting
+     * the site twice concurrently. Different requests keep the parallel
+     * partial-result behaviour of [CatalogueSource.getMangaUpdate].
+     */
+    @Suppress("DEPRECATION")
+    override suspend fun getMangaUpdate(
+        manga: SManga,
+        chapters: List<SChapter>,
+        fetchDetails: Boolean,
+        fetchChapters: Boolean,
+    ): SMangaUpdate {
+        // Only dedupe when the source actually uses the request/parse
+        // helpers; a source overriding fetch* directly keeps its own path.
+        val usesRequestParseHelpers = runCatching {
+            javaClass.getMethod("fetchMangaDetails", SManga::class.java).declaringClass == HttpSource::class.java &&
+                javaClass.getMethod("fetchChapterList", SManga::class.java).declaringClass == HttpSource::class.java
+        }.getOrDefault(false)
+        if (fetchDetails && fetchChapters && usesRequestParseHelpers) {
+            val detailsRequest = mangaDetailsRequest(manga)
+            val chaptersRequest = chapterListRequest(manga)
+            if (detailsRequest.method == chaptersRequest.method &&
+                detailsRequest.url == chaptersRequest.url &&
+                detailsRequest.headers == chaptersRequest.headers &&
+                detailsRequest.body == null && chaptersRequest.body == null
+            ) {
+                val body = client.newCall(detailsRequest).awaitSuccess().use { it.body.bytes() }
+                fun freshResponse() = okhttp3.Response.Builder()
+                    .request(detailsRequest)
+                    .protocol(okhttp3.Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(body.toResponseBody())
+                    .build()
+                val updatedManga = runCatching { mangaDetailsParse(freshResponse()).apply { initialized = true } }
+                val updatedChapters = runCatching { chapterListParse(freshResponse()) }
+                val failures = listOfNotNull(
+                    updatedManga.exceptionOrNull(),
+                    updatedChapters.exceptionOrNull(),
+                )
+                if (failures.size == 2) throw failures.first()
+                return SMangaUpdate(
+                    updatedManga.getOrNull() ?: manga,
+                    updatedChapters.getOrNull() ?: chapters,
+                )
+            }
+        }
+        return super.getMangaUpdate(manga, chapters, fetchDetails, fetchChapters)
+    }
+
     @Suppress("DEPRECATION")
     @Deprecated("Use the combined suspend API instead", replaceWith = ReplaceWith("getMangaUpdate"))
     override fun fetchMangaDetails(manga: SManga): Observable<SManga> {
@@ -444,8 +498,32 @@ abstract class HttpSource : CatalogueSource {
         val call = client.newCachelessCallWithProgress(imageRequest(page), page, existingSize)
         // The body is read after this returns, where cancelling the caller no longer reaches the call. Cancelling it
         // fails a read stalled on the connection, which otherwise only ends at the read timeout.
-        currentCoroutineContext()[Job]?.invokeOnCompletion(onCancelling = true) { if (it != null) call.cancel() }
-        return call.awaitSuccess()
+        // P22-API-06: dispose the handler when the body is closed, instead of
+        // accumulating one handler + Call reference per image on a
+        // long-lived caller Job.
+        val handler = currentCoroutineContext()[Job]?.invokeOnCompletion(onCancelling = true) {
+            if (it != null) call.cancel()
+        }
+        val response = try {
+            call.awaitSuccess()
+        } catch (e: Exception) {
+            handler?.dispose()
+            throw e
+        }
+        val body = response.body
+        val wrappedBody = object : okhttp3.ResponseBody() {
+            override fun contentType() = body.contentType()
+            override fun contentLength() = body.contentLength()
+            override fun source() = body.source()
+            override fun close() {
+                try {
+                    body.close()
+                } finally {
+                    handler?.dispose()
+                }
+            }
+        }
+        return response.newBuilder().body(wrappedBody).build()
     }
 
     /**
@@ -505,12 +583,16 @@ abstract class HttpSource : CatalogueSource {
     private fun getUrlWithoutDomain(orig: String): String {
         return try {
             val uri = URI(orig.replace(" ", "%20"))
-            var out = uri.path
-            if (uri.query != null) {
-                out += "?" + uri.query
+            // P22-API-01: raw* components keep %2F/%26/%3D encoded; the
+            // decoded getters restructured the URL and broke the DB key.
+            var out = uri.rawPath ?: return orig
+            if (out.isEmpty()) out = "/"
+            if (!out.startsWith("/")) out = "/$out"
+            if (uri.rawQuery != null) {
+                out += "?" + uri.rawQuery
             }
-            if (uri.fragment != null) {
-                out += "#" + uri.fragment
+            if (uri.rawFragment != null) {
+                out += "#" + uri.rawFragment
             }
             out
         } catch (_: URISyntaxException) {

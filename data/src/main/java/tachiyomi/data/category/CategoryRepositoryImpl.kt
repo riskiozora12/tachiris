@@ -77,10 +77,15 @@ class CategoryRepositoryImpl(
             local.forEachIndexed { index, category ->
                 database.categoryQueries.updateOrderWhileSyncing(order = PARKED_ORDER_START - index, id = category.id)
             }
-            val incomingUids = categories.map { it.uid }.filter { it != 0L }.toSet()
+            // Case variants of one name are one category (P21-SYNC-04): keep the newest incoming copy.
+            val deduped = categories.groupBy { it.name.lowercase() }.values
+                .map { group -> group.maxWith(compareBy({ it.version }, { -it.order })) }
+                .sortedBy { it.order }
+            val incomingUids = deduped.map { it.uid }.filter { it != 0L }.toSet()
             val localByUid = local.associateBy { it.uid }
             val nameCandidates = local.filter { it.uid !in incomingUids }
             val syncedIds = mutableSetOf<Long>()
+            val mergedAwayIds = mutableSetOf<Long>()
             var nextOrder = 0L
             // P19-406: duplicate uids in a corrupt payload must not reuse
             // (and overwrite) the same local row; keep the first.

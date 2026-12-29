@@ -68,7 +68,7 @@ import eu.kanade.tachiyomi.util.lang.takeBytes
 import eu.kanade.tachiyomi.util.storage.CbzCrypto
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.MAX_FILE_NAME_BYTES
-import eu.kanade.tachiyomi.util.storage.cacheImageDir
+import eu.kanade.tachiyomi.util.storage.pruneCacheImageDir
 import eu.kanade.tachiyomi.util.system.activeNetworkState
 import eu.kanade.tachiyomi.util.system.isMeteredNetwork
 import exh.metadata.metadata.RaisedSearchMetadata
@@ -277,7 +277,7 @@ class ReaderViewModel(
         return unfilteredChapterList
             // SY-->
             ?: if (manga!!.source == MERGED_SOURCE_ID) {
-                getMergedChaptersByMangaId.await(manga!!.id, applyScanlatorFilter = false)
+                getMergedChaptersByMangaId.await(manga!!.id, dedupe = false, applyScanlatorFilter = false)
                     .also { unfilteredChapterList = it }
             } else {
                 getChaptersByMangaId.await(manga!!.id, applyScanlatorFilter = false)
@@ -300,8 +300,13 @@ class ReaderViewModel(
                     if (filtered.any { it.id == chapterId }) {
                         filtered
                     } else {
-                        filtered + getMergedChaptersByMangaId.await(manga.id, applyScanlatorFilter = false)
-                            .filter { it.id == chapterId }
+                        // Most/Highest modes keep only the winning constituent; a notification
+                        // can point at another constituent's chapter, so fall back undeduped
+                        filtered + getMergedChaptersByMangaId.await(
+                            manga.id,
+                            dedupe = false,
+                            applyScanlatorFilter = false,
+                        ).filter { it.id == chapterId }
                     }
                 } to
                 getMergedMangaById.await(manga.id)
@@ -519,12 +524,13 @@ class ReaderViewModel(
 
         val currentChapter = getCurrentChapter()
 
+        val dateFormat = UiPreferences.dateFormat(uiPreferences.dateFormat.get(), Locale.getDefault())
         return chapterList.map {
             ReaderChapterItem(
                 chapter = it.chapter,
                 manga = mangaList[it.chapter.mangaId] ?: manga,
                 isCurrent = it.chapter.id == currentChapter?.chapter?.id,
-                dateFormat = UiPreferences.dateFormat(uiPreferences.dateFormat.get(), Locale.getDefault()),
+                dateFormat = dateFormat,
             )
         }
     }
@@ -1049,7 +1055,7 @@ class ReaderViewModel(
 
             val chapterId = readerChapter.chapter.id
             val endTime = Clock.System.now()
-            val sessionReadDuration = chapterReadStartTime?.let { (endTime - it).inWholeMilliseconds } ?: 0
+            val sessionReadDuration = chapterReadStartTime?.let { (endTime - it).inWholeMilliseconds }?.coerceAtLeast(0) ?: 0
             chapterReadStartTime = null
 
             upsertHistory.await(HistoryUpdate(chapterId, endTime, sessionReadDuration))
@@ -1284,6 +1290,14 @@ class ReaderViewModel(
 
     fun openPageDialog(page: ReaderPage/* SY --> */, extraPage: ReaderPage? = null/* SY <-- */) {
         mutableState.update { it.copy(dialog = Dialog.PageActions(page, extraPage)) }
+    }
+
+    /** Page-actions dialog for the current page; non-long-press entry point (P21-A11Y-01). */
+    fun openCurrentPageDialog() {
+        val pages = state.value.viewerChapters?.currChapter?.pages ?: return
+        if (pages.isEmpty()) return
+        val index = (state.value.currentPage - 1).coerceIn(0, pages.lastIndex)
+        openPageDialog(pages[index])
     }
 
     fun openSettingsDialog() {
@@ -1534,6 +1548,8 @@ class ReaderViewModel(
                         location = Location.Pictures.create(DiskUtil.buildValidFilename(manga.title)),
                         manga = manga,
                     )
+                    // P22-NTF-04: same saved-picture notification as single page.
+                    withContext(Dispatchers.Main) { notifier.onComplete(uri) }
                     SaveImageResult.Success(uri)
                 } catch (e: Throwable) {
                     notifier.onError(e.message)
@@ -1575,7 +1591,12 @@ class ReaderViewModel(
                 val chapter = page1.chapter.chapter
 
                 // Build destination file.
-                val filenameSuffix = " - ${page1.number}-${page2.number}.jpg"
+                val uniqueSuffix = if (location is Location.Cache) {
+                    " - " + System.currentTimeMillis()
+                } else {
+                    ""
+                }
+                val filenameSuffix = " - ${page1.number}-${page2.number}$uniqueSuffix.jpg"
                 val filename = DiskUtil.buildValidFilename(
                     "${manga.title} - ${chapter.name}".takeBytes(MAX_FILE_NAME_BYTES - filenameSuffix.byteSize()),
                 ) + filenameSuffix
@@ -1616,13 +1637,13 @@ class ReaderViewModel(
         if (page?.status != Page.State.Ready) return
         val manga = manga ?: return
 
-        val destDir = context.cacheImageDir
-
-        val filename = generateFilename(manga, page)
+        // Unique per operation so a later share cannot overwrite the file a
+        // clipboard URI or pending chooser still points at (P22-INT-04).
+        val filename = generateFilename(manga, page) + " - " + System.currentTimeMillis()
 
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                destDir.deleteRecursively()
+                context.pruneCacheImageDir()
                 val uri = imageSaver.save(
                     image = Image.Page(
                         inputStream = page.stream!!,
@@ -1649,11 +1670,9 @@ class ReaderViewModel(
         if (secondPage?.status != Page.State.Ready) return
         val manga = manga ?: return
 
-        val destDir = context.cacheImageDir
-
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                destDir.deleteRecursively()
+                context.pruneCacheImageDir()
                 val uri = saveImages(
                     page1 = firstPage,
                     page2 = secondPage,

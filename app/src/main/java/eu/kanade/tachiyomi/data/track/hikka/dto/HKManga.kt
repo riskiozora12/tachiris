@@ -12,11 +12,11 @@ import java.util.Locale
 @Serializable
 data class HKManga(
     @SerialName("data_type")
-    val dataType: String,
+    val dataType: String = "",
     @SerialName("title_original")
-    val titleOriginal: String,
+    val titleOriginal: String = "",
     @SerialName("media_type")
-    val mediaType: String?,
+    val mediaType: String? = null,
     @SerialName("title_ua")
     val titleUa: String? = null,
     @SerialName("title_en")
@@ -24,14 +24,14 @@ data class HKManga(
     val chapters: Int? = null,
     val volumes: Int? = null,
     @SerialName("translated_ua")
-    val translatedUa: Boolean,
-    val status: String,
-    val image: String,
+    val translatedUa: Boolean = false,
+    val status: String = "",
+    val image: String = "",
     val year: Int? = null,
     @SerialName("scored_by")
-    val scoredBy: Int,
-    val score: Double,
-    val slug: String,
+    val scoredBy: Int = 0,
+    val score: Double = 0.0,
+    val slug: String = "",
     @SerialName("start_date")
     val startDate: Long? = null,
     val read: List<HKRead>? = emptyList(),
@@ -60,7 +60,9 @@ data class HKManga(
             if (userProgress != null) {
                 status = toTrackStatus(userProgress.status)
                 last_chapter_read = userProgress.chapters.toDouble()
-                score = userProgress.score.toDouble()
+                // P22-TRK-09: TrackSearch.score is the community score;
+                // the personal score is pulled at bind/refresh instead.
+                library_id = stringToNumber(this@HKManga.slug)
                 started_reading_date = (userProgress.startDate ?: 0L) * 1000
                 finished_reading_date = (userProgress.endDate ?: 0L) * 1000
             }

@@ -72,9 +72,8 @@ fun GlobalSearchResultItem(
                 }
                 // SY <--
             }
-            IconButton(onClick = onClick) {
-                Icon(imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward, contentDescription = null)
-            }
+            // Decorative only: the row is the single click target (P21-GS-08).
+            Icon(imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward, contentDescription = null)
         }
         content()
     }
@@ -90,7 +89,10 @@ fun GlobalSearchLoadingResultItem() {
         CircularProgressIndicator(
             modifier = Modifier
                 .size(16.dp)
-                .align(Alignment.Center),
+                .align(Alignment.Center)
+                .androidx.compose.ui.semantics.semantics {
+                    contentDescription = "Loading"
+                },
             strokeWidth = 2.dp,
         )
     }
@@ -108,7 +110,7 @@ fun GlobalSearchErrorResultItem(message: String?) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(imageVector = MaterialSymbols.RoundedFilled.Error, contentDescription = null)
+        Icon(imageVector = MaterialSymbols.RoundedFilled.Error, contentDescription = stringResource(MR.strings.unknown_error))
         Spacer(Modifier.height(4.dp))
         Text(
             text = message ?: stringResource(MR.strings.unknown_error),

@@ -73,8 +73,8 @@ import mihon.feature.upcoming.UpcomingScreen
 import eu.kanade.tachiyomi.ui.browse.source.SourcesScreen as SYSourcesScreen
 
 fun EntryProviderScope<NavKey>.appEntries() {
-    entry<HomeRoute> {
-        HomeScreen()
+    entry<HomeRoute> { route ->
+        HomeScreen(route.initialTab)
     }
     entry<DeepLinkRoute> { route ->
         DeepLinkScreen(route.query)

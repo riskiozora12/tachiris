@@ -26,8 +26,8 @@ internal class CapabilityProbe(
 ) {
 
     suspend fun supportsV2(): Boolean {
-        val host = syncPreferences.clientHost.get()
-        val sameHost = syncPreferences.v2ProbedHost.get() == host
+        val host = eu.kanade.domain.sync.normalizeSyncHost(syncPreferences.clientHost.get())
+        val sameHost = eu.kanade.domain.sync.normalizeSyncHost(syncPreferences.v2ProbedHost.get()) == host
         val knowsFeatures = syncPreferences.serverKnownFieldKinds.isSet() && syncPreferences.serverFeatures.isSet()
         if (sameHost && !isStale() && knowsFeatures) return syncPreferences.serverSupportsV2.get()
 
@@ -40,11 +40,13 @@ internal class CapabilityProbe(
         }
         val hadItems = sameHost && syncPreferences.serverSupportsItems.get()
         if (capabilities.items && !hadItems) syncPreferences.fullSyncRequested.set(true)
-        syncPreferences.v2ProbedHost.set(host)
+        // Values first, host+stamp last: a process death in between leaves the old host/stamp,
+        // so the half-written cache is never trusted for this host (P21-SYNC-07).
         syncPreferences.serverSupportsV2.set(capabilities.v2)
         syncPreferences.serverSupportsItems.set(capabilities.items)
         syncPreferences.serverKnownFieldKinds.set(capabilities.knownFieldKinds)
         syncPreferences.serverFeatures.set(capabilities.features)
+        syncPreferences.v2ProbedHost.set(host)
         syncPreferences.v2ProbedAtMillis.set(now().toEpochMilliseconds())
         logcat(LogPriority.INFO) { "SyncYomi server supports protocol v2: ${capabilities.v2}, items: ${capabilities.items}" }
         return capabilities.v2
@@ -52,7 +54,7 @@ internal class CapabilityProbe(
 
     private fun isStale(): Boolean {
         val probedAt = Instant.fromEpochMilliseconds(syncPreferences.v2ProbedAtMillis.get())
-        // P18-104: future probe time = stale.
-        return probedAt > now() || now() - probedAt > PROBE_MAX_AGE
+        val age = now() - probedAt
+        return age.isNegative() || age > PROBE_MAX_AGE
     }
 }

@@ -25,6 +25,9 @@ open class GestureDetectorWithLongTap(
     private var downX = 0f
     private var downY = 0f
     private var lastUp = 0L
+    private var lastUpX = 0f
+    private var lastUpY = 0f
+    private val doubleTapSlop = ViewConfiguration.get(context).scaledDoubleTapSlop
     private var lastDownEvent: MotionEvent? = null
 
     /**
@@ -40,9 +43,11 @@ open class GestureDetectorWithLongTap(
 
                 // This is the key difference with the built-in detector. We have to ignore the
                 // event if the last up and current down are too close in time (double tap).
-                if (ev.downTime - lastUp > doubleTapTime) {
-                    downX = ev.x
-                    downY = ev.y
+                downX = ev.x
+                downY = ev.y
+                // P20-RG-02: only a nearby quick tap is a double tap; far tap must not kill long tap
+                val farFromLastTap = abs(ev.x - lastUpX) > doubleTapSlop || abs(ev.y - lastUpY) > doubleTapSlop
+                if (ev.downTime - lastUp > doubleTapTime || farFromLastTap) {
                     handler.postDelayed(longTapFn, longTapTime)
                 }
             }
@@ -53,6 +58,8 @@ open class GestureDetectorWithLongTap(
             }
             MotionEvent.ACTION_UP -> {
                 lastUp = ev.eventTime
+                lastUpX = ev.x
+                lastUpY = ev.y
                 handler.removeCallbacks(longTapFn)
             }
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {

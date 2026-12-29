@@ -249,8 +249,11 @@ class WebtoonRecyclerView @JvmOverloads constructor(
         x = getPositionX(x)
     }
 
+    var onScaleChanged: (() -> Unit)? = null
+
     fun onScale(scaleFactor: Float, focusX: Float = halfWidth.toFloat(), focusY: Float = halfHeight.toFloat()) {
         val previousScale = currentScale
+        onScaleChanged?.invoke()
         currentScale *= scaleFactor
         currentScale = currentScale.coerceIn(
             minRate,
@@ -303,6 +306,8 @@ class WebtoonRecyclerView @JvmOverloads constructor(
     inner class GestureListener : GestureDetectorWithLongTap.Listener() {
 
         override fun onSingleTapConfirmed(ev: MotionEvent): Boolean {
+            // Right-click / eraser end of a stylus is not a finger tap (D-P23-RG-1)
+            if (ev.buttonState != 0 || ev.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER) return false
             // A tap is confirmed after a delay, by when the reader can be gone, and scrolling a detached list
             // lays out pages that can't compose
             if (!tapDuringManualScroll && isAttachedToWindow) {
@@ -413,7 +418,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
                     val shouldActivate =
                         autoScrollActivationTracking &&
                             !autoScrollActivationMultiTouch &&
-                            currentScale == DEFAULT_RATE &&
+                            abs(currentScale - DEFAULT_RATE) < 0.01f &&
                             abs(dx) >= autoScrollStopThreshold &&
                             abs(dx) > abs(dy)
 
@@ -528,11 +533,11 @@ class WebtoonRecyclerView @JvmOverloads constructor(
                     return true
                 }
                 MotionEvent.ACTION_UP -> {
+                    // P20-RG-04: slow tap still toggles; moved/stop guards distinguish drags
                     val shouldTogglePause =
                         !autoScrollMoved &&
                             !autoScrollStopTriggered &&
-                            autoScrollMode != AutoScrollGestureMode.MOVE &&
-                            ev.eventTime - autoScrollDownTime <= tapTimeout
+                            autoScrollMode != AutoScrollGestureMode.MOVE
                     resetAutoScrollGestureState()
                     if (shouldTogglePause) {
                         autoScrollTogglePauseListener?.invoke()

@@ -112,6 +112,7 @@
     <string name="action_auto_scroll_faster">Faster</string>
     <string name="action_auto_scroll_slower">Slower</string>
     <string name="action_retry">Retry</string>
+    <string name="action_stop">Stop</string>
     <string name="action_remove">Remove</string>
     <string name="action_remove_everything">Remove everything</string>
     <string name="action_start">Start</string>
@@ -171,6 +172,11 @@
     <string name="action_webview_forward">Forward</string>
     <string name="action_webview_refresh">Refresh</string>
     <string name="action_webview_close_tab">Close tab</string>
+    <string name="action_webview_find">Find in page</string>
+    <string name="action_webview_print">Print / save PDF</string>
+    <string name="action_webview_resend_form">Resend form data?</string>
+    <string name="action_webview_open_external">Open in another app?</string>
+    <string name="action_webview_leave_page">Leave page? Unsaved changes may be lost.</string>
     <string name="action_start_downloading_now">Start downloading now</string>
     <string name="action_not_now">Not now</string>
     <string name="action_add_anyway">Add anyway</string>
@@ -1125,7 +1131,7 @@
     <string name="db_maintenance_auto_summary">Runs when the device is idle or charging and the app is in the background, never while you read</string>
     <string name="db_maintenance_auto_interval">Maintenance interval</string>
     <string name="db_maintenance_vacuum">Reclaim space automatically (VACUUM)</string>
-    <string name="db_maintenance_vacuum_summary">Only when at least 10% of the file is wasted; the manual run always vacuums</string>
+    <string name="db_maintenance_vacuum_summary">Only when at least 10% of the file and 4 MiB are wasted; the manual run always vacuums</string>
     <string name="db_maintenance_days_7">Every 7 days</string>
     <string name="db_maintenance_days_14">Every 14 days</string>
     <string name="db_maintenance_days_30">Every 30 days</string>

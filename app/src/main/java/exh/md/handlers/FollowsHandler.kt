@@ -83,7 +83,18 @@ class FollowsHandler(
                 service.followManga(mangaId)
             }
 
-            service.updateReadingStatusForManga(mangaId, readingStatusDto).result == "ok"
+            // P22-TRK-06: follow/unfollow already landed; a failure in
+            // the status call must say so instead of looking like
+            // nothing changed.
+            try {
+                service.updateReadingStatusForManga(mangaId, readingStatusDto).result == "ok"
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                throw IllegalStateException(
+                    "Follow MangaDex sudah berubah, tetapi status baca gagal diperbarui: ${e.message}",
+                    e,
+                )
+            }
         }
     }
 

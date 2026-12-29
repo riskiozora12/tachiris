@@ -28,6 +28,7 @@ import tachiyomi.domain.chapter.interactor.GetChapter
 import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
+import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
@@ -50,6 +51,8 @@ class NotificationReceiver : BroadcastReceiver() {
     @Inject private lateinit var downloadManager: DownloadManager
 
     @Inject private lateinit var downloadPreferences: DownloadPreferences
+
+    @Inject private lateinit var libraryPreferences: tachiyomi.domain.library.service.LibraryPreferences
 
     @Inject private lateinit var sourceManager: SourceManager
 
@@ -94,7 +97,7 @@ class NotificationReceiver : BroadcastReceiver() {
             // Dismiss notification
             ACTION_DISMISS_NOTIFICATION -> dismissNotification(context, intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1))
             // Resume the download service
-            ACTION_RESUME_DOWNLOADS -> downloadManager.startDownloads()
+            ACTION_RESUME_DOWNLOADS -> downloadManager.startDownloads(force = true)
             // Pause the download service
             ACTION_PAUSE_DOWNLOADS -> launchAsync { downloadManager.pauseDownloads() }
             // Clear the download queue
@@ -231,20 +234,27 @@ class NotificationReceiver : BroadcastReceiver() {
      */
     private fun markAsRead(chapterUrls: Array<String>, mangaId: Long) {
         launchAsync {
-            val toUpdate = chapterUrls.mapNotNull { getChapter.await(it, mangaId) }
-                .map {
-                    if (downloadPreferences.removeAfterMarkedAsRead.get()) {
-                        val manga = getManga.await(mangaId)
-                        if (manga != null) {
-                            val source = sourceManager.get(manga.source)
-                            if (source != null) {
-                                downloadManager.deleteChapters(listOf(it), manga, source)
-                            }
-                        }
-                    }
-                    ChapterUpdate(it.id) { read = true }
+            val chapters = chapterUrls.mapNotNull { getChapter.await(it, mangaId) }
+            if (downloadPreferences.removeAfterMarkedAsRead.get()) {
+                val manga = getManga.await(mangaId)
+                val source = manga?.let { sourceManager.get(it.source) }
+                if (manga != null && source != null) {
+                    // P22-DL-05: present chapters as already read, like
+                    // SetReadStatus does, so the remove-exclude-categories
+                    // protection applies; delete once for all chapters.
+                    downloadManager.deleteChapters(
+                        chapters.map { it.copy(read = true) },
+                        manga,
+                        source,
+                    )
                 }
             updateChapter.awaitAll(toUpdate)
+            // Badge follows mark-as-read, not only opening the Updates tab (P23-FEED-02)
+            if (toUpdate.isNotEmpty()) {
+                libraryPreferences.newUpdatesCount.getAndSet {
+                    (it - toUpdate.size).coerceAtLeast(0)
+                }
+            }
         }
     }
 
@@ -408,13 +418,15 @@ class NotificationReceiver : BroadcastReceiver() {
          * @return [PendingIntent]
          */
         internal fun shareImagePendingBroadcast(context: Context, uri: Uri): PendingIntent {
-            val intent = Intent(context, NotificationReceiver::class.java).apply {
-                action = ACTION_SHARE_IMAGE
-                putExtra(EXTRA_URI, uri.toString())
+            // P22-NTF-D01 / P22-INT-05: direct activity PendingIntent, not a
+            // broadcast trampoline. Android 12+ blocks startActivity from a
+            // notification broadcast receiver, so the chooser never appeared.
+            val intent = uri.toShareIntent(context).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            return PendingIntent.getBroadcast(
+            return PendingIntent.getActivity(
                 context,
-                0,
+                uri.hashCode(),
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )

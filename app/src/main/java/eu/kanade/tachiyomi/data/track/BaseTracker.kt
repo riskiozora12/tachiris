@@ -23,6 +23,7 @@ import logcat.LogPriority
 import okhttp3.OkHttpClient
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.track.interactor.TrackWorkGuard
 import tachiyomi.domain.track.interactor.UpsertTrack
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
@@ -60,18 +61,29 @@ abstract class BaseTracker(
     @CallSuper
     override fun logout() {
         trackPreferences.setCredentials(this, "", "")
+        // Cancelling an account switch (or a failed login that had
+        // already saved credentials) ends the quarantine; the owner
+        // identity stays, so logging the other account in again
+        // re-detects the switch.
+        trackPreferences.trackAccountSwitchPending(this).set(false)
     }
+
+    /** P22-TRK-01: true while an account switch awaits the user's choice. */
+    val accountSwitchPending: Boolean
+        get() = trackPreferences.trackAccountSwitchPending(this).get()
 
     override val isLoggedIn: Boolean
         get() = getUsername().isNotEmpty() &&
-            getPassword().isNotEmpty()
+            getPassword().isNotEmpty() &&
+            !accountSwitchPending
 
     override val isLoggedInFlow: Flow<Boolean> by lazy {
         combine(
             trackPreferences.trackUsername(this).changes(),
             trackPreferences.trackPassword(this).changes(),
-        ) { username, password ->
-            username.isNotEmpty() && password.isNotEmpty()
+            trackPreferences.trackAccountSwitchPending(this).changes(),
+        ) { username, password, pending ->
+            username.isNotEmpty() && password.isNotEmpty() && !pending
         }
     }
 
@@ -112,7 +124,31 @@ abstract class BaseTracker(
     override fun getPassword() = trackPreferences.trackPassword(this).get()
 
     override fun saveCredentials(username: String, password: String) {
+        // P22-TRK-01: detect an account switch. Generic placeholder
+        // usernames (enhanced/self-hosted trackers) carry no identity.
+        if (username.isNotEmpty() && username != "user") {
+            val owner = trackPreferences.trackOwnerUsername(this).get()
+            when {
+                owner.isEmpty() -> trackPreferences.trackOwnerUsername(this).set(username)
+                owner != username -> {
+                    trackPreferences.trackAccountSwitchPending(this).set(true)
+                    context.toast(
+                        "Akun $name berbeda dari akun pemilik track lokal. " +
+                            "Sinkronisasi ditahan; buka Pengaturan > Tracking untuk memilih.",
+                    )
+                }
+            }
+        }
         trackPreferences.setCredentials(this, username, password)
+    }
+
+    /** Resolve a pending account switch after the user chose in settings. */
+    fun resolveAccountSwitch() {
+        val username = getUsername()
+        if (username.isNotEmpty() && username != "user") {
+            trackPreferences.trackOwnerUsername(this).set(username)
+        }
+        trackPreferences.trackAccountSwitchPending(this).set(false)
     }
 
     override suspend fun register(item: Track, mangaId: Long): Boolean {

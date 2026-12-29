@@ -1,6 +1,16 @@
 package eu.kanade.presentation.webview
 
+import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.net.Uri
+import android.print.PrintManager
+import android.webkit.ConsoleMessage
+import android.webkit.WebResourceResponse
+import android.widget.EditText
 import android.graphics.Bitmap
 import android.os.Message
 import android.webkit.JsPromptResult
@@ -27,6 +37,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +59,8 @@ import eu.kanade.tachiyomi.util.system.destroyFully
 import eu.kanade.tachiyomi.util.system.hasCloudflareChallengeMarkers
 import eu.kanade.tachiyomi.util.system.headersForUrl
 import eu.kanade.tachiyomi.util.system.redactedHost
+import eu.kanade.tachiyomi.util.system.getHtml
+import eu.kanade.tachiyomi.util.system.interceptSubresourceWithHeaders
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import eu.kanade.tachiyomi.util.system.setUserAgent
 import eu.kanade.tachiyomi.util.system.toast
@@ -63,6 +76,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.core.common.i18n.stringResource as contextStringResource
 
 class WebViewWindow(webContent: WebContent, val navigator: WebViewNavigator) {
     var state by mutableStateOf(WebViewState(webContent))
@@ -110,6 +124,8 @@ fun WebViewScreenContent(
     }
     // SY <--
 
+    // P20-WV-03: restore last URL after process death/recreate
+    var savedUrl by rememberSaveable { mutableStateOf(url) }
     val windowStack = remember {
         mutableStateListOf(
             WebViewWindow(
@@ -141,7 +157,7 @@ fun WebViewScreenContent(
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
 
-    var currentUrl by remember { mutableStateOf(url) }
+    var currentUrl by rememberSaveable { mutableStateOf(savedUrl) }
     var showCloudflareHelp by remember { mutableStateOf(false) }
     var isActive by remember { mutableStateOf(true) }
 
@@ -159,12 +175,43 @@ fun WebViewScreenContent(
         }
     }
 
+    val headersHost = remember { url.toUri().host }
+
+    fun confirmExternal(view: WebView, url: String, action: () -> Unit) {
+        AlertDialog.Builder(view.context)
+            .setMessage(view.context.contextStringResource(MR.strings.action_webview_open_external) + "\n" + url.take(200))
+            .setPositiveButton(android.R.string.ok) { _, _ -> action() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    // P20-WV-07: ask page beforeunload before host closes screen/tab
+    fun confirmLeave(action: () -> Unit) {
+        val webView = currentWindow.webView
+        if (webView == null) { action(); return }
+        webView.evaluateJavascript(
+            "(()=>{try{const e=new Event('beforeunload',{cancelable:true});const ok=window.dispatchEvent(e);" +
+                "return (!ok||e.defaultPrevented||!!e.returnValue).toString()}catch(_){return 'false'}})()",
+        ) { result ->
+            if (result == "\"true\"") {
+                AlertDialog.Builder(webView.context)
+                    .setMessage(webView.context.contextStringResource(MR.strings.action_webview_leave_page))
+                    .setPositiveButton(android.R.string.ok) { _, _ -> action() }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            } else {
+                action()
+            }
+        }
+    }
+
     val webClient = remember {
         object : AccompanistWebViewClient() {
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 url?.let {
                     currentUrl = it
+                    savedUrl = it
                     onUrlChange(it)
                 }
             }
@@ -186,8 +233,26 @@ fun WebViewScreenContent(
                 super.doUpdateVisitedHistory(view, url, isReload)
                 url?.let {
                     currentUrl = it
+                    savedUrl = it
                     onUrlChange(it)
                 }
+            }
+
+            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                // P20-WV-02
+                return interceptSubresourceWithHeaders(request, effectiveHeaders, headersHost)
+            }
+
+            override fun onFormResubmission(view: WebView?, dontResend: Message?, resend: Message?) {
+                // P20-WV-04
+                val ctx = view?.context
+                if (ctx == null) { dontResend?.sendToTarget(); return }
+                AlertDialog.Builder(ctx)
+                    .setMessage(ctx.contextStringResource(MR.strings.action_webview_resend_form))
+                    .setPositiveButton(android.R.string.ok) { _, _ -> resend?.sendToTarget() }
+                    .setNegativeButton(android.R.string.cancel) { _, _ -> dontResend?.sendToTarget() }
+                    .setOnCancelListener { dontResend?.sendToTarget() }
+                    .show()
             }
 
             override fun shouldOverrideUrlLoading(
@@ -195,9 +260,41 @@ fun WebViewScreenContent(
                 request: WebResourceRequest?,
             ): Boolean {
                 val url = request?.url?.toString() ?: return false
+                val scheme = request.url.scheme?.lowercase()
 
-                // Ignore intents urls
-                if (url.startsWith("intent://")) return true
+                // P20-WV-05: intent:// fallback + safe schemes, always with confirmation
+                if (scheme == "intent") {
+                    val fallback = url.substringAfter("S.browser_fallback_url=", "")
+                        .substringBefore(';').takeIf { it.isNotEmpty() }
+                        ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
+                    if (fallback != null && (fallback.startsWith("https://") || fallback.startsWith("http://"))) {
+                        view?.loadUrl(fallback, if (fallback.toUri().host.equals(headersHost, true)) effectiveHeaders else emptyMap())
+                    } else if (view != null) {
+                        confirmExternal(view, url) {
+                            runCatching {
+                                val intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
+                                intent.addCategory(Intent.CATEGORY_BROWSABLE)
+                                intent.component = null
+                                intent.selector = null
+                                view.context.startActivity(intent)
+                            }
+                        }
+                    }
+                    return true
+                }
+                if (scheme in listOf("tel", "mailto", "sms", "smsto", "geo", "market")) {
+                    if (view != null) {
+                        confirmExternal(view, url) {
+                            runCatching { view.context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        }
+                    }
+                    return true
+                }
+                if (scheme != "http" && scheme != "https") return true // unknown scheme: don't clobber page
+
+                // D20-WV-1: same-document fragment navigation stays in-page
+                val current = view?.url
+                if (current != null && url.substringBefore('#') == current.substringBefore('#')) return false
 
                 // SY -->
                 // Only web urls load here; content/file/javascript and
@@ -263,6 +360,21 @@ fun WebViewScreenContent(
                 return false
             }
 
+            override fun onJsBeforeUnload(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
+                if (!isActive) { result.confirm(); return true }
+                return super.onJsBeforeUnload(view, url, message, result)
+            }
+
+            override fun onCloseWindow(window: WebView?) {
+                if (windowStack.size > 1) windowStack.removeAt(windowStack.lastIndex)
+            }
+
+            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+                // Level only; message may contain page data
+                logcat(LogPriority.DEBUG) { "WebView console: ${consoleMessage?.messageLevel()}" }
+                return true
+            }
+
             override fun onJsAlert(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
                 if (!isActive) {
                     result.confirm()
@@ -302,8 +414,8 @@ fun WebViewScreenContent(
         return webView
     }
 
-    val popState = remember<() -> Unit> {
-        {
+    val popState: () -> Unit = {
+        confirmLeave {
             if (windowStack.size == 1) {
                 onNavigateUp()
             } else {
@@ -314,7 +426,7 @@ fun WebViewScreenContent(
         }
     }
 
-    BackHandler(windowStack.size > 1, popState)
+    BackHandler(true, popState)
 
     Scaffold(
         topBar = {
@@ -323,7 +435,7 @@ fun WebViewScreenContent(
                     AppBar(
                         title = currentWindow.state.pageTitle ?: initialTitle,
                         subtitle = currentUrl,
-                        navigateUp = onNavigateUp,
+                        navigateUp = popState,
                         navigationIcon = MaterialSymbols.Rounded.Close,
                         actions = {
                             AppBarActions(
@@ -351,6 +463,37 @@ fun WebViewScreenContent(
                                     AppBar.OverflowAction(
                                         title = stringResource(MR.strings.action_webview_refresh),
                                         onClick = { navigator.reload() },
+                                    ),
+                                    AppBar.OverflowAction(
+                                        title = stringResource(MR.strings.action_webview_find),
+                                        onClick = {
+                                            val webView = currentWindow.webView
+                                            if (webView != null) {
+                                                val input = EditText(webView.context)
+                                                AlertDialog.Builder(webView.context)
+                                                    .setTitle(webView.context.contextStringResource(MR.strings.action_webview_find))
+                                                    .setView(input)
+                                                    .setPositiveButton(android.R.string.search_go) { _, _ ->
+                                                        webView.findAllAsync(input.text.toString())
+                                                    }
+                                                    .setNegativeButton(android.R.string.cancel) { _, _ -> webView.clearMatches() }
+                                                    .show()
+                                            }
+                                        },
+                                    ),
+                                    AppBar.OverflowAction(
+                                        title = stringResource(MR.strings.action_webview_print),
+                                        onClick = {
+                                            val webView = currentWindow.webView
+                                            if (webView != null) {
+                                                val pm = webView.context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                                                pm?.print(
+                                                    currentWindow.state.pageTitle ?: "WebView",
+                                                    webView.createPrintDocumentAdapter(currentWindow.state.pageTitle ?: "WebView"),
+                                                    null,
+                                                )
+                                            }
+                                        },
                                     ),
                                     AppBar.OverflowAction(
                                         title = stringResource(MR.strings.action_share),
@@ -437,6 +580,26 @@ fun WebViewScreenContent(
                     // SY -->
                     webView.setUserAgent(effectiveUserAgent)
                     // SY <--
+                    // P20-WV-06: long-press link/image context actions
+                    webView.setOnLongClickListener { v ->
+                        val extra = (v as WebView).hitTestResult.extra
+                        if (extra.isNullOrBlank()) {
+                            false
+                        } else {
+                            AlertDialog.Builder(v.context)
+                                .setMessage(extra.take(300))
+                                .setPositiveButton(v.context.contextStringResource(MR.strings.action_copy_link)) { _, _ ->
+                                    val cm = v.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    cm.setPrimaryClip(ClipData.newPlainText("url", extra))
+                                }
+                                .setNeutralButton(v.context.contextStringResource(MR.strings.action_open_in_browser)) { _, _ ->
+                                    onOpenInBrowser(extra)
+                                }
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .show()
+                            true
+                        }
+                    }
                 },
                 onDispose = { webView ->
                     val window = windowStack.find { it.webView == webView }

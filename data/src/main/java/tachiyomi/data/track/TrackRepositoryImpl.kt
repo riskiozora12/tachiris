@@ -64,6 +64,14 @@ class TrackRepositoryImpl(
         )
     }
 
+    override suspend fun deleteByTrackerId(trackerId: Long) {
+        database.manga_trackQueries.deleteByTrackerId(trackerId = trackerId)
+    }
+
+    override suspend fun clearLibraryIdByTrackerId(trackerId: Long) {
+        database.manga_trackQueries.clearLibraryIdByTrackerId(trackerId = trackerId)
+    }
+
     override suspend fun upsert(track: Track) {
         upsertValues(track)
     }

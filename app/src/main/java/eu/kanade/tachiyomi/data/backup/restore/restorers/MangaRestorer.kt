@@ -138,13 +138,17 @@ class MangaRestorer(
             }
         }
 
-        // SY -->
-        if (isSync) {
-            mangaRepository.resetIsSyncing()
-            chapterRepository.resetIsSyncing()
+        } finally {
+            // P22-DB-01: reset even when a chunk throws, so rows are not left
+            // syncing until the next sync happens to start.
+            if (isSync) {
+                mangaRepository.resetIsSyncing()
+                chapterRepository.resetIsSyncing()
+            }
         }
         return warnings
         // SY <--
+        }
     }
 
     // SY -->

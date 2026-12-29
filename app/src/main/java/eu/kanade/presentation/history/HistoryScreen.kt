@@ -94,6 +94,20 @@ fun HistoryScreen(
             history.itemCount == 0 && history.loadState.refresh is LoadState.Loading -> {
                 LoadingScreen(Modifier.padding(contentPadding))
             }
+            history.itemCount == 0 && history.loadState.refresh is LoadState.Error -> {
+                // A paging error is not "no history" (P21-STAT-03).
+                EmptyScreen(
+                    stringRes = MR.strings.internal_error,
+                    modifier = Modifier.padding(contentPadding),
+                    actions = listOf(
+                        tachiyomi.presentation.core.screens.EmptyScreenAction(
+                            stringRes = MR.strings.action_retry,
+                            icon = mihon.icons.materialsymbols.MaterialSymbols.Rounded.Refresh,
+                            onClick = { history.retry() },
+                        ),
+                    ),
+                )
+            }
             history.itemCount == 0 && history.loadState.refresh !is LoadState.Loading -> {
                 val msg = if (!state.searchQuery.isNullOrEmpty()) {
                     MR.strings.no_results_found
@@ -172,6 +186,13 @@ private fun HistoryScreenContent(
                     )
                 }
                 null -> {}
+            }
+        }
+        if (history.loadState.append is LoadState.Error) {
+            item(key = "history-append-error") {
+                androidx.compose.material3.TextButton(onClick = { history.retry() }) {
+                    androidx.compose.material3.Text(stringResource(MR.strings.action_retry))
+                }
             }
         }
     }

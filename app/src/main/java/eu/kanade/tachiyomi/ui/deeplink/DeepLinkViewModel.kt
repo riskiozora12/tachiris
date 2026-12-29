@@ -14,6 +14,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.source.ResolvableSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SChapter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -88,7 +89,10 @@ class DeepLinkViewModel(
         val localChapter = getChapterByUrlAndMangaId.await(sChapter.url, manga.id)
 
         if (localChapter != null) return localChapter
-        val _ = updateMangaFromRemote(manga, updateChapters = true).getOrElse { return null }
+        val _ = updateMangaFromRemote(manga, updateChapters = true).getOrElse {
+            if (it is CancellationException) throw it
+            return null
+        }
         return getChapterByUrlAndMangaId.await(sChapter.url, manga.id)
     }
 

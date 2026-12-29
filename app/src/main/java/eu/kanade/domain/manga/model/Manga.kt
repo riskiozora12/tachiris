@@ -133,7 +133,7 @@ fun getComicInfo(
         title = ComicInfo.Title(chapter.name),
         series = ComicInfo.Series(manga.title),
         number = chapter.number?.takeIf { chapter.isRecognizedNumber }?.let { ComicInfo.Number(it) },
-        volume = chapter.volume?.takeIf { it.toIntOrNull() != null }?.let { ComicInfo.Volume(it) },
+        volume = chapter.volume?.takeIf { it.toDoubleOrNull() != null }?.let { ComicInfo.Volume(it) },
         web = ComicInfo.Web(urls.joinToString(" ")),
         languageISO = chapter.language?.let { ComicInfo.LanguageISO(it) },
         manga = manga.preferredReadingMode?.toSManga()?.toComicInfoManga(),

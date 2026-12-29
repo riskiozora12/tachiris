@@ -38,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -568,7 +569,11 @@ private fun ShaderParams(
                     }
                 } else if (min != null && max != null && max > min) {
                     val span = max - min
-                    val positions = if (integer && span <= SLIDER_POSITIONS) span.toInt() else SLIDER_POSITIONS
+                    val positions = if (integer) {
+                        span.toInt().coerceIn(1, 1000)
+                    } else {
+                        SLIDER_POSITIONS * 10
+                    }
                     val position = ((value - min) / span * positions).roundToInt().coerceIn(0, positions)
                     BaseSliderItem(
                         value = position,
@@ -585,21 +590,31 @@ private fun ShaderParams(
                         modifier = itemModifier,
                     )
                 } else {
-                    var text by remember(value) { mutableStateOf(format.format(value)) }
+                    // P20-HQ-05: don't reset text while typing; '.' and ',' both decimal, incomplete input not saved
+                    var text by remember(param.name) { mutableStateOf(format.format(value)) }
+                    var focused by remember(param.name) { mutableStateOf(false) }
+                    LaunchedEffect(value, focused) {
+                        if (!focused) text = format.format(value)
+                    }
                     OutlinedTextField(
                         value = text,
                         onValueChange = { new ->
                             text = new
-                            val parsed = runCatching { format.parse(new)?.toFloat() }.getOrNull()
-                            if (parsed != null && parsed.isFinite()) {
-                                set(if (integer) parsed.roundToInt().toFloat() else parsed)
+                            val normalized = new.trim().replace(" ", "").let {
+                                if (',' in it && '.' in it) it.replace(".", "").replace(',', '.') else it.replace(',', '.')
+                            }
+                            if (normalized.matches(Regex("-?\\d+(\\.\\d+)?"))) {
+                                val parsed = normalized.toFloatOrNull()
+                                if (parsed != null && parsed.isFinite() && kotlin.math.abs(parsed) <= 1_000_000f) {
+                                    set(if (integer) parsed.roundToInt().toFloat() else parsed)
+                                }
                             }
                         },
                         label = { Text(title) },
                         supportingText = { Text(subtitle) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = itemModifier,
+                        modifier = itemModifier.onFocusChanged { focused = it.isFocused },
                     )
                 }
                 IconButton(

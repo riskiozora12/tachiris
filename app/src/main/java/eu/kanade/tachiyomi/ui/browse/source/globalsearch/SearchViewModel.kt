@@ -74,9 +74,9 @@ abstract class SearchViewModel(
     private val searchGeneration = SearchGeneration()
     // SY <--
 
-    private val enabledLanguages = sourcePreferences.enabledLanguages.get()
-    private val disabledSources = sourcePreferences.disabledSources.get()
-    protected val pinnedSources = sourcePreferences.pinnedSources.get()
+    private val enabledLanguages get() = sourcePreferences.enabledLanguages.get()
+    private val disabledSources get() = sourcePreferences.disabledSources.get()
+    protected val pinnedSources get() = sourcePreferences.pinnedSources.get()
 
     private var lastQuery: String? = null
     var submittedQuery: String? = null
@@ -89,11 +89,20 @@ abstract class SearchViewModel(
     // SY <--
 
     open val sortComparator = { map: Map<Source, SearchItemResult> ->
-        compareBy<Source>(
-            { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
-            { "${it.id}" !in pinnedSources },
-            { "${it.name.lowercase()} (${it.legacyLang})" },
-        )
+        // Keys computed once per sort, not per comparison (P21-GS-07); errors rank
+        // above empty/loading so failures are not buried (P21-GS-03).
+        val keys = map.keys.associateWith {
+            Triple(
+                when (val r = map[it]) {
+                    is SearchItemResult.Success -> if (r.isEmpty) 3 else 0
+                    is SearchItemResult.Error -> 1
+                    else -> 2
+                },
+                "${it.id}" !in pinnedSources,
+                "${it.name.lowercase()} (${it.legacyLang})",
+            )
+        }
+        compareBy<Source>({ keys[it]?.first ?: 2 }, { keys[it]?.second ?: true }, { keys[it]?.third ?: "" })
     }
 
     init {
@@ -316,6 +325,7 @@ abstract class SearchViewModel(
         val generation = searchGeneration.next()
         // SY <--
         searchJob?.cancel()
+        state.update { it.copy(submittedQuery = query, isSearching = true) }
 
         searchJob = viewModelScope.launch(Dispatchers.IO) {
             val sources = try {
@@ -456,6 +466,26 @@ abstract class SearchViewModel(
                 results.close()
                 // SY <--
             }
+            state.update { it.copy(isSearching = false) }
+        }
+    }
+
+    /** Stop searching, keeping partial results (P21-GS-05). */
+    fun stopSearch() {
+        searchJob?.cancel()
+        searchJob = null
+        lastQuery = null
+        state.update { current ->
+            current.copy(
+                isSearching = false,
+                items = current.items.mapValues { (_, result) ->
+                    if (result is SearchItemResult.Loading) {
+                        SearchItemResult.Error(IllegalStateException("Search stopped"))
+                    } else {
+                        result
+                    }
+                },
+            )
         }
         // SY -->
         val launchedJob = searchJob
@@ -497,6 +527,7 @@ abstract class SearchViewModel(
     }
 
     fun setMigrateDialog(currentId: Long, target: Manga) {
+        if (target.id == currentId) return
         viewModelScope.launch(Dispatchers.IO) {
             val current = getManga.await(currentId) ?: return@launch
             state.update { it.copy(dialog = Dialog.Migrate(target, current)) }
@@ -526,6 +557,7 @@ abstract class SearchViewModel(
         // SY <--
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }
+        val errorCount: Int = items.count { it.value is SearchItemResult.Error }
         val total: Int = items.size
         val filteredItems = items.filter { (_, result) -> result.isVisible(onlyShowHasResults) }
     }
@@ -555,7 +587,8 @@ sealed interface SearchItemResult {
     }
 
     fun isVisible(onlyShowHasResults: Boolean): Boolean {
-        return !onlyShowHasResults || (this is Success && !this.isEmpty)
+        // Errors stay visible under "has results" so total failure is not hidden (P21-GS-03).
+        return !onlyShowHasResults || this is Error || (this is Success && !this.isEmpty)
     }
 }
 

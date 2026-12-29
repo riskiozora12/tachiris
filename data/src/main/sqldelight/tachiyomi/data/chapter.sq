@@ -61,7 +61,8 @@ CREATE INDEX chapter_syncing_partial_index ON chapter(state_is_syncing) WHERE st
 CREATE TRIGGER update_last_modified_at_chapter
 AFTER UPDATE ON chapter
 FOR EACH ROW
-WHEN new.state_is_syncing = 0 AND old.state_is_syncing = 0
+WHEN NOT (old.state_is_syncing = 0 AND new.state_is_syncing = 1)
+  AND NOT (old.state_is_syncing = 1 AND new.state_is_syncing = 0)
 BEGIN
   UPDATE chapter
   SET state_last_modified_at = strftime('%s', 'now'),
@@ -71,6 +72,17 @@ BEGIN
           new.user_last_page_read != old.user_last_page_read
       ) THEN 1 ELSE 0 END
   WHERE id = new.id;
+END;
+
+CREATE TRIGGER update_chapter_version AFTER UPDATE ON chapter
+WHEN NOT (old.state_is_syncing = 0 AND new.state_is_syncing = 1) AND (
+    new.user_read != old.user_read OR
+    new.user_bookmark != old.user_bookmark OR
+    new.user_last_page_read != old.user_last_page_read
+)
+BEGIN
+    UPDATE chapter SET state_version = state_version + 1
+    WHERE id = new.id;
 END;
 -- SY <--
 
@@ -97,12 +109,13 @@ FROM chapter C
 WHERE C.manga_id = :mangaId
 AND (
     :applyScanlatorFilter = 0
+    -- Gate: no excluded scanlators for this manga, skip json_each entirely (P23-PERF-01)
     OR NOT EXISTS (SELECT 1 FROM excluded_scanlator ES WHERE ES.manga_id = C.manga_id)
     -- A chapter without scanlators is excluded through the empty name
     OR EXISTS (
         SELECT 1
         FROM chapter EC
-        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+        JOIN json_each((CASE WHEN json_valid(EC.remote_scanlators) AND json_type(EC.remote_scanlators) = 'array' AND json_array_length(EC.remote_scanlators) > 0 THEN EC.remote_scanlators ELSE '[""]' END)) S
         WHERE EC.id = C.id
         AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
     )
@@ -260,10 +273,11 @@ base AS MATERIALIZED (
     JOIN refs R
     ON R.manga_id = C.manga_id
     WHERE :applyScanlatorFilter = 0
+    OR NOT EXISTS (SELECT 1 FROM excluded_scanlator ES WHERE ES.manga_id = C.manga_id)
     OR EXISTS (
         SELECT 1
         FROM chapter EC
-        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+        JOIN json_each((CASE WHEN json_valid(EC.remote_scanlators) AND json_type(EC.remote_scanlators) = 'array' AND json_array_length(EC.remote_scanlators) > 0 THEN EC.remote_scanlators ELSE '[""]' END)) S
         WHERE EC.id = C.id
         AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = :mergeId)
     )
@@ -317,7 +331,7 @@ WHERE manga_id IN (
 resetIsSyncing:
 UPDATE chapter
 SET state_is_syncing = 0
-WHERE state_is_syncing = 1;
+WHERE state_is_syncing != 0;
 -- SY <--
 
 getChapterUrlsByMangaIds:

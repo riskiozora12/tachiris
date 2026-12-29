@@ -303,6 +303,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
      */
     fun canPanRight(): Boolean = canPan { it.right }
 
+    fun canPanDown(): Boolean = canPan { it.bottom }
+
+    fun canPanUp(): Boolean = canPan { it.top }
+
     /**
      * Check whether the image can be panned.
      * @param fn a function that returns the direction to check for
@@ -362,6 +366,14 @@ open class ReaderPageImageView @JvmOverloads constructor(
         return true
     }
 
+    fun panDown() {
+        pan { center, view -> center.also { it.y += view.height / view.scale } }
+    }
+
+    fun panUp() {
+        pan { center, view -> center.also { it.y -= view.height / view.scale } }
+    }
+
     /**
      * Pans the image.
      * @param fn a function that computes the new center of the image
@@ -370,7 +382,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
         (pageView as? SubsamplingScaleImageView)?.let { view ->
 
             val target = fn(view.center ?: return, view)
-            view.animateCenter(target)!!
+            view.animateCenter(target)?
                 .withEasing(EASE_OUT_QUAD)
                 .withDuration(250)
                 .withInterruptible(true)

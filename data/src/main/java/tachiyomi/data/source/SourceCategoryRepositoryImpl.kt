@@ -48,8 +48,8 @@ class SourceCategoryRepositoryImpl(
     }
 
     override suspend fun insert(name: String): Long {
-        database.source_categoryQueries.insert(name)
-        return database.source_categoryQueries.getIdByName(name).awaitAsOne()
+        // P22 D22-DB-6: one statement, id comes back from the insert itself.
+        return database.source_categoryQueries.insert(name).awaitAsOne()
     }
 
     override suspend fun rename(id: Long, name: String) {

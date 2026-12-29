@@ -213,7 +213,7 @@ data object SettingsMangadexScreen : SearchableSettings {
     @Composable
     fun SyncMangaDexDialog(
         onDismissRequest: () -> Unit,
-        onSelectionConfirmed: (List<String>) -> Unit,
+        onSelectionConfirmed: (List<Int>) -> Unit,
     ) {
         val context = LocalContext.current
         val items = remember {
@@ -260,7 +260,7 @@ data object SettingsMangadexScreen : SearchableSettings {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { onSelectionConfirmed(items.filterIndexed { index, _ -> selection[index] }) }) {
+                TextButton(onClick = { onSelectionConfirmed(items.indices.filter { selection[it] }.map { it + 1 }) }) {
                     Text(text = stringResource(MR.strings.action_ok))
                 }
             },
@@ -283,7 +283,7 @@ data object SettingsMangadexScreen : SearchableSettings {
                 onSelectionConfirmed = { items ->
                     dialogOpen = false
                     sourcePreferences.mangadexSyncToLibraryIndexes.set(
-                        List(items.size) { index -> (index + 1).toString() }.toSet(),
+                        items.map { it.toString() }.toSet(),
                     )
                     scope.launch {
                         LibraryUpdateWorker.startNow(

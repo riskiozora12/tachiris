@@ -58,7 +58,13 @@ fun TachiyomiTheme(
     val wallpaperPhotoOpacity by uiPreferences.wallpaperPhotoOpacity.collectAsState()
     val wallpaperPhotoBlur by uiPreferences.wallpaperPhotoBlur.collectAsState()
     val wallpaperPhotoOverlay by uiPreferences.wallpaperPhotoOverlay.collectAsState()
-    val showWallpaper = appTheme == null && (customTheme != null || wallpaperPhotoEnabled)
+    val wallpaperPhotoFocalX by uiPreferences.wallpaperPhotoFocalX.collectAsState()
+    val wallpaperPhotoFocalY by uiPreferences.wallpaperPhotoFocalY.collectAsState()
+    val hasWallpaperPhoto = remember(wallpaperPhotoVersion) {
+        eu.kanade.presentation.theme.custom.CustomWallpaperPhoto.file(context).exists()
+    }
+    val showWallpaper = appTheme == null &&
+        (customTheme != null || (wallpaperPhotoEnabled && hasWallpaperPhoto))
     // SY <--
     BaseTachiyomiTheme(
         appTheme = appTheme ?: uiPreferences.appTheme.get(),

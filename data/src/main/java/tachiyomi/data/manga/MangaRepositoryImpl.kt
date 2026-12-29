@@ -36,6 +36,7 @@ import tachiyomi.domain.manga.model.RemovedManga
 import tachiyomi.domain.manga.model.StaleMangaCandidate
 import tachiyomi.domain.manga.repository.MangaRepository
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 
 @Inject
 @SingleIn(AppScope::class)
@@ -135,9 +136,12 @@ class MangaRepositoryImpl(
     ): Flow<List<Manga>> {
         val timeZone = TimeZone.currentSystemDefault()
         val startOfDay = Clock.System.now().toLocalDateTime(timeZone).date.atStartOfDayIn(timeZone)
+        // P20-PERF-02: bounded window (12 months) instead of all future
+        val endOfWindow = startOfDay + 366.days
         return database.mangaQueries
             .getUpcomingManga(
                 startOfDay = startOfDay,
+                endOfWindow = endOfWindow,
                 statuses = statuses,
                 includedEmpty = includedCategories.isEmpty(),
                 includedCategories = includedCategories,
@@ -172,6 +176,27 @@ class MangaRepositoryImpl(
     }
 
     // SY -->
+    override suspend fun getNonLibraryMangaDeletionCandidates(
+        sourceIds: List<Long>,
+        keepReadManga: Boolean,
+    ): List<RemovedManga> {
+        if (sourceIds.isEmpty()) return emptyList()
+        return database.mangaQueries
+            .selectNonLibraryMangaDeletionCandidates(sourceIds, keepReadManga.toLong()) { sourceId, url, lastModifiedAtSeconds ->
+                RemovedManga(MangaTombstoneKey(sourceId, url), lastModifiedAtSeconds)
+            }
+            .awaitAsList()
+    }
+
+    override suspend fun getRemovedMangaByIds(ids: Collection<Long>): List<RemovedManga> {
+        if (ids.isEmpty()) return emptyList()
+        return database.mangaQueries
+            .selectRemovedMangaByIds(ids) { sourceId, url, lastModifiedAtSeconds ->
+                RemovedManga(MangaTombstoneKey(sourceId, url), lastModifiedAtSeconds)
+            }
+            .awaitAsList()
+    }
+
     // Item 4/P2: retention for the library_removal sync log — see the query comment in manga.sq
     // for the exact safety conditions. The count is read just before the delete; the conditions of
     // both statements are identical so the two numbers agree in the worker's single-writer context.
@@ -283,7 +308,6 @@ class MangaRepositoryImpl(
     override suspend fun update(update: MangaUpdate): Boolean {
         return try {
             partialUpdate(update)
-            true
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             false
@@ -293,7 +317,6 @@ class MangaRepositoryImpl(
     override suspend fun updateAll(mangaUpdates: List<MangaUpdate>): Boolean {
         return try {
             partialUpdate(*mangaUpdates.toTypedArray())
-            true
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             false
@@ -301,7 +324,7 @@ class MangaRepositoryImpl(
     }
 
     override suspend fun insertNetworkManga(manga: List<Manga>): List<Manga> {
-        return database.transactionWithResult {
+        val inserted = database.transactionWithResult {
             manga.map {
                 database.mangaQueries.insertNetworkManga(
                     sourceId = it.source,
@@ -347,6 +370,16 @@ class MangaRepositoryImpl(
                     .awaitAsOne()
             }
         }
+        if (inserted.isEmpty()) return inserted
+        val viaMerge = database.mergedQueries
+            .selectInLibraryViaMergeIds(inserted.map { it.id })
+            .awaitAsList()
+            .toSet()
+        return if (viaMerge.isEmpty()) {
+            inserted
+        } else {
+            inserted.map { if (it.id in viaMerge && !it.favorite) it.copy(inLibraryViaMerge = true) else it }
+        }
     }
 
     override suspend fun updateRemote(update: MangaRemoteUpdate): Boolean {
@@ -375,19 +408,19 @@ class MangaRepositoryImpl(
                 remoteTrackers = update.trackers,
                 remoteStats = update.stats,
                 id = update.id,
-            )
-            true
+            ).awaitAsOneOrNull() != null
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             false
         }
     }
 
-    private suspend fun partialUpdate(vararg mangaUpdates: MangaUpdate) {
+    private suspend fun partialUpdate(vararg mangaUpdates: MangaUpdate): Boolean {
+        var allUpdated = true
         database.transaction {
             mangaUpdates.forEach { value ->
                 with(value) {
-                    database.mangaQueries.update(
+                    val updated = database.mangaQueries.update(
                         userFavoriteAtSet = isSet(::favoriteAt),
                         userFavoriteAt = favoriteAt,
                         stateChapterLastUpdate = lastUpdate,
@@ -402,10 +435,12 @@ class MangaRepositoryImpl(
                         remoteUrl = url,
                         remoteMemo = memo,
                         // SY <--
-                    )
+                    ).awaitAsOneOrNull()
+                    if (updated == null) allUpdated = false
                 }
             }
         }
+        return allUpdated
     }
 
     // SY -->

@@ -224,24 +224,22 @@ class RecommendationSearchHelper(
             return this
         }
 
+        // Precomputed once per batch: no per-result DB insert or linear scan (P23-PERF-03)
+        val libraryKeys = libraryManga.mapTo(HashSet()) { it.manga.source to it.manga.url }
+        val trackPaths = tracks.mapTo(HashSet()) { it.trackerId to it.remoteUrl.toUri().path }
+        val smartCache = HashMap<String, Boolean>()
         return filterNot { manga ->
-            // Source recommendations can be directly resolved, if the recommendation is from the same source
             recSource.associatedSourceId?.let { srcId ->
-                return@filterNot networkToLocalManga(manga.toDomainManga(srcId))
-                    .let { local -> libraryManga.any { it.id == local.id } }
+                return@filterNot (srcId to manga.url) in libraryKeys
             }
-
-            // Tracker recommendations can be resolved by checking if the tracker is attached to the recommendation
             if (recSource is TrackerRecommendationPagingSource) {
                 recSource.associatedTrackerId?.let { trackerId ->
-                    return@filterNot tracks.any {
-                        it.trackerId == trackerId && it.remoteUrl.toUri().path == manga.url.toUri().path
-                    }
+                    return@filterNot (trackerId to manga.url.toUri().path) in trackPaths
                 }
             }
-
-            // Fallback to smart search otherwise
-            smartSearchEngine.smartSearch(libraryManga, manga.title) != null
+            smartCache.getOrPut(manga.title) {
+                smartSearchEngine.smartSearch(libraryManga, manga.title) != null
+            }
         }
     }
 

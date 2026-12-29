@@ -62,3 +62,9 @@ SELECT category_id FROM manga_category WHERE manga_id = :mangaId;
 
 deleteMangaCategory:
 DELETE FROM manga_category WHERE manga_id = :mangaId AND category_id = :categoryId;
+mergeCategoryAssignments:
+INSERT OR IGNORE INTO manga_category(manga_id, category_id)
+SELECT manga_id, :toCategoryId FROM manga_category WHERE category_id = :fromCategoryId;
+
+deleteAssignmentsByCategoryId:
+DELETE FROM manga_category WHERE category_id = :categoryId;

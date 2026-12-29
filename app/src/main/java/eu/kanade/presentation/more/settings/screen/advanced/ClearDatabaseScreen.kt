@@ -24,6 +24,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastMap
@@ -199,7 +201,10 @@ private fun ClearDatabaseItem(
     Row(
         modifier = Modifier
             .selectedBackground(isSelected)
-            .clickable(onClick = onClickSelect)
+            .semantics(mergeDescendants = true) {
+                stateDescription = if (isSelected) "Checked" else "Not checked"
+            }
+            .clickable(onClickLabel = source.visualName, onClick = onClickSelect)
             .padding(horizontal = 8.dp)
             .height(56.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -218,7 +223,7 @@ private fun ClearDatabaseItem(
         }
         Checkbox(
             checked = isSelected,
-            onCheckedChange = { onClickSelect() },
+            onCheckedChange = null,
         )
     }
 }
@@ -259,8 +264,12 @@ class ClearDatabaseViewModel(
         // Finishes even if the screen is left while it runs
         appScope.launch {
             // SY -->
+            // P22-DB-04: tombstone first, delete second; reconcile after.
+            val planned = mangaRepository.getNonLibraryMangaDeletionCandidates(state.selection, keepReadManga)
+            syncPreferences.rememberDeletedManga(planned)
             val removed = mangaRepository.deleteNonLibraryManga(state.selection, keepReadManga)
-            syncPreferences.rememberDeletedManga(removed)
+            val removedKeys = removed.mapTo(mutableSetOf()) { it.key }
+            syncPreferences.forgetRemovedManga(planned.filterNot { it.key in removedKeys })
             // SY <--
             historyRepository.deleteResetHistory()
         }.join()

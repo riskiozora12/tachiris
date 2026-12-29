@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.maintenance
 
+import mihon.core.migration.Migrator
 import android.content.Context
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -48,6 +49,10 @@ class DatabaseMaintenanceWorker(
     @Inject lateinit var maintenance: DatabaseMaintenance
 
     override suspend fun doWork(): Result {
+        // P22 D22-5: never run against pre-migration data after an update.
+        Migrator.await()
+        graph.inject(this)
+
         val manual = inputData.getBoolean(KEY_MANUAL, false)
         if (!manual) {
             // "Idle or charging, never while reading": reading means the screen is on and this

@@ -244,7 +244,8 @@ class KitsuApi(
                 errorLog = "Kitsu: Search by ID failed",
                 default = { null },
             ) {
-                it.findMangaById?.toTrackSearch(trackerId)
+                it.findMangaById?.takeUnless { manga -> manga.mangaFragment.subtype == MangaSubtypeEnum.NOVEL }
+                    ?.toTrackSearch(trackerId)
             }
     }
 
@@ -260,7 +261,8 @@ class KitsuApi(
                 errorLog = "Kitsu: Search by Slug failed",
                 default = { null },
             ) {
-                it.findMangaBySlug?.toTrackSearch(trackerId)
+                it.findMangaBySlug?.takeUnless { manga -> manga.mangaFragment.subtype == MangaSubtypeEnum.NOVEL }
+                    ?.toTrackSearch(trackerId)
             }
     }
 

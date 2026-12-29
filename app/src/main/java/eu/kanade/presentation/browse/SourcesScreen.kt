@@ -745,9 +745,22 @@ fun SourceCategoriesDialog(
                 ) {
                     OutlinedTextField(
                         value = newCategoryName,
-                        onValueChange = { newCategoryName = it },
+                        onValueChange = { newCategoryName = it.replace("\n", "") },
                         modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        label = { Text(stringResource(SYMR.strings.add_category_hint)) },
                         placeholder = { Text(stringResource(SYMR.strings.add_category_hint)) },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                        ),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                            onDone = {
+                                if (newCategoryName.isNotBlank()) {
+                                    onCreateCategory(newCategoryName)
+                                    newCategoryName = ""
+                                }
+                            },
+                        ),
                     )
                     IconButton(
                         onClick = {

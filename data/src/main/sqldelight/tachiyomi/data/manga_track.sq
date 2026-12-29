@@ -68,6 +68,15 @@ DELETE FROM manga_track
 WHERE manga_id = :mangaId
 AND tracker_id = :trackerId;
 
+deleteByTrackerId:
+DELETE FROM manga_track
+WHERE tracker_id = :trackerId;
+
+clearLibraryIdByTrackerId:
+UPDATE manga_track
+SET library_id = NULL
+WHERE tracker_id = :trackerId;
+
 getTracks:
 SELECT
     id, manga_id, tracker_id, remote_id, remote_url, library_id, title, last_chapter_read,

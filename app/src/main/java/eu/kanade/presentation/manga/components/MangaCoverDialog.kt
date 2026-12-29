@@ -14,10 +14,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -173,6 +175,13 @@ fun MangaCoverDialog(
         ) { contentPadding ->
             if (useNewRenderer) {
                 val state = remember(manga) { ImageViewerState() }
+                var coverPage by remember(manga) { mutableStateOf<ImagePage?>(null) }
+                DisposableEffect(manga) {
+                    onDispose { coverPage?.cleanup(); coverPage = null } // D-P20-HQ-6
+                }
+                // Theme background instead of transparent black (P23-HQ-05)
+                val coverBackground = MaterialTheme.colorScheme.background
+                state.backgroundColor = coverBackground.toArgb()
                 LaunchedEffect(manga) {
                     val request = ImageRequest.Builder(view.context)
                         .data(manga)
@@ -196,7 +205,7 @@ fun MangaCoverDialog(
                                     res.width,
                                     res.height,
                                     createMipMaps = true,
-                                    backgroundColor = 0,
+                                    backgroundColor = coverBackground.toArgb(),
                                     hdr = res.isHdr,
                                     hdrHeadroom = res.hdrHeadroom,
                                     gainmap = res.gainmap?.let {
@@ -216,6 +225,7 @@ fun MangaCoverDialog(
                             )
                         }
                     }
+                    coverPage = page
                     state.apply {
                         fetchPage = { index ->
                             if (index == 0) page else null

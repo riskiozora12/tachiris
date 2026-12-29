@@ -774,14 +774,17 @@ class MangaViewModel(
                     defaultCategory != null -> {
                         val result = updateManga.awaitUpdateFavorite(manga.id, true)
                         if (!result) return@launch
-                        moveMangaToCategory(defaultCategory)
+                        val existingIds = getMangaCategoryIds(manga).filter { it != 0L }
+                        moveMangaToCategory((existingIds + defaultCategory.id).distinct())
                     }
 
                     // Automatic 'Default' or no categories
                     defaultCategoryId == 0L || categories.isEmpty() -> {
                         val result = updateManga.awaitUpdateFavorite(manga.id, true)
                         if (!result) return@launch
-                        moveMangaToCategory(null)
+                        // Keep old categories on re-add; only clear when there were none
+                        val existingIds = getMangaCategoryIds(manga).filter { it != 0L }
+                        if (existingIds.isEmpty()) moveMangaToCategory(null)
                     }
 
                     // Choose a category
@@ -891,7 +894,7 @@ class MangaViewModel(
     }
 
     private fun moveMangaToCategory(categoryIds: List<Long>) {
-        viewModelScope.launch {
+        appScope.launch {
             setMangaCategories.await(mangaId, categoryIds)
         }
     }
@@ -1276,7 +1279,17 @@ class MangaViewModel(
     private fun downloadNewChapters(chapters: List<Chapter>) {
         appScope.launch {
             val manga = successState?.manga ?: return@launch
-            val chaptersToDownload = filterChaptersForDownload.await(manga, chapters)
+            var chaptersToDownload = filterChaptersForDownload.await(manga, chapters)
+            // P22-DL-02: merged auto-download must respect each entry's
+            // downloadChapters flag, like library update and sync do.
+            // Manual chapter selection (downloadChapters) is unaffected.
+            val mergedEntries = successState?.mergedData?.entries
+            if (!mergedEntries.isNullOrEmpty()) {
+                val downloadableMangaIds = mergedEntries
+                    .filter { it.downloadChapters }
+                    .mapTo(mutableSetOf()) { it.mangaId }
+                chaptersToDownload = chaptersToDownload.filter { it.mangaId in downloadableMangaIds }
+            }
 
             if (chaptersToDownload.isNotEmpty() /* SY --> */ && !manga.isEhBasedManga() /* SY <-- */) {
                 downloadChapters(chaptersToDownload)
@@ -1467,10 +1480,12 @@ class MangaViewModel(
         val mdManga = manga.takeIf { it.source in mangaDexSourceIds }
             ?: mergedData?.manga?.values?.find { it.source in mangaDexSourceIds }
             ?: throw IllegalArgumentException("Could not create initial track")
-        val track = trackerManager.mdList.createInitialTracker(manga, mdManga)
+        // P22-TRK-03: virtual UNFOLLOWED row for display only. Persisting
+        // it made unregister non-permanent and counted untracked manga as
+        // tracked; the row is inserted only when the user picks a status
+        // (updateRemote upserts).
+        return trackerManager.mdList.createInitialTracker(manga, mdManga)
             .toDomainTrack(false)!!
-        upsertTrack.await(track)
-        return getTracks.await(mangaId).first { it.trackerId == trackerManager.mdList.id }
     }
     // SY <--
 

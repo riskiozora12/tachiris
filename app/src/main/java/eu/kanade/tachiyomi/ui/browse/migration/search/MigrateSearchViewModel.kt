@@ -23,7 +23,7 @@ import tachiyomi.domain.source.service.SourceManager
 @AssistedInject
 class MigrateSearchViewModel(
     @Assisted val mangaId: Long,
-    sourcePreferences: SourcePreferences,
+    private val sourcePreferences: SourcePreferences,
     extensionManager: ExtensionManager,
     networkToLocalManga: NetworkToLocalManga,
     getManga: GetManga,
@@ -52,12 +52,13 @@ class MigrateSearchViewModel(
         fun create(mangaId: Long): MigrateSearchViewModel
     }
 
-    private val migrationSources by lazy { sourcePreferences.migrationSources.get() }
+    private val migrationSources get() = sourcePreferences.migrationSources.get()
 
     override val sortComparator = { map: Map<Source, SearchItemResult> ->
+        val index = migrationSources.withIndex().associate { it.value to it.index }
         compareBy<Source>(
             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
-            { migrationSources.indexOf(it.id) },
+            { index[it.id] ?: Int.MAX_VALUE },
         )
     }
 
@@ -75,6 +76,10 @@ class MigrateSearchViewModel(
     }
 
     override suspend fun getEnabledSources(): List<Source> {
-        return migrationSources.mapNotNull { sourceManager.get(it) }
+        // Revalidate against hidden/disabled/language state at search time (P21-GS-06):
+        // a source hidden since it was picked (e.g. EH/EXH turned off) is not searched.
+        val visible = sourceManager.getVisibleSources().associateBy { it.id }
+        val enabled = super.getEnabledSources().mapTo(mutableSetOf()) { it.id }
+        return migrationSources.mapNotNull { visible[it] }.filter { it.id in enabled }
     }
 }

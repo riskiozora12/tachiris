@@ -149,6 +149,20 @@ data object SettingsSecurityScreen : SearchableSettings {
                             currentHash = pinHash,
                             onDismissRequest = { dialogOpen = false },
                             onSave = { newPin ->
+                                val firstPin = pinHash.isEmpty() && newPin != null
+                                securityPreferences.pinLockHash.set(
+                                    if (newPin == null) "" else PinLock.hash(newPin),
+                                )
+                                if (firstPin) {
+                                    // P22 D22-3: a new PIN must not inherit a stale
+                                    // biometric-era schedule (lock_never, narrow
+                                    // days/times) that makes it practically never
+                                    // asked, and it must lock on the next resume.
+                                    securityPreferences.lockAppAfter.set(0)
+                                    securityPreferences.authenticatorDays.set(0x7F)
+                                    securityPreferences.authenticatorTimeRanges.set(emptySet())
+                                    SecureActivityDelegate.requireUnlock = true
+                                }
                                 dialogOpen = false
                                 scope.launch {
                                     // Setting the first PIN needs re-authentication;

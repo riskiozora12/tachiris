@@ -52,3 +52,56 @@ internal fun SyncPreferences.settleMergeAnswer(outcome: ApplyOutcome, fullReques
     settings?.let(::setSyncedSettings)
     fullSyncRequested.set(fullRequested)
 }
+
+/** Section names owed a full sync because their delta arrived while disabled (P21-SYNC-01). */
+internal fun unappliedSections(
+    backup: eu.kanade.tachiyomi.data.backup.models.Backup,
+    options: eu.kanade.domain.sync.models.SyncSettings,
+    plan: DeletionPlan?,
+): Set<String> = buildSet {
+    if (!options.libraryEntries && backup.backupManga.isNotEmpty()) add("libraryEntries")
+    if (backup.backupManga.isNotEmpty()) {
+        if (!options.chapters && backup.backupManga.any { it.chapters.isNotEmpty() }) add("chapters")
+        if (!options.tracking && backup.backupManga.any { it.tracking.isNotEmpty() }) add("tracking")
+        if (!options.history && backup.backupManga.any { it.history.isNotEmpty() }) add("history")
+        if (!options.categories && backup.backupManga.any { it.categories.isNotEmpty() }) add("categories")
+        if (!options.customInfo && backup.backupManga.any { it.flatMetadata != null || it.customStatus != 0 }) {
+            add("customInfo")
+        }
+        if (!options.readEntries && backup.backupManga.any { m -> m.chapters.any { it.read } }) add("readEntries")
+    }
+    if (!options.categories && backup.backupCategories.isNotEmpty()) add("categories")
+    if (!options.appSettings && backup.backupPreferences.isNotEmpty()) add("appSettings")
+    if (!options.sourceSettings && backup.backupSourcePreferences.isNotEmpty()) add("sourceSettings")
+    if (!options.extensionStores && backup.backupExtensionStores.isNotEmpty()) add("extensionStores")
+    if (!options.savedSearches && backup.backupSavedSearches.isNotEmpty()) add("savedSearches")
+    if (!options.sourceCategories && (backup.backupSourceCategories.isNotEmpty() || backup.items.isNotEmpty())) {
+        add("sourceCategories")
+    }
+    if (plan != null) {
+        if (!options.libraryEntries && plan.manga.isNotEmpty()) add("libraryEntries")
+        if (!options.chapters && plan.chapters.isNotEmpty()) add("chapters")
+        if (!options.history && plan.history.isNotEmpty()) add("history")
+        if (!options.categories && plan.categories.isNotEmpty()) add("categories")
+        if (!options.sourceCategories && plan.sourceCategories.isNotEmpty()) add("sourceCategories")
+        plan.skippedKinds.forEach { add("unknown:$it") }
+        if (plan.unreadable > 0) add("unknown:unreadable")
+    }
+}
+
+internal fun syncSectionEnabled(section: String, options: eu.kanade.domain.sync.models.SyncSettings): Boolean =
+    when (section) {
+        "libraryEntries" -> options.libraryEntries
+        "categories" -> options.categories
+        "chapters" -> options.chapters
+        "tracking" -> options.tracking
+        "history" -> options.history
+        "appSettings" -> options.appSettings
+        "extensionStores" -> options.extensionStores
+        "sourceSettings" -> options.sourceSettings
+        "customInfo" -> options.customInfo
+        "readEntries" -> options.readEntries
+        "savedSearches" -> options.savedSearches
+        "sourceCategories" -> options.sourceCategories
+        else -> false
+    }

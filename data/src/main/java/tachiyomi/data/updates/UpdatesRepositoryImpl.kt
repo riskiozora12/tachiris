@@ -49,7 +49,7 @@ class UpdatesRepositoryImpl(
             includedCategories = emptyList(),
             excludedEmpty = true,
             excludedCategories = emptyList(),
-        ).awaitAsList().map(::mapUpdatesView)
+        ).awaitAsList().distinctBy { it.chapterId }.map(::mapUpdatesView)
     }
 
     override fun subscribeAll(
@@ -111,12 +111,14 @@ class UpdatesRepositoryImpl(
         return if (read) {
             database.updatesViewQueries.getReadUpdates(
                 after = after,
+                until = kotlin.time.Clock.System.now() + kotlin.time.Duration.parse("1d"),
                 limit = limit,
                 mapper = ::mapUpdatesWithRelations,
             )
         } else {
             database.updatesViewQueries.getUnreadUpdates(
                 after = after,
+                until = kotlin.time.Clock.System.now() + kotlin.time.Duration.parse("1d"),
                 limit = limit,
                 mapper = ::mapUpdatesWithRelations,
             )

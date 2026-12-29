@@ -129,7 +129,7 @@ class LibraryQuery(
                 WHERE ME.merge_id IN (SELECT id FROM manga WHERE $libraryFilter)
                 -- SQLite CASE evaluates lazily: with an empty excluded_scanlator table the
                 -- json_each branch is never touched at all
-                AND CASE WHEN EXISTS (SELECT 1 FROM excluded_scanlator)
+                AND CASE WHEN EXISTS (SELECT 1 FROM excluded_scanlator ES0 WHERE ES0.manga_id = chapter.manga_id)
                     THEN EXISTS (
                         SELECT 1
                         FROM json_each(iif(json_array_length(chapter.remote_scanlators) = 0, '[""]', chapter.remote_scanlators)) S
@@ -147,7 +147,7 @@ class LibraryQuery(
                 -- scanlators need the chapters to leave theirs out
                 -- Table-level gate: without any excluded scanlator the plain max() branch is
                 -- taken and the json_each branch is never evaluated
-                CASE WHEN EXISTS (SELECT 1 FROM excluded_scanlator)
+                CASE WHEN EXISTS (SELECT 1 FROM excluded_scanlator ES0 WHERE ES0.manga_id = M.id)
                 THEN (
                     SELECT max(history.read_at)
                     FROM history
@@ -156,7 +156,7 @@ class LibraryQuery(
                     WHERE history.manga_id = M.id
                     AND                     EXISTS (
                         SELECT 1
-                        FROM json_each(iif(json_array_length(chapter.remote_scanlators) = 0, '[""]', chapter.remote_scanlators)) S
+                        FROM json_each((CASE WHEN json_valid(chapter.remote_scanlators) AND json_type(chapter.remote_scanlators) = 'array' AND json_array_length(chapter.remote_scanlators) > 0 THEN chapter.remote_scanlators ELSE '[""]' END)) S
                         WHERE S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = chapter.manga_id)
                     )
                 )
@@ -178,10 +178,10 @@ class LibraryQuery(
                 WHERE chapter.manga_id IN (SELECT id FROM manga WHERE $libraryFilter)
                 -- SQLite CASE evaluates lazily: with an empty excluded_scanlator table the
                 -- json_each branch is never touched at all
-                AND CASE WHEN EXISTS (SELECT 1 FROM excluded_scanlator)
+                AND CASE WHEN EXISTS (SELECT 1 FROM excluded_scanlator ES0 WHERE ES0.manga_id = chapter.manga_id)
                     THEN EXISTS (
                         SELECT 1
-                        FROM json_each(iif(json_array_length(chapter.remote_scanlators) = 0, '[""]', chapter.remote_scanlators)) S
+                        FROM json_each((CASE WHEN json_valid(chapter.remote_scanlators) AND json_type(chapter.remote_scanlators) = 'array' AND json_array_length(chapter.remote_scanlators) > 0 THEN chapter.remote_scanlators ELSE '[""]' END)) S
                         WHERE S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = chapter.manga_id)
                     )
                     ELSE 1 END
@@ -210,7 +210,7 @@ class LibraryQuery(
                     JOIN chapter
                     ON chapter.id = history.chapter_id
                     WHERE history.manga_id IN (SELECT merged_entry.manga_id FROM merged_entry WHERE merged_entry.merge_id = M.id)
-                    AND CASE WHEN EXISTS (SELECT 1 FROM excluded_scanlator)
+                    AND CASE WHEN EXISTS (SELECT 1 FROM excluded_scanlator ES0 WHERE ES0.manga_id = chapter.manga_id)
                         THEN EXISTS (
                             SELECT 1
                             FROM json_each(iif(json_array_length(chapter.remote_scanlators) = 0, '[""]', chapter.remote_scanlators)) S

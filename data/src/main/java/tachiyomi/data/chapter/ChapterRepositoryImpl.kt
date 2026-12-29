@@ -22,6 +22,7 @@ import tachiyomi.domain.chapter.model.ChapterSummary
 import tachiyomi.domain.chapter.model.ChapterThumbnail
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.chapter.model.ContentAccess
+import tachiyomi.domain.chapter.model.toChapterNumber
 import tachiyomi.domain.chapter.repository.ChapterRepository
 import kotlin.time.Instant
 
@@ -182,6 +183,20 @@ class ChapterRepositoryImpl(
                 mapper = ::mapChapter,
             )
             .awaitAsList()
+    }
+
+    override suspend fun getChapterDatesByMangaId(mangaId: Long): List<Pair<Instant?, Instant>> {
+        return database.chapterQueries
+            .getChapterDatesByMangaId(mangaId) { dateUpload, dateFetch -> dateUpload to dateFetch }
+            .awaitAsList()
+    }
+
+    override suspend fun getReadChapterNumbersByMangaId(mangaId: Long): Set<Double> {
+        return database.chapterQueries
+            .getReadChapterNumbersByMangaId(mangaId)
+            .awaitAsList()
+            .map { it.toChapterNumber() }
+            .filterTo(HashSet()) { it >= 0 }
     }
 
     // SY -->

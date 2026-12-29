@@ -55,6 +55,7 @@ fun GlobalSearchScreen(
     onSearchRecent: (String) -> Unit = {},
     onClearRecentSearches: () -> Unit = {},
     onClearExtensionFilter: () -> Unit = {},
+    onStopSearch: () -> Unit = {},
     // SY <--
 ) {
     Scaffold(

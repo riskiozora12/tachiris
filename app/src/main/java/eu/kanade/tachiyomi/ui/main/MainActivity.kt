@@ -232,6 +232,9 @@ class MainActivity : BaseActivity() {
     // To be checked by splash screen. If true then splash screen will be removed.
     var ready = false
 
+    // Splash bound counts from activity creation, not from after setComposeContent (P21-COLD-06).
+    private val launchStartMillis = System.currentTimeMillis()
+
     private var navigator: Navigator? = null
 
     private val assistContentManager = AssistContentManager()
@@ -291,6 +294,12 @@ class MainActivity : BaseActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Duplicate launcher activity: finish before inject/warm-up pay for construction (P21-COLD-07).
+        if (!isTaskRoot) {
+            super.onCreate(savedInstanceState)
+            finish()
+            return
+        }
         graph.inject(this)
         widgetManager.init(lifecycleScope)
         val isLaunch = savedInstanceState == null
@@ -299,10 +308,14 @@ class MainActivity : BaseActivity() {
         // Item 3/S3: the three heavy singletons above are Lazy now. Resolve them off the main
         // thread so their construction never competes with the first paint; any first UI access
         // simply joins the running or finished resolution (Metro double-checks singletons).
-        // D18-1 (cold-start): warm up in parallel, not sequentially.
-        lifecycleScope.launch(Dispatchers.Default) { downloadCache.value }
-        lifecycleScope.launch(Dispatchers.Default) { chapterCache.value }
-        lifecycleScope.launch(Dispatchers.Default) { extensionManager.value }
+        lifecycleScope.launch(Dispatchers.Default) {
+            // Library caches only warm for a plain library start (P21-COLD-03).
+            if (initialRoute() is HomeRoute) {
+                downloadCache.value
+                chapterCache.value
+            }
+            extensionManager.value
+        }
         // SY <--
 
         // Prevent splash screen showing up on configuration changes
@@ -316,7 +329,13 @@ class MainActivity : BaseActivity() {
         lifecycleScope.launch {
             // SY -->
             val migrated = Migrator.awaitAndRelease()
-            if (isLaunch) didMigration.value = migrated
+            // P22-ONB-03: persist the pending What's New instead of an in-memory
+            // one-shot gated on isLaunch, so rotation/process death before the
+            // dialog is dismissed cannot lose the announcement forever.
+            if (migrated) {
+                preferences.whatsNewPendingVersion.set(BuildConfig.VERSION_CODE)
+                didMigration.value = true
+            }
             // SY <--
             isAppMigrating.value = false
         }
@@ -363,7 +382,13 @@ class MainActivity : BaseActivity() {
         setComposeContent {
             val appMigrating by isAppMigrating.collectAsState()
             val databaseMigrating by databaseRepository.isMigrating.collectAsState()
+            val databaseOpen by databaseRepository.isOpen.collectAsState()
             val migrating = appMigrating || databaseMigrating
+            if (!databaseOpen && !migrating) {
+                // Migration state not known yet: hold on splash instead of composing
+                // Library and then swapping to the migrating screen (P21-COLD-04).
+                return@setComposeContent
+            }
             var migratingSince by remember { mutableStateOf(if (migrating) TimeSource.Monotonic.markNow() else null) }
             LaunchedEffect(migrating) {
                 val since = migratingSince
@@ -414,7 +439,7 @@ class MainActivity : BaseActivity() {
                 )
             }
 
-            val navigator = rememberNavigator(HomeRoute)
+            val navigator = rememberNavigator(initialRoute())
             val twoPaneStrategy = rememberTwoPaneSettingsSceneStrategy<NavKey>()
             val overlaySheetSceneStrategy = rememberOverlaySheetSceneStrategy<NavKey>()
             val resultEventBus = rememberResultEventBus()
@@ -576,13 +601,23 @@ class MainActivity : BaseActivity() {
             var showChangelog by rememberSaveable { mutableStateOf(false) }
             // SY -->
             val didMigration by didMigration.collectAsState()
-            LaunchedEffect(didMigration) {
-                if (didMigration && preferences.shownOnboardingFlow.get() && !BuildConfig.DEBUG && !isBenchmarkBuildType) showChangelog = true
+            val whatsNewPending by preferences.whatsNewPendingVersion.collectAsState()
+            LaunchedEffect(didMigration, whatsNewPending) {
+                if ((didMigration || whatsNewPending != 0) && preferences.shownOnboardingFlow.get() &&
+                    !BuildConfig.DEBUG && !isBenchmarkBuildType
+                ) {
+                    showChangelog = true
+                }
             }
             // SY <--
             if (showChangelog) {
                 // SY -->
-                WhatsNewDialog(onDismissRequest = { showChangelog = false })
+                WhatsNewDialog(
+                    onDismissRequest = {
+                        showChangelog = false
+                        preferences.whatsNewPendingVersion.set(0)
+                    },
+                )
                 // SY <--
             }
 
@@ -608,9 +643,8 @@ class MainActivity : BaseActivity() {
             // SY <--
         }
 
-        val startTime = System.currentTimeMillis()
         splashScreen?.setKeepOnScreenCondition {
-            val elapsed = System.currentTimeMillis() - startTime
+            val elapsed = System.currentTimeMillis() - launchStartMillis
             elapsed <= SPLASH_MIN_DURATION || (!ready && elapsed <= SPLASH_MAX_DURATION)
         }
         setSplashScreenExitAnimation(splashScreen)
@@ -783,6 +817,35 @@ class MainActivity : BaseActivity() {
                 activityAnim.start()
                 splashAnim.start()
             }
+        }
+    }
+
+    /** Route the first composition should build, from the launch intent (P21-COLD-03). */
+    private fun initialRoute(): androidx.navigation3.runtime.NavKey {
+        if (!preferences.shownOnboardingFlow.get()) return OnboardingRoute
+        return when (intent.action) {
+            Constants.SHORTCUT_UPDATES -> HomeRoute("updates")
+            Constants.SHORTCUT_HISTORY -> HomeRoute("history")
+            Constants.SHORTCUT_SOURCES, Constants.SHORTCUT_EXTENSIONS -> HomeRoute("browse")
+            Constants.SHORTCUT_DOWNLOADS -> HomeRoute("more")
+            Intent.ACTION_SEARCH, Intent.ACTION_SEND, "com.google.android.gms.actions.SEARCH_ACTION" -> {
+                val query = intent.getStringExtra(SearchManager.QUERY) ?: intent.getStringExtra(Intent.EXTRA_TEXT)
+                if (!query.isNullOrEmpty()) DeepLinkRoute(query) else HomeRoute()
+            }
+            INTENT_SEARCH -> {
+                val query = intent.getStringExtra(INTENT_SEARCH_QUERY)
+                if (!query.isNullOrEmpty()) {
+                    GlobalSearchRoute(query, intent.getStringExtra(INTENT_SEARCH_FILTER))
+                } else {
+                    HomeRoute()
+                }
+            }
+            Intent.ACTION_VIEW -> when {
+                intent.data.toString().endsWith(".tachibk") -> RestoreBackupRoute(intent.data.toString())
+                intent.isAddExtensionStoreIntent() -> ExtensionStoresRoute
+                else -> HomeRoute()
+            }
+            else -> HomeRoute()
         }
     }
 

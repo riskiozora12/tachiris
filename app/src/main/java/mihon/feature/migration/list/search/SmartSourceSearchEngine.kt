@@ -58,12 +58,13 @@ class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngin
         val deepQueries = SmartMigrationMatcher.queryVariants(knownTitles, deep = true)
             .filterNot { it in basicQueries }
         val candidates = linkedMapOf<String, Manga>()
+        val scoreCache = HashMap<String, Double>()
         // Exact/alias/stripped queries first. Truncated and core-keyword
         // queries run immediately in deep mode, otherwise only as a
         // fallback when nothing plausible was found at all.
         for ((index, query) in (basicQueries + deepQueries).withIndex()) {
             if (!deep && index == basicQueries.size && candidates.isNotEmpty()) {
-                val decision = SmartMigrationMatcher.classify(scoredCandidates(knownTitles, candidates.values))
+                val decision = SmartMigrationMatcher.classify(scoredCandidates(knownTitles, candidates.values, scoreCache))
                 if (decision is SmartMigrationMatcher.Decision.Doubtful<*>) break
             }
             val builtQuery = if (!extraParams.isNullOrBlank()) "$query $extraParams" else query
@@ -81,14 +82,14 @@ class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngin
             for (result in results) {
                 candidates.putIfAbsent(result.url, result.toDomainManga(source.id))
             }
-            val decision = SmartMigrationMatcher.classify(scoredCandidates(knownTitles, candidates.values))
+            val decision = SmartMigrationMatcher.classify(scoredCandidates(knownTitles, candidates.values, scoreCache))
             if (decision is SmartMigrationMatcher.Decision.Auto<*>) {
                 @Suppress("UNCHECKED_CAST")
                 val auto = decision as SmartMigrationMatcher.Decision.Auto<Manga>
                 return SmartSearchResult.Auto(auto.item, auto.score)
             }
         }
-        val scored = scoredCandidates(knownTitles, candidates.values)
+        val scored = scoredCandidates(knownTitles, candidates.values, scoreCache)
         val withCovers = if (coverHash != null && candidateCoverHash != null &&
             SmartMigrationMatcher.classify(scored) !is SmartMigrationMatcher.Decision.Auto<*>
         ) {
@@ -156,12 +157,14 @@ class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngin
     private fun scoredCandidates(
         knownTitles: List<String>,
         candidates: Collection<Manga>,
+        scoreCache: MutableMap<String, Double> = HashMap(),
     ): List<Pair<Manga, Double>> {
+        // Scores are cumulative across query variants; cache per candidate (P23-PERF-04)
         return candidates.map { candidate ->
-            // A candidate whose own alternative titles include the original
-            // title is the same series even if its display title differs.
-            val score = (listOf(candidate.title) + candidate.altTitles)
-                .maxOf { SmartMigrationMatcher.score(knownTitles, it) }
+            val score = scoreCache.getOrPut(candidate.url) {
+                (listOf(candidate.title) + candidate.altTitles)
+                    .maxOf { SmartMigrationMatcher.score(knownTitles, it) }
+            }
             candidate to score
         }
     }

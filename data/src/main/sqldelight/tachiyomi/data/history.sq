@@ -65,8 +65,14 @@ SELECT manga_id, id, :readAt, :readDuration
 FROM chapter
 WHERE id = :chapterId
 ON CONFLICT(chapter_id) DO UPDATE SET
-    read_at = excluded.read_at,
-    read_duration = read_duration + excluded.read_duration;
+    -- P22 D22-DB-4: never move read_at backwards or let a clock jump
+    -- subtract from the accumulated duration.
+    read_at = CASE
+        WHEN excluded.read_at IS NULL THEN read_at
+        WHEN read_at IS NULL THEN excluded.read_at
+        ELSE max(read_at, excluded.read_at)
+    END,
+    read_duration = read_duration + max(0, excluded.read_duration);
 
 getReadDuration:
 SELECT coalesce(sum(read_duration), 0)

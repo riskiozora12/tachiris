@@ -165,6 +165,11 @@ class BackupCreator(
             val outputFile = if (password == null || password.isEmpty()) {
                 tmp
             } else {
+                // One extra copy at a time, with a free-space check first (P21-BK-09).
+                val usable = context.cacheDir.usableSpace
+                if (usable in 1 until tmp.length() * 2 + 1024 * 1024) {
+                    throw IllegalStateException("Not enough free space to encrypt the backup")
+                }
                 val encrypted = File.createTempFile("backup-enc-", ".tachibk", context.cacheDir)
                     .also { encryptedTempFile = it }
                 tmp.inputStream().use { input ->
@@ -172,14 +177,9 @@ class BackupCreator(
                         BackupEncryption.encrypt(input, output, password)
                     }
                 }
-                val verify = File.createTempFile("backup-verify-", ".tachibk", context.cacheDir)
-                    .also { verifyTempFile = it }
-                encrypted.inputStream().use { input ->
-                    FileOutputStream(verify).use { output ->
-                        BackupEncryption.decrypt(input, output, password)
-                    }
-                }
-                backupFileValidator.validate(Uri.fromFile(verify))
+                tmp.delete()
+                // Validate the encrypted file directly; no decrypted verify copy.
+                backupFileValidator.validate(Uri.fromFile(encrypted), password)
                 encrypted
             }
             // SY <--
@@ -299,10 +299,10 @@ class BackupCreator(
         return categoriesBackupCreator()
     }
 
-    fun backupMangas(mangas: List<Manga>, options: BackupOptions): Flow<BackupManga> {
+    fun backupMangas(mangas: List<Manga>, options: BackupOptions, categoryOrderById: Map<Long, Long>? = null): Flow<BackupManga> {
         if (!options.libraryEntries) return emptyFlow()
 
-        return mangaBackupCreator(mangas, options)
+        return mangaBackupCreator(mangas, options, categoryOrderById)
     }
 
     suspend fun backupSources(sourceIds: Set<Long>): List<BackupSource> {

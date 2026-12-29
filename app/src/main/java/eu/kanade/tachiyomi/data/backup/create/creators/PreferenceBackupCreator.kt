@@ -76,7 +76,7 @@ class PreferenceBackupCreator(
             // choices in BACKUP_APP_STATE_KEYS (disabled stores, hidden
             // extensions, BK2-02); SensitivePreferenceKeys allows exactly
             // those app-state keys through, on create and restore alike.
-            .filterKeys { !SensitivePreferenceKeys.isDenied(it) }
+            .filterKeys { !SensitivePreferenceKeys.isDenied(it) && !it.startsWith("wallpaper_photo_") }
             // SY <--
             .mapNotNull { (key, value) ->
                 when (value) {

@@ -325,10 +325,17 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             LogcatLogger.install(AndroidLogcatLogger(LogPriority.VERBOSE))
         }*/
 
+        // P22 D22-5: migrations start before anything that reads/writes the
+        // data they may change, and sync-on-start waits for them. Periodic
+        // workers scheduled by an older version gate on Migrator in doWork.
+        initializeMigrator()
         pendingTombstones.dropWhenServerChanges(scope)
         val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
         if (syncPreferences.isSyncEnabled() && syncTriggerOpt.syncOnAppStart) {
-            SyncDataJob.startNow(this@App)
+            scope.launch {
+                Migrator.await()
+                SyncDataJob.startNow(this@App)
+            }
         }
         // SY <--
 
@@ -338,8 +345,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // idle/charging gate at run time and retries instead of rewriting the DB while the user
         // reads.
         DatabaseMaintenanceWorker.setupTask(this@App)
-
-        initializeMigrator()
     }
 
     // SY -->
@@ -416,14 +421,16 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             },
             // SY -->
             appliedMigrationVersions = appliedVersions,
-            // SY <--
-            // SY -->
-            // Library backup on the first launch after an update. It reads
-            // through the repositories, so it cannot promise to precede the
-            // schema migration; the raw pre-migration copy is taken in
-            // snapshotPreUpdateDatabase before the graph is injected.
-            beforeMigrations = if (oldVersion in 1 until BuildConfig.VERSION_CODE) {
-                { createPreUpdateBackup(oldVersion) }
+            // Snapshot the library before the first launch after an update
+            // migrates anything; a failed snapshot warns but does not block
+            // the update.
+            // Only when a real migration runs in this range (P21-COLD-01): a plain
+            // versionCode bump must not hold the migrating screen for a full backup.
+            beforeMigrations = if (
+                oldVersion in 1 until BuildConfig.VERSION_CODE &&
+                migrations.any { !it.isAlways && it.version.toInt() in (oldVersion + 1)..BuildConfig.VERSION_CODE }
+            ) {
+                { createPreUpdateBackup() }
             } else {
                 null
             },

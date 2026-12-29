@@ -20,14 +20,15 @@ class BackupFileValidator(
      */
     suspend fun validate(uri: Uri, /* SY --> */ password: CharArray? = null /* SY <-- */): Results {
         val trackerIds = mutableSetOf<Int>()
+        var entryCount = 0
         val backup = try {
-            // SY -->
-            // Decode entries in full, not just tracking: corrupt chapters or
-            // history must be rejected here, before a restore starts.
-            backupDecoder.decodeMetadata(uri, BackupManga.serializer(), password = password) { manga ->
-                // SY <--
+            // Decode every entry in full (P21-BK-05): "valid" must mean restorable,
+            // not just that the tracking field of each entry parses.
+            val metadata = backupDecoder.decodeMetadata(uri, BackupManga.serializer(), password = password) { manga ->
                 manga.tracking.mapTo(trackerIds) { it.syncId }
-            }.backup
+            }
+            entryCount = metadata.entryCount
+            metadata.backup
         } catch (e: Exception) {
             // SY -->
             // Keep the honest password errors unwrapped for the UI
@@ -51,16 +52,37 @@ class BackupFileValidator(
             .sorted()
 
         val missingTrackers = trackerIds
-            .mapNotNull { trackerManager.get(it.toLong()) }
-            .filter { !it.isLoggedIn }
-            .map { it.name }
+            .map { id ->
+                val tracker = trackerManager.get(id.toLong())
+                when {
+                    // Unknown trackers are warned about, not silently orphaned (P21-BK-06).
+                    tracker == null -> "Unknown tracker ($id)"
+                    !tracker.isLoggedIn -> tracker.name
+                    else -> null
+                }
+            }
+            .filterNotNull()
             .sorted()
 
-        return Results(missingSources, missingTrackers)
+        val summary = buildString {
+            appendLine("Manga entries: $entryCount")
+            appendLine("Categories: ${backup.backupCategories.size}")
+            appendLine("Sources: ${backup.backupSources.size}")
+            appendLine("App settings: ${backup.backupPreferences.size}")
+            appendLine("Source settings: ${backup.backupSourcePreferences.size}")
+            appendLine("Extension stores: ${backup.backupExtensionStores.size}")
+            if (backup.backupExtensionStores.isNotEmpty()) {
+                appendLine(backup.backupExtensionStores.joinToString("\n") { "- ${it.name} (${it.indexUrl})" })
+            }
+            appendLine("Saved searches: ${backup.backupSavedSearches.size}")
+            append("Source categories: ${backup.backupSourceCategories.size}")
+        }
+        return Results(missingSources, missingTrackers, summary)
     }
 
     data class Results(
         val missingSources: List<String>,
         val missingTrackers: List<String>,
+        val summary: String = "",
     )
 }

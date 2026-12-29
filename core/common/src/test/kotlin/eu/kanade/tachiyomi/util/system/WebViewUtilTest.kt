@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.util.system
 
 import io.kotest.matchers.shouldBe
+import okhttp3.Headers.Companion.toHeaders
 import org.junit.jupiter.api.Test
 
 class WebViewUtilTest {
@@ -128,4 +129,21 @@ class WebViewUtilTest {
         clientHintProfile(iphone).mobile shouldBe true
     }
     // SY <--
+
+    // P20-WV-03/04 dugaan: lowercase/tablet desktop UA + unsafe headers filtered
+    @Test
+    fun `desktop detection and header filter audit20`() {
+        isDesktopUserAgent("mozilla/5.0 (windows nt 10.0) chrome/120 safari/537.36") shouldBe true
+        isDesktopUserAgent("Mozilla/5.0 (Linux; Android 13; SM-X710) Chrome/120 Safari/537.36") shouldBe true
+        isDesktopUserAgent("Mozilla/5.0 (Linux; Android 13; Pixel 7) Chrome/120 Mobile Safari/537.36") shouldBe false
+        val filtered = mapOf(
+            "Authorization" to "Bearer x",
+            "Connection" to "Upgrade, HTTP2-Settings",
+            "Sec-Fetch-Mode" to "cors",
+            "Available-Dictionary" to "abc",
+            "Accept-Encoding" to "gzip, shared-brotli",
+            "X-Custom" to "1",
+        ).toHeaders().toWebViewHeaders()
+        filtered.keys shouldBe setOf("Authorization", "X-Custom")
+    }
 }

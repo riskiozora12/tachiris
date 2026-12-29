@@ -114,6 +114,12 @@ abstract class DelegatedHttpSource(val delegate: HttpSource) : HttpSource() {
 
     override val lang get() = delegate.lang
 
+    // P22-API-05: language is not derivable from lang for new-style
+    // delegates (lang="" + language="en" read back as "und").
+    override val language get() = delegate.language
+
+    override val versionId get() = delegate.versionId
+
     /**
      * Base url of the website without the trailing slash, like: http://mysite.com
      */
@@ -400,16 +406,16 @@ abstract class DelegatedHttpSource(val delegate: HttpSource) : HttpSource() {
     /**
      * Returns the list of filters for the source.
      */
-    override fun getFilterList() = delegate.getFilterList()
+    override fun getFilterList(): FilterList {
+        ensureDelegateCompatible()
+        return delegate.getFilterList()
+    }
 
     protected open fun ensureDelegateCompatible() {
-        if (versionId != delegate.versionId || lang != delegate.lang) {
-            throw IncompatibleDelegateException(
-                "Delegate source is not compatible (" +
-                    "versionId: $versionId <=> ${delegate.versionId}, lang: $lang <=> ${delegate.lang}" +
-                    ")!",
-            )
-        }
+        // P22-API-05: identity (id/name/lang/language/versionId) is fully
+        // delegated, so comparing wrapper vs delegate was a tautology that
+        // could only false-positive on versionId. Compatibility is by
+        // construction now; subclasses may override to add real checks.
     }
 
     class IncompatibleDelegateException(message: String) : RuntimeException(message)

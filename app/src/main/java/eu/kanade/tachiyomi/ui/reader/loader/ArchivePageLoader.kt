@@ -1,7 +1,6 @@
 package eu.kanade.tachiyomi.ui.reader.loader
 
 import android.content.Context
-import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -20,16 +19,19 @@ import java.io.File
 
 /**
  * Loader used to load a chapter from an archive file.
+ *
+ * Entries are materialised lazily, one page at a time (P21-RC-03): preloading the next
+ * chapter must not extract or load the whole archive before it is read. The reader mode
+ * is captured once, so changing the preference mid-chapter cannot empty the page list.
  */
 internal class ArchivePageLoader(
     private val reader: ArchiveReader,
-    // SY -->
     private val context: Context,
-    private val readerPreferences: ReaderPreferences,
-    // SY <--
+    readerPreferences: ReaderPreferences,
 ) : PageLoader() {
     // SY -->
     private val mutex = Mutex()
+    private val mode = readerPreferences.archiveReaderMode.get()
     private val tmpDir = File(context.externalCacheDir, "reader_${reader.archiveHashCode}")
 
     init {
@@ -62,41 +64,50 @@ internal class ArchivePageLoader(
             }
         }
     }
-    // SY <--
 
     override var isLocal: Boolean = true
 
     override suspend fun getPages(): List<ReaderPage> = reader.useEntries { entries ->
-        // SY -->
-        if (readerPreferences.archiveReaderMode.get() == ReaderPreferences.ArchiveReaderMode.CACHE_TO_DISK) {
-            return DirectoryPageLoader(UniFile.fromFile(tmpDir)!!).getPages()
-        }
-        // SY <--
         entries
             .filter { it.isFile && ImageUtil.isImage(it.name) { reader.getInputStream(it.name)!! } }
             .sortedWith { f1, f2 -> f1.name.compareToCaseInsensitiveNaturalOrder(f2.name) }
             .mapIndexed { i, entry ->
-                // SY -->
-                val imageBytesDeferred: Deferred<ByteArray>? =
-                    when (readerPreferences.archiveReaderMode.get()) {
-                        ReaderPreferences.ArchiveReaderMode.LOAD_INTO_MEMORY -> {
-                            CoroutineScope(Dispatchers.IO).async {
-                                mutex.withLock {
-                                    reader.getInputStream(entry.name)!!.buffered().use { stream ->
-                                        stream.readBytes()
+                val entryName = entry.name
+                var cachedBytes: ByteArray? = null
+                ReaderPage(i).apply {
+                    stream = {
+                        when (mode) {
+                            ReaderPreferences.ArchiveReaderMode.CACHE_TO_DISK -> {
+                                val file = synchronized(lock) {
+                                    tmpDir.mkdirs()
+                                    File(tmpDir, entryName.substringAfterLast("/")).also { out ->
+                                        if (!out.exists()) {
+                                            val tmp = File(tmpDir, out.name + ".tmp")
+                                            tmp.outputStream().use { output ->
+                                                reader.getInputStream(entryName)?.use { it.copyTo(output) }
+                                            }
+                                            if (!tmp.renameTo(out)) {
+                                                tmp.inputStream().use { input ->
+                                                    out.outputStream().use { input.copyTo(it) }
+                                                }
+                                                tmp.delete()
+                                            }
+                                        }
                                     }
                                 }
+                                file.inputStream()
                             }
+                            ReaderPreferences.ArchiveReaderMode.LOAD_INTO_MEMORY -> {
+                                val bytes = synchronized(lock) {
+                                    cachedBytes ?: reader.getInputStream(entryName)!!.buffered().use {
+                                        it.readBytes()
+                                    }.also { cachedBytes = it }
+                                }
+                                bytes.copyOf().inputStream()
+                            }
+                            else -> reader.getInputStream(entryName)!!
                         }
-
-                        else -> null
                     }
-                val imageBytes by lazy { runBlocking { imageBytesDeferred?.await() } }
-                // SY <--
-                ReaderPage(i).apply {
-                    // SY -->
-                    stream = { imageBytes?.copyOf()?.inputStream() ?: reader.getInputStream(entry.name)!! }
-                    // SY <--
                     status = Page.State.Ready
                 }
             }

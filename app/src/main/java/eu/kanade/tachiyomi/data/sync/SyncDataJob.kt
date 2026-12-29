@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.sync
 
+import mihon.core.migration.Migrator
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -23,6 +24,7 @@ import eu.kanade.tachiyomi.data.backup.create.BackupCreator
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
+import eu.kanade.tachiyomi.util.system.PeriodicScheduleGuard
 import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.system.isPendingOrRunning
 import eu.kanade.tachiyomi.util.system.isRunning
@@ -179,9 +181,12 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
             return context.workManager.isRunning(TAG_JOB)
         }
 
-        fun setupTask(context: Context, prefInterval: Int? = null) {
+        fun setupTask(context: Context, prefInterval: Int? = null, force: Boolean = false) {
             val syncPreferences = context.appGraph.syncPreferences
             val interval = prefInterval ?: syncPreferences.syncInterval.get()
+            val lastSchedule = PeriodicScheduleGuard.signaturePref(context.appGraph.preferenceStore, TAG_AUTO)
+            val signature = if (interval > 0) "${interval}m|10m|connected" else ""
+            if (!PeriodicScheduleGuard.shouldEnqueue(lastSchedule, signature, force)) return
 
             if (interval > 0) {
                 val request = PeriodicWorkRequestBuilder<SyncDataJob>(
@@ -199,6 +204,7 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
             } else {
                 context.workManager.cancelUniqueWork(TAG_AUTO)
             }
+            PeriodicScheduleGuard.markEnqueued(lastSchedule, signature)
         }
 
         @Volatile private var lastTriggerAt = 0L
@@ -234,7 +240,7 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
 
                     // Re-enqueue cancelled scheduled work
                     if (it.tags.contains(TAG_AUTO)) {
-                        setupTask(context)
+                        setupTask(context, force = true)
                     }
                 }
         }

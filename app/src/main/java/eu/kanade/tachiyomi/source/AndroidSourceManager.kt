@@ -109,9 +109,34 @@ class AndroidSourceManager(
                     }
 
                     extensions.forEach { extension ->
-                        extension.sources/* SY --> */.mapNotNull { it.toInternalSource() } /* SY <-- */.forEach {
-                            mutableMap[it.id] = it
-                            registerStubSource(StubSource.from(it))
+                        // P22-API-08: one source whose id/name/lang getter
+                        // throws must not kill this collector and freeze the
+                        // whole registry until restart. Skip it, log the
+                        // package, keep collecting.
+                        extension.sources.forEach { rawSource ->
+                            try {
+                                val source = rawSource.toInternalSource() ?: return@forEach
+                                if (mutableMap.containsKey(source.id) &&
+                                    source.id !in listOf(LocalSource.ID, EH_SOURCE_ID, EXH_SOURCE_ID, MERGED_SOURCE_ID)
+                                ) {
+                                    // P22-API-D2: duplicate source id, last wins but say so.
+                                    xLogD(
+                                        "Duplicate source id %s (%s) from %s replaces earlier registration",
+                                        source.id,
+                                        source.name,
+                                        extension.pkgName,
+                                    )
+                                }
+                                mutableMap[source.id] = source
+                                registerStubSource(StubSource.from(source))
+                            } catch (e: Throwable) {
+                                if (e is kotlinx.coroutines.CancellationException) throw e
+                                xLogD(
+                                    "Skipping source from %s that failed to register: %s",
+                                    extension.pkgName,
+                                    e.toString(),
+                                )
+                            }
                         }
                     }
                     sourcesMapFlow.value = mutableMap
@@ -231,10 +256,16 @@ class AndroidSourceManager(
         scope.launch {
             val dbSource = sourceRepository.getStubSource(source.id)
             if (dbSource == source) return@launch
-            sourceRepository.upsertStubSource(source.id, source.language, source.name)
-            if (dbSource != null) {
-                downloadManager.value.renameSource(dbSource, source)
+            // P22-DL-D05: rename the download folder BEFORE updating the
+            // stub row. Previously the row was updated first, so a failed
+            // folder rename (SAF hiccup) lost the old name forever and
+            // orphaned every download under it. renameSource reports
+            // success; on failure keep the old stub so the next launch
+            // retries with the old name still known.
+            if (dbSource != null && !downloadManager.value.renameSource(dbSource, source)) {
+                return@launch
             }
+            sourceRepository.upsertStubSource(source.id, source.language, source.name)
         }
     }
 

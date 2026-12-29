@@ -10,6 +10,12 @@ import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import java.io.ByteArrayInputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import logcat.LogPriority
 import okhttp3.Headers
 import tachiyomi.core.common.util.system.logcat
@@ -75,7 +81,7 @@ object WebViewUtil {
     fun getVersion(context: Context): String {
         val webView = WebView.getCurrentWebViewPackage() ?: return "how did you get here?"
         val pm = context.packageManager
-        val label = webView.applicationInfo!!.loadLabel(pm)
+        val label = webView.applicationInfo?.loadLabel(pm) ?: webView.packageName
         val version = webView.versionName
         return "$label $version"
     }
@@ -124,6 +130,63 @@ suspend fun WebView.hasCloudflareChallengeMarkers(): Boolean = suspendCancellabl
             "||(document.body&&document.body.textContent.slice(0,200000).includes('Ray ID is'));})()",
     ) { result ->
         if (continuation.isActive) continuation.resume(result == "true")
+}
+
+suspend fun WebView.getHtml(): String = withTimeoutOrNull(3_000) { // D20-WV-6 timeout/cancel/null
+    suspendCancellableCoroutine { cont ->
+        evaluateJavascript("document.documentElement.outerHTML") { html ->
+            if (cont.isActive) cont.resume(html.orEmpty())
+        }
+    }
+}.orEmpty()
+
+/**
+ * P20-WV-02: fetch a same-host GET subresource with source headers (WebView cannot attach
+ * headers to XHR/subresources itself). Same host only; cookies from CookieManager; no logging
+ * of header values. Returns null to let WebView handle it on any doubt/failure.
+ */
+fun interceptSubresourceWithHeaders(
+    request: WebResourceRequest?,
+    headers: Map<String, String>,
+    allowedHost: String?,
+): WebResourceResponse? {
+    if (request == null || request.isForMainFrame || request.method != "GET") return null
+    val uri = request.url
+    if (uri.scheme !in listOf("http", "https")) return null
+    if (allowedHost == null || !uri.host.equals(allowedHost, ignoreCase = true)) return null
+    if (request.requestHeaders.keys.any { it.equals("Range", true) }) return null
+    // Only intercept when there is a custom header beyond UA (avoid changing normal loading)
+    val custom = headers.filterKeys { !it.equals("User-Agent", true) && !it.equals("Cookie", true) }
+    if (custom.isEmpty()) return null
+    return try {
+        val conn = URL(uri.toString()).openConnection() as HttpURLConnection
+        conn.instanceFollowRedirects = false
+        conn.connectTimeout = 15_000; conn.readTimeout = 30_000
+        request.requestHeaders.forEach { (k, v) ->
+            if (!k.equals("Cookie", true) && !k.equals("Accept-Encoding", true)) conn.setRequestProperty(k, v)
+        }
+        custom.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+        headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.let {
+            conn.setRequestProperty("User-Agent", it.value)
+        }
+        CookieManager.getInstance().getCookie(uri.toString())?.let { conn.setRequestProperty("Cookie", it) }
+        val code = conn.responseCode
+        conn.headerFields["Set-Cookie"]?.forEach { CookieManager.getInstance().setCookie(uri.toString(), it) }
+        if (code in 300..399) {
+            // Let WebView follow redirects itself (headers re-applied on next intercept if same host)
+            conn.disconnect(); return null
+        }
+        val stream = if (code >= 400) conn.errorStream else conn.inputStream
+        val bytes = stream?.readBytes() ?: ByteArray(0)
+        val contentType = conn.contentType ?: "application/octet-stream"
+        val mime = contentType.substringBefore(';').trim().ifEmpty { "application/octet-stream" }
+        val charset = contentType.substringAfter("charset=", "").substringBefore(';').trim().ifEmpty { null }
+        val responseHeaders = conn.headerFields.entries
+            .filter { it.key != null && !it.key.equals("Set-Cookie", true) && !it.key.equals("Content-Encoding", true) && !it.key.equals("Content-Length", true) }
+            .associate { it.key to it.value.joinToString(", ") }
+        WebResourceResponse(mime, charset, code, conn.responseMessage ?: "OK", responseHeaders, ByteArrayInputStream(bytes))
+    } catch (_: Exception) {
+        null
     }
 }
 
@@ -207,6 +270,16 @@ fun WebView.setDefaultSettings() {
     }
 
     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+
+    // Follow dark mode so light sites don't glare in a dark app (P23-WV-06)
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+        val night = context.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        WebSettingsCompat.setAlgorithmicDarkeningAllowed(
+            settings,
+            night == android.content.res.Configuration.UI_MODE_NIGHT_YES,
+        )
+    }
 }
 
 /**
@@ -303,12 +376,15 @@ fun Headers.toWebViewHeaders(): Map<String, String> {
 private fun isRequestHeaderSafe(_name: String, _value: String): Boolean {
     val name = _name.lowercase(Locale.ENGLISH)
     val value = _value.lowercase(Locale.ENGLISH)
-    if (name in unsafeHeaderNames || name.startsWith("proxy-")) return false
-    if (name == "connection" && value == "upgrade") return false
+    if (name in unsafeHeaderNames || name.startsWith("proxy-") || name.startsWith("sec-")) return false
+    // D20-WV-3: Connection token list / hop-by-hop tokens, dictionary & encoding negotiation
+    if (name == "connection") return false
+    if (name == "accept-encoding" && ("shared-" in value || "dictionary" in value)) return false
     return true
 }
 private val unsafeHeaderNames = listOf(
     "content-length", "host", "trailer", "te", "upgrade", "cookie2", "keep-alive", "transfer-encoding", "set-cookie",
+    "available-dictionary", "dictionary-id", "use-as-dictionary", "http2-settings",
     // Renderer is killed if it doesn't match the request initiator
     "origin",
 )
@@ -350,11 +426,12 @@ internal fun sanitizedDefaultUserAgent(stored: String, engineChromeVersion: Int?
 /** Whether [userAgent] claims a desktop browser rather than a phone. */
 fun isDesktopUserAgent(userAgent: String?): Boolean {
     if (userAgent.isNullOrBlank()) return false
-    if ("Mobile" in userAgent || "Android" in userAgent || "iPhone" in userAgent || "iPad" in userAgent) {
-        return false
-    }
-    return "Windows" in userAgent || "Macintosh" in userAgent || "X11" in userAgent ||
-        "Linux x86_64" in userAgent || "CrOS" in userAgent
+    val ua = userAgent.lowercase(Locale.ENGLISH) // D20-WV-4 case-insensitive
+    if ("mobile" in ua || "iphone" in ua || "ipod" in ua) return false
+    if ("android" in ua) return true // Android without Mobile = tablet/desktop claim
+    if ("ipad" in ua) return true
+    return "windows" in ua || "macintosh" in ua || "mac os x" in ua || "x11" in ua ||
+        "linux x86_64" in ua || "linux aarch64" in ua || "linux arm" in ua || "cros" in ua
 }
 
 /**

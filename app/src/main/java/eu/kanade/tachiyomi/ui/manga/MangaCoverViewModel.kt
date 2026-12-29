@@ -113,7 +113,9 @@ class MangaCoverViewModel(
         val manga = state.value ?: return null
         val req = ImageRequest.Builder(context)
             .data(manga)
-            .size(2048, 2048)
+            .size(Size.ORIGINAL)
+            // Full-size bitmap must not evict the memory cache (P21-RC-06).
+            .memoryCachePolicy(coil3.request.CachePolicy.DISABLED)
             .build()
 
         return withContext(Dispatchers.IO) {

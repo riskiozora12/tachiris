@@ -43,17 +43,31 @@ class MyAnimeListApi(
 
     suspend fun getAccessToken(authCode: String): MALOAuth {
         return withContext(Dispatchers.IO) {
-            val formBody: RequestBody = FormBody.Builder()
-                .add("client_id", CLIENT_ID)
-                .add("code", authCode)
-                .add("code_verifier", codeVerifier)
-                .add("grant_type", "authorization_code")
-                .build()
-            with(json) {
-                client.newCall(POST("$BASE_OAUTH_URL/token", body = formBody))
-                    .awaitSuccess()
-                    .parseAs()
+            // D22-9: double-tapping login opened two tabs and the second
+            // authUrl() overwrote the verifier for the first. Keep the
+            // recent verifiers and try each; only the matching one works.
+            val verifiers = synchronized(codeVerifiers) { codeVerifiers.toList() }
+                .ifEmpty { listOf(codeVerifier) }
+            var lastError: Exception? = null
+            for (verifier in verifiers) {
+                try {
+                    val formBody: RequestBody = FormBody.Builder()
+                        .add("client_id", CLIENT_ID)
+                        .add("code", authCode)
+                        .add("code_verifier", verifier)
+                        .add("grant_type", "authorization_code")
+                        .build()
+                    return@withContext with(json) {
+                        client.newCall(POST("$BASE_OAUTH_URL/token", body = formBody))
+                            .awaitSuccess()
+                            .parseAs<MALOAuth>()
+                    }
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    lastError = e
+                }
             }
+            throw lastError ?: Exception("MyAnimeList login failed")
         }
     }
 
@@ -91,7 +105,7 @@ class MyAnimeListApi(
         }
     }
 
-    suspend fun getMangaDetails(id: Int): TrackSearch {
+    suspend fun getMangaDetails(id: Int): TrackSearch? {
         return withContext(Dispatchers.IO) {
             val url = "$BASE_API_URL/manga".toUri().buildUpon()
                 .appendPath(id.toString())
@@ -101,7 +115,8 @@ class MyAnimeListApi(
                 authClient.newCall(GET(url.toString()))
                     .awaitSuccess()
                     .parseAs<MALManga>()
-                    .let { parseSearchItem(it) }
+                    .takeUnless { it.mediaType.contains("novel") }
+                    ?.let { parseSearchItem(it) }
             }
         }
     }
@@ -111,7 +126,7 @@ class MyAnimeListApi(
             val formBodyBuilder = FormBody.Builder()
                 .add("status", track.toMyAnimeListStatus() ?: "reading")
                 .add("is_rereading", (track.status == MyAnimeList.REREADING).toString())
-                .add("score", track.score.toString())
+                .add("score", track.score.toInt().toString())
                 .add("num_chapters_read", track.last_chapter_read.toInt().toString())
             convertToIsoDate(track.started_reading_date)?.let {
                 formBodyBuilder.add("start_date", it)
@@ -212,12 +227,12 @@ class MyAnimeListApi(
                             thumbnailUrl = it.covers.large?.ifEmpty { null } ?: it.covers.medium,
                             description = it.synopsis,
                             authors = it.authors
-                                .filter { it.role == "Story" || it.role == "Story & Art" }
+                                .filter { it.role.contains("Story") }
                                 .mapNotNull { it.node.getFullName() }
                                 .joinToString(separator = ", ")
                                 .ifEmpty { null },
                             artists = it.authors
-                                .filter { it.role == "Art" || it.role == "Story & Art" }
+                                .filter { it.role.contains("Art") }
                                 .mapNotNull { it.node.getFullName() }
                                 .joinToString(separator = ", ")
                                 .ifEmpty { null },
@@ -273,7 +288,7 @@ class MyAnimeListApi(
             publishing_type = searchItem.mediaType.replace("_", " ")
             start_date = searchItem.startDate ?: ""
             artists = searchItem.authors
-                .filter { authorNode -> authorNode.role == "Art" }
+                .filter { authorNode -> authorNode.role.contains("Art") }
                 .mapNotNull { authorNode -> authorNode.node.getFullName() }
             authors = searchItem.authors
                 // count all with "Story" or "Story & Art" as authors, like is done for library entries
@@ -316,6 +331,7 @@ class MyAnimeListApi(
         private const val LIST_PAGINATION_AMOUNT = 250
 
         private var codeVerifier: String = ""
+        private val codeVerifiers = ArrayDeque<String>()
 
         fun authUrl(): Uri = "$BASE_OAUTH_URL/authorize".toUri().buildUpon()
             .appendQueryParameter("client_id", CLIENT_ID)
@@ -347,6 +363,10 @@ class MyAnimeListApi(
 
         private fun getPkceChallengeCode(): String {
             codeVerifier = PkceUtil.generateCodeVerifier()
+            synchronized(codeVerifiers) {
+                codeVerifiers.addFirst(codeVerifier)
+                while (codeVerifiers.size > 5) codeVerifiers.removeLast()
+            }
             return codeVerifier
         }
     }

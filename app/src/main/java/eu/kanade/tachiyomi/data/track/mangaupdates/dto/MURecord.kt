@@ -32,8 +32,8 @@ data class MURecord(
             summary = this@MURecord.description?.htmlDecode() ?: ""
             tracking_url = this@MURecord.url ?: ""
             publishing_status = ""
-            publishing_type = this@MURecord.type.toString()
-            start_date = this@MURecord.year.toString()
+            publishing_type = this@MURecord.type.orEmpty()
+            start_date = this@MURecord.year.orEmpty()
             score = this@MURecord.bayesianRating?.takeIf { it > 0 } ?: -1.0
             authors = this@MURecord.authors.filter { it.type == "Author" }.map { it.name }
             artists = this@MURecord.authors.filter { it.type == "Artist" }.map { it.name }

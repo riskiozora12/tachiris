@@ -325,8 +325,11 @@ class MigrationListViewModel(
      * source headers and the cover cache apply. Null when there is no
      * cover or it cannot be loaded; migration then relies on titles.
      */
+    private val coverHashCache = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
     private suspend fun coverHashOf(manga: Manga): Long? {
-        if (manga.thumbnailUrl == null) return null
+        val thumb = manga.thumbnailUrl ?: return null
+        coverHashCache[thumb]?.let { return it }
         return try {
             val request = ImageRequest.Builder(context)
                 .data(manga)
@@ -344,7 +347,7 @@ class MigrationListViewModel(
                 val blue = pixel and 0xff
                 (red * 299 + green * 587 + blue * 114) / 1000
             }
-            CoverSimilarity.averageHash(luminance, 64, 64)
+            CoverSimilarity.averageHash(luminance, 64, 64).also { coverHashCache[thumb] = it }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

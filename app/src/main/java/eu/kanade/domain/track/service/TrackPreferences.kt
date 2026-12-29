@@ -44,6 +44,21 @@ class TrackPreferences(
         trackAuthExpired(tracker).set(false)
     }
 
+    // P22-TRK-01: identity of the account the local tracks belong to.
+    // Survives logout so a different account logging in is detected
+    // instead of silently inheriting (and syncing) the old account's
+    // tracks. Pending = switch detected, sync quarantined until the
+    // user chooses in Settings > Tracking.
+    fun trackOwnerUsername(tracker: Tracker) = preferenceStore.getString(
+        Preference.privateKey("pref_tracker_owner_username_${tracker.id}"),
+        "",
+    )
+
+    fun trackAccountSwitchPending(tracker: Tracker) = preferenceStore.getBoolean(
+        Preference.privateKey("pref_tracker_account_switch_pending_${tracker.id}"),
+        false,
+    )
+
     fun trackToken(tracker: Tracker) = preferenceStore.getString(Preference.privateKey("track_token_${tracker.id}"), "")
 
     val anilistScoreType: Preference<String> = preferenceStore.getString("anilist_score_type", Anilist.POINT_10)

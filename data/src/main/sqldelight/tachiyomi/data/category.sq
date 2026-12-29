@@ -24,7 +24,7 @@ END;
 
 -- SY -->
 CREATE TRIGGER update_category_version AFTER UPDATE ON category
-WHEN new.state_is_syncing = 0 AND (
+WHEN NOT (old.state_is_syncing = 0 AND new.state_is_syncing = 1) AND (
     new.name != old.name OR
     new.`order` != old.`order` OR
     new.flags != old.flags
@@ -143,5 +143,24 @@ WHERE id = :id;
 resetIsSyncing:
 UPDATE category
 SET state_is_syncing = 0
-WHERE state_is_syncing = 1;
+WHERE state_is_syncing != 0;
 -- SY <--
+
+-- P22 D22-DB-3: no CHECK constraints in this schema, so guard the boolean /
+-- syncing columns with triggers; a value like state_is_syncing=2 would
+-- otherwise freeze the row out of sync forever.
+CREATE TRIGGER validate_category_syncing_insert
+BEFORE INSERT ON category
+FOR EACH ROW
+WHEN new.state_is_syncing NOT IN (0, 1)
+BEGIN
+  SELECT RAISE(ABORT, 'invalid boolean/syncing value in category');
+END;
+
+CREATE TRIGGER validate_category_syncing_update
+BEFORE UPDATE ON category
+FOR EACH ROW
+WHEN new.state_is_syncing NOT IN (0, 1)
+BEGIN
+  SELECT RAISE(ABORT, 'invalid boolean/syncing value in category');
+END;

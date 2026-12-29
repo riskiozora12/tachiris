@@ -39,13 +39,18 @@ class MangaBackupCreator(
     /**
      * Builds the entries a chunk at a time, so only one chunk's chapters are held at once.
      */
-    operator fun invoke(mangas: List<Manga>, options: BackupOptions): Flow<BackupManga> = flow {
+    operator fun invoke(
+        mangas: List<Manga>,
+        options: BackupOptions,
+        // P20-CAT-03: category id -> order snapshot taken with backup metadata
+        categoryOrderById: Map<Long, Long>? = null,
+    ): Flow<BackupManga> = flow {
         mangas.chunked(CHUNK_SIZE).forEach { chunk ->
-            backupMangas(chunk, options).forEach { emit(it) }
+            backupMangas(chunk, options, categoryOrderById).forEach { emit(it) }
         }
     }
 
-    private suspend fun backupMangas(mangas: List<Manga>, options: BackupOptions): List<BackupManga> {
+    private suspend fun backupMangas(mangas: List<Manga>, options: BackupOptions, categoryOrderById: Map<Long, Long>? = null): List<BackupManga> {
         val mangaIds = mangas.map { it.id }
 
         val excludedScanlatorsByMangaId = mangaRepository.getExcludedScanlatorsByMangaIds(mangaIds)
@@ -104,7 +109,7 @@ class MangaBackupCreator(
             }
 
             if (options.categories) {
-                mangaObject.categories = categoriesByMangaId[manga.id].orEmpty().map { it.order }
+                mangaObject.categories = categoriesByMangaId[manga.id].orEmpty().mapNotNull { categoryOrderById?.get(it.id) ?: it.order }
             }
 
             if (options.tracking) {

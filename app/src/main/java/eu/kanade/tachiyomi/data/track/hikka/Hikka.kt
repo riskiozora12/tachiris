@@ -107,7 +107,7 @@ class Hikka(
 
         track.copyPersonalFrom(remoteTrack)
         track.remote_id = remoteTrack.remote_id
-        track.library_id = remoteTrack.library_id
+        track.library_id = remoteTrack.library_id ?: remoteTrack.remote_id
 
         if (track.status != COMPLETED) {
             val isRereading = track.status == REREADING

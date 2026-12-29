@@ -466,13 +466,14 @@ class DownloadCache(
                                     when {
                                         // Ignore incomplete downloads
                                         it.name?.endsWith(Downloader.TMP_DIR_SUFFIX) == true -> null
-                                        // Folder of images
-                                        it.isDirectory -> it.name
-                                        // CBZ files
-                                        // SY -->
+                                        // Folder of images; empty folders don't count (P23-CBZ-09)
+                                        it.isDirectory ->
+                                            it.name.takeIf { _ ->
+                                                it.listFiles().orEmpty().any { f -> f.isFile && f.length() > 0 }
+                                            }
+                                        // CBZ files; 0-byte files don't count
                                         it.isFile && it.extension == "cbz" && it.length() > 0 ->
                                             it.nameWithoutExtension
-                                        // SY <--
                                         // Anything else is irrelevant
                                         else -> null
                                     }

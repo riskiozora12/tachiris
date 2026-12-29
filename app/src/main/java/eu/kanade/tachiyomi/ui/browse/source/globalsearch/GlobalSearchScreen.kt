@@ -72,6 +72,7 @@ fun GlobalSearchScreen(
             onSearchRecent = viewModel::searchRecent,
             onClearRecentSearches = viewModel::clearRecentSearches,
             onClearExtensionFilter = viewModel::clearExtensionFilter,
+            onStopSearch = viewModel::stopSearch,
             // SY <--
         )
     }

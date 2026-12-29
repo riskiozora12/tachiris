@@ -51,14 +51,14 @@ fun AroundLayout(
             // Placing to control drawing order to match default elevation of each placeable
 
             bodyContentPlaceables.fastForEach {
-                it.place(startLayoutWidth, 0)
+                it.placeRelative(startLayoutWidth, 0)
             }
             startLayoutPlaceables.fastForEach {
-                it.place(0, 0)
+                it.placeRelative(0, 0)
             }
             // The bottom bar is always at the bottom of the layout
             endLayoutPlaceables.fastForEach {
-                it.place(layoutWidth - endLayoutWidth, 0)
+                it.placeRelative(layoutWidth - endLayoutWidth, 0)
             }
         }
     }

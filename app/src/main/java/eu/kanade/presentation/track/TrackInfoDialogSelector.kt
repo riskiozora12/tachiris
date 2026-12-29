@@ -160,7 +160,7 @@ fun TrackDateSelector(
                     state = pickerState,
                     title = null,
                     headline = null,
-                    showModeToggle = false,
+                    showModeToggle = true,
                 )
 
                 Row(
@@ -178,7 +178,10 @@ fun TrackDateSelector(
                     TextButton(onClick = onDismissRequest) {
                         Text(text = stringResource(MR.strings.action_cancel))
                     }
-                    TextButton(onClick = { onConfirm(pickerState.selectedDateMillis!!) }) {
+                    TextButton(
+                        onClick = { pickerState.selectedDateMillis?.let(onConfirm) },
+                        enabled = pickerState.selectedDateMillis != null,
+                    ) {
                         Text(text = stringResource(MR.strings.action_ok))
                     }
                 }

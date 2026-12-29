@@ -1,6 +1,7 @@
 package tachiyomi.domain.chapter.repository
 
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterRemoteUpdate
 import tachiyomi.domain.chapter.model.ChapterSummary
@@ -19,6 +20,16 @@ interface ChapterRepository {
     ): List<Chapter>
 
     suspend fun getChapterByMangaId(mangaId: Long, applyScanlatorFilter: Boolean = false): List<Chapter>
+
+    /** Lightweight (dateUpload, dateFetch) pairs; avoids loading full chapters (P23-PERF-02). */
+    suspend fun getChapterDatesByMangaId(mangaId: Long): List<Pair<Instant?, Instant>> =
+        getChapterByMangaId(mangaId, applyScanlatorFilter = true).map { it.dateUpload to it.dateFetch }
+
+    /** Recognized numbers of read chapters only (P23-PERF-02). */
+    suspend fun getReadChapterNumbersByMangaId(mangaId: Long): Set<Double> =
+        getChapterByMangaId(mangaId)
+            .filter { it.read && it.isRecognizedNumber }
+            .mapTo(HashSet()) { it.chapterNumber }
 
     // SY -->
     suspend fun addAll(chapters: List<Chapter>): List<Chapter>

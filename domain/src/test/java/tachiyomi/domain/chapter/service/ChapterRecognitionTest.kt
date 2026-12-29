@@ -427,6 +427,28 @@ class ChapterRecognitionTest {
             listOf(ChapterNumbering("1", "7"), ChapterNumbering(null, "2"))
     }
 
+    // P20-PERF-03/D20-3: source number+volume kept verbatim, concurrent-safe
+    @Test
+    fun `Audit20 source numbering and concurrency`() {
+        val chapters = (1..50).map {
+            Chapter.create().copy(name = "Chapter 999", number = it.toString(), volume = "2")
+        }
+        val expected = (1..50).map { ChapterNumbering("2", it.toString()) }
+        val threads = (1..8).map {
+            Thread {
+                repeat(20) {
+                    check(ChapterRecognition.parseChapterNumbers("Title", chapters) == expected)
+                }
+            }
+        }
+        threads.forEach { it.start() }; threads.forEach { it.join() }
+        // failure case: unknown number still parsed from name
+        ChapterRecognition.parseChapterNumbers(
+            "",
+            listOf(Chapter.create().copy(name = "Chapter 12", number = Chapter.NAN)),
+        ) shouldBe listOf(ChapterNumbering(null, "12"))
+    }
+
     private fun assertNumbers(vararg expected: Pair<String, ChapterNumbering>) = assertNumbers("", *expected)
 
     /**

@@ -30,7 +30,7 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
 
     @Composable
     override fun Content(modifier: Modifier) {
-        ImageViewerContinuous(modifier = modifier.mouseWheelInput(this), state = state)
+        ImageViewerContinuous(modifier = modifier.mouseWheelInput(this) { activity.onViewerUserInput() }, state = state)
     }
 
     // A step of the library's own pinch, which is private: it offsets x like the paged viewer does, but scrolls y
@@ -50,6 +50,7 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
     override val isScrollable = true
 
     private var scrollEnd: Job? = null
+    private var viewportPreload: Job? = null
 
     override fun scrollBy(distance: Float) {
         // The state reports progress and the ends of the chapters only while panning or flinging, so this passes for a
@@ -69,6 +70,13 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
         state.backgroundColor = readerBackgroundColor()
 
         state.onViewport = { readThrough ->
+            // Zooming out reveals pages preload never queued; re-run preload (its window
+            // follows pagesAbove/Below) debounced, not only on page change (P23-HQ-01)
+            viewportPreload?.cancel()
+            viewportPreload = scope.launch {
+                delay(150)
+                currentPage?.let { preloadPages(it) }
+            }
             val pageChanged = readThrough !== lastReadThrough
             if (pageChanged) {
                 lastReadThrough = readThrough
@@ -118,6 +126,7 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
     }
 
     override fun destroy() {
+        viewportPreload?.cancel()
         state.onViewport = null
         lastReadThrough = null
         wasAtEdge = null

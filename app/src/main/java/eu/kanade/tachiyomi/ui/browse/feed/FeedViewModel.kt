@@ -119,21 +119,23 @@ open class FeedViewModel(
         addCloseable(coroutineDispatcher)
         getFeedSavedSearchGlobal.subscribe()
             .distinctUntilChanged()
-            .onEach {
-                val items = getSourcesToGetFeed(it).map { (feed, savedSearch) ->
+            .onEach { feeds ->
+                // P20-FEED-05: keep results per feed.id; fetch only new/changed feeds
+                val previous = mutableState.value.items.orEmpty().associateBy { it.feed.id }
+                val items = getSourcesToGetFeed(feeds).map { (feed, savedSearch) ->
+                    val old = previous[feed.id]
+                    val unchanged = old != null && old.feed.source == feed.source &&
+                        old.feed.savedSearch == feed.savedSearch && old.results != null
                     createCatalogueSearchItem(
                         feed = feed,
                         savedSearch = savedSearch,
                         source = sourceManager.get(feed.source),
-                        results = null,
+                        results = if (unchanged) old.results else null,
                     )
                 }
-                mutableState.update { state ->
-                    state.copy(
-                        items = items,
-                    )
-                }
-                getFeed(items)
+                mutableState.update { state -> state.copy(items = items) }
+                val toFetch = items.filter { it.results == null }
+                if (toFetch.isNotEmpty()) getFeed(toFetch)
             }
             .catch { _events.send(Event.FailedFetchingSources) }
             .launchIn(viewModelScope + subscriberGate)
@@ -292,10 +294,11 @@ open class FeedViewModel(
      * Initiates get manga per feed.
      */
     private fun getFeed(feedSavedSearch: List<FeedItemUI>) {
-        lastFetchStartedAt = System.currentTimeMillis()
         viewModelScope.launch {
+            var anySuccess = false
             feedSavedSearch.map { itemUI ->
                 async {
+                    var success = false
                     val page = try {
                         if (itemUI.source != null) {
                             withContext(coroutineDispatcher) {
@@ -308,7 +311,7 @@ open class FeedViewModel(
                                         getFilterList(itemUI.savedSearch, itemUI.source),
                                     )
                                 }
-                            }.mangas
+                            }.mangas.also { success = true }
                         } else {
                             emptyList()
                         }
@@ -317,6 +320,7 @@ open class FeedViewModel(
                         if (e is kotlinx.coroutines.CancellationException) throw e
                         emptyList()
                     }
+                    if (success) anySuccess = true
 
                     val result = withContext(Dispatchers.IO) {
                         itemUI.copy(
@@ -331,6 +335,8 @@ open class FeedViewModel(
                     }
                 }
             }.awaitAll()
+            // P20-FEED-04: failed fetch is not fresh
+            if (anySuccess) lastFetchStartedAt = System.currentTimeMillis()
         }
     }
 

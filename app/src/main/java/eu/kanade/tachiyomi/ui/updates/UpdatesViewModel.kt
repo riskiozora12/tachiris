@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -53,6 +54,7 @@ import logcat.LogPriority
 import mihon.app.di.appGraph
 import mihon.core.metro.AppCoroutineScope
 import tachiyomi.core.common.preference.TriState
+import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.lang.SubscriberGate
 import tachiyomi.core.common.util.lang.pausedWhileUnsubscribed
 import tachiyomi.core.common.util.system.logcat
@@ -174,8 +176,15 @@ class UpdatesViewModel(
 
     private val updateItems = combine(
         // needed for SQL filters (unread, started, bookmarked, etc)
-        getUpdatesItemPreferenceFlow()
-            .distinctUntilChanged()
+        combine(
+            getUpdatesItemPreferenceFlow().distinctUntilChanged(),
+            kotlinx.coroutines.flow.flow {
+                while (true) {
+                    emit(Unit)
+                    kotlinx.coroutines.delay(3_600_000L)
+                }
+            },
+        ) { prefs, _ -> prefs }
             .flatMapLatest {
                 getUpdates.subscribe(
                     Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZone.currentSystemDefault()),
@@ -190,13 +199,13 @@ class UpdatesViewModel(
                     limit = if (it.filterDownloaded != TriState.DISABLED) 5000 else 500,
                 ).distinctUntilChanged()
             },
-        downloadCache.changes.pausedWhileUnsubscribed(),
-        downloadManager.queueState.pausedWhileUnsubscribed(),
+        // P20-PERF-01: queue state has its own path (queuedDownloadStates); cache coalesced
+        downloadCache.changes.pausedWhileUnsubscribed().debounce(400),
         // needed for Kotlin filters (downloaded)
         getUpdatesItemPreferenceFlow().distinctUntilChanged { old, new ->
             old.filterDownloaded == new.filterDownloaded
         },
-    ) { updates, _, _, itemPreferences ->
+    ) { updates, _, itemPreferences ->
         updates
             .toUpdateItems()
             .applyFilters(itemPreferences)
@@ -324,15 +333,22 @@ class UpdatesViewModel(
      * @param read whether to mark chapters as read or unread.
      */
     fun markUpdatesRead(updates: List<UpdatesItem>, read: Boolean) {
-        appScope.launch {
-            setReadStatus.await(
-                read = read,
-                chapters = updates
-                    .mapNotNull { getChapter.await(it.update.chapterId) }
-                    .toTypedArray(),
-            )
+        if (read) {
+            val unread = updates.count { !it.update.read }
+            if (unread > 0) {
+                libraryPreferences.newUpdatesCount.getAndSet { (it - unread).coerceAtLeast(0) }
+            }
         }
-        toggleAllSelection(false)
+        appScope.launch {
+            val chapters = updates.mapNotNull { getChapter.await(it.update.chapterId) }
+            val result = setReadStatus.await(read = read, chapters = chapters.toTypedArray())
+            // P20-FEED-07: surface failure, keep selection on error
+            if (result is SetReadStatus.Result.InternalError || chapters.size != updates.size) {
+                _events.send(Event.InternalError)
+            } else {
+                toggleAllSelection(false)
+            }
+        }
     }
 
     /**
@@ -341,12 +357,16 @@ class UpdatesViewModel(
      */
     fun bookmarkUpdates(updates: List<UpdatesItem>, bookmark: Boolean) {
         viewModelScope.launch {
-            updates
-                .filterNot { it.update.bookmark == bookmark }
-                .map { ChapterUpdate(it.update.chapterId) { this.bookmark = bookmark } }
-                .let { updateChapter.awaitAll(it) }
+            try {
+                updates
+                    .filterNot { it.update.bookmark == bookmark }
+                    .map { ChapterUpdate(it.update.chapterId) { this.bookmark = bookmark } }
+                    .let { updateChapter.awaitAll(it) }
+                toggleAllSelection(false)
+            } catch (e: Exception) {
+                _events.send(Event.InternalError)
+            }
         }
-        toggleAllSelection(false)
     }
 
     /**
@@ -456,9 +476,13 @@ class UpdatesViewModel(
     fun toggleAllSelection(selected: Boolean) {
         val ids = if (selected) state.value.items.map { it.update.chapterId }.toSet() else emptySet()
         selectedChapterIds.update { ids }
+        resetSelectionAnchors(ids)
+    }
 
-        selectedPositions[0] = -1
-        selectedPositions[1] = -1
+    private fun resetSelectionAnchors(ids: Set<Long>) {
+        val items = state.value.items
+        selectedPositions[0] = items.indexOfFirst { it.update.chapterId in ids }
+        selectedPositions[1] = items.indexOfLast { it.update.chapterId in ids }
     }
 
     fun invertSelection() {
@@ -468,9 +492,7 @@ class UpdatesViewModel(
             .filterNot { it in current }
             .toSet()
         selectedChapterIds.update { ids }
-
-        selectedPositions[0] = -1
-        selectedPositions[1] = -1
+        resetSelectionAnchors(ids)
     }
 
     fun setDialog(dialog: Dialog?) {

@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -93,7 +95,7 @@ class HistoryViewModel(
     // PagingData flow backed by LIMIT/OFFSET windows of the same query. Date separators and the
     // item wrapper are applied on the loaded window only, and QueryPagingSource invalidates the
     // pager on history changes so visible pages stay fresh without reloading the whole table.
-    val history: Flow<PagingData<HistoryUiModel>> = combine(searchQuery, onlyUnread) { q, u -> q to u }
+    val history: Flow<PagingData<HistoryUiModel>> = combine(searchQuery.debounce(300).distinctUntilChanged(), onlyUnread) { q, u -> q to u }
         .flatMapLatest { (query, onlyUnread) ->
             Pager(
                 config = PagingConfig(
@@ -200,7 +202,7 @@ class HistoryViewModel(
     }
 
     private fun moveMangaToCategory(mangaId: Long, categoryIds: List<Long>) {
-        viewModelScope.launch {
+        appScope.launch {
             setMangaCategories.await(mangaId, categoryIds)
         }
     }
@@ -245,14 +247,16 @@ class HistoryViewModel(
                 defaultCategory != null -> {
                     val result = updateManga.awaitUpdateFavorite(manga.id, true)
                     if (!result) return@launch
-                    moveMangaToCategory(manga.id, defaultCategory)
+                    val existingIds = getMangaCategoryIds(manga).filter { it != 0L }
+                    moveMangaToCategory(manga.id, (existingIds + defaultCategory.id).distinct())
                 }
 
                 // Automatic 'Default' or no categories
                 defaultCategoryId == 0L || categories.isEmpty() -> {
                     val result = updateManga.awaitUpdateFavorite(manga.id, true)
                     if (!result) return@launch
-                    moveMangaToCategory(manga.id, null)
+                    val existingIds = getMangaCategoryIds(manga).filter { it != 0L }
+                    if (existingIds.isEmpty()) moveMangaToCategory(manga.id, null)
                 }
 
                 // Choose a category

@@ -24,6 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -36,6 +41,7 @@ import eu.kanade.domain.manga.model.PagePreview
 import eu.kanade.presentation.manga.MangaScreenItem
 import eu.kanade.tachiyomi.ui.manga.PagePreviewState
 import exh.util.floor
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -123,6 +129,17 @@ fun PagePreviews(
 
                 PagePreviewMore(onMorePreviewsClicked)
             }
+            pagePreviewState is PagePreviewState.Error -> {
+                Text(
+                    text = pagePreviewState.error.message?.takeIf { it.isNotBlank() }
+                        ?: stringResource(MR.strings.unknown_error),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
             else -> {}
         }
     }
@@ -164,6 +181,19 @@ fun LazyListScope.PagePreviewItems(
                 PagePreviewMore(onMorePreviewsClicked)
             }
         }
+        pagePreviewState is PagePreviewState.Error -> {
+            item {
+                Text(
+                    text = pagePreviewState.error.message?.takeIf { it.isNotBlank() }
+                        ?: stringResource(MR.strings.unknown_error),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
         else -> {}
     }
 }
@@ -177,7 +207,10 @@ fun PagePreview(
     Column(
         modifier
             .clip(MaterialTheme.shapes.small)
-            .clickable { onOpenPage(page) },
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Page ${page.index}"
+            }
+            .clickable(onClickLabel = "Open page ${page.index}") { onOpenPage(page) },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -211,6 +244,6 @@ fun PagePreview(
                 .height(200.dp)
                 .width(120.dp),
         )
-        Text(page.index.toString())
+        Text(page.index.toString(), modifier = Modifier.clearAndSetSemantics {})
     }
 }

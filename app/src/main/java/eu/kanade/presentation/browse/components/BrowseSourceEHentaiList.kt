@@ -135,7 +135,7 @@ fun BrowseSourceEHentaiListItem(
             MangaCover.Book(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .alpha(if (manga.favorite) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f),
+                    .alpha(if ((manga.favorite || manga.inLibraryViaMerge)) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f),
                 data = manga,
             )
             BadgeGroup(
@@ -143,7 +143,7 @@ fun BrowseSourceEHentaiListItem(
                     .padding(4.dp)
                     .align(Alignment.TopStart),
             ) {
-                InLibraryBadge(enabled = manga.favorite)
+                InLibraryBadge(enabled = (manga.favorite || manga.inLibraryViaMerge))
             }
         }
         Column(

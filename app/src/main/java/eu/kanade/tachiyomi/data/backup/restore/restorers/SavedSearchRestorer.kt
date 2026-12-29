@@ -3,6 +3,8 @@ package eu.kanade.tachiyomi.data.backup.restore.restorers
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
 import exh.util.nullIfBlank
+import logcat.LogPriority
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.SavedSearch
 import tachiyomi.domain.source.repository.SavedSearchRepository
 
@@ -24,7 +26,18 @@ class SavedSearchRestorer(
                     name = it.name,
                     query = it.query.nullIfBlank(),
                     filtersJson = it.filterList.nullIfBlank()
-                        ?.takeUnless { f -> f == "[]" },
+                        ?.takeUnless { f -> f == "[]" }
+                        // Broken/newer-format filters are dropped loudly, not silently (P21-BK-08).
+                        ?.takeIf { f ->
+                            runCatching {
+                                kotlinx.serialization.json.Json
+                                    .decodeFromString<kotlinx.serialization.json.JsonArray>(f)
+                            }.onFailure { e ->
+                                logcat(LogPriority.WARN, e) {
+                                    "Saved search '${it.name}' has unreadable filters; restoring without them"
+                                }
+                            }.isSuccess
+                        },
                     searchOrder = it.order,
                 )
             },

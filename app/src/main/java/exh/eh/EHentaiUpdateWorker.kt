@@ -1,5 +1,6 @@
 package exh.eh
 
+import mihon.core.migration.Migrator
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -19,6 +20,8 @@ import eu.kanade.domain.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.tachiyomi.data.library.LibraryUpdateNotifier
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.source.online.all.EHentai
+import eu.kanade.tachiyomi.util.system.createFileInCacheDir
+import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.PeriodicScheduleGuard
 import eu.kanade.tachiyomi.util.system.isConnectedToWifi
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
@@ -89,6 +92,8 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
     @Inject private lateinit var preferenceStore: PreferenceStore
 
     override suspend fun doWork(): Result {
+        // P22 D22-5: never run against pre-migration data after an update.
+        Migrator.await()
         graph.inject(this)
 
         return try {
@@ -153,6 +158,7 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
         val mangaMetaToUpdateThisIter = allMeta.take(UPDATES_PER_ITERATION)
 
         var failuresThisIteration = 0
+        val failedGalleries = mutableListOf<Pair<Manga, String?>>()
         var updatedThisIteration = 0
         val updatedManga = mutableListOf<Pair<Manga, Array<Chapter>>>()
         val modifiedThisIteration = mutableSetOf<Long>()
@@ -192,6 +198,7 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
                 } catch (e: GalleryNotUpdatedException) {
                     if (e.network) {
                         failuresThisIteration++
+                        failedGalleries += manga to e.message
 
                         logger.e("> Network error while updating gallery!", e)
                         logger.e(
@@ -248,6 +255,29 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
             updateNotifier.cancelProgressNotification()
             if (updatedManga.isNotEmpty()) {
                 libraryUpdateNotifier.showUpdateNotifications(updatedManga)
+            }
+            // P22-NTF-03: EH failures used to be log-only; the error
+            // notifier existed but had no caller.
+            if (failedGalleries.isNotEmpty()) {
+                val errorFile = try {
+                    context.createFileInCacheDir(
+                        "mihon_eh_update_errors_${System.currentTimeMillis()}.txt",
+                    ).also { file ->
+                        file.bufferedWriter().use { out ->
+                            failedGalleries.forEach { (manga, error) ->
+                                out.write("! $error\n    - ${manga.title}\n")
+                            }
+                        }
+                    }
+                } catch (_: Exception) {
+                    java.io.File("")
+                }
+                updateNotifier.showUpdateErrorNotification(
+                    failedGalleries.size,
+                    errorFile.getUriCompat(context),
+                )
+            } else {
+                updateNotifier.cancelErrorNotification()
             }
         }
     }

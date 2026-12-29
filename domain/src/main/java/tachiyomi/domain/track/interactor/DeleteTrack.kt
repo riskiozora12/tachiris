@@ -11,6 +11,8 @@ class DeleteTrack(
 ) {
 
     suspend fun await(mangaId: Long, trackerId: Long) {
+        // P22-TRK-02: invalidate in-flight refresh/update work first.
+        TrackWorkGuard.bump(mangaId, trackerId)
         try {
             trackRepository.delete(mangaId, trackerId)
         } catch (e: Exception) {

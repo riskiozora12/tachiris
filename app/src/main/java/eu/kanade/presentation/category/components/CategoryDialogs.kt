@@ -22,9 +22,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import dev.icerock.moko.resources.StringResource
@@ -51,7 +54,7 @@ fun CategoryCreateDialog(
     val name = nameState.text.toString()
 
     val focusRequester = remember { FocusRequester() }
-    val nameAlreadyExists = remember(name) { categories.contains(name) }
+    val nameAlreadyExists = remember(name, categories) { categories.contains(name) || name.trim().equals("Default", ignoreCase = true) }
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -125,7 +128,7 @@ fun CategoryRenameDialog(
     val valueHasChanged = name != category
 
     val focusRequester = remember { FocusRequester() }
-    val nameAlreadyExists = remember(name) { categories.contains(name) }
+    val nameAlreadyExists = remember(name, categories) { categories.contains(name) || name.trim().equals("Default", ignoreCase = true) }
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -239,7 +242,36 @@ fun ChangeCategoryDialog(
         )
         return
     }
-    var selection by remember { mutableStateOf(initialSelection) }
+    // P20-CAT-07: persist checkbox codes (id:code) across rotation; 2=checked/include 1=exclude 0=none
+    var selectionCodes by rememberSaveable {
+        mutableStateOf(
+            initialSelection.map {
+                val code = when (it) {
+                    is CheckboxState.State.Checked, is CheckboxState.TriState.Include -> 2
+                    is CheckboxState.TriState.Exclude -> 1
+                    else -> 0
+                }
+                "${it.value.id}:$code"
+            },
+        )
+    }
+    val codeById = selectionCodes.mapNotNull { s ->
+        val parts = s.split(":"); if (parts.size == 2) parts[0].toLongOrNull()?.let { it to (parts[1].toIntOrNull() ?: 0) } else null
+    }.toMap()
+    val selection: List<CheckboxState<Category>> = initialSelection.map { item ->
+        when (item) {
+            is CheckboxState.TriState -> when (codeById[item.value.id]) {
+                2 -> CheckboxState.TriState.Include(item.value)
+                1 -> CheckboxState.TriState.Exclude(item.value)
+                else -> CheckboxState.TriState.None(item.value)
+            }
+            is CheckboxState.State -> if (codeById[item.value.id] == 2) {
+                CheckboxState.State.Checked(item.value)
+            } else {
+                CheckboxState.State.None(item.value)
+            }
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
@@ -281,31 +313,42 @@ fun ChangeCategoryDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
                 selection.forEach { checkbox ->
-                    val onChange: (CheckboxState<Category>) -> Unit = {
-                        val index = selection.indexOf(it)
-                        if (index != -1) {
-                            val mutableList = selection.toMutableList()
-                            mutableList[index] = it.next()
-                            selection = mutableList.toList()
+                    val onChange: (CheckboxState<Category>) -> Unit = { changed ->
+                        val next = changed.next()
+                        val code = when (next) {
+                            is CheckboxState.State.Checked, is CheckboxState.TriState.Include -> 2
+                            is CheckboxState.TriState.Exclude -> 1
+                            else -> 0
                         }
+                        selectionCodes = selectionCodes.filterNot { it.startsWith("${changed.value.id}:") } +
+                            "${changed.value.id}:$code"
+                    }
+                    val stateText = when (checkbox) {
+                        is CheckboxState.TriState.Include -> "Included"
+                        is CheckboxState.TriState.Exclude -> "Excluded"
+                        is CheckboxState.TriState -> "Not selected"
+                        is CheckboxState.State -> if (checkbox.isChecked) "Checked" else "Not checked"
                     }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onChange(checkbox) },
+                            .semantics(mergeDescendants = true) {
+                                stateDescription = stateText
+                            }
+                            .clickable(onClickLabel = checkbox.value.visualName) { onChange(checkbox) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         when (checkbox) {
                             is CheckboxState.TriState -> {
                                 TriStateCheckbox(
                                     state = checkbox.asToggleableState(),
-                                    onClick = { onChange(checkbox) },
+                                    onClick = null,
                                 )
                             }
                             is CheckboxState.State -> {
                                 Checkbox(
                                     checked = checkbox.isChecked,
-                                    onCheckedChange = { onChange(checkbox) },
+                                    onCheckedChange = null,
                                 )
                             }
                         }

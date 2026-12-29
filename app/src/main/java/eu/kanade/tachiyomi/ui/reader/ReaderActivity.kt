@@ -61,6 +61,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -196,6 +197,10 @@ class ReaderActivity : BaseActivity() {
     }
     private var assistUrl: String? = null
 
+    // P22-INT-02: generation token so a slow URL fetch for a previous
+    // chapter cannot overwrite (or resurrect) the current chapter's URL.
+    private var assistUrlGeneration = 0
+
     // SY -->
     @Inject private lateinit var sourceManager: SourceManager
 
@@ -238,7 +243,7 @@ class ReaderActivity : BaseActivity() {
     // SY <--
 
     /** Whether the key being released was held, and so has scrolled already. */
-    private var isKeyHeld = false
+    private val heldKeys = mutableSetOf<Key>() // P20-RG-05 per-key
 
     /**
      * Called when the activity is created. Initializes the presenter and configuration.
@@ -840,6 +845,11 @@ class ReaderActivity : BaseActivity() {
     }
 
     // SY -->
+    /** Wheel/keyboard input counts as taking over, like a touch: autoscroll stops (P23-RG-03). */
+    fun onViewerUserInput() {
+        isAutoScrolling = false
+    }
+
     fun toggleAutoScrollPause() {
         if (!isAutoScrolling) return
         isAutoScrollPaused = !isAutoScrollPaused
@@ -919,6 +929,24 @@ class ReaderActivity : BaseActivity() {
                     NavigationRegion.LEFT,
                 )
             }
+            Key.Spacebar -> if (event.isShiftPressed) Action.BACKWARD else Action.FORWARD
+            Key.Plus, Key.Equals, Key.Minus, Key.Zero -> {
+                if (!event.isCtrlPressed) return false
+                if (isUp) {
+                    isAutoScrolling = false
+                    val center = Offset(
+                        resources.displayMetrics.widthPixels / 2f,
+                        resources.displayMetrics.heightPixels / 2f,
+                    )
+                    when (event.key) {
+                        Key.Minus -> viewer.zoomBy(0.8f, center)
+                        // No reset-zoom seam on Viewer; a tiny factor clamps to minimum scale
+                        Key.Zero -> viewer.zoomBy(0.01f, center)
+                        else -> viewer.zoomBy(1.25f, center)
+                    }
+                }
+                return true
+            }
             Key.DirectionDown, Key.PageDown -> Action.FORWARD
             Key.DirectionUp, Key.PageUp -> Action.BACKWARD
             Key.Menu -> Action.MENU
@@ -946,20 +974,19 @@ class ReaderActivity : BaseActivity() {
         val screenHeight = resources.displayMetrics.heightPixels.toFloat()
         if (!isUp) {
             // A key released while the reader lost focus never came up, so a press starts afresh
-            if (event.nativeKeyEvent.repeatCount == 0) isKeyHeld = false
+            if (event.nativeKeyEvent.repeatCount == 0) heldKeys.remove(event.key)
             // A held key repeats, which scrolls a long strip on steadily, a screen every 5 seconds, rather than in steps.
             // Even without page transitions, as holding asks for scrolling rather than an animated step.
             if (event.nativeKeyEvent.repeatCount > 0 && action != Action.MENU && scrolls) {
                 isAutoScrolling = false
-                isKeyHeld = true
+                heldKeys.add(event.key)
                 val step = screenHeight * ViewConfiguration.getKeyRepeatDelay() / 5000f
                 easing.scrollBy(direction * step, scope)
             }
             return true
         }
         isAutoScrolling = false
-        if (isKeyHeld) {
-            isKeyHeld = false
+        if (heldKeys.remove(event.key)) {
             return true
         }
         when {
@@ -989,6 +1016,8 @@ class ReaderActivity : BaseActivity() {
 
     @Composable
     fun AppBars(state: ReaderViewModel.State) {
+        // D-P20-RG-2: slider drag cancelled by menu hide must not stick
+        LaunchedEffect(state.menuVisible) { if (!state.menuVisible) isScrollingThroughPages = false }
         val isHttpSource = state.source is HttpSource
         val readingMode = ReadingMode.fromPreference(viewModel.getMangaReadingMode())
 
@@ -1086,6 +1115,7 @@ class ReaderActivity : BaseActivity() {
                 menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
             },
             onClickSettings = viewModel::openSettingsDialog,
+            onClickPageActions = viewModel::openCurrentPageDialog,
             // SY -->
             isExhToolsVisible = state.ehUtilsVisible,
             onSetExhUtilsVisibility = viewModel::showEhUtils,
@@ -1367,8 +1397,11 @@ class ReaderActivity : BaseActivity() {
 
         viewer?.setChapters(viewerChapters)
 
+        assistUrl = null
+        val generation = ++assistUrlGeneration
         lifecycleScope.launch(Dispatchers.IO) {
-            viewModel.getChapterUrl()?.let { url ->
+            val url = viewModel.getChapterUrl()
+            if (generation == assistUrlGeneration) {
                 assistUrl = url
             }
         }

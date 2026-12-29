@@ -102,7 +102,16 @@ abstract class BaseUpdatesGridGlanceWidget : GlanceAppWidget() {
 
             val flow = remember(BaseUpdatesGridGlanceWidget.DateLimit.toEpochMilliseconds() / 86_400_000L) {
                 getUpdates
-                    .subscribe(false, DateLimit)
+                    // Same excluded-scanlator hiding as the Updates tab (P21-STAT-02).
+                    .subscribe(
+                        DateLimit,
+                        unread = true,
+                        started = null,
+                        bookmarked = null,
+                        hideExcludedScanlators = true,
+                        includedCategories = emptyList(),
+                        excludedCategories = emptyList(),
+                    )
                     .map { rawData ->
                         rawData.prepareData(context, rowCount, columnCount)
                     }

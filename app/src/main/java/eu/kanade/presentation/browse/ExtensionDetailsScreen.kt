@@ -364,22 +364,13 @@ private fun DetailsHeader(
             }
         }
 
-        TextPreferenceWidget(
+        eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget(
             modifier = Modifier.padding(horizontal = MaterialTheme.padding.small),
             title = stringResource(MR.strings.pref_incognito_mode),
             subtitle = stringResource(MR.strings.pref_incognito_mode_extension_summary),
             icon = MaterialSymbols.Rounded.Eyeglasses2,
-            widget = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Switch(
-                        checked = extIncognitoMode,
-                        onCheckedChange = onExtIncognitoChange,
-                        modifier = Modifier.padding(start = TrailingWidgetBuffer),
-                    )
-                }
-            },
+            checked = extIncognitoMode,
+            onCheckedChanged = onExtIncognitoChange,
         )
 
         HorizontalDivider()

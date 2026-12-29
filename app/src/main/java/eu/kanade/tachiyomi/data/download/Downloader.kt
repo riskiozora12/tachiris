@@ -164,7 +164,19 @@ class Downloader(
      *
      * @return true if the downloader is started, false otherwise.
      */
-    suspend fun start(): Boolean = lock.withLock { startLocked() }
+    /**
+     * P22-DL-01: a manual pause is only lifted by an explicit resume
+     * ([force] = FAB / notification resume / start-now). Automatic callers
+     * (leaving the reader, library update finishing, auto-download) must not
+     * resurrect a paused queue.
+     */
+    suspend fun start(force: Boolean = false): Boolean = lock.withLock {
+        if (isPaused && !force) {
+            false
+        } else {
+            startLocked()
+        }
+    }
 
     /** UND-17-02: start and return the owning job token, or null if already running/empty. */
     suspend fun startWithToken(): Job? = lock.withLock {
@@ -414,6 +426,9 @@ class Downloader(
         downloaderJob?.cancel()
     }
 
+    @Volatile
+    private var lastQueueWarningAt = 0L
+
     /**
      * Creates a download object for every chapter and adds them to the downloads queue.
      *
@@ -444,29 +459,46 @@ class Downloader(
         }
 
         if (chaptersToQueue.isNotEmpty()) {
+            val queuedBefore = queueState.value.count { it.source !is UnmeteredSource }
+            val maxFromSourceBefore = queueState.value
+                .groupBy { it.source }
+                .filterKeys { it !is UnmeteredSource }
+                .maxOfOrNull { it.value.size }
+                ?: 0
             addAllToQueue(chaptersToQueue)
+
+            // P22-NTF-05: warn on the queue size AFTER adding, not only when
+            // the queue was empty and auto-starting. Adding 100 chapters to a
+            // queue of 1, or auto-download after a library update, used to
+            // skip the anti-ban warning entirely. Throttled so small adds to
+            // an already-large queue do not spam it.
+            val queuedDownloads = queueState.value.count { it.source !is UnmeteredSource }
+            val maxDownloadsFromSource = queueState.value
+                .groupBy { it.source }
+                .filterKeys { it !is UnmeteredSource }
+                .maxOfOrNull { it.value.size }
+                ?: 0
+            val crossedThreshold =
+                (queuedBefore <= DOWNLOADS_QUEUED_WARNING_THRESHOLD &&
+                    queuedDownloads > DOWNLOADS_QUEUED_WARNING_THRESHOLD) ||
+                    (maxFromSourceBefore <= CHAPTERS_PER_SOURCE_QUEUE_WARNING_THRESHOLD &&
+                        maxDownloadsFromSource > CHAPTERS_PER_SOURCE_QUEUE_WARNING_THRESHOLD) ||
+                    chaptersToQueue.size > CHAPTERS_PER_SOURCE_QUEUE_WARNING_THRESHOLD
+            val now = System.currentTimeMillis()
+            if (crossedThreshold && now - lastQueueWarningAt > QUEUE_WARNING_THROTTLE_MS) {
+                lastQueueWarningAt = now
+                notifier.onWarning(
+                    context.stringResource(
+                        MR.strings.download_queue_size_warning,
+                        context.stringResource(MR.strings.app_name),
+                    ),
+                    WARNING_NOTIF_TIMEOUT_MS,
+                    NotificationHandler.openUrl(context, LibraryUpdateNotifier.HELP_WARNING_URL),
+                )
+            }
 
             // Start downloader if needed
             if (autoStart && wasEmpty) {
-                val queuedDownloads = queueState.value.count { it.source !is UnmeteredSource }
-                val maxDownloadsFromSource = queueState.value
-                    .groupBy { it.source }
-                    .filterKeys { it !is UnmeteredSource }
-                    .maxOfOrNull { it.value.size }
-                    ?: 0
-                if (
-                    queuedDownloads > DOWNLOADS_QUEUED_WARNING_THRESHOLD ||
-                    maxDownloadsFromSource > CHAPTERS_PER_SOURCE_QUEUE_WARNING_THRESHOLD
-                ) {
-                    notifier.onWarning(
-                        context.stringResource(
-                            MR.strings.download_queue_size_warning,
-                            context.stringResource(MR.strings.app_name),
-                        ),
-                        WARNING_NOTIF_TIMEOUT_MS,
-                        NotificationHandler.openUrl(context, LibraryUpdateNotifier.HELP_WARNING_URL),
-                    )
-                }
                 return true
             }
         }

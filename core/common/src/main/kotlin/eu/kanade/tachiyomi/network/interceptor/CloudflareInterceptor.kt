@@ -15,12 +15,14 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import eu.kanade.tachiyomi.network.AndroidCookieJar
 import eu.kanade.tachiyomi.util.system.isOutdated
+import eu.kanade.tachiyomi.util.system.interceptSubresourceWithHeaders
 import eu.kanade.tachiyomi.util.system.toWebViewHeaders
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.webViewUserAgent
 import kotlinx.coroutines.CoroutineScope
 import logcat.LogPriority
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
@@ -203,7 +205,13 @@ class CloudflareInterceptor(
             if (useIsolatedWorld) {
                 // An isolated world keeps the bridge out of the page's reach
                 val world = WebViewCompat.getExecutionWorld(webview, "mihon")
-                val origins = setOf(originalRequest.url.origin())
+                // Challenge may redirect apex<->www or http->https; allow those origins too,
+                // otherwise interactiveBegin/fail never arrive and the latch times out (P23-WV-02)
+                val host = originalRequest.url.host
+                val altHost = if (host.startsWith("www.")) host.removePrefix("www.") else "www.$host"
+                val origins = setOf(host, altHost).flatMap { h ->
+                    listOf("https://$h", "http://$h")
+                }.toSet()
                 WebViewCompat.addWebMessageListener(webview, "mihon", origins, world) { _, message, _, isMainFrame, _ ->
                     if (isMainFrame) message.data?.let(::onChallengeEvent)
                 }
@@ -243,20 +251,49 @@ class CloudflareInterceptor(
                         latch.countDown()
                     }
                     return !allowed
+                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                    // P20-WV-02: source headers for same-host challenge subresources
+                    return interceptSubresourceWithHeaders(request, headers, originalRequest.url.host)
                 }
 
                 override fun onPageFinished(view: WebView, url: String) {
                     if (!challengeFailed && isCleared(originalRequest.url, originalClearance)) {
                         cloudflareBypassed = true
                         latch.countDown()
+                        return
                     }
 
-                    if (url == challengeUrl) {
+                    if (url == challengeUrl || url?.let {
+                            val u = it.toHttpUrlOrNull()
+                            val c = challengeUrl.toHttpUrlOrNull()
+                            u != null && c != null &&
+                                u.host.removePrefix("www.") == c.host.removePrefix("www.") &&
+                                u.encodedPath == c.encodedPath
+                        } == true
+                    ) {
                         if (!challengeFound) {
-                            // The first request didn't return the challenge, abort.
                             latch.countDown()
                         } else if (!useIsolatedWorld) {
                             view.evaluateJavascript(listenerScript, null)
+                        }
+                    } else {
+                        // P20-WV-01: redirect finished elsewhere: don't wait 30s unless it is the challenge
+                        // Challenge seen, then redirected. If finished page is still a challenge
+                        // page, keep waiting; otherwise clearance check (incl. finished host) decides.
+                        view.evaluateJavascript("document.documentElement.outerHTML") { html ->
+                            val stillChallenge = html != null && ("window._cf_chl_opt" in html || "Ray ID is" in html)
+                            if (stillChallenge) {
+                                challengeFound = true
+                                if (!useIsolatedWorld) view.evaluateJavascript(listenerScript, null)
+                            } else {
+                                val finished = runCatching { okhttp3.HttpUrl.get(url) }.getOrNull()
+                                if (!challengeFailed && (isCleared(originalRequest.url, originalClearance) ||
+                                        (finished != null && isCleared(finished, originalClearance)))
+                                ) {
+                                    cloudflareBypassed = true
+                                }
+                                latch.countDown()
+                            }
                         }
                     }
                 }

@@ -26,7 +26,12 @@ fun OnboardingScreen() {
 
     val finishOnboarding: () -> Unit = {
         basePreferences.shownOnboardingFlow.set(true)
-        navigator.pop()
+        // Onboarding can be the initial route now (P21-COLD-03); popping the root would blank the app.
+        if (navigator.routes.size <= 1) {
+            navigator.replaceAll(mihon.core.navigation.HomeRoute())
+        } else {
+            navigator.pop()
+        }
     }
 
     val restoreSettingKey = stringResource(SettingsDataScreen.restorePreferenceKeyString)

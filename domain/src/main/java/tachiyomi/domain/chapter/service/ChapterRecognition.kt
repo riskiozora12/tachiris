@@ -2,9 +2,6 @@ package tachiyomi.domain.chapter.service
 
 import tachiyomi.domain.chapter.model.Chapter
 import java.math.RoundingMode
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
-import java.util.Locale
 import kotlin.math.floor
 import kotlin.math.round
 
@@ -81,7 +78,9 @@ object ChapterRecognition {
     /**
      * Formats numbers without trailing zeros, with ASCII digits and a dot whatever the locale, e.g. 10.5, 3, 24.005
      */
-    private val formatter = DecimalFormat("#.######", DecimalFormatSymbols(Locale.ROOT))
+    // D20-3: DecimalFormat is not thread-safe; BigDecimal formatting is
+    private fun formatNumber(value: Double): String =
+        value.toBigDecimal().setScale(3, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
 
     /**
      * The volume and chapter number recognized for a chapter, e.g. "10.5" or "19a", `null` when there is none.
@@ -93,7 +92,7 @@ object ChapterRecognition {
      * chapters can still be compared and numbered after each other.
      */
     private data class RecognizedNumber(val value: Double, val letter: Char? = null) {
-        override fun toString(): String = formatter.format(value) + (letter?.toString() ?: "")
+        override fun toString(): String = formatNumber(value) + (letter?.toString() ?: "")
     }
 
     /**
@@ -102,7 +101,12 @@ object ChapterRecognition {
      * number are numbered after the chapters around them. Numbers and volumes the source gave are kept.
      */
     fun parseChapterNumbers(mangaTitle: String, chapters: List<Chapter>): List<ChapterNumbering> {
-        val names = chapters.map { cleanName(mangaTitle, it.name) }
+        // P20-PERF-03: all numbered+volumed by source -> no name regex at all
+        if (chapters.isNotEmpty() && chapters.all { it.chapterNumber.isKnown() && it.number != null && it.volume?.let(Chapter.numberPattern::matches) == true }) {
+            return chapters.map { ChapterNumbering(it.volume, it.number) }
+        }
+        val lowerTitle = mangaTitle.lowercase()
+        val names = chapters.map { it.name.lowercase().replace(lowerTitle, "") }
         // Taken out before reading the names, so a number like the 2 in "Group 2 Chapter 386" can't be picked
         val sharedNumbers = findSharedNumbers(names, chapters)
         val chapterNumbers = Array(chapters.size) { index ->
@@ -118,7 +122,7 @@ object ChapterRecognition {
         fillChapterNumbers(names, chapterNumbers, volumes)
         return chapters.indices.map {
             ChapterNumbering(
-                sourceVolumes[it] ?: volumes[it]?.let(formatter::format),
+                sourceVolumes[it] ?: volumes[it]?.let(::formatNumber),
                 chapterNumbers[it]?.toString(),
             )
         }
@@ -173,7 +177,10 @@ object ChapterRecognition {
      * numbers, e.g. the 2 in "Group 2 Chapter 385". Chapters with a number from the source are left out.
      */
     private fun findSharedNumbers(names: List<String>, chapters: List<Chapter>): List<List<IntRange>> {
-        val matches = names.map { anyNumber.findAll(it).toList() }
+        // Only unknown-number chapters need matches
+        val matches = names.mapIndexed { index, name ->
+            if (chapters[index].chapterNumber.isKnown()) emptyList() else anyNumber.findAll(name).toList()
+        }
         val sharedNumbers = MutableList(names.size) { emptyList<IntRange>() }
         names.indices
             .filterNot { chapters[it].chapterNumber.isKnown() }

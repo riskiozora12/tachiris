@@ -101,12 +101,12 @@ class LocalFavoritesStorage(
             .filterNot(Category::isSystemCategory)
 
         return filter(::validateDbManga).mapNotNull {
-            val category = getCategories.await(it.id)
-
-            dbCategories.indexOf(
-                category.firstOrNull()
-                    ?: return@mapNotNull null,
-            ) to it
+            // P20-CAT-02: match by id, skip system/Default, never emit -1
+            val category = getCategories.await(it.id).firstOrNull { c -> !c.isSystemCategory }
+                ?: return@mapNotNull null
+            val index = dbCategories.indexOfFirst { c -> c.id == category.id }
+            if (index < 0) return@mapNotNull null
+            index to it
         }
     }
 
@@ -120,7 +120,7 @@ class LocalFavoritesStorage(
                 token = EHentaiSearchMetadata.galleryToken(manga.url),
                 category = categoryId,
             ).also {
-                if (it.category > MAX_CATEGORIES) {
+                if (it.category !in 0..MAX_CATEGORIES) {
                     return@mapNotNull null
                 }
             }

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.backup.restore
 
+import mihon.core.migration.Migrator
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.net.Uri
@@ -54,6 +55,8 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
     // SY <--
 
     override suspend fun doWork(): Result {
+        // P22 D22-5: never run against pre-migration data after an update.
+        Migrator.await()
         graph.inject(this)
 
         val uri = inputData.getString(LOCATION_URI_KEY)?.toUri()

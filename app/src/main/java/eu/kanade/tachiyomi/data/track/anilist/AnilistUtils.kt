@@ -160,7 +160,7 @@ internal fun DomainTrack.toApiScore(preferences: TrackPreferences): String = whe
 internal fun MangaFragment.toTrackMangaMetadata(): TrackMangaMetadata {
     val staff = staff?.edges.orEmpty().filterNotNull()
     fun staffNames(vararg roles: String) = staff
-        .filter { it.role in roles }
+        .filter { staff -> roles.any { staff.role.contains(it) } }
         .mapNotNull { it.node?.name?.userPreferred }
         .joinToString(", ")
         .ifEmpty { null }

@@ -25,12 +25,14 @@ interface UrlImportableSource : Source {
     fun cleanMangaUrl(url: String): String {
         return try {
             val uri = URI(url)
-            var out = uri.path
-            if (uri.query != null) {
-                out += "?" + uri.query
+            var out = uri.rawPath ?: return url
+            if (out.isEmpty()) out = "/"
+            if (!out.startsWith("/")) out = "/$out"
+            if (uri.rawQuery != null) {
+                out += "?" + uri.rawQuery
             }
-            if (uri.fragment != null) {
-                out += "#" + uri.fragment
+            if (uri.rawFragment != null) {
+                out += "#" + uri.rawFragment
             }
             out
         } catch (e: URISyntaxException) {
@@ -41,12 +43,14 @@ interface UrlImportableSource : Source {
     fun cleanChapterUrl(url: String): String {
         return try {
             val uri = URI(url)
-            var out = uri.path
-            if (uri.query != null) {
-                out += "?" + uri.query
+            var out = uri.rawPath ?: return url
+            if (out.isEmpty()) out = "/"
+            if (!out.startsWith("/")) out = "/$out"
+            if (uri.rawQuery != null) {
+                out += "?" + uri.rawQuery
             }
-            if (uri.fragment != null) {
-                out += "#" + uri.fragment
+            if (uri.rawFragment != null) {
+                out += "#" + uri.rawFragment
             }
             out
         } catch (e: URISyntaxException) {

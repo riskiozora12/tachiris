@@ -22,7 +22,7 @@ CREATE INDEX source_category_assignment_category_id_index
     ON source_category_assignment(category_id);
 
 CREATE TRIGGER update_source_category_version AFTER UPDATE ON source_category
-WHEN new.state_is_syncing = 0 AND (
+WHEN NOT (old.state_is_syncing = 0 AND new.state_is_syncing = 1) AND (
     new.name != old.name OR
     new.`order` != old.`order`
 )
@@ -70,10 +70,13 @@ SELECT source_id, category_id
 FROM source_category_assignment;
 
 insert:
--- The position is taken inside the insert, so two categories created at once cannot claim the same one
+-- The position is taken inside the insert, so two categories created at once cannot claim the same one.
+-- RETURNING id (P22 D22-DB-6): insert-then-lookup-by-name could return a
+-- different row's id if the name was deleted and recreated in between.
 INSERT INTO source_category(name, `order`)
 SELECT :name, coalesce(max(`order`), -1) + 1
-FROM source_category;
+FROM source_category
+RETURNING id;
 
 getIdByName:
 SELECT id
@@ -137,4 +140,23 @@ WHERE id = :id;
 resetIsSyncing:
 UPDATE source_category
 SET state_is_syncing = 0
-WHERE state_is_syncing = 1;
+WHERE state_is_syncing != 0;
+
+-- P22 D22-DB-3: no CHECK constraints in this schema, so guard the boolean /
+-- syncing columns with triggers; a value like state_is_syncing=2 would
+-- otherwise freeze the row out of sync forever.
+CREATE TRIGGER validate_source_category_syncing_insert
+BEFORE INSERT ON source_category
+FOR EACH ROW
+WHEN new.state_is_syncing NOT IN (0, 1)
+BEGIN
+  SELECT RAISE(ABORT, 'invalid boolean/syncing value in source_category');
+END;
+
+CREATE TRIGGER validate_source_category_syncing_update
+BEFORE UPDATE ON source_category
+FOR EACH ROW
+WHEN new.state_is_syncing NOT IN (0, 1)
+BEGIN
+  SELECT RAISE(ABORT, 'invalid boolean/syncing value in source_category');
+END;

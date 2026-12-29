@@ -51,6 +51,7 @@ object DatabaseBindings {
         }
         val onOpen: suspend SqlDriver.() -> Unit = {
             databaseRepository.isMigrating.value = false
+            databaseRepository.isOpen.value = true
         }
         if (securityPreferences.encryptDatabase.get()) {
             System.loadLibrary("sqlcipher")

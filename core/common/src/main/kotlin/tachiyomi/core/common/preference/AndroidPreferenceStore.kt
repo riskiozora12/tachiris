@@ -102,6 +102,23 @@ class AndroidPreferenceStore(private val sharedPreferences: SharedPreferences) :
     override fun getAll(): Map<String, *> {
         return sharedPreferences.all ?: emptyMap<String, Any>()
     }
+
+    override fun setAll(values: Map<String, Any>) {
+        if (values.isEmpty()) return
+        // D20-2: one editor/apply for a whole restore instead of one per key
+        sharedPreferences.edit().apply {
+            values.forEach { (key, value) ->
+                when (value) {
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                    is Boolean -> putBoolean(key, value)
+                    is String -> putString(key, value)
+                    is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
+                }
+            }
+        }.apply()
+    }
 }
 
 private val SharedPreferences.keyFlow

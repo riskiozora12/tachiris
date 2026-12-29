@@ -40,7 +40,8 @@ class CoverCache(
 
     private val customCoverCacheDir by lazy { getCacheDir(CUSTOM_COVERS_DIR) }
 
-    private val customCoverNames = mutableSetOf<String>()
+    private val customCoverNames: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    private val customCoverNameById = java.util.concurrent.ConcurrentHashMap<Long, String>()
 
     // Deleted while the directory was being listed, so the listing may still contain them
     private val deletedWhileIndexing = mutableSetOf<String>()
@@ -61,7 +62,7 @@ class CoverCache(
                 }
             }
             val names = customCoverCacheDir.list().orEmpty()
-            synchronized(customCoverNames) {
+            synchronized(deletedWhileIndexing) {
                 names.filterNotTo(customCoverNames) { it in deletedWhileIndexing }
                 deletedWhileIndexing.clear()
                 customCoversIndexed = true
@@ -92,9 +93,10 @@ class CoverCache(
     }
 
     fun hasCustomCover(mangaId: Long?): Boolean {
-        val file = getCustomCoverFile(mangaId)
-        if (!customCoversIndexed) return file.exists()
-        return synchronized(customCoverNames) { file.name in customCoverNames }
+        if (!customCoversIndexed || mangaId == null) return getCustomCoverFile(mangaId).exists()
+        // P20-PERF-07: MD5 once per id, lock-free set lookup after
+        val name = customCoverNameById.getOrPut(mangaId) { DiskUtil.hashKeyForDisk(mangaId.toString()) }
+        return name in customCoverNames
     }
 
     /**
@@ -110,10 +112,8 @@ class CoverCache(
         file.outputStream().use {
             inputStream.copyTo(it)
         }
-        synchronized(customCoverNames) {
-            customCoverNames.add(file.name)
-            deletedWhileIndexing.remove(file.name)
-        }
+        customCoverNames.add(file.name)
+        synchronized(deletedWhileIndexing) { deletedWhileIndexing.remove(file.name) }
     }
 
     /**

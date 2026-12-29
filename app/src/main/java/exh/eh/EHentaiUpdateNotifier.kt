@@ -102,6 +102,9 @@ class EHentaiUpdateNotifier(
             setContentTitle(context.pluralStringResource(MR.plurals.notification_update_error, failed, failed))
             setContentText(context.stringResource(MR.strings.action_show_errors))
             setSmallIcon(R.drawable.ic_mihon)
+            // P22-NTF-D02: the log lives in cache; do not keep pointing at it forever.
+            setAutoCancel(true)
+            setTimeoutAfter(7 * 24 * 60 * 60 * 1000L)
 
             setContentIntent(NotificationReceiver.openErrorLogPendingActivity(context, uri))
         }
@@ -112,5 +115,9 @@ class EHentaiUpdateNotifier(
      */
     fun cancelProgressNotification() {
         context.cancelNotification(Notifications.ID_EHENTAI_PROGRESS)
+    }
+
+    fun cancelErrorNotification() {
+        context.cancelNotification(Notifications.ID_EHENTAI_ERROR)
     }
 }

@@ -30,6 +30,12 @@ class BasePreferences(
         false,
     )
 
+    /** Version code whose What's New dialog still has to be shown (P22-ONB-03). */
+    val whatsNewPendingVersion: Preference<Int> = preferenceStore.getInt(
+        Preference.appStateKey("whatsnew_pending_version"),
+        0,
+    )
+
     enum class ExtensionInstaller(val titleRes: StringResource, val requiresSystemPermission: Boolean) {
         LEGACY(MR.strings.ext_installer_legacy, true),
         PACKAGEINSTALLER(MR.strings.ext_installer_packageinstaller, true),

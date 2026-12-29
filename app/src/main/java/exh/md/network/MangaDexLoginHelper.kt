@@ -1,5 +1,6 @@
 package exh.md.network
 
+import kotlinx.coroutines.CancellationException
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.data.track.mdlist.MdList
 import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALOAuth
@@ -47,6 +48,7 @@ class MangaDexLoginHelper(
             mangaDexAuthInterceptor.setAuth(data)
         }.exceptionOrNull()
 
+        if (error is CancellationException) throw error
         return when (error == null) {
             true -> true
             false -> {

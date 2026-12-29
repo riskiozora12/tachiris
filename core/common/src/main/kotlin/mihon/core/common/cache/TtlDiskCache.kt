@@ -199,8 +199,11 @@ class TtlDiskCache(
                     // Left by a write that never finished
                     TEMP_INFIX in file.name -> null.also { file.delete() }
                     // Written after the index was last saved
-                    else -> indexed[file.name]
-                        ?: Entry(file, file.length(), file.lastModified()).also { unindexed = true }
+                    else -> indexed[file.name]?.takeIf {
+                        // Replaced after the index was saved (process died before the delayed
+                        // save): the file, not the stale index entry, is truth (P21-RC-02).
+                        it.size == file.length() && file.lastModified() <= it.writtenAt + 1000
+                    } ?: Entry(file, file.length(), file.lastModified()).also { unindexed = true }
                 }
             }
             .sortedBy { it.writtenAt }

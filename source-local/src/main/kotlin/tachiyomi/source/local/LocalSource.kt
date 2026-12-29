@@ -125,30 +125,34 @@ class LocalSource(
                 if (lastModifiedLimit == 0L && query.isBlank()) {
                     true
                 } else if (lastModifiedLimit == 0L) {
-                    it.name.orEmpty().contains(query, ignoreCase = true)
+                    it.name.orEmpty().contains(query, ignoreCase = true) ||
+                        // Also match the ComicInfo series title shown in the library (P23-CBZ-10)
+                        runCatching {
+                            it.findFile(COMIC_INFO_FILE)?.openInputStream()?.use { stream ->
+                                stream.readBytes().decodeToString()
+                                    .contains(query, ignoreCase = true)
+                            } ?: false
+                        }.getOrDefault(false)
                 } else {
                     it.lastModified() >= lastModifiedLimit
                 }
             }
 
         filters.forEach { filter ->
-            when (filter) {
-                is OrderBy.Popular -> {
-                    mangaDirs = if (filter.state!!.ascending) {
-                        mangaDirs.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.orEmpty() })
-                    } else {
-                        mangaDirs.sortedWith(compareByDescending(String.CASE_INSENSITIVE_ORDER) { it.name.orEmpty() })
-                    }
-                }
-                is OrderBy.Latest -> {
-                    mangaDirs = if (filter.state!!.ascending) {
+            if (filter is OrderBy) {
+                // The dialog selection (0=Title, 1=Date) decides, not the filter class (P23-CBZ-04)
+                val ascending = filter.state?.ascending ?: true
+                mangaDirs = when (filter.state?.index ?: 0) {
+                    1 -> if (ascending) {
                         mangaDirs.sortedBy(UniFile::lastModified)
                     } else {
                         mangaDirs.sortedByDescending(UniFile::lastModified)
                     }
-                }
-                else -> {
-                    /* Do nothing */
+                    else -> if (ascending) {
+                        mangaDirs.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.orEmpty() })
+                    } else {
+                        mangaDirs.sortedWith(compareByDescending(String.CASE_INSENSITIVE_ORDER) { it.name.orEmpty() })
+                    }
                 }
             }
         }
@@ -200,6 +204,12 @@ class LocalSource(
                     summary = description?.let { ComicInfo.Summary(it) },
                     writer = author?.let { ComicInfo.Writer(it) },
                     penciller = artist?.let { ComicInfo.Penciller(it) },
+                    // Artist is consolidated into penciller; stale sub-fields would
+                    // resurrect a cleared/changed artist on refresh (P23-CBZ-02)
+                    inker = null,
+                    colorist = null,
+                    letterer = null,
+                    coverArtist = null,
                     genre = genre?.let { ComicInfo.Genre(it) },
                     publishingStatus = ComicInfo.PublishingStatusTachiyomi(
                         ComicInfoPublishingStatus.toComicInfoValue(status.toLong()),
@@ -210,12 +220,15 @@ class LocalSource(
             manga.getComicInfo()
         }
 
-        fileSystem.getMangaDirectory(manga.url)?.let {
+        fileSystem.getMangaDirectory(manga.url)?.let { dir ->
+            val encrypted = comicInfoArchiveReader?.encrypted ?: false
             copyComicInfoFile(
                 xml.encodeToString(ComicInfo.serializer(), newComicInfo).byteInputStream(),
-                it,
-                comicInfoArchiveReader?.encrypted ?: false,
+                dir,
+                encrypted,
             )
+            // Don't leave plaintext metadata beside the encrypted copy
+            if (encrypted) existingFile?.delete()
         }
     }
     // SY <--
@@ -266,20 +279,20 @@ class LocalSource(
             // SY <--
 
             when {
-                // Top level ComicInfo.xml
-                comicInfoFile != null -> {
-                    noXmlFile?.delete()
-                    setMangaDetailsFromComicInfoFile(comicInfoFile.openInputStream(), manga)
-                }
                 // SY -->
+                // Encrypted .cbm wins over plain ComicInfo.xml when both exist (P23-CBZ-03)
                 comicInfoArchiveFile != null -> {
                     noXmlFile?.delete()
 
                     comicInfoArchiveFile.archiveReader(context, cbzCrypto::getDecryptedPasswordCbz).getInputStream(COMIC_INFO_FILE)
                         ?.let { setMangaDetailsFromComicInfoFile(it, manga) }
                 }
-
                 // SY <--
+                // Top level ComicInfo.xml
+                comicInfoFile != null -> {
+                    noXmlFile?.delete()
+                    setMangaDetailsFromComicInfoFile(comicInfoFile.openInputStream(), manga)
+                }
 
                 // Old custom JSON format
                 // TODO: remove support for this entirely after a while
@@ -483,10 +496,10 @@ class LocalSource(
                 c2.name.compareToCaseInsensitiveNaturalOrder(c1.name)
             }
 
-        // Copy the cover from the first chapter found if not available
+        // Copy the cover from the first chapter that yields one (P23-CBZ-08)
         if (manga.thumbnail_url.isNullOrBlank()) {
-            chapters.lastOrNull()?.let { chapter ->
-                updateCover(chapter, manga)
+            for (chapter in chapters.asReversed()) {
+                if (updateCover(chapter, manga) != null) break
             }
         }
 

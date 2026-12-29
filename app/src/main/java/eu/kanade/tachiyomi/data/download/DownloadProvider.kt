@@ -112,7 +112,21 @@ class DownloadProvider(
      * @param source the source to query.
      */
     suspend fun findSourceDir(source: Source): UniFile? = withContext(Dispatchers.IO) {
-        downloadsDir?.findFile(getSourceDirName(source))
+        downloadsDir?.findFileNormalized(getSourceDirName(source))
+    }
+
+    /**
+     * P22-DL-D03: SAF providers may return NFD names for folders created
+     * with NFC non-ASCII names; exact findFile then misses downloads
+     * everywhere except cleanup (which normalized). Fall back to a
+     * normalized listing match.
+     */
+    private fun UniFile.findFileNormalized(name: String): UniFile? {
+        findFile(name)?.let { return it }
+        val normalized = normalizeDirName(name)
+        return listFiles()?.firstOrNull { file ->
+            file.name?.let { normalizeDirName(it) == normalized } == true
+        }
     }
 
     /**
@@ -154,7 +168,7 @@ class DownloadProvider(
     ): UniFile? = withContext(Dispatchers.IO) {
         val mangaDir = findMangaDir(mangaTitle, source, mangaUrl)
         getValidChapterDirNames(chapterName, chapterScanlator, chapterUrl).asSequence()
-            .mapNotNull { mangaDir?.findFile(it) }
+            .mapNotNull { mangaDir?.findFileNormalized(it) }
             .firstOrNull()
     }
 
@@ -280,15 +294,19 @@ class DownloadProvider(
         if (isDocumentTree && chapters.size >= LIST_CHAPTER_DIRS_MIN_CHAPTERS) {
             val chapterDirs = mangaDir.listFiles().orEmpty()
                 .filter { it.name != null }
-                .associateByTo(sortedMapOf(String.CASE_INSENSITIVE_ORDER)) { it.name!! }
+                .associateBy { normalizeDirName(it.name!!) }
             return chapters
-                .mapNotNull { chapter -> chapter.findDir { chapterDirs[it] }?.let { chapter.id to it } }
+                .mapNotNull { chapter ->
+                    chapter.findDir { chapterDirs[normalizeDirName(it)] }?.let { chapter.id to it }
+                }
                 .toMap()
         }
         return coroutineScope {
             chapters
                 .map { chapter ->
-                    async(chapterDirLookupDispatcher) { chapter.findDir(mangaDir::findFile)?.let { chapter.id to it } }
+                    async(chapterDirLookupDispatcher) {
+                        chapter.findDir(mangaDir::findFileNormalized)?.let { chapter.id to it }
+                    }
                 }
                 .awaitAll()
                 .filterNotNull()

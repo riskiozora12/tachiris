@@ -36,6 +36,20 @@ interface PreferenceStore {
     ): Preference<Set<T>>
 
     fun getAll(): Map<String, *>
+
+    /** D20-2: write many preferences in one editor batch where supported. */
+    fun setAll(values: Map<String, Any>) {
+        values.forEach { (key, value) ->
+            when (value) {
+                is Int -> getInt(key).set(value)
+                is Long -> getLong(key).set(value)
+                is Float -> getFloat(key).set(value)
+                is Boolean -> getBoolean(key).set(value)
+                is String -> getString(key).set(value)
+                is Set<*> -> getStringSet(key).set(value.filterIsInstance<String>().toSet())
+            }
+        }
+    }
 }
 
 fun PreferenceStore.getLongArray(

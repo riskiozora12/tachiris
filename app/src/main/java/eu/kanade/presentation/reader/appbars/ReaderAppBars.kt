@@ -93,6 +93,7 @@ fun ReaderAppBars(
     cropEnabled: Boolean,
     onClickCropBorder: () -> Unit,
     onClickSettings: () -> Unit,
+    onClickPageActions: () -> Unit = {},
     // SY -->
     isExhToolsVisible: Boolean,
     onSetExhUtilsVisibility: (Boolean) -> Unit,
@@ -141,7 +142,7 @@ fun ReaderAppBars(
                         .clip(barShape)
                         // SY <--
                         .background(backgroundColor)
-                        .clickable(onClick = onClickTopAppBar),
+                        .clickable(enabled = visible, onClick = onClickTopAppBar), // D-P20-RG-5 no tap during exit
                     mangaTitle = mangaTitle,
                     chapterTitle = chapterTitle,
                     navigateUp = navigateUp,
@@ -293,6 +294,7 @@ fun ReaderAppBars(
                     cropEnabled = cropEnabled,
                     onClickCropBorder = onClickCropBorder,
                     onClickSettings = onClickSettings,
+                    onClickPageActions = onClickPageActions,
                     // SY -->
                     enabledButtons = enabledButtons,
                     currentReadingMode = currentReadingMode,

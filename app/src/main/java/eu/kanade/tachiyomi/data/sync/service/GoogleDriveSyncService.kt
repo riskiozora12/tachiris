@@ -472,14 +472,12 @@ class GoogleDriveService(private val context: Context, private val syncPreferenc
             // SY <--
 
             // Save the access token and refresh token
-            val accessToken = tokenResponse.accessToken
-            // SY -->
-            // A re-auth may return no refresh token; keep the stored one
-            // instead of overwriting it with null/empty.
-            val refreshToken = tokenResponse.refreshToken
+            val accessToken = tokenResponse.accessToken?.takeIf { it.isNotBlank() }
+                ?: throw Exception(context.stringResource(SYMR.strings.google_drive_not_available))
+            // A re-auth may return no refresh token; keep the stored one.
+            val refreshToken = tokenResponse.refreshToken?.takeIf { it.isNotBlank() }
                 ?: syncPreferences.googleDriveRefreshToken.get().takeIf { it.isNotEmpty() }
-                ?: throw Exception("Google Drive sign-in returned no refresh token")
-            // SY <--
+                ?: throw Exception(context.stringResource(SYMR.strings.google_drive_not_available))
 
             // Save the tokens to SyncPreferences
             syncPreferences.googleDriveAccessToken.set(accessToken)
@@ -491,7 +489,8 @@ class GoogleDriveService(private val context: Context, private val syncPreferenc
             activity.runOnUiThread {
                 onSuccess()
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             logcat(LogPriority.ERROR, throwable = e) { "Failed to handle authorization code" }
             activity.runOnUiThread {
                 onFailure(e.localizedMessage ?: "Unknown error")

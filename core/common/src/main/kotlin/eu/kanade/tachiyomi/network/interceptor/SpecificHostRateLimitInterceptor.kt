@@ -73,5 +73,13 @@ fun OkHttpClient.Builder.rateLimitHost(
  * @param period [Duration] The limiting duration. Defaults to 1.seconds.
  */
 @Suppress("UNUSED")
-fun OkHttpClient.Builder.rateLimitHost(url: String, permits: Int, period: Duration = 1.seconds) =
-    addInterceptor(RateLimitInterceptor(url.toHttpUrlOrNull()?.host, permits, period))
+fun OkHttpClient.Builder.rateLimitHost(url: String, permits: Int, period: Duration = 1.seconds): OkHttpClient.Builder {
+    // P22-API-02: a bare host ("api.manga.com") is not an absolute URL, so
+    // toHttpUrlOrNull() gave null and RateLimitInterceptor read null as
+    // "limit every host". Parse bare hosts as hosts, and fail loudly on
+    // input that is neither a URL nor a host.
+    val host = url.toHttpUrlOrNull()?.host
+        ?: "https://$url".toHttpUrlOrNull()?.host
+    require(host != null) { "rateLimitHost: cannot parse host from '$url'" }
+    return addInterceptor(RateLimitInterceptor(host, permits, period))
+}

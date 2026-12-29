@@ -51,6 +51,12 @@ class MissingChaptersTest {
         calculateChapterGap(99.0, -1.0) shouldBe 0
     }
 
+    @Test
+    fun `negative chapter numbers are not missing chapters`() {
+        listOf(-2.0, 1.0, 2.0, 3.0).missingChaptersCount() shouldBe 0
+        listOf(-2.0, 1.0, 3.0).missingChaptersCount() shouldBe 1
+    }
+
     private fun chapter(number: Double) = Chapter.create().copy(
         number = ChapterRecognition.fromDouble(number),
     )

@@ -338,7 +338,7 @@ class FetchIntervalTest {
         foundRelease: Boolean = false,
     ): LocalDate {
         val getChaptersByMangaId = mockk<GetChaptersByMangaId>()
-        coEvery { getChaptersByMangaId.await(any(), any()) } returns chapters
+        coEvery { getChaptersByMangaId.awaitDates(any()) } returns chapters.map { it.dateUpload to it.dateFetch }
         val fetchInterval = FetchInterval(getChaptersByMangaId)
         val date = LocalDate.parse(today)
         val update = fetchInterval.withFetchInterval(
@@ -353,6 +353,22 @@ class FetchIntervalTest {
 
     private fun expecting(day: String): Manga {
         return Manga.create().copy(nextUpdate = LocalDate.parse(day).atStartOfDayIn(testTimeZone))
+    }
+
+    @Test
+    fun `estimateDates matches estimate from full chapters`() {
+        val chapters = (1..10).map { chapterWithTime(chapter, (it * 3).days) }
+        val today = Clock.System.now().toLocalDateTime(testTimeZone).date
+        val fromDates = ReleaseSchedule.estimateDates(
+            chapters.map { it.dateUpload to it.dateFetch },
+            testTimeZone,
+            today,
+        )
+        val fromChapters = ReleaseSchedule.estimate(chapters, testTimeZone, today)
+        fromDates.interval shouldBe fromChapters.interval
+        fromDates.lastRelease shouldBe fromChapters.lastRelease
+        // Failure case: no chapters at all
+        ReleaseSchedule.estimateDates(emptyList(), testTimeZone, today).interval shouldBe 7
     }
 
     private fun interval(chapters: List<Chapter>): Int {

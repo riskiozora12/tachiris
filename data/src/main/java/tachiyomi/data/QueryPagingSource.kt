@@ -33,8 +33,14 @@ class QueryPagingSource<RowType : Any>(
             val loadSize = params.loadSize
             val count = countQuery().awaitAsOne()
 
+            // P22 D22-DB-2: clamp a prepend near the start instead of handing
+            // SQLite a negative OFFSET (treated as 0, duplicating page one),
+            // and shrink the limit so the page still ends at key.
             val (offset, limit) = when (params) {
-                is LoadParams.Prepend -> key - loadSize to loadSize.toLong()
+                is LoadParams.Prepend -> {
+                    val start = maxOf(0L, key - loadSize)
+                    start to (key - start).coerceAtLeast(0L)
+                }
                 else -> key to loadSize.toLong()
             }
 

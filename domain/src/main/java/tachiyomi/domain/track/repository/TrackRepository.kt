@@ -21,6 +21,10 @@ interface TrackRepository {
 
     suspend fun delete(mangaId: Long, trackerId: Long)
 
+    suspend fun deleteByTrackerId(trackerId: Long)
+
+    suspend fun clearLibraryIdByTrackerId(trackerId: Long)
+
     suspend fun upsert(track: Track)
 
     suspend fun upsertAll(tracks: List<Track>)

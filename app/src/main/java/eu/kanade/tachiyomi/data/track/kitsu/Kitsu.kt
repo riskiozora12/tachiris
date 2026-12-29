@@ -190,7 +190,13 @@ class Kitsu(
     override suspend fun login(username: String, password: String) {
         val token = api.login(username, password)
         interceptor.newAuth(token)
-        val currentUser = api.getCurrentUser()
+        val currentUser = try {
+            api.getCurrentUser()
+        } catch (e: Exception) {
+            // D22-4: don't leave a new token active with old/no credentials.
+            logout()
+            throw e
+        }
 
         val ratingSystem = currentUser.ratingSystem
         if (ratingSystem.lowercase() in listOf(RATING_SIMPLE, RATING_REGULAR, RATING_ADVANCED)) {

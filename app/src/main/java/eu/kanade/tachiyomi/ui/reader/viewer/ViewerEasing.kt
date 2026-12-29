@@ -40,14 +40,18 @@ class ViewerEasing(val viewer: Viewer) {
         if (job?.isActive == true) return
         job = scope.launch {
             try {
+                var lastFrameNanos = 0L
                 while (abs(pendingZoom - 1f) > 0.001f || abs(pendingScroll) > 0.5f) {
-                    withFrameNanos {}
-                    // Zoom factors multiply, so a share of what is left is a power of it, not a fraction
-                    val zoomStep = pendingZoom.pow(EASE_SHARE)
+                    val frameNanos = withFrameNanos { it }
+                    // P20-RG-03: share scaled by elapsed time (60Hz reference), not per frame
+                    val dtMs = if (lastFrameNanos == 0L) 16.667f else ((frameNanos - lastFrameNanos) / 1_000_000f).coerceIn(1f, 100f)
+                    lastFrameNanos = frameNanos
+                    val share = 1f - (1f - EASE_SHARE).pow(dtMs / 16.667f)
+                    val zoomStep = pendingZoom.pow(share)
                     pendingZoom /= zoomStep
                     if (zoomStep != 1f) viewer.zoomBy(zoomStep, zoomFocus)
 
-                    val scrollStep = pendingScroll * EASE_SHARE
+                    val scrollStep = pendingScroll * share
                     pendingScroll -= scrollStep
                     if (scrollStep != 0f) viewer.scrollBy(scrollStep)
                 }

@@ -34,8 +34,14 @@ internal class ExtensionInstallReceiver(
         scope.launch {
             for (event in events) {
                 try {
-                    handle(event)
-                } catch (e: Exception) {
+                    // P22-API-10: one hanging extension constructor must not
+                    // block every later install/uninstall event forever.
+                    kotlinx.coroutines.withTimeoutOrNull(EVENT_TIMEOUT_MS) {
+                        handle(event)
+                    } ?: logcat(LogPriority.ERROR) { "Timed out handling $event" }
+                } catch (e: Throwable) {
+                    // An Error (not just Exception) used to kill this loop
+                    // permanently; events kept queueing unprocessed.
                     if (e is CancellationException) throw e
                     logcat(LogPriority.ERROR, e) { "Failed to handle $event" }
                 }
@@ -126,6 +132,7 @@ internal class ExtensionInstallReceiver(
     }
 
     companion object {
+        private const val EVENT_TIMEOUT_MS = 60_000L
         private const val ACTION_EXTENSION_ADDED = "${BuildConfig.APPLICATION_ID}.ACTION_EXTENSION_ADDED"
         private const val ACTION_EXTENSION_REPLACED = "${BuildConfig.APPLICATION_ID}.ACTION_EXTENSION_REPLACED"
         private const val ACTION_EXTENSION_REMOVED = "${BuildConfig.APPLICATION_ID}.ACTION_EXTENSION_REMOVED"

@@ -63,20 +63,40 @@ class CategoriesRestorer(
                     )
                 },
             )
-            categoryRepository.resetIsSyncing()
+            } finally {
+                categoryRepository.resetIsSyncing()
+            }
             return
         }
         // SY <--
 
-        val dbCategoryNames = dbCategories.mapTo(HashSet()) { it.name }
+        val dbByName = dbCategories.associateBy { it.name.lowercase() }
 
         // BK18-06: duplicate name/order in the file collapses to the first.
         val newCategories = userCategories
-            .distinctBy { it.name }
+            .distinctBy { it.name.lowercase() }
             .distinctBy { it.order }
-            .filter { it.name !in dbCategoryNames }
+            .filter { it.name.lowercase() !in dbByName }
             .sortedBy { it.order }
         categoryRepository.insertAll(newCategories.map { NewCategory(name = it.name, flags = it.flags) })
+
+        // Existing categories take the backup's flags and order too (P21-BK-04),
+        // matching what source-category restore already does.
+        val afterInsert = getCategories.await().filterNot { it.isSystemCategory }
+        val afterByName = afterInsert.associateBy { it.name.lowercase() }
+        backupCategories.forEach { backup ->
+            afterByName[backup.name.lowercase()]?.let { existing ->
+                if (existing.flags != backup.flags) {
+                    categoryRepository.updateFlags(existing.id, backup.flags)
+                }
+            }
+        }
+        val orderedIds = backupCategories.sortedBy { it.order }
+            .mapNotNull { afterByName[it.name.lowercase()]?.id }
+        if (orderedIds.isNotEmpty()) {
+            val rest = afterInsert.map { it.id }.filterNot { it in orderedIds }
+            categoryRepository.updateAllOrders(orderedIds + rest)
+        }
 
         val flags = buildSet {
             dbCategories.mapTo(this) { it.flags }

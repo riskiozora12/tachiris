@@ -52,8 +52,10 @@ private fun MangaFragment.toTrackSearch(trackId: Long): TrackSearch {
         publishing_status = sManga.status.toLocalString()
         publishing_type = sManga.kind.toLocalString()
         start_date = sManga.airedOn?.date.orEmpty()
-        authors = sManga.personRoles?.filter { it.rolesEn.contains("Story") }?.map { it.person.name } ?: emptyList()
-        artists = sManga.personRoles?.filter { it.rolesEn.contains("Art") }?.map { it.person.name } ?: emptyList()
+        authors = sManga.personRoles?.filter { role -> role.rolesEn.any { it.contains("Story") } }
+            ?.map { it.person.name } ?: emptyList()
+        artists = sManga.personRoles?.filter { role -> role.rolesEn.any { it.contains("Art") } }
+            ?.map { it.person.name } ?: emptyList()
     }
 }
 
@@ -102,7 +104,7 @@ internal fun Track.toShikimoriStatus() = when (status) {
 internal fun ShikimoriGetMangaMetadataQuery.Manga.toTrackMangaMetadata(): TrackMangaMetadata {
     val personRoles = personRoles.orEmpty()
     fun staffNames(vararg roles: String) = personRoles
-        .filter { role -> roles.any { it in role.rolesEn } }
+        .filter { role -> roles.any { wanted -> role.rolesEn.any { it.contains(wanted) } } }
         .map { it.person.name }
         .joinToString(", ")
         .ifEmpty { null }
