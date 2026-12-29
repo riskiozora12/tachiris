@@ -16,6 +16,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.zacsweers.metro.Inject
+import eu.kanade.tachiyomi.data.backup.AutoBackupPasswordStore
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.backup.BackupPasswordStore
 import eu.kanade.tachiyomi.data.backup.create.BackupCreator
@@ -136,11 +137,16 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
         // folder means app-specific storage, not no snapshot at all.
         val dir = storageManager.getAutomaticBackupsDirectory()?.uri
             ?: BackupCreator.fallbackAutomaticBackupsDir(context)
+        // Encrypted with the opt-in auto-backup password when set (BK2-05)
+        val snapshotPassword = AutoBackupPasswordStore.get(context)
         try {
-            backupCreatorFactory.create(isAutoBackup = true).backup(dir, BackupOptions())
+            backupCreatorFactory.create(isAutoBackup = true)
+                .backup(dir, BackupOptions(), snapshotPassword)
             logcat { "Pre-restore snapshot created" }
         } catch (e: EmptyBackupException) {
             logcat { "Pre-restore snapshot skipped: library is empty" }
+        } finally {
+            snapshotPassword?.fill('\u0000')
         }
     }
     // SY <--

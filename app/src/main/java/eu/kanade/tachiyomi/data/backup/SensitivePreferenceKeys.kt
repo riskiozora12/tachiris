@@ -50,8 +50,18 @@ object SensitivePreferenceKeys {
         "password_protect_downloads",
     )
 
+    /**
+     * Disabled stores and hidden extensions are user choices, not device
+     * state; they travel in backups so a restore keeps them (BK2-02).
+     */
+    val USER_CHOICE_APP_STATE_KEYS: Set<String> = setOf(
+        Preference.appStateKey("disabled_extension_stores"),
+        Preference.appStateKey("hidden_extensions"),
+    )
+
     fun isDenied(key: String): Boolean {
         if (key in SAVER_SNAPSHOT_KEYS) return false
+        if (key in USER_CHOICE_APP_STATE_KEYS) return false
         if (Preference.isAppState(key)) return true
         val lower = key.lowercase()
         return DENIED_PARTS.any { it in lower }

@@ -162,6 +162,15 @@ internal class HttpPageLoader(
             .trackAsDownloadJob(pageIndex)
     }
 
+    // SY -->
+    override fun onPageDecodeFailed(page: ReaderPage) {
+        val imageUrl = page.imageUrl ?: return
+        scope.launch {
+            chapterCache.removeImage(imageUrl)
+        }
+    }
+    // SY <--
+
     override fun recycle() {
         super.recycle()
         scope.cancel()

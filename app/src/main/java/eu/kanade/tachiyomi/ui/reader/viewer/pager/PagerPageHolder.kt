@@ -224,6 +224,10 @@ class PagerPageHolder(
             }
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
+            // SY -->
+            page.chapter.pageLoader?.onPageDecodeFailed(page)
+            extraPage?.let { it.chapter.pageLoader?.onPageDecodeFailed(it) }
+            // SY <--
             withContext(Dispatchers.Main) {
                 setError(e)
             }

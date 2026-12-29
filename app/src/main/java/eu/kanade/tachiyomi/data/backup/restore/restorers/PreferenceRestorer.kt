@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.data.backup.models.LongPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
 import eu.kanade.tachiyomi.data.library.LibraryUpdateWorker
+import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.sourcePreferences
 import tachiyomi.core.common.preference.AndroidPreferenceStore
 import tachiyomi.core.common.preference.PreferenceStore
@@ -23,12 +24,16 @@ import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.source.service.SourceManager
 
 @Inject
 class PreferenceRestorer(
     private val context: Context,
     private val getCategories: GetCategories,
     private val preferenceStore: PreferenceStore,
+    // SY -->
+    private val sourceManager: SourceManager,
+    // SY <--
 ) {
     suspend fun restoreApp(
         preferences: List<BackupPreference>,
@@ -55,7 +60,16 @@ class PreferenceRestorer(
 
     suspend fun restoreSource(preferences: List<BackupSourcePreferences>) {
         preferences.forEach {
-            val sourcePrefs = AndroidPreferenceStore(sourcePreferences(it.sourceKey))
+            // SY -->
+            // An installed source may override getSourcePreferences() to a
+            // different file; restore into that file, not source_$id
+            // (API5-01). Uninstalled sources keep the default file, which
+            // the backup creator now also enumerates (BK2-01).
+            val sourceId = it.sourceKey.removePrefix("source_").toLongOrNull()
+            val installed = sourceId?.let { id -> sourceManager.get(id) } as? ConfigurableSource
+            val sharedPreferences = installed?.sourcePreferences() ?: sourcePreferences(it.sourceKey)
+            // SY <--
+            val sourcePrefs = AndroidPreferenceStore(sharedPreferences)
             restorePreferences(it.prefs, sourcePrefs)
         }
     }

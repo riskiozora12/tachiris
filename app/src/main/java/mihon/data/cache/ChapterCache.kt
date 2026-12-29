@@ -101,21 +101,61 @@ class ChapterCache(
      */
     @Throws(IOException::class)
     suspend fun putImage(imageUrl: String, response: Response, live: DownloadStream? = null): File {
+        // SY -->
+        // A non-image or truncated body must never enter the cache: it used
+        // to be served again on every reopen until the TTL expired (R1-01).
+        // Rejecting also evicts any older poisoned entry for this URL.
+        try {
+            return putImageChecked(imageUrl, response, live)
+        } catch (e: IOException) {
+            images.remove(imageUrl)
+            throw e
+        }
+        // SY <--
+    }
+
+    // SY -->
+    @Throws(IOException::class)
+    private suspend fun putImageChecked(imageUrl: String, response: Response, live: DownloadStream?): File {
         response.body.use { body ->
-            live?.reserve(body.contentLength())
+            val contentLength = body.contentLength()
+            live?.reserve(contentLength)
             return images.put(imageUrl) { out ->
                 body.source().use { source ->
                     val buffer = ByteArray(1 shl 16)
+                    val head = ByteArray(16)
+                    var headSize = 0
+                    var checked = false
+                    var total = 0L
                     while (true) {
                         val n = source.read(buffer)
                         if (n < 0) break
+                        if (headSize < head.size) {
+                            val take = minOf(n, head.size - headSize)
+                            buffer.copyInto(head, headSize, 0, take)
+                            headSize += take
+                        }
+                        if (!checked && headSize >= 12) {
+                            checked = true
+                            if (!isImageHeader(head.copyOf(headSize), body.contentType()?.toString())) {
+                                throw IOException("Response is not an image")
+                            }
+                        }
                         out.write(buffer, 0, n)
                         live?.append(buffer, 0, n)
+                        total += n
+                    }
+                    if (!checked && !isImageHeader(head.copyOf(headSize), body.contentType()?.toString())) {
+                        throw IOException("Response is not an image")
+                    }
+                    if (contentLength >= 0 && total != contentLength) {
+                        throw IOException("Truncated image: $total of $contentLength bytes")
                     }
                 }
             }
         }
     }
+    // SY <--
 
     /**
      * Removes everything, returning how many entries there were.
@@ -125,3 +165,39 @@ class ChapterCache(
     private val Chapter.key: String
         get() = "$mangaId$url"
 }
+
+// SY -->
+/**
+ * Whether [head] (the first bytes of a body) starts an image the reader can
+ * decode. An unknown magic is accepted only when the server claims an image
+ * content type and the body does not look like text (an HTML/JSON error
+ * page served with a 200).
+ */
+internal fun isImageHeader(head: ByteArray, contentType: String?): Boolean {
+    if (head.isEmpty()) return false
+    fun startsWith(vararg bytes: Int): Boolean =
+        head.size >= bytes.size && bytes.indices.all { head[it] == bytes[it].toByte() }
+    fun ascii(offset: Int, text: String): Boolean =
+        head.size >= offset + text.length &&
+            text.indices.all { head[offset + it] == text[it].code.toByte() }
+
+    val knownMagic = startsWith(0xFF, 0xD8, 0xFF) || // JPEG
+        startsWith(0x89, 0x50, 0x4E, 0x47) || // PNG
+        ascii(0, "GIF8") ||
+        (ascii(0, "RIFF") && ascii(8, "WEBP")) ||
+        ascii(0, "BM") || // BMP
+        startsWith(0xFF, 0x0A) || // JPEG XL
+        ascii(0, "qoif") ||
+        startsWith(0x49, 0x49, 0x2A, 0x00) || startsWith(0x4D, 0x4D, 0x00, 0x2A) || // TIFF
+        (ascii(4, "ftyp") && head.size >= 12 && String(head, 8, 4, Charsets.US_ASCII) in FTYP_IMAGE_BRANDS)
+    if (knownMagic) return true
+
+    val first = head.first().toInt().toChar()
+    if (first == '<' || first == '{' || first == '[') return false
+    return contentType?.substringBefore(';')?.trim()?.startsWith("image/") == true
+}
+
+private val FTYP_IMAGE_BRANDS = setOf(
+    "avif", "avis", "heic", "heix", "hevc", "hevx", "mif1", "mif2", "msf1", "jxl ",
+)
+// SY <--

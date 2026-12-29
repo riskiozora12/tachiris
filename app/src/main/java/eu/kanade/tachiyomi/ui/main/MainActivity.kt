@@ -80,6 +80,8 @@ import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.ExtensionAutoUpdateWorker
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
+import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
+import eu.kanade.tachiyomi.ui.base.delegate.shouldDeferIntentUntilUnlock
 import eu.kanade.tachiyomi.ui.home.TabEvent
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -217,6 +219,11 @@ class MainActivity : BaseActivity() {
     var ready = false
 
     private var navigator: Navigator? = null
+
+    // SY -->
+    /** Intent action deferred until the app lock is satisfied (I4-01). */
+    private var pendingLockedIntent: Intent? = null
+    // SY <--
 
     private val assistContentManager = AssistContentManager()
 
@@ -406,6 +413,19 @@ class MainActivity : BaseActivity() {
                         // SY <--
                     }
                 }
+
+                // SY -->
+                LaunchedEffect(navigator, resultEventBus) {
+                    SecureActivityDelegate.requireUnlockFlow.collect { locked ->
+                        if (!locked) {
+                            pendingLockedIntent?.let { pending ->
+                                pendingLockedIntent = null
+                                handleIntentAction(pending, navigator, resultEventBus)
+                            }
+                        }
+                    }
+                }
+                // SY <--
 
                 val currentRoute = navigator.current
                 LaunchedEffect(currentRoute) {
@@ -699,6 +719,20 @@ class MainActivity : BaseActivity() {
         navigator: Navigator,
         resultEventBus: ResultEventBus,
     ): Boolean {
+        // SY -->
+        // No intent side effects (network resolve, DB insert, backup
+        // parse, search fan-out) before the app lock is satisfied: stash
+        // the intent and replay it once unlocked (I4-01).
+        val securityPreferences = graph.securityPreferences
+        val lockPending = (securityPreferences.useAuthenticator.get() ||
+            securityPreferences.pinLockHash.get().isNotEmpty()) &&
+            SecureActivityDelegate.requireUnlock
+        if (shouldDeferIntentUntilUnlock(intent.action, lockPending)) {
+            pendingLockedIntent = Intent(intent)
+            ready = true
+            return true
+        }
+        // SY <--
         val notificationId = intent.getIntExtra("notificationId", -1)
         if (notificationId > -1) {
             NotificationReceiver.dismissNotification(

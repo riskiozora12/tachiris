@@ -841,6 +841,8 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="backup_encrypted_password_required">This backup is encrypted. Enter its password to restore it.</string>
     <string name="backup_wrong_password">Wrong password. Nothing was restored; your current data is unchanged.</string>
     <string name="backup_password_check">Check password</string>
+    <string name="backup_encrypt_auto">Also encrypt automatic backups</string>
+    <string name="backup_encrypt_auto_summary">Automatic backups and snapshots use this password too, instead of plain copies. The password is stored wrapped by this device's keystore and is never included in a backup.</string>
     <string name="source_uninstall_selected">Uninstall</string>
     <string name="source_uninstall_selected_confirmation">Uninstall the extensions behind %d selected sources? Only extensions whose every source is selected are removed, so unselected sources are never deleted. Our own store\'s extensions are removed silently through Shizuku when it is available; Android asks to confirm each remaining system-installed one.</string>
     <string name="source_uninstall_skipped_partial">%d extension(s) kept: not all of their sources were selected.</string>

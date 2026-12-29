@@ -56,6 +56,7 @@ import eu.kanade.tachiyomi.data.coil.MangaKeyer
 import eu.kanade.tachiyomi.data.coil.PagePreviewFetcher
 import eu.kanade.tachiyomi.data.coil.PagePreviewKeyer
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.backup.AutoBackupPasswordStore
 import eu.kanade.tachiyomi.data.backup.create.BackupCreator
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.create.EmptyBackupException
@@ -392,14 +393,19 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         val dir = storageManager.value.getAutomaticBackupsDirectory()?.uri
             ?: BackupCreator.fallbackAutomaticBackupsDir(this)
         logcat { "Pre-update backup directory: $dir" }
+        // Encrypted with the opt-in auto-backup password when set (BK2-05)
+        val snapshotPassword = AutoBackupPasswordStore.get(this)
         try {
-            backupCreatorFactory.create(isAutoBackup = true).backup(dir, BackupOptions())
+            backupCreatorFactory.create(isAutoBackup = true)
+                .backup(dir, BackupOptions(), snapshotPassword)
             logcat { "Pre-update backup created" }
         } catch (e: EmptyBackupException) {
             logcat { "Pre-update backup skipped: library is empty" }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Pre-update backup failed" }
             backupNotifier.value.showBackupError(e.message)
+        } finally {
+            snapshotPassword?.fill('\u0000')
         }
     }
     // SY <--

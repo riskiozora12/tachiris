@@ -60,12 +60,17 @@ class JavaScriptEngine internal constructor(
         try {
             return evaluateOnce(script)
         } catch (e: Exception) {
+            if (e is JavaScriptEngineUnavailableException) throw e
             if (!e.isSandboxDead()) throw e
             logcat(LogPriority.WARN, e) { "JavaScript sandbox dead, recreating it and retrying once" }
         }
         try {
             return evaluateOnce(script)
         } catch (e: Exception) {
+            // Never wrap our own unavailable error again: a nested evaluate
+            // (challenge provider calling back into the engine) would
+            // otherwise bury the real sandbox cause under layers of itself.
+            if (e is JavaScriptEngineUnavailableException) throw e
             if (!e.isSandboxDead()) throw e
             throw JavaScriptEngineUnavailableException(e)
         }

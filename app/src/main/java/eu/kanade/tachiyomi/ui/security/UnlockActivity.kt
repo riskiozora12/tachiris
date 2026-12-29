@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.security
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -154,6 +155,10 @@ private fun PinPad(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // Opaque: the wallpaper photo must not show on the lock screen,
+            // and PIN digits must stay readable over a bright photo (T7-02).
+            // The theme background is translucent when a wallpaper is on.
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 1f))
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

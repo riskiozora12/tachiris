@@ -115,11 +115,12 @@ class CloudflareInterceptor(
      */
     private fun Request.withWebViewUserAgent(): Request {
         val userAgent = webViewUserAgent(header("User-Agent"), defaultUserAgentProvider())
-        return if (userAgent == header("User-Agent")) {
-            this
-        } else {
-            newBuilder().header("User-Agent", userAgent).build()
-        }
+        // Tagged so the network-level guard can re-apply this user agent
+        // after extension interceptors run again on the retry (API5-05)
+        return newBuilder()
+            .header("User-Agent", userAgent)
+            .tag(CloudflareRetryTag::class.java, CloudflareRetryTag)
+            .build()
     }
     // SY <--
 

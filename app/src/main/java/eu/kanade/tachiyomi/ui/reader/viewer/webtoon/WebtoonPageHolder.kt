@@ -77,7 +77,12 @@ class WebtoonPageHolder(
         refreshLayoutParams()
 
         frame.onImageLoaded = { onImageDecoded() }
-        frame.onImageLoadError = { error -> setError(error) }
+        frame.onImageLoadError = { error ->
+            // SY -->
+            page?.let { it.chapter.pageLoader?.onPageDecodeFailed(it) }
+            // SY <--
+            setError(error)
+        }
         frame.onScaleChanged = { viewer.activity.hideMenu() }
     }
 
@@ -211,6 +216,9 @@ class WebtoonPageHolder(
             }
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
+            // SY -->
+            page?.let { it.chapter.pageLoader?.onPageDecodeFailed(it) }
+            // SY <--
             withContext(Dispatchers.Main) {
                 setError(e)
             }

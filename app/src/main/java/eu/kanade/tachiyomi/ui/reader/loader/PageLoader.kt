@@ -35,6 +35,15 @@ abstract class PageLoader {
      */
     open fun retryPage(page: ReaderPage) {}
 
+    // SY -->
+    /**
+     * The viewer could not decode [page]'s image. Online loaders evict it
+     * from the cache so reopening refetches instead of serving the same
+     * undecodable bytes until the cache TTL expires (R1-01).
+     */
+    open fun onPageDecodeFailed(page: ReaderPage) {}
+    // SY <--
+
     /**
      * Called when [page] becomes the one being read, so loading can prioritise it.
      */

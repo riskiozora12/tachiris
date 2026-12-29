@@ -31,6 +31,26 @@ import java.net.URL
  * fully offline. Turning the theme off (or resetting) returns to the exact
  * previous default UI; the app logo/icon is never touched.
  */
+/**
+ * [preferred] when it reads on [background] at WCAG AA contrast (4.5:1),
+ * otherwise whichever of black/white reads better. One of black/white
+ * always reaches 4.5:1, so the result is guaranteed readable.
+ */
+internal fun readableColorOn(background: Color, preferred: Color): Color {
+    if (contrastRatio(preferred, background) >= 4.5f) return preferred
+    return if (contrastRatio(Color.Black, background) >= contrastRatio(Color.White, background)) {
+        Color.Black
+    } else {
+        Color.White
+    }
+}
+
+internal fun contrastRatio(foreground: Color, background: Color): Float {
+    val lighter = maxOf(foreground.luminance(), background.luminance())
+    val darker = minOf(foreground.luminance(), background.luminance())
+    return (lighter + 0.05f) / (darker + 0.05f)
+}
+
 data class CustomTheme(
     val id: String,
     val name: String,
@@ -64,22 +84,8 @@ data class CustomTheme(
         val accent = ensureContrast(ensureContrast(accent, background), surface)
         val text = ensureContrast(text, surface)
         val textSecondary = ensureContrast(textSecondary, surface)
-        val onPrimary = ensureContrast(
-            if (contrastRatio(Color.Black, primary) >= contrastRatio(Color.White, primary)) {
-                Color.Black
-            } else {
-                Color.White
-            },
-            primary,
-        )
-        val onAccent = ensureContrast(
-            if (contrastRatio(Color.Black, accent) >= contrastRatio(Color.White, accent)) {
-                Color.Black
-            } else {
-                Color.White
-            },
-            accent,
-        )
+        val onPrimary = readableColorOn(primary, Color.White)
+        val onAccent = readableColorOn(accent, Color.White)
         val base = if (isDark) darkColorScheme() else lightColorScheme()
         return base.copy(
             primary = primary,
@@ -103,7 +109,9 @@ data class CustomTheme(
             surfaceTint = primary,
             inverseSurface = text,
             inverseOnSurface = background,
-            inversePrimary = primary,
+            // Snackbar actions sit on inverseSurface (= text, near-white in
+            // most themes); a pastel primary there was unreadable (T7-01)
+            inversePrimary = readableColorOn(text, primary),
             outline = outline,
             outlineVariant = lerp(outline, surface, 0.5f),
             surfaceBright = lerp(surface, text, 0.08f),

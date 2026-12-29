@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.WarningBanner
+import eu.kanade.tachiyomi.data.backup.AutoBackupPasswordStore
 import eu.kanade.tachiyomi.data.backup.create.BackupCreateWorker
 import eu.kanade.tachiyomi.data.backup.create.BackupCreator
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
@@ -55,6 +57,12 @@ fun CreateBackupScreen() {
     val viewModel = metroViewModel<CreateBackupViewModel>()
     val state by viewModel.state.collectAsState()
     val scope = rememberCoroutineScope()
+
+    // SY -->
+    LaunchedEffect(Unit) {
+        viewModel.initEncryptAutoBackups(context)
+    }
+    // SY <--
 
     val chooseBackupDir = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/*"),
@@ -161,6 +169,16 @@ fun CreateBackupScreen() {
                                     .fillMaxWidth()
                                     .padding(horizontal = 16.dp, vertical = 4.dp),
                             )
+                            LabeledCheckbox(
+                                label = stringResource(SYMR.strings.backup_encrypt_auto),
+                                checked = state.encryptAutoBackups,
+                                onCheckedChange = viewModel::setEncryptAutoBackups,
+                            )
+                            Text(
+                                text = stringResource(SYMR.strings.backup_encrypt_auto_summary),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            )
                         }
                     }
                 }
@@ -216,9 +234,37 @@ class CreateBackupViewModel : ViewModel() {
     fun setPasswordConfirm(passwordConfirm: String) {
         state.update { it.copy(passwordConfirm = passwordConfirm) }
     }
+
+    fun setEncryptAutoBackups(encryptAutoBackups: Boolean) {
+        state.update { it.copy(encryptAutoBackups = encryptAutoBackups) }
+    }
+
+    fun initEncryptAutoBackups(context: Context) {
+        if (state.value.encryptAutoBackupsInitialized) return
+        state.update {
+            it.copy(
+                encryptAutoBackups = AutoBackupPasswordStore.isSet(context),
+                encryptAutoBackupsInitialized = true,
+            )
+        }
+    }
     // SY <--
 
     fun createBackup(context: Context, uri: Uri) {
+        // SY -->
+        // Remember (or forget) the password for automatic backups and
+        // snapshots, wrapped by the device keystore (BK2-05)
+        if (state.value.encrypt && state.value.encryptAutoBackups) {
+            val autoPassword = state.value.password.toCharArray()
+            try {
+                AutoBackupPasswordStore.set(context, autoPassword)
+            } finally {
+                autoPassword.fill('\u0000')
+            }
+        } else if (state.value.encryptAutoBackupsInitialized && !state.value.encryptAutoBackups) {
+            AutoBackupPasswordStore.clear(context)
+        }
+        // SY <--
         BackupCreateWorker.startNow(
             context,
             uri,
@@ -239,6 +285,8 @@ class CreateBackupViewModel : ViewModel() {
         val encrypt: Boolean = false,
         val password: String = "",
         val passwordConfirm: String = "",
+        val encryptAutoBackups: Boolean = false,
+        val encryptAutoBackupsInitialized: Boolean = false,
         // SY <--
     ) {
         // SY -->

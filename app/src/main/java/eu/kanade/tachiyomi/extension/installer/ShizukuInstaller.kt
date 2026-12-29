@@ -55,6 +55,12 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
 
         override fun onServiceDisconnected(name: ComponentName?) {
             shellInterface = null
+            // SY -->
+            // Without this the queue kept "processing" entries into a dead
+            // binder: APKs were deleted without installing and the
+            // foreground service hung until timeout (NTF3-01).
+            ready = false
+            // SY <--
         }
     }
 
@@ -83,6 +89,8 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
     private val shizukuDeadListener = Shizuku.OnBinderDeadListener {
         logcat { "Shizuku was killed prematurely" }
         // SY -->
+        shellInterface = null
+        ready = false
         fallbackToSystemInstaller()
         // SY <--
     }
@@ -105,7 +113,10 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
     }
 
     fun initShizuku() {
-        if (ready) return
+        // SY -->
+        if (ready && shellInterface != null) return
+        ready = false
+        // SY <--
         if (!Shizuku.pingBinder()) {
             logcat(LogPriority.ERROR) { "Shizuku is not ready to use" }
             service.toast(MR.strings.ext_installer_shizuku_stopped)
@@ -132,6 +143,9 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
      * Extensions still end up system-installed either way.
      */
     private fun fallbackToSystemInstaller() {
+        // SY -->
+        ready = false
+        // SY <--
         val entries = drainEntries()
         if (entries.isEmpty()) {
             service.stopSelf()
@@ -156,10 +170,27 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
     override fun processEntry(entry: Entry) {
         super.processEntry(entry)
         scope.launch {
+            // SY -->
+            val shell = shellInterface
+            if (ShizukuEntryGate.decide(shellAvailable = shell != null) ==
+                ShizukuEntryGate.Action.FALLBACK_TO_SYSTEM_INSTALLER
+            ) {
+                // Binder died after the queue started: hand every remaining
+                // entry (this one included) to the system installer instead
+                // of deleting the APK and stalling the queue (NTF3-01).
+                logcat(LogPriority.WARN) { "Shizuku shell unavailable, falling back to system installer" }
+                ready = false
+                fallbackToSystemInstaller()
+                return@launch
+            }
+            // SY <--
             try {
                 service.contentResolver.openAssetFileDescriptor(entry.uri, "r").use {
-                    shellInterface?.install(it, statusIntent.intentSender)
+                    // SY -->
+                    checkNotNull(shell).install(it, statusIntent.intentSender)
+                    // SY <--
                 }
+                // Only reached when the install was actually handed over
                 service.contentResolver.delete(entry.uri, null, null)
             } catch (e: Exception) {
                 logcat(LogPriority.INFO, e) { "Failed to install extension ${entry.downloadId} ${entry.uri}" }

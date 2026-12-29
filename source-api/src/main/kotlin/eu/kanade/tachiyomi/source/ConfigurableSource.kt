@@ -21,9 +21,17 @@ interface ConfigurableSource : Source {
 
 fun ConfigurableSource.preferenceKey(): String = "source_$id"
 
-// TODO: use getSourcePreferences once all extensions are on ext-lib 1.5
+/**
+ * The source's preferences, honoring a [ConfigurableSource.getSourcePreferences]
+ * override. Extensions compiled against an older lib may not have the method
+ * at all; those fall back to the default `source_$id` file (API5-01).
+ */
 fun ConfigurableSource.sourcePreferences(): SharedPreferences =
-    Injekt.get<Context>().getSharedPreferences(preferenceKey(), Context.MODE_PRIVATE)
+    try {
+        getSourcePreferences()
+    } catch (_: Throwable) {
+        Injekt.get<Context>().getSharedPreferences(preferenceKey(), Context.MODE_PRIVATE)
+    }
 
 fun sourcePreferences(key: String): SharedPreferences =
     Injekt.get<Context>().getSharedPreferences(key, Context.MODE_PRIVATE)

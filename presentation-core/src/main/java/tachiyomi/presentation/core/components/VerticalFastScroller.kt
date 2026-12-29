@@ -572,6 +572,7 @@ private fun FastScrollerThumb(
 }
 
 // SY -->
+
 /** Section whose slice of a [height]-tall letter rail contains [y]. */
 private fun sectionAt(sections: List<FastScrollSection>, y: Float, height: Int): FastScrollSection? {
     if (sections.isEmpty() || height <= 0) return null

@@ -44,7 +44,16 @@ class JavaScriptEngineTest {
         attempts.get() shouldBe 2
         (error.message ?: "") shouldNotContain "SandboxDeadException"
         (error.message ?: "") shouldNotContain "Execution failed"
-        error.cause?.javaClass?.simpleName shouldBe "SandboxDeadException"
+        // The real sandbox cause stays in the chain, unwrapped by layers
+        // of our own unavailable error.
+        // Coroutine stacktrace recovery may copy the exception across
+        // withContext, adding a layer of itself; the sandbox cause must
+        // still be the root.
+        val chain = generateSequence(error as Throwable?) { it.cause }
+            .map { it.javaClass.simpleName }
+            .toList()
+        chain.first() shouldBe "JavaScriptEngineUnavailableException"
+        chain.last() shouldBe "SandboxDeadException"
     }
 
     @Test

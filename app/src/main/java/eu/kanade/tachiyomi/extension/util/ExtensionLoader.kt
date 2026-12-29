@@ -111,6 +111,20 @@ internal object ExtensionLoader {
         if (!metaData.containsKey(METADATA_CONTENT_WARNING)) return null
         return ContentWarning.fromManifestValue(metaData.getInt(METADATA_CONTENT_WARNING))
     }
+
+    /**
+     * Switching a store off only stops its catalog being fetched and shown.
+     * It must not revoke signature vouching for extensions that are already
+     * installed: the built-in Keiyoushi/Komikku stores are off by default, so
+     * filtering them out here mass-marked their installed extensions
+     * Untrusted and turned library sources into stubs (O8-01). Removing a
+     * store entirely is what revokes its vouching. Both load paths use this
+     * so an extension cannot flap between trusted and untrusted.
+     */
+    internal fun storesThatVouchForInstalledExtensions(
+        stores: List<ExtensionStore>,
+        @Suppress("UNUSED_PARAMETER") disabledStoreUrls: Set<String>,
+    ): List<ExtensionStore> = stores
     // SY <--
 
     /**
@@ -128,10 +142,10 @@ internal object ExtensionLoader {
         val trustExtension = context.appGraph.trustExtension
         val sourcePreferences = context.appGraph.sourcePreferences
         // SY -->
-        // A switched-off store doesn't vouch for extension signatures either
-        val disabledStores = sourcePreferences.disabledExtensionStores.get()
-        val stores = context.appGraph.extensionStoreRepository.getAllAsFlow().first()
-            .filterNot { it.indexUrl in disabledStores }
+        val stores = storesThatVouchForInstalledExtensions(
+            context.appGraph.extensionStoreRepository.getAllAsFlow().first(),
+            sourcePreferences.disabledExtensionStores.get(),
+        )
         // SY <--
         val enabledContentWarnings = sourcePreferences.enabledContentWarnings.get()
         val applyContentWarningsToInstalled = sourcePreferences.applyContentWarningsToInstalled.get()
@@ -217,7 +231,12 @@ internal object ExtensionLoader {
             context = context,
             extensionInfo = extensionPackage,
             trustExtension = context.appGraph.trustExtension,
-            stores = context.appGraph.extensionStoreRepository.getAll(),
+            // SY -->
+            stores = storesThatVouchForInstalledExtensions(
+                context.appGraph.extensionStoreRepository.getAll(),
+                sourcePreferences.disabledExtensionStores.get(),
+            ),
+            // SY <--
             enabledContentWarnings = sourcePreferences.enabledContentWarnings.get(),
             applyContentWarningsToInstalled = sourcePreferences.applyContentWarningsToInstalled.get(),
         )

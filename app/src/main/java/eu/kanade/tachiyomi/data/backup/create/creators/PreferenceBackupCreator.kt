@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.backup.create.creators
 
+import android.content.Context
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.SensitivePreferenceKeys
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
@@ -16,11 +17,15 @@ import eu.kanade.tachiyomi.source.sourcePreferences
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.domain.source.service.SourceManager
+import java.io.File
 
 @Inject
 class PreferenceBackupCreator(
     private val sourceManager: SourceManager,
     private val preferenceStore: PreferenceStore,
+    // SY -->
+    private val context: Context,
+    // SY <--
 ) {
 
     fun createApp(includePrivatePreferences: Boolean): List<BackupPreference> {
@@ -29,7 +34,7 @@ class PreferenceBackupCreator(
     }
 
     suspend fun createSource(includePrivatePreferences: Boolean): List<BackupSourcePreferences> {
-        return sourceManager.getAll()
+        val installed = sourceManager.getAll()
             .filterIsInstance<ConfigurableSource>()
             .map {
                 BackupSourcePreferences(
@@ -38,7 +43,25 @@ class PreferenceBackupCreator(
                         .withPrivatePreferences(includePrivatePreferences),
                 )
             }
-            .filter { it.prefs.isNotEmpty() }
+        // SY -->
+        // Preferences restored for a source that is not installed yet live
+        // in their source_$id file; enumerating only installed sources
+        // dropped them from the next backup (BK2-01).
+        val installedKeys = installed.mapTo(HashSet()) { it.sourceKey }
+        val sharedPrefsDir = File(context.applicationInfo.dataDir, "shared_prefs")
+        val orphanKeys = orphanSourcePreferenceKeys(
+            sharedPrefsDir.list().orEmpty().toList(),
+            installedKeys,
+        )
+        val orphans = orphanKeys.map { key ->
+            BackupSourcePreferences(
+                key,
+                sourcePreferences(key).all.toBackupPreferences()
+                    .withPrivatePreferences(includePrivatePreferences),
+            )
+        }
+        return (installed + orphans).filter { it.prefs.isNotEmpty() }
+        // SY <--
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -46,9 +69,12 @@ class PreferenceBackupCreator(
         return this
             // SY -->
             // Denied keys (PIN, biometrics, sync server/API key, tokens)
-            // never leave the device, even with private settings on; the
-            // saver snapshots are the one app-state exception so a restored
-            // saver mode can still restore the pre-saver settings.
+            // never leave the device, even with private settings on. The
+            // app-state exceptions are the saver snapshots (so a restored
+            // saver mode can restore the pre-saver settings) and the user
+            // choices in BACKUP_APP_STATE_KEYS (disabled stores, hidden
+            // extensions, BK2-02); SensitivePreferenceKeys allows exactly
+            // those app-state keys through, on create and restore alike.
             .filterKeys { !SensitivePreferenceKeys.isDenied(it) }
             // SY <--
             .mapNotNull { (key, value) ->
@@ -80,6 +106,25 @@ class PreferenceBackupCreator(
         // only a backup that explicitly includes private settings carries
         // them, and restoring older backups is unaffected.
         private val SENSITIVE_KEY_PARTS = listOf("api_key", "password", "secret", "access_token", "refresh_token")
+
+        // SY -->
+        internal val BACKUP_APP_STATE_KEYS = setOf(
+            Preference.appStateKey("disabled_extension_stores"),
+            Preference.appStateKey("hidden_extensions"),
+        )
+
+        private val SOURCE_PREFS_FILE = Regex("^source_-?\d+\.xml$")
+
+        /** `source_$id` keys present on disk but not installed (BK2-01). */
+        internal fun orphanSourcePreferenceKeys(
+            sharedPrefsFileNames: List<String>,
+            installedKeys: Set<String>,
+        ): List<String> = sharedPrefsFileNames
+            .filter { SOURCE_PREFS_FILE.matches(it) }
+            .map { it.removeSuffix(".xml") }
+            .filterNot { it in installedKeys }
+            .sorted()
+        // SY <--
 
         internal fun isSensitiveKey(key: String): Boolean {
             val lower = key.lowercase()

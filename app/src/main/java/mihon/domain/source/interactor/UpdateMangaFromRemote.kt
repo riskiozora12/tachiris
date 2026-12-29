@@ -105,7 +105,13 @@ class UpdateMangaFromRemote(
             }
             // SY <--
             val newChapters = coroutineScope {
-                val sourceChapters = async { update.chapters() }
+                // SY -->
+                // Details-only updates must not evaluate chapters() at all:
+                // sources may throw (or fetch) there, and syncing an
+                // unrequested chapter list failed details-only migration
+                // with NoChaptersException (API5-02).
+                val sourceChapters = if (updateChapters) async { update.chapters() } else null
+                // SY <--
                 // SY -->
                 // Only a details fetch that was actually requested writes the manga row.
                 // When the caller asked for chapters only (autoUpdateMetadata is off by
@@ -121,12 +127,16 @@ class UpdateMangaFromRemote(
                 } else {
                     (manga.language?.takeIf { it.isNotEmpty() } ?: source.language).lowercase()
                 }
-                if (source is MergedSource) {
+                if (!updateChapters) {
+                    // SY -->
+                    emptyList()
+                    // SY <--
+                } else if (source is MergedSource) {
                     source.fetchChaptersAndSync(manga.copy(language = language), downloadChapters = manualFetch)
                 } else {
                     // SY <--
                     syncChaptersWithSource.await(
-                        rawSourceChapters = sourceChapters.await(),
+                        rawSourceChapters = sourceChapters!!.await(),
                         manga = manga.copy(language = language),
                         source = source,
                         manualFetch = manualFetch,

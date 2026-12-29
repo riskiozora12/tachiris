@@ -65,10 +65,15 @@ private val mapper = { cursor: SqlCursor ->
     )
 }
 
-fun getLibraryQuery(driver: SqlDriver, condition: String = "M.user_favorite_at IS NOT NULL"): LibraryQuery {
+fun getLibraryQuery(
+    driver: SqlDriver,
+    condition: String = "M.user_favorite_at IS NOT NULL",
+    restrictToLibrary: Boolean = true,
+): LibraryQuery {
     return LibraryQuery(
         driver,
         condition,
+        restrictToLibrary,
     )
 }
 
@@ -90,7 +95,14 @@ private val LIBRARY_QUERY_KEYS = arrayOf(
 class LibraryQuery(
     val driver: SqlDriver,
     val condition: String = "M.user_favorite_at IS NOT NULL",
+    // The chapter/category subqueries below only scan library rows for speed.
+    // A condition that selects non-library rows must lift that restriction, or
+    // the counts it filters on can never exist (DB6-01).
+    val restrictToLibrary: Boolean = true,
 ) : Query<LibraryView>(mapper) {
+
+    private val libraryFilter: String
+        get() = if (restrictToLibrary) "user_favorite_at IS NOT NULL" else "1 = 1"
 
     override fun <R> execute(mapper: (SqlCursor) -> QueryResult<R>): QueryResult<R> {
         return driver.executeQuery(
@@ -114,7 +126,7 @@ class LibraryQuery(
                 JOIN merge AS MG
                 ON MG.manga_id = ME.merge_id
                 -- Only the chapters of favorited merges can ever be needed by the second half
-                WHERE ME.merge_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
+                WHERE ME.merge_id IN (SELECT id FROM manga WHERE $libraryFilter)
                 -- SQLite CASE evaluates lazily: with an empty excluded_scanlator table the
                 -- json_each branch is never touched at all
                 AND CASE WHEN EXISTS (SELECT 1 FROM excluded_scanlator)
@@ -163,7 +175,7 @@ class LibraryQuery(
                     sum(chapter.user_bookmark) AS bookmarkCount
                 FROM chapter
                 -- Only favorite entries are shown in the library, skip their chapters
-                WHERE chapter.manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
+                WHERE chapter.manga_id IN (SELECT id FROM manga WHERE $libraryFilter)
                 -- SQLite CASE evaluates lazily: with an empty excluded_scanlator table the
                 -- json_each branch is never touched at all
                 AND CASE WHEN EXISTS (SELECT 1 FROM excluded_scanlator)
@@ -179,7 +191,7 @@ class LibraryQuery(
             LEFT JOIN (
                 SELECT manga_id, group_concat(category_id) AS categories
                 FROM manga_category
-                WHERE manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
+                WHERE manga_id IN (SELECT id FROM manga WHERE $libraryFilter)
                 GROUP BY manga_id
             ) AS MC
             ON MC.manga_id = M.id
@@ -253,7 +265,7 @@ class LibraryQuery(
             LEFT JOIN (
                 SELECT manga_id, group_concat(category_id) AS categories
                 FROM manga_category
-                WHERE manga_id IN (SELECT id FROM manga WHERE user_favorite_at IS NOT NULL)
+                WHERE manga_id IN (SELECT id FROM manga WHERE $libraryFilter)
                 GROUP BY manga_id
             ) AS MC
             ON MC.manga_id = M.id

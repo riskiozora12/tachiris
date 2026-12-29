@@ -17,6 +17,8 @@ import eu.kanade.tachiyomi.ui.security.UnlockActivity
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.isAuthenticationSupported
 import eu.kanade.tachiyomi.util.view.setSecureScreen
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -45,7 +47,18 @@ interface SecureActivityDelegate {
          *
          * Always require unlock if app is killed.
          */
-        var requireUnlock = true
+        // SY -->
+        private val requireUnlockState = MutableStateFlow(true)
+
+        /** Observable [requireUnlock], so deferred work can run after unlock. */
+        val requireUnlockFlow: StateFlow<Boolean> = requireUnlockState
+        // SY <--
+
+        var requireUnlock: Boolean
+            get() = requireUnlockState.value
+            set(value) {
+                requireUnlockState.value = value
+            }
 
         fun onApplicationStopped(context: Context) {
             val preferences = context.appGraph.securityPreferences
@@ -192,3 +205,27 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
         }
     }
 }
+
+// SY -->
+/**
+ * Whether an intent action handled by MainActivity must wait for the app
+ * lock. These actions resolve URLs, insert into the database, parse backup
+ * files or fan out a search, so none of that may run before unlock
+ * (I4-01). A plain launcher intent is not deferred.
+ */
+internal fun shouldDeferIntentUntilUnlock(action: String?, lockPending: Boolean): Boolean {
+    if (!lockPending || action == null) return false
+    return action in DEFERRED_INTENT_ACTIONS ||
+        action.startsWith("eu.kanade.tachiyomi.SHOW_") ||
+        action == "eu.kanade.tachiyomi.EXTENSIONS" ||
+        action == "eu.kanade.tachiyomi.SEARCH"
+}
+
+private val DEFERRED_INTENT_ACTIONS = setOf(
+    Intent.ACTION_SEARCH,
+    Intent.ACTION_SEND,
+    Intent.ACTION_VIEW,
+    Intent.ACTION_APPLICATION_PREFERENCES,
+    "com.google.android.gms.actions.SEARCH_ACTION",
+)
+// SY <--

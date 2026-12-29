@@ -414,7 +414,11 @@ class MangaRepositoryImpl(
     }
 
     override suspend fun getReadMangaNotInLibraryView(): List<LibraryManga> {
-        return getLibraryQuery(driver, "M.user_favorite_at IS NULL AND C.readCount != 0")
+        return getLibraryQuery(
+            driver,
+            "M.user_favorite_at IS NULL AND C.readCount != 0",
+            restrictToLibrary = false,
+        )
             .awaitAsList()
             .map(MangaMapper::mapLibraryView)
     }

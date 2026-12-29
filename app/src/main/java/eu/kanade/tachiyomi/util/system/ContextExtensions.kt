@@ -64,6 +64,16 @@ fun Context.openInBrowser(url: String, forceDefaultBrowser: Boolean = false) {
 }
 
 fun Context.openInBrowser(uri: Uri, forceDefaultBrowser: Boolean = false) {
+    // SY -->
+    // Remote text (markdown descriptions, store listings) reaches here;
+    // only web URLs may leave the app, never tel:/sms:/market: or a deep
+    // link back into this app (I4-02).
+    if (!isBrowserScheme(uri.scheme)) {
+        logcat(LogPriority.WARN) { "Refusing to open non-browser URI scheme: ${uri.scheme}" }
+        toast(MR.strings.no_app_found)
+        return
+    }
+    // SY <--
     val intent = Intent(Intent.ACTION_VIEW, uri).apply {
         // Force default browser so that verified extensions don't re-open Tachiyomi
         if (forceDefaultBrowser) {
@@ -209,3 +219,8 @@ fun Context.launchRequestPackageInstallsPermission() {
         startActivityOrToast(this)
     }
 }
+
+// SY -->
+internal fun isBrowserScheme(scheme: String?): Boolean =
+    scheme?.lowercase() in setOf("http", "https")
+// SY <--

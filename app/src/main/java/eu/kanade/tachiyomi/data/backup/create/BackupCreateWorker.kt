@@ -17,6 +17,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.Inject
+import eu.kanade.tachiyomi.data.backup.AutoBackupPasswordStore
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.backup.BackupPasswordStore
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreWorker
@@ -70,7 +71,11 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
         // died in between, fail honestly instead of writing a plain
         // backup the user believes is encrypted.
         val passwordToken = inputData.getString(PASSWORD_TOKEN_KEY)
+        // Automatic backups use the opt-in stored password when set, so
+        // they are not plain copies next to an encrypted manual backup
+        // (BK2-05)
         val password = passwordToken?.let { BackupPasswordStore.take(it) }
+            ?: if (isAutoBackup) AutoBackupPasswordStore.get(context) else null
         if (passwordToken != null && password == null) {
             context.cancelNotification(Notifications.ID_BACKUP_PROGRESS)
             notifier.showBackupError("Backup password expired, please create the backup again")
