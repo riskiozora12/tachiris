@@ -108,7 +108,7 @@ class SourceCategoryRepositoryImpl(
             val takenIds = mutableSetOf<Long>()
             val matches = sorted.map { category ->
                 val match = localByUid[category.uid]
-                    .takeIf { category.uid != 0L && it.id !in takenIds }
+                    ?.takeIf { category.uid != 0L && it.id !in takenIds }
                     ?: localByName[category.name.lowercase()]?.takeIf { it.id !in takenIds }
                 match?.also { takenIds += it.id }
             }

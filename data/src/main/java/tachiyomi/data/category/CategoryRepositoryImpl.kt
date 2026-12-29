@@ -91,7 +91,7 @@ class CategoryRepositoryImpl(
                 val order = max(category.order, nextOrder)
                 nextOrder = order + 1
                 val match = localByUid[category.uid]
-                    .takeIf { category.uid != 0L && it.id !in syncedIds }
+                    ?.takeIf { category.uid != 0L && it.id !in syncedIds }
                     ?: nameCandidates.firstOrNull { it.name == category.name && it.id !in syncedIds }
                 if (match != null) {
                     syncedIds += match.id
