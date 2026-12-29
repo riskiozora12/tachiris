@@ -6,6 +6,7 @@
         <changelogtext>Folder backup di kartu SD tidak lagi dianggap aksesnya dicabut sesudah dipilih ulang</changelogtext>
         <changelogtext>Log crash ditulis ke folder Download</changelogtext>
         <changelogtext>Dialog Apa yang baru hanya muncul sekali</changelogtext>
+        <changelogtext>Fitur TachiRust dipisah ke menu Pengaturan &gt; TachiRust: tema, wallpaper, hemat data, hemat baterai, dan fitur lainnya</changelogtext>
     </changelogversion>
     <changelogversion versionName="2.1.1" changeDate="December 29, 2026">
         <changelogtext>[b]Pencarian nama sumber[/b] di tab Sumber: ketik nama atau kode bahasa, koma untuk alternatif</changelogtext>
