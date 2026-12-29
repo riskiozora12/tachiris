@@ -1063,6 +1063,7 @@ class ExtensionManager(
 
     // SY -->
     companion object {
+        private val LOAD_RETRY_DELAYS_MS = longArrayOf(2_000, 5_000, 15_000, 30_000)
         /**
          * The update for [snapshot] as installed right now, or null when it
          * is no longer installed, already up to date, or no longer listed.
