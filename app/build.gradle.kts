@@ -38,8 +38,8 @@ android {
         applicationId = "eu.kanade.tachiyomi.sy.rust"
         // SY <--
 
-        versionCode = 104
-        versionName = "2.1.2"
+        versionCode = 105
+        versionName = "2.1.3"
 
         buildConfigField("String", "UPSTREAM_VERSION", """"0.21.3"""")
 

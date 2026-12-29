@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,7 +62,15 @@ fun SourceFilterDialog(
     openMangaDexFollows: (() -> Unit)?,
     // SY <--
 ) {
-    val updateFilters = { onUpdate(filters) }
+    // Filter state is mutated in place and onUpdate hands back the same
+    // FilterList, so the ViewModel state compares equal and Compose never
+    // recomposes: the checkmark would stay stale. Bump a local revision on
+    // every edit and read it below so this dialog redraws.
+    var filterRevision by remember(filters) { mutableIntStateOf(0) }
+    val updateFilters = {
+        filterRevision++
+        onUpdate(filters)
+    }
     // Edits mutate filter state in place; snapshot so dismissing without
     // pressing Filter restores the previously applied filters.
     val snapshot = remember(filters) { snapshotFilterStates(filters) }
@@ -134,14 +143,21 @@ fun SourceFilterDialog(
             // SY <--
 
             items(filters, key = { it.name + it.javaClass.name }) {
-                FilterItem(it, updateFilters /* SY --> */, startExpanded /* SY <-- */)
+                FilterItem(it, filterRevision, updateFilters /* SY --> */, startExpanded /* SY <-- */)
             }
         }
     }
 }
 
 @Composable
-private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit/* SY --> */, startExpanded: Boolean /* SY <-- */) {
+private fun FilterItem(
+    filter: Filter<*>,
+    revision: Int,
+    onUpdate: () -> Unit/* SY --> */,
+    startExpanded: Boolean /* SY <-- */,
+) {
+    // Read so a revision bump recomposes this item with the mutated state.
+    check(revision >= 0)
     when (filter) {
         // SY -->
         is Filter.AutoComplete -> {
@@ -243,7 +259,14 @@ private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit/* SY --> */, star
                 Column {
                     filter.state
                         .filterIsInstance<Filter<*>>()
-                        .map { FilterItem(filter = it, onUpdate = onUpdate /* SY --> */, startExpanded /* SY <-- */) }
+                        .map {
+                            FilterItem(
+                                filter = it,
+                                revision = revision,
+                                onUpdate = onUpdate /* SY --> */,
+                                startExpanded /* SY <-- */,
+                            )
+                        }
                 }
             }
         }
