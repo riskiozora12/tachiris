@@ -89,6 +89,14 @@ object ImageUtil {
             val type = findImageType(source.peek().inputStream()) ?: return false
             when (type) {
                 ImageType.GIF -> true
+                ImageType.PNG -> {
+                    // APNG carries an acTL chunk before the first IDAT.
+                    val head = source.peek().use { it.readByteArray(64 * 1024) }
+                    val text = String(head, Charsets.ISO_8859_1)
+                    val actl = text.indexOf("acTL")
+                    val idat = text.indexOf("IDAT")
+                    actl >= 0 && (idat < 0 || actl < idat)
+                }
                 ImageType.WEBP, ImageType.HEIF -> {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
                     ImageDecoder.open(source.peek().inputStream()).use { dec -> dec.pages > 1 }
@@ -198,8 +206,9 @@ object ImageUtil {
      */
     fun splitInHalf(imageSource: BufferedSource, side: Side, /* SY --> */sidePadding: Int/* SY <-- */): BufferedSource {
         // SY -->
-        val jpeg = imageSource.peek().readByteArray()
-        if (jpeg.isJpeg()) {
+        val head = imageSource.peek().use { it.readByteArray(3) }
+        if (head.isJpeg()) {
+            val jpeg = imageSource.peek().readByteArray()
             RustNative.bridge { slot ->
                 TachirisRsNative.n_splitInHalf(jpeg, side == Side.RIGHT, sidePadding, slot)
             }?.let { return Buffer().write(it) }
@@ -232,8 +241,9 @@ object ImageUtil {
         // SY -->
         val quarter = (degrees / 90f).toInt()
         if (degrees == quarter * 90f) {
-            val jpeg = imageSource.peek().readByteArray()
-            if (jpeg.isJpeg()) {
+            val head = imageSource.peek().use { it.readByteArray(3) }
+            if (head.isJpeg()) {
+                val jpeg = imageSource.peek().readByteArray()
                 RustNative.bridge { slot ->
                     TachirisRsNative.n_rotate(jpeg, quarter, slot)
                 }?.let { return Buffer().write(it) }
@@ -262,8 +272,9 @@ object ImageUtil {
      */
     fun splitAndMerge(imageSource: BufferedSource, upperSide: Side): BufferedSource {
         // SY -->
-        val jpeg = imageSource.peek().readByteArray()
-        if (jpeg.isJpeg()) {
+        val head = imageSource.peek().use { it.readByteArray(3) }
+        if (head.isJpeg()) {
+            val jpeg = imageSource.peek().readByteArray()
             RustNative.bridge { slot ->
                 TachirisRsNative.n_splitAndMerge(jpeg, upperSide == Side.RIGHT, slot)
             }?.let { return Buffer().write(it) }
@@ -383,7 +394,11 @@ object ImageUtil {
         val stream = ByteArrayInputStream(bytes)
         // SY <--
         val image = try {
-            ImageDecoder.open(stream).use { it.decodeNext() to it.isHdr }.let { (res, hdr) ->
+            ImageDecoder.open(stream).use { dec ->
+                // Only ~100 edge pixels are sampled: decode at most ~256px wide.
+                val sample = (dec.width / 256).coerceAtLeast(1)
+                dec.decode(null, sample) to dec.isHdr
+            }.let { (res, hdr) ->
                 res.use {
                     val config = if (hdr) Bitmap.Config.RGBA_F16 else Bitmap.Config.ARGB_8888
                     createBitmap(res.width, res.height, config).also { bitmap ->

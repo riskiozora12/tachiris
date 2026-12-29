@@ -86,7 +86,7 @@ class WebtoonFrame(context: Context) : FrameLayout(context) {
         }
 
         override fun onScale(detector: ScaleGestureDetector): Boolean {
-            recycler?.onScale(detector.scaleFactor)
+            recycler?.onScale(detector.scaleFactor, detector.focusX, detector.focusY)
             return true
         }
 
@@ -109,8 +109,11 @@ class WebtoonFrame(context: Context) : FrameLayout(context) {
             velocityX: Float,
             velocityY: Float,
         ): Boolean {
-            recycler?.onManualScroll()
-            return recycler?.zoomFling(velocityX.toInt(), velocityY.toInt()) ?: false
+            // RG2-04: at the edge zoomFling consumes nothing; marking manual there
+            // stuck isManuallyScrolling and killed tap zones until a real drag.
+            val consumed = recycler?.zoomFling(velocityX.toInt(), velocityY.toInt()) ?: false
+            if (consumed) recycler?.onManualScroll()
+            return consumed
         }
     }
 }

@@ -119,6 +119,13 @@ fun AboutScreen() {
                 )
             }
 
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.whats_new),
+                    onPreferenceClick = { showWhatsNewDialog = true },
+                )
+            }
+
             // SY -->
             item {
                 TextPreferenceWidget(

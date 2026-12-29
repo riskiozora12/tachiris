@@ -35,6 +35,12 @@ class LocalCoverManager(
 ) {
 
     fun find(mangaUrl: String): UniFile? {
+        // PERF-17-02: direct lookup of known cover names before listing the folder
+        fileSystem.getMangaDirectory(mangaUrl)?.let { dir ->
+            for (name in listOf("cover.jpg", "cover.jpeg", "cover.png", "cover.webp", "cover.gif", COVER_ARCHIVE_NAME)) {
+                dir.findFile(name)?.takeIf { it.isFile }?.let { return it }
+            }
+        }
         return fileSystem.getFilesInMangaDirectory(mangaUrl)
             // Get all file whose names start with "cover"
             .filter { it.isFile && it.nameWithoutExtension.equals("cover", ignoreCase = true) }

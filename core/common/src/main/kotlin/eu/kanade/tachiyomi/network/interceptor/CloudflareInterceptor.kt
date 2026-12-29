@@ -58,9 +58,10 @@ class CloudflareInterceptor(
     // SY <--
 
     private val listenerScript = """
-        addEventListener("message", ({data}) => {
-            if (data?.source === "cloudflare-challenge") {
-                mihon?.postMessage(data.event);
+        addEventListener("message", (event) => {
+            if (event.origin !== location.origin) return;
+            if (event.data?.source === "cloudflare-challenge") {
+                mihon?.postMessage(event.data.event);
             }
         })
     """.trimIndent()
@@ -225,6 +226,25 @@ class CloudflareInterceptor(
             }
 
             webview.webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    request: WebResourceRequest,
+                ): Boolean {
+                    if (!request.isForMainFrame) return false
+                    val url = request.url
+                    val host = url.host?.lowercase().orEmpty()
+                    val allowed = url.scheme == "https" && (
+                        host == originalRequest.url.host.lowercase() ||
+                            host == "challenges.cloudflare.com" ||
+                            host.endsWith(".cloudflare.com")
+                        )
+                    if (!allowed) {
+                        logcat(LogPriority.WARN) { "Blocked Cloudflare WebView navigation to $host" }
+                        latch.countDown()
+                    }
+                    return !allowed
+                }
+
                 override fun onPageFinished(view: WebView, url: String) {
                     if (!challengeFailed && isCleared(originalRequest.url, originalClearance)) {
                         cloudflareBypassed = true

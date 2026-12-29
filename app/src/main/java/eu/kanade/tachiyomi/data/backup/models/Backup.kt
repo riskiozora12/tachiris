@@ -25,5 +25,7 @@ data class Backup(
     /** SyncYomi reserves protobuf fields 11000 to 11099 of the backup envelope for itself. */
     @ProtoNumber(11000) var deletions: List<BackupDeletedItem> = emptyList(),
     @ProtoNumber(11001) var items: List<BackupSyncItem> = emptyList(),
+    /** Backup envelope schema version; 0 = legacy file without the field. */
+    @ProtoNumber(603) var schemaVersion: Int = 0,
     // SY <--
 )

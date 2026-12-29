@@ -109,7 +109,7 @@ class PreferenceBackupCreator(
         // off — notably the SyncYomi API key. They are treated as private:
         // only a backup that explicitly includes private settings carries
         // them, and restoring older backups is unaffected.
-        private val SENSITIVE_KEY_PARTS = listOf("api_key", "password", "secret", "access_token", "refresh_token")
+        private val SENSITIVE_KEY_PARTS = listOf("api_key", "password", "secret", "access_token", "refresh_token", "cookie", "session", "token", "auth", "credential", "private_key")
 
         // SY -->
         internal val BACKUP_APP_STATE_KEYS = setOf(

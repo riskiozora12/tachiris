@@ -400,32 +400,51 @@ class SyncManager(
             return ApplyOutcome.NOTHING_TO_APPLY
         }
 
-        if (syncOptions.categories) {
+        // KLIB-NEW-01/08: only categories present in the uploaded snapshot may be
+        // deleted (one created while sync ran is not in it), and deletion is
+        // deferred until the restore is proven to have succeeded.
+        val categoriesToDelete = if (syncOptions.categories) {
             val mergedUids = newSyncData.backupCategories.map { it.uid }.toSet()
             val mergedNames = newSyncData.backupCategories.map { it.name }.toSet()
-            val localCategories = getCategories.await().filterNot { it.id == 0L } // Exclude system category
-            val categoriesToDelete = localCategories.filter {
-                it.uid !in mergedUids && it.name !in mergedNames
+            val snapshotUids = backup.backupCategories.map { it.uid }.toSet()
+            val snapshotNames = backup.backupCategories.map { it.name }.toSet()
+            getCategories.await().filterNot { it.id == 0L }.filter {
+                (it.uid in snapshotUids || it.name in snapshotNames) &&
+                    it.uid !in mergedUids && it.name !in mergedNames
             }
-            if (categoriesToDelete.isNotEmpty()) {
-                categoryRepository.deleteAll(categoriesToDelete.map { it.id })
-                categoriesToDelete.forEach { syncPreferences.rememberDeletedCategory(it.uid) }
+        } else {
+            emptyList()
+        }
+        suspend fun applyCategoryDeletions() {
+            if (categoriesToDelete.isEmpty()) return
+            // Re-check: a category recreated/renamed during restore is spared by name/uid match above;
+            // delete only ids that still exist.
+            val stillThere = getCategories.await().mapTo(mutableSetOf()) { it.id }
+            val doomed = categoriesToDelete.filter { it.id in stillThere }
+            if (doomed.isNotEmpty()) {
+                categoryRepository.deleteAll(doomed.map { it.id })
+                doomed.forEach { syncPreferences.rememberDeletedCategory(it.uid) }
             }
         }
 
-        if (syncOptions.sourceCategories && sourceCategoryPlan.inferDeletions) {
-            val sourceCategoriesToDelete = sourceCategoriesDeletedRemotely(
-                local = sourceCategoryRepository.getCategoriesAsFlow().first(),
-                listed = newSyncData.backupSourceCategories,
-            )
-            if (sourceCategoriesToDelete.isNotEmpty()) {
-                sourceCategoryRepository.deleteAll(sourceCategoriesToDelete.map { it.id })
-                sourceCategoriesToDelete.forEach { syncPreferences.rememberDeletedSourceCategory(it.uid) }
+        suspend fun applySourceCategoryDeletions() {
+            if (syncOptions.sourceCategories && sourceCategoryPlan.inferDeletions) {
+                val sourceCategoriesToDelete = sourceCategoriesDeletedRemotely(
+                    local = sourceCategoryRepository.getCategoriesAsFlow().first(),
+                    listed = newSyncData.backupSourceCategories,
+                )
+                if (sourceCategoriesToDelete.isNotEmpty()) {
+                    sourceCategoryRepository.deleteAll(sourceCategoriesToDelete.map { it.id })
+                    sourceCategoriesToDelete.forEach { syncPreferences.rememberDeletedSourceCategory(it.uid) }
+                }
             }
         }
 
         if (newSyncData.hasNothingToRestore()) {
-            // the category deletions above were the whole change; an empty backup cannot be decoded
+            // the category deletions were the whole change; an empty backup cannot be decoded
+            applyCategoryDeletions()
+        applySourceCategoryDeletions()
+            applySourceCategoryDeletions()
             return ApplyOutcome.NOTHING_TO_APPLY
         }
 
@@ -455,9 +474,14 @@ class SyncManager(
                 extensionStores = syncOptions.extensionStores,
                 savedSearches = syncOptions.savedSearches,
                 sourceCategories = syncOptions.sourceCategories,
+                chapters = syncOptions.chapters,
+                history = syncOptions.history,
+                tracking = syncOptions.tracking,
             ),
         )
         if (!applied) return ApplyOutcome.RESTORE_FAILED
+
+        applyCategoryDeletions()
 
         try {
             chapterActions.apply(chaptersBeforeRestore)
@@ -604,6 +628,31 @@ class SyncManager(
                 .associate { it.trackerId to Triple(it.lastChapterRead, it.status, it.score) },
             // SY <--
         )
+    private suspend fun localStatesOf(mangas: List<Manga>): Map<Long, LocalMangaState> {
+        val result = mutableMapOf<Long, LocalMangaState>()
+        mangas.chunked(100).forEach { chunk ->
+            val ids = chunk.map { it.id }
+            val chaptersByManga = chapterRepository.getChaptersByMangaIds(ids).groupBy { it.mangaId }
+            val categoriesByManga = categoryRepository.getCategoriesByMangaIds(ids)
+            val historyByManga = historyRepository.getHistoryByMangaIds(ids)
+            chunk.forEach { manga ->
+                val chapters = chaptersByManga[manga.id].orEmpty()
+                val chapterUrlById = chapters.associate { it.id to it.url }
+                result[manga.id] = LocalMangaState(
+                    manga = manga,
+                    chapters = chapters,
+                    categoryOrders = categoriesByManga[manga.id].orEmpty()
+                        .mapTo(mutableSetOf()) { it.order },
+                    lastReadByChapterUrl = historyByManga[manga.id].orEmpty()
+                        .mapNotNull { history ->
+                            val url = chapterUrlById[history.chapterId] ?: return@mapNotNull null
+                            history.readAt?.let { url to it.toEpochMilliseconds() }
+                        }
+                        .toMap(),
+                )
+            }
+        }
+        return result
     }
 
     private suspend fun mangaToRestore(backup: Backup, includeReadEntries: Boolean): List<BackupManga> {
@@ -611,6 +660,10 @@ class SyncManager(
         val toRestore = mutableListOf<BackupManga>()
 
         val elapsedTimeMillis = measureTimeMillis {
+            val localMangas = backup.backupManga
+                .mapNotNull { localMangaByKey[Pair(it.source, it.url)] }
+                .distinctBy { it.id }
+            val localStates = localStatesOf(localMangas)
             backup.backupManga.forEach { remoteManga ->
                 val localManga = localMangaByKey[Pair(remoteManga.source, remoteManga.url)]
                 val restore = when (localManga) {

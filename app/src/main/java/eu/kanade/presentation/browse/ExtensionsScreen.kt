@@ -212,7 +212,8 @@ private fun ExtensionContent(
     var selectedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showBatchUninstallDialog by remember { mutableStateOf(false) }
     val selectionMode = selectedKeys.isNotEmpty()
-    val selectedItems = state.items.values.flatten().filter { it.key in selectedKeys }
+    val allItems = remember(state.items) { state.items.values.flatten() }
+    val selectedItems = remember(allItems, selectedKeys) { allItems.filter { it.key in selectedKeys } }
     val actionable = selectedItems.filter { it.installStep.isCompleted() }.map { it.extension }
     val installable = actionable.filterIsInstance<Extension.Available>()
         .filter { it.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS }
@@ -224,7 +225,7 @@ private fun ExtensionContent(
     // Drop keys whose item left the list (search filter, or it moved to
     // another section after installing), so the count stays honest.
     LaunchedEffect(state.items) {
-        val visibleKeys = state.items.values.flatten().mapTo(mutableSetOf()) { it.key }
+        val visibleKeys = allItems.mapTo(mutableSetOf()) { it.key }
         if (!visibleKeys.containsAll(selectedKeys)) {
             selectedKeys = selectedKeys intersect visibleKeys
         }
@@ -399,7 +400,7 @@ private fun ExtensionContent(
                 hideCount = hideable.size,
                 unhideCount = unhideable.size,
                 onSelectAll = {
-                    selectedKeys = state.items.values.flatten().mapTo(mutableSetOf()) { it.key }
+                    selectedKeys = allItems.mapTo(mutableSetOf()) { it.key }
                 },
                 onClearSelection = { selectedKeys = emptySet() },
                 onInstall = {
@@ -490,7 +491,9 @@ private fun ExtensionContent(
     if (showBatchUninstallDialog) {
         // Privately installed ones get no Android prompt, so warn about them
         // here too, not only in the single private-uninstall dialog.
-        val privateOnes = uninstallable.filter { !context.isPackageInstalled(it.pkgName) }
+        val privateOnes = remember(uninstallable) {
+            uninstallable.filter { !context.isPackageInstalled(it.pkgName) }
+        }
         AlertDialog(
             title = {
                 Text(text = stringResource(MR.strings.ext_uninstall))

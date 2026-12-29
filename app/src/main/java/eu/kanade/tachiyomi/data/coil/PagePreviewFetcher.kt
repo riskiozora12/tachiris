@@ -197,7 +197,7 @@ class PagePreviewFetcher(
     private suspend fun writeResponseToPagePreviewCache(response: Response): File? {
         if (!options.diskCachePolicy.writeEnabled) return null
         return try {
-            response.peekBody(Long.MAX_VALUE).source().use { input -> writeToCache(input) }
+            response.peekBody(32L * 1024 * 1024).source().use { input -> writeToCache(input) }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to write response data to page preview cache $diskCacheKey" }
             null

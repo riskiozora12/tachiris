@@ -107,13 +107,13 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
         val automatic = tags.contains(TAG_AUTO)
         if (automatic) {
             if (!context.isOnline()) {
-                return Result.retry()
+                return if (runAttemptCount >= 5) Result.success() else Result.retry()
             }
             // SY -->
             // Queued/blocked manual sync counts, not only RUNNING.
             if (context.workManager.isPendingOrRunning(TAG_MANUAL)) {
                 // SY <--
-                return Result.retry()
+                return if (runAttemptCount >= 5) Result.success() else Result.retry()
             }
         }
 
@@ -200,7 +200,13 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
             }
         }
 
+        @Volatile private var lastTriggerAt = 0L
+
         fun startNow(context: Context, manual: Boolean = false) {
+            // Trigger syncs (resume/chapter) cool down; manual always runs.
+            val now = System.currentTimeMillis()
+            if (!manual && now - lastTriggerAt < 5 * 60 * 1000L) return
+            lastTriggerAt = now
             // Checking the running work queries WorkManager's database
             context.appGraph.appScope.launch {
                 val wm = context.workManager

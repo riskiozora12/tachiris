@@ -113,13 +113,13 @@ open class WebGpuViewer(
     protected val scope = MainScope()
 
     // Dedicated thread for decode worker to avoid blocking Dispatchers.Default pool
-    private val decodeExecutor = Executors.newSingleThreadExecutor { r ->
+    private val decodeExecutor = Executors.newFixedThreadPool(2) { r ->
         Thread(r, "WebGpuViewer-Decode").apply { isDaemon = true }
     }
     private val decodeDispatcher = decodeExecutor.asCoroutineDispatcher()
 
     // Streaming decodes block on the network.
-    private val streamExecutor = Executors.newSingleThreadExecutor { r ->
+    private val streamExecutor = Executors.newFixedThreadPool(2) { r ->
         Thread(r, "WebGpuViewer-Stream").apply { isDaemon = true }
     }
     private val streamDispatcher = streamExecutor.asCoroutineDispatcher()
@@ -137,6 +137,12 @@ open class WebGpuViewer(
     private var destroyed = false
 
     private val pageCache = LinkedHashMap<PageKey, ViewerPage>()
+
+    @Volatile
+    private var lastDualMode: Boolean? = null
+
+    @Volatile
+    private var remakingForDualFlip = false
 
     // Processed LIFO - last added is highest priority.
     private val decodeQueue = ArrayDeque<ViewerReaderPage>()
@@ -582,6 +588,9 @@ open class WebGpuViewer(
          */
         internal val spreadPosition: SpreadPosition
             get() {
+                // A wide page is a spread by itself even if an old tag from a
+                // previous orientation/decode says LEFT/RIGHT.
+                if ((aspectRatio ?: 0f) > wideAspect) return SpreadPosition.SINGLE
                 taggedSpreadPosition?.let { return it }
                 if (standsAlone) return SpreadPosition.SINGLE
                 return derivedSpreadPosition(page)
@@ -667,8 +676,9 @@ open class WebGpuViewer(
             ReaderPreferences.DualPageView.NEVER -> false
             ReaderPreferences.DualPageView.ALWAYS -> true
             ReaderPreferences.DualPageView.WIDE -> {
+                // HQ-5: same viewport definition as placement/settings UI
                 val width = viewerState.width
-                val height = viewerState.height
+                val height = viewerState.viewportHeight
                 width > 0 && height > 0 && width.toFloat() / height > 1f
             }
         }
@@ -834,7 +844,11 @@ open class WebGpuViewer(
         }
         settingsViewModel.webgpuPaged.collectChanges(scope) { old, new ->
             if (old?.page != new.page) {
-                onPageSettingsChanged()
+                // HQ-2: transition/cutout are placement-only
+                val remake = old == null ||
+                    old.page.dualPageView != new.page.dualPageView ||
+                    old.page.cropInsteadOfZoom != new.page.cropInsteadOfZoom
+                onPageSettingsChanged(remakeCache = remake)
             }
         }
         if (isContinuous) {
@@ -845,7 +859,7 @@ open class WebGpuViewer(
             }
             settingsViewModel.webgpuLongStrip.collectChanges(scope) { old, new ->
                 if (old != null && old.page != new.page) {
-                    onPageSettingsChanged()
+                    onPageSettingsChanged(remakeCache = false) // HQ-2: min-width/gap are placement
                 }
             }
         }
@@ -869,7 +883,9 @@ open class WebGpuViewer(
         }
         settingsViewModel.paged.collectChanges(scope) { old, new ->
             if (old != null && old.page != new.page) {
-                onPageSettingsChanged()
+                // HQ-2: scale type / zoom start / landscape zoom are placement;
+                // only cropBorders changes decoded pixels.
+                onPageSettingsChanged(remakeCache = old.page.cropBorders != new.page.cropBorders)
             }
         }
     }
@@ -877,7 +893,7 @@ open class WebGpuViewer(
     /**
      * Applies what the pages are made with and remakes them.
      */
-    private fun onPageSettingsChanged() {
+    private fun onPageSettingsChanged(remakeCache: Boolean = true) {
         val pageSettings = webgpuPaged.page
         // A theme change comes through here.
         cachedBackgroundColor = null
@@ -917,8 +933,11 @@ open class WebGpuViewer(
 
             (this as? ImageViewerContinuousState)?.let {
                 backgroundColor = readerBackgroundColor()
+                // HQ-2: keep the user's continuous zoom; only follow homeScale
+                // when they were sitting at the old home scale.
+                val wasAtHome = scale == homeScale
                 homeScale = webgpuLongStrip.page.continuousMinWidth / 100f
-                scale = homeScale
+                if (wasAtHome) scale = homeScale
                 cropBorders = this@WebGpuViewer.cropBorders
                 minScale = if (longStrip.zoomOutDisabled) 0f else 0.1f
 
@@ -930,6 +949,14 @@ open class WebGpuViewer(
             }
         }
 
+        lastDualMode = isDualPageMode()
+        if (!remakeCache) {
+            // HQ-2: placement/flag-only change: decoded pages stay valid,
+            // just re-home the current page under the new placement.
+            currentPage?.let { preloadPages(it) }
+            viewerState.invalidate()
+            return
+        }
         synchronized(lock) {
             decodeQueue.clear()
             loadJobs.values.forEach { it.cancel() }
@@ -1656,6 +1683,8 @@ open class WebGpuViewer(
 
     private fun applyWideZoomIfNeeded(page: ImagePage.ImageSingle): Boolean {
         if (!paged.page.landscapeZoom) return false
+        // HQ-4: classic viewer only landscape-zooms Fit Screen
+        if (paged.page.imageScaleType != ReaderPreferences.ScaleType.FIT_SCREEN) return false
 
         val screenW = viewerState.width
         val screenH = viewerState.viewportHeight
@@ -1813,36 +1842,51 @@ open class WebGpuViewer(
     }
 
     protected fun preloadPages(page: ViewerPage) {
-        // page may be a stale copy - resolve the live cache entry.
-        val key = pageKey(page)
-        val cachedPage = synchronized(lock) { findInCache(key) } ?: return
-
-        // prev, then next, then current+partner - the last prioritized call ends up highest.
-        val prevPages = mutableListOf<ViewerPage>()
-        var p: ViewerPage? = cachedPage
-        for (i in 0 until preloadBehind) {
-            p = p?.prev ?: break
-            prevPages.add(p)
+        // HQ-5: fullscreen/cutout toggling can flip dual mode without a
+        // settings change; remake spreads when it does.
+        val dualNow = isDualPageMode()
+        val dualBefore = lastDualMode
+        lastDualMode = dualNow
+        if (dualBefore != null && dualBefore != dualNow && !remakingForDualFlip) {
+            remakingForDualFlip = true
+            try {
+                onPageSettingsChanged()
+            } finally {
+                remakingForDualFlip = false
+            }
+            return
         }
-        prevPages.asReversed().forEach { preloadPage(it) }
+        // HQ-1: enqueue the whole window atomically under lock, in priority
+        // order current, next1, prev1, next2, prev2, ... (queue is LIFO).
+        synchronized(lock) {
+            val key = pageKey(page)
+            val cachedPage = findInCache(key) ?: return
+            val prevPages = mutableListOf<ViewerPage>()
+            var p: ViewerPage? = cachedPage
+            for (i in 0 until preloadBehind) {
+                p = p?.prev ?: break
+                prevPages.add(p)
+            }
+            val nextPages = mutableListOf<ViewerPage>()
+            p = cachedPage
+            for (i in 0 until preloadAhead) {
+                p = p?.next ?: break
+                nextPages.add(p)
+            }
+            resetQueues((prevPages + cachedPage + nextPages).mapTo(HashSet()) { pageKey(it) })
 
-        val nextPages = mutableListOf<ViewerPage>()
-        p = cachedPage
-        for (i in 0 until preloadAhead) {
-            p = p?.next ?: break
-            nextPages.add(p)
+            startDownload(cachedPage)
+            nextPages.forEach { startDownload(it) }
+            prevPages.forEach { startDownload(it) }
+
+            val priority = mutableListOf<ViewerPage>(cachedPage)
+            for (i in 0 until maxOf(nextPages.size, prevPages.size)) {
+                nextPages.getOrNull(i)?.let(priority::add)
+                prevPages.getOrNull(i)?.let(priority::add)
+            }
+            // LIFO: enqueue lowest priority first; prioritize puts at the tail (popped first)
+            priority.asReversed().forEach { preloadPage(it, prioritize = true) }
         }
-        resetQueues((prevPages + cachedPage + nextPages).mapTo(HashSet()) { pageKey(it) })
-
-        // Downloads in reading order, as the loader serves requests of equal priority.
-        startDownload(cachedPage)
-        nextPages.forEach { startDownload(it) }
-        prevPages.forEach { startDownload(it) }
-
-        nextPages.asReversed().forEach { preloadPage(it) }
-
-        cachedPage.next?.let { preloadPage(it, prioritize = true) }
-        preloadPage(cachedPage, prioritize = true)
     }
 
     /**

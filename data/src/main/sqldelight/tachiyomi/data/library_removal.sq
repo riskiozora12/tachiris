@@ -7,6 +7,8 @@ CREATE TABLE library_removal (
     ON DELETE CASCADE
 );
 
+CREATE INDEX library_removal_removed_at_index ON library_removal(removed_at);
+
 CREATE TRIGGER record_library_removal
 AFTER UPDATE OF user_favorite_at ON manga
 WHEN new.state_is_syncing = 0 AND old.user_favorite_at IS NOT NULL AND new.user_favorite_at IS NULL

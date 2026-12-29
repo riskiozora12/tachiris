@@ -40,7 +40,8 @@ fun DbTrack.toDomainTrack(idRequired: Boolean = true): Track? {
         trackerId = tracker_id,
         remoteId = remote_id,
         libraryId = library_id,
-        title = title,
+        // A freshly parsed tracker result may never have set the lateinit title.
+        title = runCatching { title }.getOrDefault(""),
         lastChapterRead = last_chapter_read,
         totalChapters = total_chapters,
         status = status,

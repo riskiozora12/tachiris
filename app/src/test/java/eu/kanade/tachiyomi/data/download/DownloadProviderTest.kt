@@ -43,7 +43,7 @@ class DownloadProviderTest {
         val provider = provider(disallowNonAscii)
         val expected = dirNameBefore0210(name, scanlator, URL, disallowNonAscii)
 
-        provider.getValidChapterDirNames(name, scanlator, URL) shouldContain expected
+        provider.getValidChapterDirNames(name, scanlator, URL).toList() shouldContain expected
         provider.getChapterDirName(name, scanlator, URL) shouldBe expected
     }
 
@@ -52,7 +52,7 @@ class DownloadProviderTest {
     fun `finds chapters downloaded by 0_21_0 and 0_21_1`(name: String, scanlator: String?, disallowNonAscii: Boolean) {
         if (scanlator.isNullOrBlank()) return
 
-        provider(disallowNonAscii).getValidChapterDirNames(name, scanlator, URL) shouldContain
+        provider(disallowNonAscii).getValidChapterDirNames(name, scanlator, URL).toList() shouldContain
             dirName0210(name, scanlator, URL, disallowNonAscii)
     }
 
@@ -63,8 +63,8 @@ class DownloadProviderTest {
 
         provider.getChapterDirName("Chapter 1", scanlator, URL) shouldBe
             provider.getChapterDirName("Chapter 1", null, URL)
-        provider.getValidChapterDirNames("Chapter 1", scanlator, URL) shouldBe
-            provider.getValidChapterDirNames("Chapter 1", null, URL)
+        provider.getValidChapterDirNames("Chapter 1", scanlator, URL).toList() shouldBe
+            provider.getValidChapterDirNames("Chapter 1", null, URL).toList()
     }
 
     @Test

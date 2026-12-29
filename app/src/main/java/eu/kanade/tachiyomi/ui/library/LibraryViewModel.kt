@@ -80,6 +80,7 @@ import mihon.core.common.utils.mutate
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.library.model.search.QueryNode
 import mihon.feature.library.LibrarySearchExtras
+import mihon.feature.library.needsSearchExtras
 import mihon.feature.library.matches
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
@@ -172,6 +173,7 @@ class LibraryViewModel(
     private val dialog = MutableStateFlow<Dialog?>(null)
 
     private val activeCategoryIndex = MutableStateFlow(libraryPreferences.lastUsedCategory.get())
+    private val activeCategoryKey = MutableStateFlow<Pair<Int, Long>?>(null)
 
     private val displayPreferences = combine(
         libraryPreferences.categoryTabs.changes(),
@@ -183,7 +185,8 @@ class LibraryViewModel(
     private val hasActiveFilters = combine(
         getLibraryItemPreferencesFlow(),
         getTrackingFiltersFlow(),
-    ) { prefs, trackFilters ->
+        preferences.downloadedOnly.changes(),
+    ) { prefs, trackFilters, downloadedOnly ->
         listOf(
             prefs.filterDownloaded,
             prefs.filterUnread,
@@ -196,7 +199,7 @@ class LibraryViewModel(
             // SY <--
             *trackFilters.values.toTypedArray(),
         )
-            .any { it != TriState.DISABLED }
+            .any { it != TriState.DISABLED } || downloadedOnly
     }
         .distinctUntilChanged()
 
@@ -204,8 +207,16 @@ class LibraryViewModel(
     val libraryPrefs = combine(
         libraryPreferences.groupLibraryBy.changes(),
         libraryPreferences.sortingMode.changes(),
-        ::Pair,
-    )
+        libraryPreferences.randomSortSeed.changes(),
+        libraryPreferences.sortTagsForLibrary.changes(),
+    ) { groupType, sortingMode, randomSeed, sortTags ->
+        LibraryPrefs(
+            groupType = groupType.takeIf { it in LibraryGroup.ALL } ?: LibraryGroup.BY_DEFAULT,
+            sortingMode = sortingMode,
+            randomSeed = randomSeed,
+            sortTags = sortTags,
+        )
+    }
     // SY <--
 
     // Tracks are only used by tracker filters and the tracker score sort, and loading every track is slow on
@@ -216,11 +227,13 @@ class LibraryViewModel(
         // SY -->
         libraryPrefs,
         // SY <--
-    ) { categories, trackingFilters, (groupType, sortingMode) ->
+    ) { categories, trackingFilters, libraryPrefs ->
         trackingFilters.values.any { it != TriState.DISABLED } ||
             categories.any { it.sort.type == LibrarySort.Type.TrackerMean } ||
             // SY -->
-            (groupType != LibraryGroup.BY_DEFAULT && sortingMode.type == LibrarySort.Type.TrackerMean)
+            libraryPrefs.groupType == LibraryGroup.BY_TRACK_STATUS ||
+            (libraryPrefs.groupType != LibraryGroup.BY_DEFAULT &&
+                libraryPrefs.sortingMode.type == LibrarySort.Type.TrackerMean)
         // SY <--
     }
         .distinctUntilChanged()
@@ -229,7 +242,7 @@ class LibraryViewModel(
     // Shared separately so search, selection and dialog changes still reach [state] before the
     // first query result
     private val library = combine(
-        searchQuery.debounce(0.25.seconds),
+        searchQuery.debounce { if (it.isNullOrEmpty()) 0L else 250L },
         getCategories.subscribe(),
         getFavoritesFlow(),
         combine(tracks, getTrackingFiltersFlow(), ::Pair),
@@ -237,7 +250,8 @@ class LibraryViewModel(
         combine(getLibraryItemPreferencesFlow(), libraryPrefs, ::Pair),
 
     ) { searchQuery, categories, favorites, (tracksMap, trackingFilters), (itemPreferences, libraryPrefs) ->
-        val (groupType, sortingMode) = libraryPrefs
+        val groupType = libraryPrefs.groupType
+        val sortingMode = libraryPrefs.sortingMode
         // SY <--
         val showSystemCategory = favorites.any { it.libraryManga.categories.contains(0) }
         val filteredFavorites = favorites
@@ -262,6 +276,8 @@ class LibraryViewModel(
             // SY -->
             groupType = groupType,
             sortingMode = sortingMode,
+            randomSeed = libraryPrefs.randomSeed,
+            sortTags = libraryPrefs.sortTags,
             // SY <--
         )
     }
@@ -274,6 +290,7 @@ class LibraryViewModel(
                     .applyGrouping(
                         data.categories,
                         data.showSystemCategory,
+                        data.tracksMap,
                         // SY -->
                         data.groupType,
                         // SY <--
@@ -282,6 +299,8 @@ class LibraryViewModel(
                         data.favoritesById,
                         data.tracksMap,
                         data.loggedInTrackerIds,
+                        data.randomSeed,
+                        data.sortTags,
                         // SY -->
                         data.sortingMode.takeIf { data.groupType != LibraryGroup.BY_DEFAULT },
                         // SY <--
@@ -310,15 +329,23 @@ class LibraryViewModel(
     val state: StateFlow<State> = combine(
         library,
         combine(searchQuery, selection, dialog, ::Triple),
-        combine(activeCategoryIndex, displayPreferences, hasActiveFilters, ::Triple),
+        combine(activeCategoryIndex, displayPreferences, hasActiveFilters, activeCategoryKey) {
+            index, display, filters, key -> Triple(index, display, filters) to key
+        },
         // SY -->
         combine(isHentaiEnabled, syncService, ::Pair),
         // SY <--
-    ) { library, (searchQuery, selection, dialog), (activeCategoryIndex, display, hasActiveFilters), (isHentaiEnabled, isSyncEnabled) ->
+    ) { library, (searchQuery, selection, dialog), activeTriple, (isHentaiEnabled, isSyncEnabled) ->
+        val (activeCategoryIndex, display, hasActiveFilters) = activeTriple.first
+        val activeCategoryKey = activeTriple.second
         State(
             isLoading = library == null,
             searchQuery = searchQuery,
-            selection = selection,
+            selection = if (library == null) {
+                selection
+            } else {
+                selection intersect library.data.favoritesById.keys
+            },
             hasActiveFilters = hasActiveFilters,
             showCategoryTabs = display.showCategoryTabs,
             showMangaCount = display.showMangaCount,
@@ -326,6 +353,7 @@ class LibraryViewModel(
             dialog = dialog,
             libraryData = library?.data ?: LibraryData(),
             activeCategoryIndex = activeCategoryIndex,
+            activeCategoryKey = activeCategoryKey,
             groupedFavorites = library?.groupedFavorites.orEmpty(),
             // SY -->
             groupType = library?.data?.groupType ?: LibraryGroup.BY_DEFAULT,
@@ -335,6 +363,13 @@ class LibraryViewModel(
         )
     }
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
+
+    private data class LibraryPrefs(
+        val groupType: Int,
+        val sortingMode: LibrarySort,
+        val randomSeed: Int,
+        val sortTags: Set<String>,
+    )
 
     private data class DisplayPreferences(
         val showCategoryTabs: Boolean,
@@ -433,6 +468,7 @@ class LibraryViewModel(
     private suspend fun List<LibraryItem>.applyGrouping(
         categories: List<Category>,
         showSystemCategory: Boolean,
+        tracksMap: Map<Long, List<Track>> = emptyMap(),
         // SY -->
         groupType: Int,
         // SY <--
@@ -455,7 +491,7 @@ class LibraryViewModel(
             LibraryGroup.UNGROUPED -> {
                 return mapOf(
                     Category(
-                        0,
+                        -1001,
                         preferences.context.stringResource(SYMR.strings.ungrouped),
                         0,
                         0,
@@ -467,6 +503,7 @@ class LibraryViewModel(
             else -> {
                 return getGroupedMangaItems(
                     groupType = groupType,
+                    tracksMap = tracksMap,
                 )
             }
         }
@@ -477,13 +514,15 @@ class LibraryViewModel(
         favoritesById: Map<Long, LibraryItem>,
         trackMap: Map<Long, List<Track>>,
         loggedInTrackerIds: Set<Long>,
+        randomSeed: Int = 0,
+        sortTags: Set<String> = emptySet(),
         // SY -->
         groupSort: LibrarySort? = null,
         // SY <--
     ): Map<Category, List</* LibraryItem */ Long>> {
         // SY -->
         val listOfTags by lazy {
-            libraryPreferences.sortTagsForLibrary.get()
+            sortTags
                 .asSequence()
                 .mapNotNull {
                     val list = it.split("|")
@@ -588,7 +627,7 @@ class LibraryViewModel(
             val sort = groupSort ?: key.sort
             if (sort.type == LibrarySort.Type.Random) {
                 // SY <--
-                return@mapValues value.shuffled(Random(libraryPreferences.randomSortSeed.get()))
+                return@mapValues value.shuffled(Random(randomSeed))
             }
 
             val manga = value.mapNotNull { favoritesById[it] }
@@ -702,7 +741,7 @@ class LibraryViewModel(
                         } else {
                             false
                         },
-                        sourceLanguage = if (preferences.languageBadge) {
+                        sourceLanguage = if (preferences.languageBadge && !manga.manga.isLocal()) {
                             source.legacyLang
                         } else {
                             ""
@@ -1066,14 +1105,14 @@ class LibraryViewModel(
             return emptyList()
         }
         // SY <--
-        val tracks = if (loggedInTrackServices.isNotEmpty()) {
+        val tracks = if (loggedInTrackServices.isNotEmpty() && queryNode.needsSearchExtras()) {
             getTracks.await().groupBy { it.mangaId }
         } else {
             emptyMap()
         }
         return unfiltered.asFlow().cancellable().filter { item ->
             val manga = item.libraryManga.manga
-            val (searchTags, searchTitles) = if (isMetadataSource(manga.source)) {
+            val (searchTags, searchTitles) = if (queryNode.needsSearchExtras() && isMetadataSource(manga.source)) {
                 manga.memo.syMetadataTagsTitles()
             } else {
                 emptyList<RaisedTag>() to emptyList<RaisedTitle>()
@@ -1192,6 +1231,10 @@ class LibraryViewModel(
 
     fun updateActiveCategoryIndex(index: Int) {
         activeCategoryIndex.update { index }
+        val current = state.value
+        current.displayedCategories.getOrNull(index)?.let { category ->
+            activeCategoryKey.update { current.groupType to category.id }
+        }
         // Coerce here rather than reading it back off [state], which is derived asynchronously
         // and would still hold the previous index at this point.
         val lastIndex = state.value.displayedCategories.lastIndex.coerceAtLeast(0)
@@ -1252,13 +1295,16 @@ class LibraryViewModel(
     // SY -->
     private suspend fun List<LibraryItem>.getGroupedMangaItems(
         groupType: Int,
+        tracksMap: Map<Long, List<Track>> = emptyMap(),
     ): Map<Category, List</* LibraryItem */ Long>> {
         val context = preferences.context
         return when (groupType) {
             LibraryGroup.BY_TRACK_STATUS -> {
-                val tracks = getTracks.await().groupBy { it.mangaId }
+                val tracks = tracksMap.ifEmpty { getTracks.await().groupBy { it.mangaId } }
                 groupBy { item ->
-                    val status = tracks[item.libraryManga.manga.id]?.firstNotNullOfOrNull { track ->
+                    val itemTracks = tracks[item.libraryManga.manga.id].orEmpty()
+                        .sortedBy { it.trackerId }
+                    val status = itemTracks.firstNotNullOfOrNull { track ->
                         TrackStatus.parseTrackerStatus(trackerManager, track.trackerId, track.status)
                     } ?: TrackStatus.OTHER
 
@@ -1408,6 +1454,8 @@ class LibraryViewModel(
         // SY -->
         val groupType: Int = LibraryGroup.BY_DEFAULT,
         val sortingMode: LibrarySort = LibrarySort.default,
+        val randomSeed: Int = 0,
+        val sortTags: Set<String> = emptySet(),
         // SY <--
     ) {
         val favoritesById by lazy { favorites.associateBy { it.id } }
@@ -1426,6 +1474,7 @@ class LibraryViewModel(
         val dialog: Dialog? = null,
         val libraryData: LibraryData = LibraryData(),
         private val activeCategoryIndex: Int = 0,
+        private val activeCategoryKey: Pair<Int, Long>? = null,
         private val groupedFavorites: Map<Category, List</* LibraryItem */ Long>> = emptyMap(),
         // SY -->
         val showSyncExh: Boolean = false,
@@ -1435,10 +1484,16 @@ class LibraryViewModel(
     ) {
         val displayedCategories: List<Category> = groupedFavorites.keys.toList()
 
-        val coercedActiveCategoryIndex = activeCategoryIndex.coerceIn(
-            minimumValue = 0,
-            maximumValue = displayedCategories.lastIndex.coerceAtLeast(0),
-        )
+        val coercedActiveCategoryIndex = run {
+            val byKey = activeCategoryKey
+                ?.takeIf { it.first == groupType }
+                ?.let { key -> displayedCategories.indexOfFirst { it.id == key.second } }
+                ?.takeIf { it >= 0 }
+            (byKey ?: activeCategoryIndex).coerceIn(
+                minimumValue = 0,
+                maximumValue = displayedCategories.lastIndex.coerceAtLeast(0),
+            )
+        }
 
         val activeCategory: Category? = displayedCategories.getOrNull(coercedActiveCategoryIndex)
 

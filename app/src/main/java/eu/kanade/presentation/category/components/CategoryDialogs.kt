@@ -245,7 +245,9 @@ fun ChangeCategoryDialog(
         confirmButton = {
             Row {
                 tachiyomi.presentation.core.components.material.TextButton(onClick = {
-                    onDismissRequest()
+                    // KLIB-NEW-05: keep this dialog (and its selection / pending
+                    // add-to-library) alive under the category editor; it
+                    // reappears on return instead of being silently discarded.
                     onEditCategories()
                 }) {
                     Text(text = stringResource(MR.strings.action_edit))

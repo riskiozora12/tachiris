@@ -55,7 +55,8 @@ class SourceCategoriesRestorer(
                     repository.insert(backupCategory.name)
                 }
                 backupCategory.sourceIds
-                    .filter { it in existingSourceIds }
+                    // Keep assignments for sources not installed yet; they
+                    // apply when the extension arrives.
                     .forEach { sourceId ->
                         newAssignments.getOrPut(sourceId) { mutableSetOf() } += categoryId
                     }

@@ -12,8 +12,8 @@ class CategoriesBackupCreator(
 ) {
 
     suspend operator fun invoke(): List<BackupCategory> {
-        return getCategories.await()
-            .filterNot(Category::isSystemCategory)
-            .map(backupCategoryMapper)
+        // KLIB-NEW-04: include the system (Default) category so its sort flags
+        // travel with backup/sync; restorers apply only its flags locally.
+        return getCategories.await().map(backupCategoryMapper)
     }
 }

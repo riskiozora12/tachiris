@@ -185,7 +185,7 @@ interface SManga : Serializable {
         it.author = originalAuthor
         it.thumbnail_url = originalThumbnailUrl
         it.description = originalDescription
-        it.genre = originalGenre
+        it.genres = getGenresOrNull().orEmpty()
         it.status = originalStatus
         // SY <--
         it.altTitles = altTitles
@@ -372,7 +372,7 @@ fun SManga.copy(
     artist: String? = this.originalArtist,
     author: String? = this.originalAuthor,
     description: String? = this.originalDescription,
-    genre: String? = this.originalGenre,
+    genre: String? = null,
     status: Int = this.status,
     thumbnail_url: String? = this.originalThumbnailUrl,
     updateStrategy: UpdateStrategy = this.update_strategy,
@@ -384,7 +384,7 @@ fun SManga.copy(
     originalLanguage: String? = this.originalLanguage,
     contentRating: SManga.ContentRating? = this.contentRating,
     rating: SManga.Rating? = this.rating,
-    genres: List<String>? = null,
+    genres: List<String>? = this.getGenresOrNull(),
     externalLinks: List<SManga.ExternalLink> = this.externalLinks,
     extraInfo: List<SManga.ExtraInfo> = this.extraInfo,
     trackers: Map<SManga.Tracker, String> = this.trackers,

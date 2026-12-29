@@ -187,7 +187,6 @@ class DatabaseMaintenance(
             lastSizeBeforeBytes.set(result.sizeBeforeBytes)
             lastSizeAfterBytes.set(result.sizeAfterBytes)
             lastVacuumed.set(result.vacuumed)
-            lastVacuumReclaimedBytes.set(result.vacuumReclaimedBytes)
             lastHistoryTrimmed.set(result.historyTrimmed)
             lastMangaRemoved.set(result.mangaRemoved)
             lastRemovalsTrimmed.set(result.removalsTrimmed)

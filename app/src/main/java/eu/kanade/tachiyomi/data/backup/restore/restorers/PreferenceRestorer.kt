@@ -56,6 +56,7 @@ class PreferenceRestorer(
 
         LibraryUpdateWorker.setupTask(context)
         BackupCreateWorker.setupTask(context)
+        eu.kanade.tachiyomi.data.sync.SyncDataJob.setupTask(context)
     }
 
     suspend fun restoreSource(preferences: List<BackupSourcePreferences>) {

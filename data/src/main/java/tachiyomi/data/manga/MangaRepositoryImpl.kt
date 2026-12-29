@@ -203,15 +203,17 @@ class MangaRepositoryImpl(
         onlyIds: Collection<Long>,
     ): List<RemovedManga> {
         if (onlyIds.isEmpty()) return emptyList()
-        return database.mangaQueries
-            .deleteStaleNonLibraryManga(
-                ids = onlyIds,
-                cutoffSeconds = cutoffSeconds,
-                cutoffMillis = cutoffMillis,
-            ) { sourceId, url, lastModifiedAtSeconds ->
-                RemovedManga(MangaTombstoneKey(sourceId, url), lastModifiedAtSeconds)
-            }
-            .awaitAsList()
+        return onlyIds.chunked(500).flatMap { chunk ->
+            database.mangaQueries
+                .deleteStaleNonLibraryManga(
+                    ids = chunk,
+                    cutoffSeconds = cutoffSeconds,
+                    cutoffMillis = cutoffMillis,
+                ) { sourceId, url, lastModifiedAtSeconds ->
+                    RemovedManga(MangaTombstoneKey(sourceId, url), lastModifiedAtSeconds)
+                }
+                .awaitAsList()
+        }
     }
 
     override suspend fun countStaleNonLibraryManga(cutoffSeconds: Long, cutoffMillis: Long): Long {
@@ -223,8 +225,15 @@ class MangaRepositoryImpl(
 
     override suspend fun setMangaCategories(mangaId: Long, categoryIds: List<Long>) {
         database.transaction {
-            database.manga_categoryQueries.deleteMangaCategoryByMangaId(mangaId)
-            categoryIds.forEach { categoryId ->
+            // Diff instead of delete-all/reinsert: unchanged assignments keep
+            // their rows and don't fire version-bump triggers.
+            val current = database.manga_categoryQueries
+                .getCategoryIdsByMangaId(mangaId).executeAsList().toSet()
+            val target = categoryIds.toSet()
+            (current - target).forEach { categoryId ->
+                database.manga_categoryQueries.deleteMangaCategory(mangaId, categoryId)
+            }
+            (target - current).forEach { categoryId ->
                 database.manga_categoryQueries.insert(mangaId = mangaId, categoryId = categoryId)
             }
         }

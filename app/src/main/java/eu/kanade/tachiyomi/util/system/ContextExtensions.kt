@@ -43,7 +43,13 @@ fun Context.copyToClipboard(label: String, content: String) {
 
     try {
         val clipboard = getSystemService<ClipboardManager>()!!
-        clipboard.setPrimaryClip(ClipData.newPlainText(label, content))
+        val clip = ClipData.newPlainText(label, content)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            clip.description.extras = android.os.PersistableBundle().apply {
+                putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+        }
+        clipboard.setPrimaryClip(clip)
 
         // Android 13 and higher shows a visual confirmation of copied contents
         // https://developer.android.com/about/versions/13/features/copy-paste

@@ -35,6 +35,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -362,7 +363,7 @@ class MainActivity : BaseActivity() {
                 val lightStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK)
                 val darkStyle = SystemBarStyle.dark(Color.TRANSPARENT)
                 enableEdgeToEdge(
-                    statusBarStyle = if (statusBarBackgroundColor.luminance() > 0.5) lightStyle else darkStyle,
+                    statusBarStyle = if (statusBarBackgroundColor.luminance() > 0.179f) lightStyle else darkStyle,
                     navigationBarStyle = if (isSystemInDarkTheme) darkStyle else lightStyle,
                 )
             }
@@ -526,11 +527,11 @@ class MainActivity : BaseActivity() {
             }
             // SY <--
 
-            var showChangelog by remember { mutableStateOf(false) }
+            var showChangelog by rememberSaveable { mutableStateOf(false) }
             // SY -->
             val didMigration by didMigration.collectAsState()
             LaunchedEffect(didMigration) {
-                if (didMigration && !BuildConfig.DEBUG && !isBenchmarkBuildType) showChangelog = true
+                if (didMigration && preferences.shownOnboardingFlow.get() && !BuildConfig.DEBUG && !isBenchmarkBuildType) showChangelog = true
             }
             // SY <--
             if (showChangelog) {
@@ -650,7 +651,14 @@ class MainActivity : BaseActivity() {
         // Extensions updates
         LaunchedEffect(Unit) {
             try {
-                extensionManager.value.checkForUpdates()
+                // Respect the same unmetered gate as other update checks.
+                if (!preferences.autoCheckAppUpdate.get() ||
+                    (preferences.updatesUnmeteredOnly.get() && isMeteredNetwork())
+                ) {
+                    // still schedule the periodic worker below
+                } else {
+                    extensionManager.value.checkForUpdates()
+                }
                 // SY -->
                 ExtensionAutoUpdateWorker.setupTask(this@MainActivity)
                 // SY <--
@@ -770,29 +778,41 @@ class MainActivity : BaseActivity() {
                 // or the Google-specific search intent (triggered by saying or typing "search *query* on *Tachiyomi*" in Google Search/Google Assistant)
 
                 // Get the search query provided in extras, and if not null, perform a global search with it.
-                val query = intent.getStringExtra(SearchManager.QUERY) ?: intent.getStringExtra(Intent.EXTRA_TEXT)
+                val query = (intent.getStringExtra(SearchManager.QUERY) ?: intent.getStringExtra(Intent.EXTRA_TEXT))
+                    ?.trim()?.take(500)
                 if (!query.isNullOrEmpty()) {
-                    navigator.replaceAll(DeepLinkRoute(query))
+                    navigator.push(DeepLinkRoute(query))
                 }
                 null
             }
             INTENT_SEARCH -> {
-                val query = intent.getStringExtra(INTENT_SEARCH_QUERY)
+                val query = intent.getStringExtra(INTENT_SEARCH_QUERY)?.trim()?.take(500)
                 if (!query.isNullOrEmpty()) {
                     val filter = intent.getStringExtra(INTENT_SEARCH_FILTER)
-                    navigator.replaceAll(GlobalSearchRoute(query, filter))
+                    navigator.push(GlobalSearchRoute(query, filter))
                 }
                 null
             }
             Intent.ACTION_VIEW -> {
                 // Handling opening of backup files
-                if (intent.data.toString().endsWith(".tachibk")) {
-                    navigator.replaceAll(RestoreBackupRoute(intent.data.toString()))
+                val data = intent.data
+                val path = data?.path.orEmpty()
+                if (data != null && (path.endsWith(".tachibk") || path.endsWith(".tachibk.enc"))) {
+                    // Keep the read grant alive across process death where possible.
+                    if (data.scheme == "content") {
+                        runCatching {
+                            contentResolver.takePersistableUriPermission(
+                                data,
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                            )
+                        }
+                    }
+                    navigator.push(RestoreBackupRoute(data.toString()))
                 }
                 // Deep link to add extension store
                 else if (intent.isAddExtensionStoreIntent()) {
                     intent.data?.getQueryParameter("url")?.let { repoUrl ->
-                        navigator.replaceAll(ExtensionStoresRoute)
+                        navigator.push(ExtensionStoresRoute)
                         resultEventBus.sendResult(ExtensionStoreDeepLinkEvent(repoUrl))
                     }
                 }

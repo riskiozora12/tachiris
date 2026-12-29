@@ -121,19 +121,19 @@ object OcrTranslator {
         val kana = text.count { it in '\u3040'..'\u30FF' }
         val hangul = text.count { it in '\uAC00'..'\uD7AF' }
         val han = text.count { it in '\u4E00'..'\u9FFF' }
-        val hintLanguage = translateLanguageForHint(languageHint)
+        val latin = text.count { it in 'a'..'z' || it in 'A'..'Z' }
+        // Majority script wins; a stray kana/hanja in credits must not flip
+        // the whole page. The source hint breaks ties and kanji-only pages.
         return when {
-            kana >= 2 -> TranslateLanguage.JAPANESE
-            hangul >= 2 && hangul * 2 >= han -> TranslateLanguage.KOREAN
-            han >= 2 && kana == 0 && hangul == 0 -> when (hintLanguage) {
-                TranslateLanguage.JAPANESE -> TranslateLanguage.JAPANESE
-                TranslateLanguage.KOREAN -> TranslateLanguage.KOREAN
+            hangul > 0 && hangul >= han && hangul >= kana -> TranslateLanguage.KOREAN
+            kana > 0 && kana * 4 >= latin && (han == 0 || kana >= han / 4) -> TranslateLanguage.JAPANESE
+            han > 0 && han * 4 >= latin -> when {
+                languageHint?.startsWith("ja") == true -> TranslateLanguage.JAPANESE
+                languageHint?.startsWith("ko") == true -> TranslateLanguage.KOREAN
                 else -> TranslateLanguage.CHINESE
             }
-            hintLanguage != null -> hintLanguage
-            kana > 0 -> TranslateLanguage.JAPANESE
-            hangul > 0 -> TranslateLanguage.KOREAN
-            han > 0 -> TranslateLanguage.CHINESE
+            languageHint?.startsWith("ja") == true && kana > 0 -> TranslateLanguage.JAPANESE
+            languageHint?.startsWith("id") == true -> TranslateLanguage.INDONESIAN
             else -> TranslateLanguage.ENGLISH
         }
     }
@@ -203,16 +203,11 @@ object OcrTranslator {
                 .build(),
         )
         try {
-            if (!isModelDownloaded(sourceLanguage)) {
-                // ~30 MB per source language, previously downloaded over
-                // mobile data with no size, no consent, and a "(once)"
-                // label that hid the per-language repetition (C5-01).
-                if (!confirmModelDownload(sourceLanguage)) {
-                    return Result(text, "", sourceLanguage, modelDeclined = true)
-                }
-                onDownloadingModel()
-                translator.downloadModelIfNeeded(DownloadConditions.Builder().build()).awaitTask()
-            }
+            val model = com.google.mlkit.nl.translate.TranslateRemoteModel.Builder(targetLanguage).build()
+            val downloaded = com.google.mlkit.common.model.RemoteModelManager.getInstance()
+                .isModelDownloaded(model).awaitTask()
+            if (!downloaded) onDownloadingModel()
+            translator.downloadModelIfNeeded(DownloadConditions.Builder().build()).awaitTask()
             val translated = translator.translate(text).awaitTask()
             return Result(text, translated, sourceLanguage)
         } finally {

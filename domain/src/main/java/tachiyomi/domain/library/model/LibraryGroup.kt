@@ -10,4 +10,6 @@ object LibraryGroup {
     const val BY_STATUS = 2
     const val BY_TRACK_STATUS = 3
     const val UNGROUPED = 4
+
+    val ALL = setOf(BY_DEFAULT, BY_SOURCE, BY_STATUS, BY_TRACK_STATUS, UNGROUPED)
 }

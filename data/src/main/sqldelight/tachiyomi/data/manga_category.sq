@@ -56,3 +56,9 @@ ON CONFLICT(manga_id, category_id) DO NOTHING;
 deleteMangaCategoryByMangaId:
 DELETE FROM manga_category
 WHERE manga_id = :mangaId;
+
+getCategoryIdsByMangaId:
+SELECT category_id FROM manga_category WHERE manga_id = :mangaId;
+
+deleteMangaCategory:
+DELETE FROM manga_category WHERE manga_id = :mangaId AND category_id = :categoryId;

@@ -413,7 +413,11 @@ class SyncChaptersWithSource(
         }
         // SY <--
         val excludedScanlators = getExcludedScanlators.await(manga.id).toHashSet()
-        fun Chapter.isExcluded() = scanlators.isNotEmpty() && scanlators.all { it in excludedScanlators }
+        fun Chapter.isExcluded(): Boolean {
+            // No scanlator is shown as "Unknown"; excluding it must match too.
+            val effective = scanlators.ifEmpty { listOf("") }
+            return effective.all { it in excludedScanlators || (it.isEmpty() && "Unknown" in excludedScanlators) }
+        }
 
         // A first fetch lists the back catalogue, and chapters coming back under a deleted number were out already
         val foundRelease = dbChapters.isNotEmpty() &&

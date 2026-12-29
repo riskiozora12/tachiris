@@ -144,6 +144,7 @@ private fun Manga.toBackupManga(/* SY --> */includeCustomInfo: Boolean/* SY <-- 
         favorite = this.favorite,
         source = this.source,
         dateAdded = this.favoriteAt.toEpochMillisOrZero(),
+        favoriteModifiedAt = this.favoriteAt.toEpochMillisOrZero().takeIf { it > 0 },
         viewer = (this.viewerFlags.toInt() and ReadingMode.MASK),
         viewer_flags = this.viewerFlags.toInt(),
         chapterFlags = this.chapterFlags.toInt(),

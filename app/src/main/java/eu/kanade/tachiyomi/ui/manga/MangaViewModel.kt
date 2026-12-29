@@ -1600,7 +1600,7 @@ class MangaViewModel(
             }
 
             val chapterListItems by lazy {
-                if (hideMissingChapters) {
+                if (hideMissingChapters || manga.sorting != Manga.CHAPTER_SORTING_NUMBER) {
                     return@lazy processedChapters
                 }
 

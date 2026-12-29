@@ -226,6 +226,7 @@ class ReaderActivity : BaseActivity() {
 
     /** Whether the reader is scrolling or turning pages on its own, until a touch, a key or the menu stops it. */
     private var isAutoScrolling by mutableStateOf(false)
+    // Restored in onCreate from savedInstanceState (rotation/process death).
 
     // SY -->
     private var isAutoScrollPaused by mutableStateOf(false)
@@ -242,8 +243,20 @@ class ReaderActivity : BaseActivity() {
     /**
      * Called when the activity is created. Initializes the presenter and configuration.
      */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("autoScrolling", isAutoScrolling)
+        outState.putBoolean("autoScrollPaused", isAutoScrollPaused)
+        autoScrollIntervalOverride?.let { outState.putFloat("autoScrollInterval", it) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         graph.inject(this)
+        savedInstanceState?.let {
+            isAutoScrolling = it.getBoolean("autoScrolling", false)
+            isAutoScrollPaused = it.getBoolean("autoScrollPaused", false)
+            autoScrollIntervalOverride = it.getFloat("autoScrollInterval", -1f).takeIf { v -> v > 0f }
+        }
         registerSecureActivity(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             overrideActivityTransition(
@@ -338,6 +351,17 @@ class ReaderActivity : BaseActivity() {
                             // SY -->
                             // The long strip's gestures pause or stop it instead
                             if (viewer is WebtoonViewer && readerPreferences.autoscrollGesturesEnabled.get()) {
+                                return@awaitEachGesture
+                            }
+                            // HQ continuous has no gesture handling; a tap pauses
+                            // instead of stopping auto scroll entirely.
+                            if (viewer?.isScrollable == true) {
+                                isAutoScrollPaused = !isAutoScrollPaused
+                                down.consume()
+                                do {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { it.consume() }
+                                } while (event.changes.any { it.pressed })
                                 return@awaitEachGesture
                             }
                             // SY <--
@@ -467,7 +491,13 @@ class ReaderActivity : BaseActivity() {
                         },
                         // SY -->
                         onShareCombined = { viewModel.shareImages(viewer, it) },
-                        onSaveCombined = { viewModel.saveImages(viewer) },
+                        onSaveCombined = {
+                            if (hasLegacyStoragePermission()) {
+                                viewModel.saveImages(viewer)
+                            } else {
+                                requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
+                            }
+                        },
                         hasExtraPage = (state.dialog as? ReaderViewModel.Dialog.PageActions)?.extraPage != null,
                         onOcrTranslate = viewModel::ocrTranslatePage,
                         // SY <--
@@ -772,11 +802,11 @@ class ReaderActivity : BaseActivity() {
             // SY -->
             if (isAutoScrollPaused) return@LaunchedEffect
             val isGestureInProgress = { (current as? WebtoonViewer)?.isAutoScrollGestureInProgress == true }
-            // Jumps at once, so a speed change or resume moves on straight away too, as SY's auto scroll did
             if (current.isScrollable && !smooth) {
                 while (true) {
-                    if (!isGestureInProgress()) current.moveForward()
+                    // Delay first: a speed change or resume must not jump a screen.
                     delay(interval.toDouble().seconds)
+                    if (!isGestureInProgress()) current.moveForward()
                 }
             }
             // SY <--
@@ -833,7 +863,7 @@ class ReaderActivity : BaseActivity() {
      */
     fun changeAutoScrollSpeed(steps: Int) {
         if (!isAutoScrolling || steps == 0) return
-        val factor = if (steps > 0) 0.9f else 1.1f
+        val factor = if (steps > 0) 0.95f else 1.05f
         val interval = autoScrollIntervalOverride ?: readerPreferences.autoScrollInterval.get().toFloat()
         val newInterval = (interval * factor.pow(abs(steps))).coerceIn(0.25f, 9999f)
         autoScrollIntervalOverride = newInterval
@@ -1374,8 +1404,7 @@ class ReaderActivity : BaseActivity() {
      */
     private fun loadNextChapter() {
         lifecycleScope.launch {
-            viewModel.loadNextChapter()
-            moveToPageIndex(0)
+            if (viewModel.loadNextChapter()) moveToPageIndex(0)
         }
     }
 
@@ -1385,8 +1414,7 @@ class ReaderActivity : BaseActivity() {
      */
     private fun loadPreviousChapter() {
         lifecycleScope.launch {
-            viewModel.loadPreviousChapter()
-            moveToPageIndex(0)
+            if (viewModel.loadPreviousChapter()) moveToPageIndex(0)
         }
     }
 

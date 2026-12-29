@@ -469,35 +469,26 @@ class DownloadProvider(
      *
      * @param chapter the domain chapter object.
      */
-    fun getValidChapterDirNames(chapterName: String, chapterScanlator: String?, chapterUrl: String): List<String> {
+    fun getValidChapterDirNames(chapterName: String, chapterScanlator: String?, chapterUrl: String): Sequence<String> {
         val parts = ChapterDirNameParts(chapterName, chapterScanlator, chapterUrl)
         val chapterDirName = parts.dirName(
             disallowNonAscii = libraryPreferences.disallowNonAsciiFilenames.get(),
             enableHash = libraryPreferences.enableChapterNameHash.get(),
         )
-        val legacyChapterDirNames = getLegacyChapterDirNames(parts)
-
-        return buildList {
-            // Folder of images
-            add(chapterDirName)
-            // Archived chapters
-            add("$chapterDirName.cbz")
-
-            // SY -->
+        // PERF-17-06: lazy sequence; first match short-circuits legacy generation
+        return sequence {
+            val legacyChapterDirNames by lazy { getLegacyChapterDirNames(parts) }
+            yield(chapterDirName)
+            yield("$chapterDirName.cbz")
             if (chapterScanlator.isNullOrBlank()) {
-                // Previously null scanlator fields were converted to "" due to a bug
-                add("_$chapterDirName")
-                add("_$chapterDirName.cbz")
+                yield("_$chapterDirName")
+                yield("_$chapterDirName.cbz")
             } else {
-                // Legacy chapter directory name used in v0.9.2 and before
-                add(DiskUtil.buildValidFilename(chapterName))
+                yield(DiskUtil.buildValidFilename(chapterName))
             }
-            // SY <--
-
-            // any legacy names
             legacyChapterDirNames.forEach {
-                add(it)
-                add("$it.cbz")
+                yield(it)
+                yield("$it.cbz")
             }
         }
     }
@@ -508,7 +499,7 @@ class DownloadProvider(
 internal fun normalizeDirName(name: String): String =
     Normalizer.normalize(name, Normalizer.Form.NFC).lowercase()
 
-private const val LIST_CHAPTER_DIRS_MIN_CHAPTERS = 50
+private const val LIST_CHAPTER_DIRS_MIN_CHAPTERS = 8 // UND-17-09: one SAF listing beats ~8 findFile per chapter
 
 private const val CHAPTER_DIR_LOOKUP_PARALLELISM = 8
 

@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.util.storage.CbzCrypto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.limitedParallelism
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
@@ -153,9 +154,14 @@ class LocalSource(
             }
         }
 
-        val mangas = mangaDirs
+        // PERF-17-02: page the result; covers only for this page, bounded parallelism
+        val pageSize = 100
+        val from = ((page - 1).coerceAtLeast(0)) * pageSize
+        val pageDirs = mangaDirs.drop(from).take(pageSize)
+        val coverDispatcher = Dispatchers.IO.limitedParallelism(8)
+        val mangas = pageDirs
             .map { mangaDir ->
-                async {
+                async(coverDispatcher) {
                     SManga.create().apply {
                         title = mangaDir.name.orEmpty()
                         url = mangaDir.name.orEmpty()
@@ -169,7 +175,7 @@ class LocalSource(
             }
             .awaitAll()
 
-        MangasPage(mangas, false)
+        MangasPage(mangas, from + pageDirs.size < mangaDirs.size)
     }
 
     // SY -->

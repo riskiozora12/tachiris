@@ -152,7 +152,9 @@ class HistoryRepositoryImpl(
     }
 
     override suspend fun deleteHistory(chapterIds: Collection<Long>, actionTimeSeconds: Long?) {
-        database.historyQueries.deleteHistoryByChapterIds(chapterIds = chapterIds, actionTimeSeconds = actionTimeSeconds)
+        chapterIds.chunked(500).forEach {
+            database.historyQueries.deleteHistoryByChapterIds(chapterIds = it, actionTimeSeconds = actionTimeSeconds)
+        }
     }
 
     // SY --> P11-402

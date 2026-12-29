@@ -96,7 +96,15 @@ private fun Modifier.blurIfSupported(radiusDp: Int): Modifier =
 private fun loadPhoto(context: Context): ImageBitmap? = runCatching {
     val file = CustomWallpaperPhoto.file(context)
     if (!file.exists()) return null
-    BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
+    // Downsample to screen-ish size; full ARGB_8888 photos cost ~33 MB.
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.absolutePath, bounds)
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
+    BitmapFactory.decodeFile(
+        file.absolutePath,
+        BitmapFactory.Options().apply { inSampleSize = sample },
+    )?.asImageBitmap()
 }.getOrNull()
 
 @Composable

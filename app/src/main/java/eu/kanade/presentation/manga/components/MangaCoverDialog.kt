@@ -79,7 +79,10 @@ fun MangaCoverDialog(
     onEditClick: ((EditCoverAction) -> Unit)?,
     onDismissRequest: () -> Unit,
 ) {
-    val useNewRenderer = LocalContext.current.appGraph.basePreferences.highQualityRenderer.get()
+    val hqRenderer = LocalContext.current.appGraph.basePreferences.highQualityRenderer.get()
+    // HQ-3: animated covers fall back to the classic renderer, which animates them
+    var animatedCover by remember(manga) { mutableStateOf(false) }
+    val useNewRenderer = hqRenderer && !animatedCover
     val view = LocalView.current
 
     Dialog(
@@ -179,6 +182,10 @@ fun MangaCoverDialog(
                         .build()
                     val result = view.context.imageLoader.execute(request) as? SuccessResult ?: return@LaunchedEffect
                     val res = result.image as? ImageDecoder.DecodeResultImage ?: return@LaunchedEffect
+                    if (res.isAnimated) {
+                        animatedCover = true
+                        return@LaunchedEffect
+                    }
                     // Held, then freed, around the upload: its buffer alone doesn't keep
                     // the frame's native pixels alive.
                     val page = res.frame.use {

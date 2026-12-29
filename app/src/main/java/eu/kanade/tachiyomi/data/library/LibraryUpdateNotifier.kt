@@ -49,6 +49,8 @@ class LibraryUpdateNotifier(
     private val sourceManager: SourceManager,
 ) {
 
+    private val accumulatedUpdateTitles = linkedSetOf<String>()
+
     private val percentFormatter = NumberFormat.getPercentInstance().apply {
         roundingMode = RoundingMode.DOWN
         maximumFractionDigits = 0
@@ -181,29 +183,30 @@ class LibraryUpdateNotifier(
      * @param updates a list of manga with new updates.
      */
     suspend fun showUpdateNotifications(updates: List<Pair<Manga, Array<Chapter>>>) {
+        // Summary must describe the whole group, not only the latest batch.
+        accumulatedUpdateTitles += updates.map { it.first.title }
+        val allTitles = accumulatedUpdateTitles.toList()
         // Parent group notification
         context.notify(
             Notifications.ID_NEW_CHAPTERS,
             Notifications.CHANNEL_NEW_CHAPTERS,
         ) {
             setContentTitle(context.stringResource(MR.strings.notification_new_chapters))
-            if (updates.size == 1 && !securityPreferences.hideNotificationContent.get()) {
-                setContentText(updates.first().first.title.chop(NOTIF_TITLE_MAX_LEN))
+            if (allTitles.size == 1 && !securityPreferences.hideNotificationContent.get()) {
+                setContentText(allTitles.first().chop(NOTIF_TITLE_MAX_LEN))
             } else {
                 setContentText(
                     context.pluralStringResource(
                         MR.plurals.notification_new_chapters_summary,
-                        updates.size,
-                        updates.size,
+                        allTitles.size,
+                        allTitles.size,
                     ),
                 )
 
                 if (!securityPreferences.hideNotificationContent.get()) {
                     setStyle(
                         NotificationCompat.BigTextStyle().bigText(
-                            updates.joinToString("\n") {
-                                it.first.title.chop(NOTIF_TITLE_MAX_LEN)
-                            },
+                            allTitles.joinToString("\n") { it.chop(NOTIF_TITLE_MAX_LEN) },
                         ),
                     )
                 }

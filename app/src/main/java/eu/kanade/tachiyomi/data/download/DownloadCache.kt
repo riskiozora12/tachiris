@@ -333,7 +333,7 @@ class DownloadCache(
             val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
             val mangaDir = sourceDir.mangaDir(manga) ?: return
             mangaDir.chapterDirs -= chapters
-                .flatMap { provider.getValidChapterDirNames(it.name, it.scanlator, it.url) }
+                .flatMap { provider.getValidChapterDirNames(it.name, it.scanlator, it.url).asIterable() }
                 .toSet()
         }
 

@@ -13,6 +13,9 @@ data class RestoreOptions(
     // SY -->
     val savedSearches: Boolean = true,
     val sourceCategories: Boolean = true,
+    val chapters: Boolean = true,
+    val history: Boolean = true,
+    val tracking: Boolean = true,
     // SY <--
 ) {
 
@@ -25,6 +28,9 @@ data class RestoreOptions(
         // SY -->
         savedSearches,
         sourceCategories,
+        chapters,
+        history,
+        tracking,
         // SY <--
     )
 
@@ -79,14 +85,17 @@ data class RestoreOptions(
         )
 
         fun fromBooleanArray(array: BooleanArray) = RestoreOptions(
-            libraryEntries = array[0],
-            categories = array[1],
-            appSettings = array[2],
-            extensionStores = array[3],
-            sourceSettings = array[4],
+            libraryEntries = array.getOrElse(0) { false },
+            categories = array.getOrElse(1) { false },
+            appSettings = array.getOrElse(2) { false },
+            extensionStores = array.getOrElse(3) { false },
+            sourceSettings = array.getOrElse(4) { false },
             // SY -->
-            savedSearches = array[5],
-            sourceCategories = array[6],
+            savedSearches = array.getOrElse(5) { true },
+            sourceCategories = array.getOrElse(6) { true },
+            chapters = array.getOrElse(7) { true },
+            history = array.getOrElse(8) { true },
+            tracking = array.getOrElse(9) { true },
             // SY <--
         )
     }

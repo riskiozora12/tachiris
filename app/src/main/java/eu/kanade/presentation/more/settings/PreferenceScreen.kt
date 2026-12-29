@@ -66,14 +66,16 @@ fun PreferenceScreen(
                         Column {
                             PreferenceGroupHeader(
                                 title = preference.title,
-                                highlighted = preference.title == highlightKey,
+                                highlighted = highlightKey == "\u0000" + preference.title,
                             )
                         }
                     }
                     items(preference.preferenceItems) { item ->
                         PreferenceItem(
                             item = item,
-                            highlightKey = highlightKey,
+                            highlightKey = item.title.takeIf {
+                                highlightKey == preference.title + "\u0000" + item.title
+                            },
                         )
                     }
                     item {
@@ -87,7 +89,9 @@ fun PreferenceScreen(
                 is Preference.PreferenceItem<*, *> -> item {
                     PreferenceItem(
                         item = preference,
-                        highlightKey = highlightKey,
+                        highlightKey = preference.title.takeIf {
+                            highlightKey == "\u0000" + preference.title
+                        },
                     )
                 }
             }
@@ -96,15 +100,16 @@ fun PreferenceScreen(
 }
 
 private fun List<Preference>.findHighlightedIndex(highlightKey: String): Int {
+    // DS-3: match group + title, not the first duplicate title
     return flatMap {
         if (it is Preference.PreferenceGroup) {
             buildList<String?> {
-                add(it.title) // Header
-                addAll(it.preferenceItems.map { groupItem -> groupItem.title })
+                add("\u0000" + it.title) // Header
+                addAll(it.preferenceItems.map { groupItem -> it.title + "\u0000" + groupItem.title })
                 add(null) // Spacer
             }
         } else {
-            listOf(it.title)
+            listOf("\u0000" + it.title)
         }
     }.indexOfFirst { it == highlightKey }
 }

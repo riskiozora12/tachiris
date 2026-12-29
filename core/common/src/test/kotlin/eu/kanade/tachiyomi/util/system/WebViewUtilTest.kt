@@ -108,6 +108,23 @@ class WebViewUtilTest {
         eu.kanade.tachiyomi.network.isHttpsUrl("http://example.com/index.json") shouldBe false
         eu.kanade.tachiyomi.network.isHttpsUrl("example.com/index.json") shouldBe false
         eu.kanade.tachiyomi.network.isHttpsUrl("") shouldBe false
+
+    @Test
+    fun `non-chromium and stale chrome source user agents are re-based (F1)`() {
+        val mobile = userAgentForChromeVersion(120)
+        val firefox = "Mozilla/5.0 (Android 13; Mobile; rv:130.0) Gecko/130.0 Firefox/130.0"
+        val iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1"
+        val samsung = "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 Chrome/115.0.0.0 " +
+            "Mobile Safari/537.36 SamsungBrowser/23.0"
+        webViewUserAgent(firefox, mobile) shouldBe mobile
+        webViewUserAgent(iphone, mobile) shouldBe mobile
+        webViewUserAgent(samsung, mobile) shouldBe mobile
+        // Stale Chrome claim keeps the rest, version re-based on the engine
+        val stale = "Mozilla/5.0 (Linux; Android 13; Pixel 7) Chrome/149.0.0.0 Mobile Safari/537.36"
+        webViewUserAgent(stale, mobile) shouldBe
+            "Mozilla/5.0 (Linux; Android 13; Pixel 7) Chrome/120.0.0.0 Mobile Safari/537.36"
+        clientHintProfile(iphone).platform shouldBe "iOS"
+        clientHintProfile(iphone).mobile shouldBe true
     }
     // SY <--
 }

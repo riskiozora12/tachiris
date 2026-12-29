@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.reader.viewer
 import android.content.Context
 import android.graphics.ColorFilter
 import android.graphics.Paint
+import android.graphics.Matrix
 import android.graphics.PointF
 import android.graphics.RectF
 import android.graphics.drawable.Animatable
@@ -89,6 +90,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     private var stripRequest: Disposable? = null
+    private var landscapeZoomToken = 0
 
     // SY -->
     // The animated request used to be fire-and-forget: no Disposable, no
@@ -192,7 +194,14 @@ open class ReaderPageImageView @JvmOverloads constructor(
             sWidth > sHeight &&
             scale == minScale
         ) {
+            val token = ++landscapeZoomToken
             handler?.postDelayed(500) {
+                // RG2-02: user may have pinched / page recycled / offscreen meanwhile
+                if (token != landscapeZoomToken || !isAttachedToWindow || !isVisibleOnScreen() ||
+                    scale != minScale || sWidth <= sHeight || this@ReaderPageImageView.config !== config
+                ) {
+                    return@postDelayed
+                }
                 val point = when (config.zoomStartPosition) {
                     ZoomStartPosition.LEFT -> if (forward) PointF(0F, 0F) else PointF(sWidth.toFloat(), 0F)
                     ZoomStartPosition.RIGHT -> if (forward) PointF(sWidth.toFloat(), 0F) else PointF(0F, 0F)
@@ -236,6 +245,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     fun recycle() {
+        landscapeZoomToken++
         stripRequest?.dispose()
         stripRequest = null
         // SY --> cancel the animated decode and stop playback (G4-02)
@@ -304,6 +314,17 @@ open class ReaderPageImageView @JvmOverloads constructor(
                 return fn(it) > 1
             }
         }
+        // RG2-07: animated pages (PhotoView) pan too
+        (pageView as? PhotoView)?.let { view ->
+            val rect = view.displayRect ?: return false
+            val remaining = RectF(
+                (-rect.left).coerceAtLeast(0f),
+                (-rect.top).coerceAtLeast(0f),
+                (rect.right - view.width).coerceAtLeast(0f),
+                (rect.bottom - view.height).coerceAtLeast(0f),
+            )
+            return fn(remaining) > 1
+        }
         return false
     }
 
@@ -311,14 +332,34 @@ open class ReaderPageImageView @JvmOverloads constructor(
      * Pans the image to the left by a screen's width worth.
      */
     fun panLeft() {
-        pan { center, view -> center.also { it.x -= view.width / view.scale } }
+        if (!panPhotoView(left = true)) {
+            pan { center, view -> center.also { it.x -= view.width / view.scale } }
+        }
     }
 
     /**
      * Pans the image to the right by a screen's width worth.
      */
     fun panRight() {
-        pan { center, view -> center.also { it.x += view.width / view.scale } }
+        if (!panPhotoView(left = false)) {
+            pan { center, view -> center.also { it.x += view.width / view.scale } }
+        }
+    }
+
+    private fun panPhotoView(left: Boolean): Boolean {
+        val view = pageView as? PhotoView ?: return false
+        val rect = view.displayRect ?: return true
+        val dx = if (left) {
+            minOf(view.width.toFloat(), -rect.left).coerceAtLeast(0f)
+        } else {
+            -minOf(view.width.toFloat(), rect.right - view.width).coerceAtLeast(0f)
+        }
+        if (dx == 0f) return true
+        val matrix = Matrix()
+        view.getSuppMatrix(matrix)
+        matrix.postTranslate(dx, 0f)
+        view.setSuppMatrix(matrix)
+        return true
     }
 
     /**

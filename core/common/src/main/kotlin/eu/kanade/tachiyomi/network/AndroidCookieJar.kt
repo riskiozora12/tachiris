@@ -19,13 +19,31 @@ class AndroidCookieJar : CookieJar {
         return get(url)
     }
 
+    /**
+     * Cookies WebView would send to [url]. CookieManager exposes only
+     * name=value pairs, so attributes are unknown: the returned cookies are
+     * host-only for [url]'s host, path "/", session cookies, not httpOnly,
+     * and secure only when [url] is https. Callers (extensions included)
+     * must not treat those attributes as the server-set ones (F3).
+     */
     fun get(url: HttpUrl): List<Cookie> {
         val cookies = manager.getCookie(url.toString())
-
-        return if (cookies != null && cookies.isNotEmpty()) {
-            cookies.split(";").mapNotNull { Cookie.parse(url, it) }
-        } else {
-            emptyList()
+        if (cookies.isNullOrEmpty()) return emptyList()
+        return cookies.split(";").mapNotNull { part ->
+            val pair = part.trim()
+            val name = pair.substringBefore("=", "").trim()
+            if (name.isEmpty() || "=" !in pair) return@mapNotNull null
+            try {
+                Cookie.Builder()
+                    .name(name)
+                    .value(pair.substringAfter("=").trim())
+                    .hostOnlyDomain(url.host)
+                    .path("/")
+                    .apply { if (url.isHttps) secure() }
+                    .build()
+            } catch (e: IllegalArgumentException) {
+                null
+            }
         }
     }
 

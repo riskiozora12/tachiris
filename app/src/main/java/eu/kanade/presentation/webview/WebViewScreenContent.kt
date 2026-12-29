@@ -231,14 +231,9 @@ fun WebViewScreenContent(
                 // A crashed popup closes, a crashed main window leaves.
                 val window = windowStack.find { it.webView == view }
                 destroyOnce(view, rendererGone = true)
-                if (window != null) {
+                if (window != null && windowStack.size > 1 && window !== windowStack.first()) {
                     window.webView = null
-                    if (windowStack.size > 1) {
-                        windowStack.remove(window)
-                    } else {
-                        view.context.toast(MR.strings.information_webview_crashed, Toast.LENGTH_LONG)
-                        onNavigateUp()
-                    }
+                    windowStack.remove(window)
                 } else {
                     view.context.toast(MR.strings.information_webview_crashed, Toast.LENGTH_LONG)
                     onNavigateUp()

@@ -58,7 +58,9 @@ class DownloadNotifier(
      * Dismiss the downloader's notification. Downloader error notifications use a different id, so
      * those can only be dismissed by the user.
      */
+    @Synchronized
     fun dismissProgress() {
+        isDownloading = false
         context.cancelNotification(Notifications.ID_DOWNLOAD_CHAPTER_PROGRESS)
         context.cancelNotification(Notifications.ID_DOWNLOAD_CHAPTER_PAUSED)
     }
@@ -75,6 +77,9 @@ class DownloadNotifier(
      */
     @Synchronized
     fun onProgressChange(download: Download) {
+        // UND-17-08: late progress must not resurrect after pause/complete/clear
+        if (download.status != Download.State.DOWNLOADING) return
+        val pages = download.pages ?: return
         val now = SystemClock.elapsedRealtime()
         val isComplete = download.downloadedImages == download.pages?.size
         if (!isComplete && now - lastProgressNotificationTime < PROGRESS_NOTIFICATION_INTERVAL_MS) return
@@ -104,7 +109,7 @@ class DownloadNotifier(
             val downloadingProgressText = context.stringResource(
                 MR.strings.chapter_downloading_progress,
                 download.downloadedImages,
-                download.pages!!.size,
+                pages.size,
             )
 
             if (preferences.hideNotificationContent.get()) {
@@ -121,7 +126,7 @@ class DownloadNotifier(
                 setContentText(downloadingProgressText)
             }
 
-            setProgress(download.pages!!.size, download.downloadedImages, false)
+            setProgress(pages.size, download.downloadedImages, false)
             setOngoing(true)
 
             show(Notifications.ID_DOWNLOAD_CHAPTER_PROGRESS)
@@ -131,6 +136,7 @@ class DownloadNotifier(
     /**
      * Show notification when download is paused.
      */
+    @Synchronized
     fun onPaused() {
         // The progress id belongs to the download worker's foreground service, which takes the
         // notification with it when the worker stops
@@ -184,7 +190,7 @@ class DownloadNotifier(
      */
     fun onWarning(reason: String, timeout: Long? = null, contentIntent: PendingIntent? = null, mangaId: Long? = null) {
         context.notify(
-            Notifications.ID_DOWNLOAD_CHAPTER_ERROR,
+            Notifications.ID_DOWNLOAD_CHAPTER_WARNING,
             Notifications.CHANNEL_DOWNLOADER_ERROR,
         ) {
             setContentTitle(context.stringResource(MR.strings.download_notifier_downloader_title))
@@ -218,7 +224,8 @@ class DownloadNotifier(
     fun onError(error: String? = null, chapter: String? = null, mangaTitle: String? = null, mangaId: Long? = null) {
         // Create notification
         context.notify(
-            Notifications.ID_DOWNLOAD_CHAPTER_ERROR,
+            // UND-17-08: per-manga error id so errors don't overwrite each other
+            if (mangaId != null) -10000 - ((mangaId.hashCode() and 0x3FFF)) else Notifications.ID_DOWNLOAD_CHAPTER_ERROR,
             Notifications.CHANNEL_DOWNLOADER_ERROR,
         ) {
             setContentTitle(

@@ -59,7 +59,7 @@
     <string name="pref_category_general">Umum</string>
     <string name="pref_category_reader">Pembaca</string>
     <string name="pref_category_downloads">Unduhan</string>
-    <string name="pref_category_tracking">Sinkronisasi</string>
+    <string name="pref_category_tracking">Pelacakan</string>
     <string name="pref_category_advanced">Lanjutan</string>
     <string name="pref_category_about">Tentang</string>
     <string name="pref_library_columns">Item per baris</string>
@@ -167,7 +167,7 @@
     <string name="manga_tracking_tab">Pelacakan</string>
     <string name="reading">Membaca</string>
     <string name="completed">Selesai</string>
-    <string name="dropped">Tidak diselesaikan</string>
+    <string name="dropped">Dihentikan</string>
     <string name="on_hold">Ditahan</string>
     <string name="plan_to_read">Akan dibaca</string>
     <string name="score">Nilai</string>
@@ -533,7 +533,7 @@
     <string name="disabled_nav">Dinonaktifkan</string>
     <string name="error_saving_picture">Gagal menyimpan gambar</string>
     <string name="empty_backup_error">Tidak ada entri pustaka untuk dicadangkan</string>
-    <string name="update_check_open">Buka di Github</string>
+    <string name="update_check_open">Buka di GitHub</string>
     <string name="pref_clear_webview_data">Membersihkan data WebView</string>
     <string name="webview_data_deleted">Data WebView telah dibersihkan</string>
     <string name="action_close">Tutup</string>
@@ -574,7 +574,7 @@
     <string name="download_ahead_info">Hanya berfungsi jika bab saat ini + bab berikutnya sudah diunduh.</string>
     <string name="remove_manga">Kamu akan menghapus \"%s\" dari pustaka</string>
     <string name="updates_last_update_info">Pustaka terakhir diperbarui: %s</string>
-    <string name="multi_lang">Semua</string>
+    <string name="multi_lang">Multi-bahasa</string>
     <string name="are_you_sure">Apa kamu yakin?</string>
     <string name="popular">Populer</string>
     <string name="skipped_reason_not_always_update">Dilewati karena seri ini tidak memerlukan pembaruan</string>
@@ -673,13 +673,13 @@
     <string name="action_apply">Terapkan</string>
     <string name="action_revert_to_default">Kembalikan ke default</string>
     <string name="last_auto_backup_info">Terakhir dicadangkan secara otomatis: %s</string>
-    <string name="no_scanlators_found">Tidak ditemukan pemindai</string>
-    <string name="scanlator">Pemindai</string>
+    <string name="no_scanlators_found">Tidak ditemukan scanlator</string>
+    <string name="scanlator">Scanlator</string>
     <string name="pref_flash_page">Perlihatkan kilatan saat halaman berubah</string>
     <string name="pref_storage_usage">Penggunaan penyimpanan</string>
     <string name="action_sort_tracker_score">Skor pelacak</string>
     <string name="label_data_storage">Data dan penyimpanan</string>
-    <string name="exclude_scanlators">Kecualikan pemindai</string>
+    <string name="exclude_scanlators">Kecualikan scanlator</string>
     <string name="action_menu_overflow_description">Opsi lainnya</string>
     <string name="selected">Dipilih</string>
     <string name="not_selected">Tidak dipilih</string>
@@ -792,12 +792,12 @@
     <string name="migrationConfigScreen.additionalSearchQuerySupportingText">Membantu mempersempit hasil pencarian dengan menambahkan kata kunci tambahan</string>
     <string name="migrationConfigScreen.hideUnmatchedTitle">Sembunyikan entri yang tidak cocok</string>
     <string name="migrationConfigScreen.hideWithoutUpdatesTitle">Sembunyikan entri yang tidak memiliki bab baru</string>
-    <string name="migrationConfigScreen.hideWithoutUpdatesSubtitle">Hanya tampilkan entri jika pertandingan memiliki bab tambahan</string>
+    <string name="migrationConfigScreen.hideWithoutUpdatesSubtitle">Hanya tampilkan entri jika hasil cocok memiliki bab tambahan</string>
     <string name="migrationConfigScreen.enhancedOptionsWarning">Opsi-opsi ini lambat dan berbahaya, dan dapat menyebabkan pembatasan dari sumber-sumber</string>
     <string name="migrationConfigScreen.deepSearchModeTitle">Mode pencarian lanjutan</string>
     <string name="migrationConfigScreen.deepSearchModeSubtitle">Memecah judul menjadi kata kunci untuk pencarian yang lebih luas</string>
     <string name="migrationConfigScreen.prioritizeByChaptersTitle">Cocokkan berdasarkan nomor bab</string>
-    <string name="migrationConfigScreen.prioritizeByChaptersSubtitle">Jika diaktifkan, memilih pertandingan yang paling jauh di depan. Jika tidak, memilih pertandingan pertama berdasarkan prioritas sumber.</string>
+    <string name="migrationConfigScreen.prioritizeByChaptersSubtitle">Jika diaktifkan, memilih hasil cocok yang paling jauh di depan. Jika tidak, memilih hasil cocok pertama berdasarkan prioritas sumber.</string>
     <string name="migrationListScreenTitle">Migrasi</string>
     <string name="migrationListScreenTitleWithProgress">Migrasi (%1$d/%2$d)</string>
     <string name="migrationListScreen.copyActionLabel">Salin</string>
@@ -823,7 +823,7 @@
     <string name="pref_download_concurrent_pages">Ambil berkas halaman secara bersamaan</string>
     <string name="pref_download_concurrent_pages_summary">Halaman yang diunduh secara bersamaan per sumber</string>
     <string name="action_webview_close_tab">Tutup tab</string>
-    <string name="action_filter_excluded_scanlators">Filter yang mengecualikan pemindai</string>
+    <string name="action_filter_excluded_scanlators">Filter pengecualian scanlator</string>
     <string name="label_support_us">Dukung Kami</string>
     <string name="extensionStores">Tempat ekstensi</string>
     <string name="action.addExtensionStore">Tambah toko ekstensi</string>

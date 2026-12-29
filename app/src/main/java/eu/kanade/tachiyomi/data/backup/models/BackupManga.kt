@@ -136,6 +136,7 @@ class BackupManga(
             // an entry was added. It was written by a trigger in seconds, unlike dateAdded.
             favoriteAt = if (this@BackupManga.favorite) {
                 this@BackupManga.dateAdded.toInstantOrNull()
+                    ?: this@BackupManga.favoriteModifiedAt?.toInstantOrNull()
                     ?: Manga.UNKNOWN_FAVORITE_AT
             } else {
                 null

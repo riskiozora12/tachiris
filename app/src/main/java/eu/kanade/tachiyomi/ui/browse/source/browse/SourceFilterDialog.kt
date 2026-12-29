@@ -15,6 +15,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -58,8 +62,16 @@ fun SourceFilterDialog(
     // SY <--
 ) {
     val updateFilters = { onUpdate(filters) }
+    // Edits mutate filter state in place; snapshot so dismissing without
+    // pressing Filter restores the previously applied filters.
+    val snapshot = remember(filters) { snapshotFilterStates(filters) }
+    var applied by remember(filters) { mutableStateOf(false) }
+    val dismiss = {
+        if (!applied) restoreFilterStates(filters, snapshot)
+        onDismissRequest()
+    }
 
-    AdaptiveSheet(onDismissRequest = onDismissRequest) {
+    AdaptiveSheet(onDismissRequest = dismiss) {
         LazyColumn {
             stickyHeader {
                 Row(
@@ -88,6 +100,7 @@ fun SourceFilterDialog(
                     }
                     // SY <--
                     Button(onClick = {
+                        applied = true
                         onFilter()
                         onDismissRequest()
                     }) {
@@ -252,5 +265,27 @@ private fun TriState.toTriStateInt(): Int {
         TriState.DISABLED -> Filter.TriState.STATE_IGNORE
         TriState.ENABLED_IS -> Filter.TriState.STATE_INCLUDE
         TriState.ENABLED_NOT -> Filter.TriState.STATE_EXCLUDE
+    }
+}
+
+private fun snapshotFilterStates(filters: List<Filter<*>>): List<Any?> = filters.map { filter ->
+    when (filter) {
+        is Filter.Group<*> -> snapshotFilterStates(filter.state.filterIsInstance<Filter<*>>())
+        is Filter.AutoComplete -> filter.state.toList()
+        is Filter.Sort -> filter.state?.copy()
+        else -> filter.state
+    }
+}
+
+@Suppress("UNCHECKED_CAST")
+private fun restoreFilterStates(filters: List<Filter<*>>, snapshot: List<Any?>) {
+    filters.zip(snapshot).forEach { (filter, state) ->
+        when (filter) {
+            is Filter.Group<*> -> restoreFilterStates(
+                filter.state.filterIsInstance<Filter<*>>(),
+                state as List<Any?>,
+            )
+            else -> (filter as Filter<Any?>).state = state
+        }
     }
 }

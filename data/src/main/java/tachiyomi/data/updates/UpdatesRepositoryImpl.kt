@@ -36,7 +36,20 @@ class UpdatesRepositoryImpl(
         after: Instant,
         limit: Long,
     ): List<UpdatesWithRelations> {
-        return getUpdatesByReadStatus(read = read, after = after, limit = limit).awaitAsList()
+        // Same merged-aware query as the Updates tab (widget included).
+        return getUpdatesQuery(
+            driver = driver,
+            after = after,
+            limit = limit,
+            read = read,
+            started = null,
+            bookmarked = null,
+            hideExcludedScanlators = 1,
+            includedEmpty = true,
+            includedCategories = emptyList(),
+            excludedEmpty = true,
+            excludedCategories = emptyList(),
+        ).awaitAsList().map(::mapUpdatesView)
     }
 
     override fun subscribeAll(
@@ -52,7 +65,8 @@ class UpdatesRepositoryImpl(
         return database.updatesViewQueries
             .getRecentUpdatesWithFilters(
                 after = after,
-                limit = limit,
+                // Trigger only: the real result comes from UpdatesQuery below.
+                limit = 1,
                 read = unread?.let { !it },
                 started = started?.toLong(),
                 bookmarked = bookmarked,

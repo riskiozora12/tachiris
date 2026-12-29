@@ -63,7 +63,7 @@ fun GlobalSearchScreen(
             onChangeSearchFilter = viewModel::setSourceFilter,
             onToggleResults = viewModel::toggleFilterResults,
             onClickSource = {
-                navigator.push(BrowseSourceRoute(it.id, state.searchQuery))
+                navigator.push(BrowseSourceRoute(it.id, viewModel.submittedQuery ?: state.searchQuery))
             },
             onClickItem = { navigator.push(MangaRoute(it.id, true)) },
             onLongClickItem = { navigator.push(MangaRoute(it.id, true)) },

@@ -208,7 +208,32 @@ fun WebView.setUserAgent(userAgent: String) {
 
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) return
 
-    val versionMatch = CHROME_VERSION_REGEX.find(userAgent) ?: return
+    val versionMatch = CHROME_VERSION_REGEX.find(userAgent)
+    if (versionMatch == null) {
+        // F1: non-Chrome UA (Firefox/Safari): inherited Chrome brand hints would
+        // contradict it. Clear brands and match platform to the claim.
+        try {
+            val metadata = WebSettingsCompat.getUserAgentMetadata(settings)
+            val profile = clientHintProfile(userAgent)
+            WebSettingsCompat.setUserAgentMetadata(
+                settings,
+                UserAgentMetadata.Builder(metadata)
+                    .setBrandVersionList(emptyList())
+                    .setFullVersion("")
+                    .setPlatform(profile.platform)
+                    .setPlatformVersion(profile.platformVersion)
+                    .setModel(profile.model)
+                    .setMobile(profile.mobile)
+                    .setArchitecture("")
+                    .setBitness(0)
+                    .setWow64(false)
+                    .build(),
+            )
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "Failed to clear user agent metadata" }
+        }
+        return
+    }
     val majorVersion = versionMatch.groupValues[1]
     val fullVersion = majorVersion + versionMatch.groupValues[2].ifEmpty { ".0.0.0" }
 
@@ -329,8 +354,20 @@ fun isDesktopUserAgent(userAgent: String?): Boolean {
  * mobile user agent for WebView and OkHttp keeps the clearance valid.
  */
 fun webViewUserAgent(sourceUserAgent: String?, defaultUserAgent: String): String {
-    return if (sourceUserAgent.isNullOrBlank() || isDesktopUserAgent(sourceUserAgent)) {
-        defaultUserAgent
+    if (sourceUserAgent.isNullOrBlank() || isDesktopUserAgent(sourceUserAgent)) {
+        return defaultUserAgent
+    }
+    // F1: a UA claiming another engine (Firefox, iPhone Safari, Samsung
+    // Internet) cannot be made truthful in a Chromium WebView; its client
+    // hints would contradict it and loop challenges. Use the engine UA.
+    val nonChromium = listOf("Firefox/", "FxiOS/", "SamsungBrowser/", "iPhone", "iPad", "CriOS/")
+        .any { it in sourceUserAgent }
+    if (nonChromium) return defaultUserAgent
+    // Re-base a Chrome claim on the engine version in the default UA.
+    val engineMajor = CHROME_VERSION_REGEX.find(defaultUserAgent)?.groupValues?.get(1)
+    val claimedMajor = CHROME_VERSION_REGEX.find(sourceUserAgent)?.groupValues?.get(1)
+    return if (engineMajor != null && claimedMajor != null && engineMajor != claimedMajor) {
+        sourceUserAgent.replace("Chrome/$claimedMajor.", "Chrome/$engineMajor.")
     } else {
         sourceUserAgent
     }
@@ -345,7 +382,9 @@ internal data class ClientHintProfile(
 )
 
 internal fun clientHintProfile(userAgent: String): ClientHintProfile {
-    return if (!isDesktopUserAgent(userAgent) && ("Android" in userAgent || "Mobile" in userAgent)) {
+    return if ("iPhone" in userAgent || "iPad" in userAgent) {
+        ClientHintProfile(platform = "iOS", platformVersion = "", model = "iPhone", mobile = true)
+    } else if (!isDesktopUserAgent(userAgent) && ("Android" in userAgent || "Mobile" in userAgent)) {
         val androidVersion = """Android (\d+)""".toRegex().find(userAgent)?.groupValues?.get(1) ?: "10"
         ClientHintProfile(
             platform = "Android",

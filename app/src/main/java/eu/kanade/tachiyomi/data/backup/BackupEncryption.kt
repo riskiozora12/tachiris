@@ -225,13 +225,27 @@ class WrongBackupPasswordException : IOException("Wrong backup password")
  * honestly instead of writing a plain backup or restoring without one.
  */
 object BackupPasswordStore {
-    private val passwords = ConcurrentHashMap<String, CharArray>()
+    private val passwords = ConcurrentHashMap<String, Pair<CharArray, Long>>()
+    private const val TTL_MS = 10 * 60 * 1000L
 
     fun put(password: CharArray): String {
+        purgeExpired()
         val token = UUID.randomUUID().toString()
-        passwords[token] = password
+        passwords[token] = password to System.currentTimeMillis()
         return token
     }
 
-    fun take(token: String): CharArray? = passwords.remove(token)
+    fun take(token: String): CharArray? {
+        purgeExpired()
+        return passwords.remove(token)?.first
+    }
+
+    private fun purgeExpired() {
+        val now = System.currentTimeMillis()
+        passwords.entries.removeIf { (_, value) ->
+            val expired = now - value.second > TTL_MS
+            if (expired) value.first.fill('\u0000')
+            expired
+        }
+    }
 }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import tachiyomi.domain.manga.interactor.GetMergedManga
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
@@ -24,7 +25,21 @@ import kotlin.time.Duration.Companion.seconds
 @ContributesIntoMap(AppScope::class)
 class DownloadQueueViewModel(
     private val downloadManager: DownloadManager,
+    private val getMergedManga: GetMergedManga,
 ) : ViewModel() {
+
+    // UND-17-06: operations use the raw queue order; grouping into source
+    // sections for display must not reorder A1,B2,A3,B4 into A1,A3,B2,B4.
+    private val rawQueue: List<Download>
+        get() = downloadManager.queueState.value
+
+    private suspend fun seriesMangaIds(download: Download): Set<Long> {
+        // UND-17-07: merged series = all constituent manga ids
+        val merged = getMergedManga.awaitByMergeId().values
+            .firstOrNull { entries -> entries.any { it.id == download.manga.id } }
+            ?.mapTo(mutableSetOf()) { it.id }
+        return merged ?: setOf(download.manga.id)
+    }
 
     val state: StateFlow<List<DownloadQueueSection>> = downloadManager.queueState
         .map { downloads ->
@@ -59,37 +74,34 @@ class DownloadQueueViewModel(
     }
 
     /**
-     * Moves [download] to the top or bottom of its section.
+     * Moves [download] to the top or bottom of the whole queue, so it can
+     * actually start next even when its source section was beyond the
+     * parallel-source limit.
      */
     fun move(download: Download, toTop: Boolean) {
-        reorder(
-            state.value.flatMap { section ->
-                if (download in section.downloads) {
-                    val others = section.downloads - download
-                    if (toTop) listOf(download) + others else others + download
-                } else {
-                    section.downloads
-                }
-            },
-        )
+        val queue = rawQueue
+        val others = queue - download
+        reorder(if (toTop) listOf(download) + others else others + download)
     }
 
     /**
      * Moves all the downloads of the manga of [download] to the top or bottom of the queue.
      */
     fun moveSeries(download: Download, toTop: Boolean) {
-        val (selectedSeries, otherSeries) = state.value
-            .flatMap { it.downloads }
-            .partition { it.manga.id == download.manga.id }
-        reorder(if (toTop) selectedSeries + otherSeries else otherSeries + selectedSeries)
+        viewModelScope.launch {
+            val ids = seriesMangaIds(download)
+            val (selectedSeries, otherSeries) = rawQueue.partition { it.manga.id in ids }
+            reorder(if (toTop) selectedSeries + otherSeries else otherSeries + selectedSeries)
+        }
     }
 
     fun cancelSeries(download: Download) {
-        val allDownloadsForSeries = state.value
-            .flatMap { it.downloads }
-            .filter { it.manga.id == download.manga.id }
-        if (allDownloadsForSeries.isNotEmpty()) {
-            cancel(allDownloadsForSeries)
+        viewModelScope.launch {
+            val ids = seriesMangaIds(download)
+            val allDownloadsForSeries = rawQueue.filter { it.manga.id in ids }
+            if (allDownloadsForSeries.isNotEmpty()) {
+                cancel(allDownloadsForSeries)
+            }
         }
     }
 
@@ -97,11 +109,13 @@ class DownloadQueueViewModel(
      * Sorts the downloads of every section by [selector].
      */
     fun <R : Comparable<R>> reorderQueue(selector: (Download) -> R?, reverse: Boolean = false) {
-        reorder(
-            state.value.flatMap { section ->
-                section.downloads.sortedBy(selector).let { if (reverse) it.reversed() else it }
-            },
-        )
+        // Sort within each source's slots in the raw queue, preserving interleaving
+        val queue = rawQueue
+        val sortedBySource = queue.groupBy { it.source.id }
+            .mapValues { (_, downloads) ->
+                downloads.sortedBy(selector).let { if (reverse) it.reversed() else it }.iterator()
+            }
+        reorder(queue.map { sortedBySource.getValue(it.source.id).next() })
     }
 }
 

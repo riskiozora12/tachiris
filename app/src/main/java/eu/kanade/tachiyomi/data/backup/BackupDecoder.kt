@@ -44,7 +44,13 @@ class BackupDecoder(
                     reader.skipEntry()
                     entryCount++
                 }
-                Metadata(entryCount, reader.readMetadata())
+                Metadata(
+                    entryCount,
+                    // A metadata field this build can't decode (e.g. a newer
+                    // preference value type) must not block restoring the
+                    // library entries themselves.
+                    runCatching { reader.readMetadata() }.getOrElse { Backup() },
+                )
             }
         }
     }

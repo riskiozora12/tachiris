@@ -203,6 +203,7 @@ interface AppGraph : ViewModelGraph {
     // SY <--
 
     val getExtensionStoreCountAsFlow: GetExtensionStoreCountAsFlow
+    val getSourceCategories: eu.kanade.domain.source.interactor.GetSourceCategories
 
     @DependencyGraph.Factory
     fun interface Factory {

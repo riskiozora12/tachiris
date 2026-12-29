@@ -41,14 +41,13 @@ ON CONFLICT (gid, token) DO UPDATE SET
 
 deleteEhFavoriteWithAlternatives:
 DELETE FROM eh_favorites
-WHERE (gid = :gid AND token = :token)
-   OR EXISTS (
-       SELECT 1 FROM eh_favorites_alternatives A
-       WHERE (A.gid = eh_favorites.gid AND A.token = eh_favorites.token
-              AND A.otherGid = :gid AND A.otherToken = :token)
-          OR (A.otherGid = eh_favorites.gid AND A.otherToken = eh_favorites.token
-              AND A.gid = :gid AND A.token = :token)
-   );
+WHERE (gid, token) IN (
+    SELECT :gid, :token
+    UNION SELECT gid, token FROM eh_favorites_alternatives
+        WHERE otherGid = :gid AND otherToken = :token
+    UNION SELECT otherGid, otherToken FROM eh_favorites_alternatives
+        WHERE gid = :gid AND token = :token
+);
 
 deleteAll:
 DELETE FROM eh_favorites;

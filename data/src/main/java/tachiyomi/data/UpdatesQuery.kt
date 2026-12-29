@@ -163,6 +163,12 @@ class UpdatesQuery(
                         ON manga.id = chapter.manga_id
                     WHERE manga.source_id <> $MERGED_SOURCE_ID
                     AND chapter.state_date_fetch > manga.user_favorite_at
+                    -- Constituent of a favorite merged entry shows once, via the merged row
+                    AND NOT EXISTS (
+                        SELECT 1 FROM merged_entry ME2
+                        JOIN manga MM ON MM.id = ME2.merge_id
+                        WHERE ME2.manga_id = manga.id AND MM.user_favorite_at IS NOT NULL
+                    )
 
                     UNION ALL
 
@@ -239,7 +245,7 @@ class UpdatesQuery(
                 ) AS combined
                 WHERE
                     favorite = 1
-                    AND dateUpload > :after
+                    AND (dateUpload > :after OR (dateUpload IS NULL AND datefetch > :after))
                     AND (:read IS NULL OR read = :read)
                     AND (
                         :started IS NULL
@@ -277,7 +283,7 @@ class UpdatesQuery(
                             )
                         )
                     )
-                ORDER BY datefetch DESC
+                ORDER BY datefetch DESC, chapterId DESC
             LIMIT :limit;
             """.trimIndent(),
             mapper,

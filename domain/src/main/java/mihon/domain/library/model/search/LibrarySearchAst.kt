@@ -10,6 +10,7 @@ enum class MangaField(vararg val aliases: String, val fieldOnly: Boolean = false
     NOTES("notes", "note"),
     LANGUAGE("language", "lang", fieldOnly = true),
     SOURCE_ID("source_id", "sourceid", "src_id", "srcid", fieldOnly = true),
+    STATUS("status", fieldOnly = true),
     ;
 
     companion object {
@@ -24,7 +25,7 @@ enum class MangaField(vararg val aliases: String, val fieldOnly: Boolean = false
 enum class ComparisonField(vararg val aliases: String) {
     ID("id"),
     DATE_ADDED("added"),
-    FETCH_INTERVAL("fetchinterval", "fi"),
+    FETCH_INTERVAL("fetchinterval", "fetch_interval", "fi"),
     NEXT_UPDATE("nextupdate", "nu"),
     UNREAD("unread"),
     READ("read"),
@@ -88,7 +89,10 @@ object EmptyQueryNode : QueryNode
 
 data class GeneralQueryNode(val value: String, val negated: Boolean) : QueryNode
 
-data class FieldQueryNode(val field: MangaField, val value: String, val negated: Boolean) : QueryNode
+data class FieldQueryNode(val field: MangaField, val value: String, val negated: Boolean, val exact: Boolean = false) : QueryNode
+
+/** A term that can never match (e.g. invalid comparison value); negation does not invert it. */
+object InvalidQueryNode : QueryNode
 
 data class ComparisonQueryNode(
     val field: ComparisonField,

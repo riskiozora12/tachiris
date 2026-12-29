@@ -21,11 +21,15 @@ class CreateCategoryWithName(
         }
 
     suspend fun await(name: String): Result {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return Result.InternalError(IllegalArgumentException("Category name is blank"))
+        val duplicate = categoryRepository.getAll().any { it.name.equals(trimmed, ignoreCase = true) }
+        if (duplicate) return Result.InternalError(IllegalArgumentException("Category already exists"))
         return try {
-            categoryRepository.insert(NewCategory(name = name, flags = initialFlags))
+            categoryRepository.insert(NewCategory(name = trimmed, flags = initialFlags))
             // SY -->
             val category = categoryRepository.getAll().lastOrNull()
-            Result.Success(category ?: Category(id = 0, name = name, order = 0, flags = initialFlags))
+            Result.Success(category ?: Category(id = 0, name = trimmed, order = 0, flags = initialFlags))
             // SY <--
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)

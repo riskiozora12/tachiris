@@ -23,9 +23,13 @@ fun Uri.toShareIntent(context: Context, type: String = "image/*", message: Strin
                 putExtra(Intent.EXTRA_STREAM, uri)
             }
         }
-        clipData = ClipData.newRawUri(null, uri)
+        if (uri.scheme == "content") {
+            clipData = ClipData.newRawUri(null, uri)
+            flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+        } else if (uri.scheme !in listOf("http", "https")) {
+            putExtra(Intent.EXTRA_TEXT, uri.toString())
+        }
         setType(type)
-        flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
     }
 
     return Intent.createChooser(shareIntent, context.stringResource(MR.strings.action_share)).apply {

@@ -100,7 +100,7 @@ class MangaDex(
 
     override val headers: Headers = delegate.headers.newBuilder()
         .removeAll("User-Agent")
-        .add("User-Agent", "TachiRis v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
+        .add("User-Agent", "TachiRust v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})")
         .build()
 
     private val loginHelper = MangaDexLoginHelper(network.client, trackPreferences, mdList, mdList.interceptor, headers)

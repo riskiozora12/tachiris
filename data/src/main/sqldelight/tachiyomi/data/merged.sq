@@ -30,6 +30,7 @@ CREATE TABLE merged_entry(
 
 CREATE INDEX merged_entry_merge_id_index ON merged_entry(merge_id);
 CREATE INDEX merged_entry_manga_id_index ON merged_entry(manga_id);
+CREATE INDEX merge_info_manga_id_index ON merge(info_manga_id);
 
 
 -- SY -->

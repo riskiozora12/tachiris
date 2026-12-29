@@ -12,8 +12,18 @@ class RenameCategory(
 ) {
 
     suspend fun await(categoryId: Long, name: String): Result {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return Result.InternalError(IllegalArgumentException("Category name is blank"))
+        val duplicate = categoryRepository.getAll().any {
+            it.id != categoryId && it.name.equals(trimmed, ignoreCase = true)
+        }
+        if (duplicate) return Result.InternalError(IllegalArgumentException("Category already exists"))
         return try {
-            categoryRepository.updateName(categoryId = categoryId, name = name)
+            // KLIB-NEW-06: stale id updates 0 rows; do not report success
+            if (categoryRepository.get(categoryId) == null) {
+                return Result.InternalError(IllegalStateException("Category $categoryId no longer exists"))
+            }
+            categoryRepository.updateName(categoryId = categoryId, name = trimmed)
             Result.Success
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)

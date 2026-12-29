@@ -16,7 +16,7 @@ import kotlin.time.Duration.Companion.milliseconds
 data class Download(
     val source: HttpSource,
     val manga: Manga,
-    val chapter: Chapter,
+    var chapter: Chapter, // UND-17-05: refreshed from DB before downloading
 ) {
     @Transient
     private val _pagesFlow = MutableStateFlow<List<Page>?>(null)

@@ -62,12 +62,8 @@ fun ChapterListDialog(
                 key = { "chapter-${it.chapter.id}" },
             ) { chapterItem ->
                 val activeDownload = downloadQueueState.find { it.chapter.id == chapterItem.chapter.id }
-                val progress = activeDownload?.let {
-                    downloadManager.progressFlow()
-                        .filter { it.chapter.id == chapterItem.chapter.id }
-                        .map { it.progress }
-                        .collectAsState(0).value
-                } ?: 0
+                // PERF-17-01: this download's own progress, not a queue-wide fan-out per item
+                val progress = activeDownload?.progressFlow?.collectAsState(0)?.value ?: 0
                 val downloaded = if (chapterItem.manga.isLocal()) {
                     true
                 } else {

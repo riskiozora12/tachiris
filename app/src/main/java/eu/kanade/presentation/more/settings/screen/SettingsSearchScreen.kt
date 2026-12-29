@@ -218,7 +218,8 @@ private fun search(index: List<SettingsData>, searchKey: String): List<SearchRes
                     path = settingsData.title,
                     node = categoryTitle,
                 ),
-                highlightKey = title,
+                // DS-3: duplicate titles (Pager vs Webtoon) need group identity
+                highlightKey = (categoryTitle ?: "") + "\u0000" + title,
             )
 
             fun Preference.PreferenceItem<*, *>.matches(): Boolean {

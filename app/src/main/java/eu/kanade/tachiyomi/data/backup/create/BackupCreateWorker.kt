@@ -54,7 +54,7 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
 
         val isAutoBackup = inputData.getBoolean(IS_AUTO_BACKUP_KEY, true)
 
-        if (isAutoBackup && BackupRestoreWorker.isRunning(context.workManager)) return Result.retry()
+        if (isAutoBackup && BackupRestoreWorker.isRunning(context.workManager)) return if (runAttemptCount >= 5) Result.success() else Result.retry()
 
         val uri = inputData.getString(LOCATION_URI_KEY)?.toUri()
             ?: withContext(Dispatchers.IO) { getAutomaticBackupLocation() }
@@ -138,8 +138,8 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
                 val request = PeriodicWorkRequestBuilder<BackupCreateWorker>(
                     interval.toLong(),
                     TimeUnit.HOURS,
-                    10,
-                    TimeUnit.MINUTES,
+                    1,
+                    TimeUnit.HOURS,
                 )
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
                     .addTag(TAG_AUTO)

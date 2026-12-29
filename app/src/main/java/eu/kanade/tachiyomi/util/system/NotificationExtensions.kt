@@ -12,6 +12,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.NotificationManagerCompat.NotificationWithIdAndTag
 import androidx.core.content.PermissionChecker
 import androidx.core.content.getSystemService
+import logcat.LogPriority
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.presentation.core.R
 
 val Context.notificationManager: NotificationManager
@@ -22,11 +24,25 @@ fun Context.notify(id: Int, channelId: String, block: (NotificationCompat.Builde
     this.notify(id, notification)
 }
 
-fun Context.notify(id: Int, notification: Notification) {
+fun Context.canPostNotifications(channelId: String? = null): Boolean {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         PermissionChecker.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
         PermissionChecker.PERMISSION_GRANTED
     ) {
+        return false
+    }
+    if (channelId != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val channel = notificationManager.getNotificationChannel(channelId)
+        if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) {
+            return false
+        }
+    }
+    return NotificationManagerCompat.from(this).areNotificationsEnabled()
+}
+
+fun Context.notify(id: Int, notification: Notification) {
+    if (!canPostNotifications(notification.channelId)) {
+        logcat(LogPriority.WARN) { "Notification $id suppressed: permission/channel blocked" }
         return
     }
 
@@ -34,10 +50,8 @@ fun Context.notify(id: Int, notification: Notification) {
 }
 
 fun Context.notify(notificationWithIdAndTags: List<NotificationWithIdAndTag>) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        PermissionChecker.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
-        PermissionChecker.PERMISSION_GRANTED
-    ) {
+    if (!canPostNotifications()) {
+        logcat(LogPriority.WARN) { "Notifications suppressed: permission blocked" }
         return
     }
 

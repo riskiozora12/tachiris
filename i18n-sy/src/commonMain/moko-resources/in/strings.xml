@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="action_clean_titles">Hapus judul</string>
+    <string name="action_clean_titles">Bersihkan judul</string>
     <string name="action_edit_info">Ubah info</string>
     <!-- Manga Type -->
     <string name="entry_type_manhwa">Komik Korea</string>
@@ -10,7 +10,7 @@
     <!-- Preferences -->
     <!-- Subsections -->
     <string name="pref_category_all_sources">Semua Sumber</string>
-    <string name="pref_category_eh">E-Dewasa</string>
+    <string name="pref_category_eh">E-Hentai</string>
     <string name="pref_category_fork">Pengaturan Fork</string>
     <string name="pref_category_mangadex">MangaDex</string>
     <!-- EH Settings -->
@@ -57,7 +57,7 @@
     <string name="disable_favorites_uploading_summary">Favorit hanya diunduh dari ExHentai. Perubahan apa pun pada favorit di aplikasi tidak akan diunggah. Mencegah kehilangan favorit secara tidak sengaja di ExHentai. Perlu diperhatikan bahwa penghapusan tetap akan diunduh (jika Anda menghapus favorit di ExHentai, favorit tersebut juga akan dihapus di aplikasi).</string>
     <string name="show_favorite_sync_notes">Tampilkan catatan favorit yang disinkronkan</string>
     <string name="show_favorite_sync_notes_summary">Tampilkan informasi mengenai fitur sinkronisasi favorit</string>
-    <string name="please_login">Silahkan login!</string>
+    <string name="please_login">Silakan login!</string>
     <string name="ignore_sync_errors">Abaikan kesalahan sinkronisasi jika memungkinkan</string>
     <string name="ignore_sync_errors_summary">Jangan langsung batalkan ketika menemui kesalahan selama proses sinkronisasi. Kesalahan tetap akan ditampilkan setelah sinkronisasi selesai. Dapat menyebabkan kehilangan favorit dalam beberapa kasus. Berguna saat menyinkronkan pustaka besar.</string>
     <string name="force_sync_state_reset">Paksa reset status sinkronisasi</string>
@@ -140,7 +140,7 @@
     <string name="put_recommends_in_overflow">Rekomendasi di tombol overflow</string>
     <string name="put_recommends_in_overflow_summary">Letakkan tombol rekomendasi di tombol overflow alih-alih di halaman info manga</string>
     <!-- Appearance Settings -->
-    <string name="pref_category_navbar">Pengaturan Tampilan</string>
+    <string name="pref_category_navbar">Bilah navigasi</string>
     <string name="pref_hide_updates_button">Tampilkan menu Pembaruan di navbar</string>
     <string name="pref_hide_history_button">Tampilkan menu Riwayat di navbar</string>
     <string name="pref_show_bottom_bar_labels">Tampilkan label di navbar</string>
@@ -285,7 +285,7 @@
     <string name="favorites_sync_error_string">Terjadi kesalahan selama proses sinkronisasi: %1$s</string>
     <string name="favorites_sync_done_errors">Sinkronisasi Favorit selesai dengan kesalahan</string>
     <string name="favorites_sync_done_errors_message">Kesalahan terjadi selama proses sinkronisasi yang diabaikan:\n%1$s</string>
-    <string name="favorites_sync_verifying_library">Memverifikasi perpustakaan lokal</string>
+    <string name="favorites_sync_verifying_library">Memverifikasi pustaka lokal</string>
     <string name="favorites_sync_gallery_multiple_categories_error">Manga %1$d is in multiple categories!</string>
     <string name="favorites_sync_downloading">Mengunduh favorit dari server jarak jauh</string>
     <string name="favorites_sync_failed_to_featch">Gagal mengambil favorit dari server jarak jauh!</string>
@@ -302,8 +302,8 @@
     <string name="favorites_sync_removing_galleries">Menghapus %1$d galeri dari server jarak jauh</string>
     <string name="favorites_sync_unable_to_delete">Tidak dapat menghapus galeri dari server jarak jauh!</string>
     <string name="favorites_sync_adding_to_remote">Menambahkan galeri %1$d dari %2$d ke server jarak jauh</string>
-    <string name="favorites_sync_remove_from_local">Menghapus galeri %1$d dari %2$d di perpustakaan lokal</string>
-    <string name="favorites_sync_add_to_local">Menambahkan galeri %1$d dari %2$d ke perpustakaan lokal</string>
+    <string name="favorites_sync_remove_from_local">Menghapus galeri %1$d dari %2$d di pustaka lokal</string>
+    <string name="favorites_sync_add_to_local">Menambahkan galeri %1$d dari %2$d ke pustaka lokal</string>
     <string name="favorites_sync_remote_not_exist">Galeri jarak jauh tidak ada, dilewati: %1$s!</string>
     <string name="favorites_sync_failed_to_add_to_local">Gagal menambahkan galeri ke basis data lokal:</string>
     <string name="favorites_sync_failed_to_add_to_local_error">\'%1$s\' %2$s</string>
@@ -446,21 +446,21 @@
     <string name="wsrv">wsrv.nl</string>
     <string name="bandwidth_data_saver_server">Server Proxy Bandwidth Hero</string>
     <string name="put_merge_in_overflow">Gabungkan dalam luapan</string>
-    <string name="put_merge_in_overflow_summary">Letakkan tombol penggabungan di menu luapan, bukan di halaman entri</string>
+    <string name="put_merge_in_overflow_summary">Letakkan tombol penggabungan di menu lainnya, bukan di halaman entri</string>
     <string name="pref_previews_row_count">Mempratinjau jumlah baris</string>
     <string name="update_30min">Setiap 30 menit</string>
     <string name="pref_sync_interval">Frekuensi sinkronisasi</string>
     <string name="sync_in_progress">Sinkronisasi sudah berlangsung</string>
     <string name="update_1hour">Setiap jam</string>
-    <string name="sync_error">Gagal Menyinkronkan perpustakaan</string>
+    <string name="sync_error">Gagal Menyinkronkan pustaka</string>
     <string name="pref_google_drive_purge_sync_data">Menghapus Data Sinkronisasi dari Google Drive</string>
     <string name="update_3hour">Setiap 3 jam</string>
     <string name="label_triggers">Pemicu</string>
-    <string name="sync_complete">Berhasil menyinkronkan perpustakaan</string>
+    <string name="sync_complete">Berhasil menyinkronkan pustaka</string>
     <string name="pref_sync_host">Host</string>
-    <string name="pref_sync_host_summ">Masukkan alamat host untuk menyinkronkan perpustakaan Anda</string>
+    <string name="pref_sync_host_summ">Masukkan alamat host untuk menyinkronkan pustaka Anda</string>
     <string name="pref_sync_api_key">Kunci API</string>
-    <string name="pref_sync_api_key_summ">Masukkan kunci API untuk menyinkronkan perpustakaan Anda</string>
+    <string name="pref_sync_api_key_summ">Masukkan kunci API untuk menyinkronkan pustaka Anda</string>
     <string name="pref_sync_now_group_title">Tindakan Sinkronisasi</string>
     <string name="pref_sync_now">Sinkronisasi sekarang</string>
     <string name="pref_sync_now_subtitle">Memulai sinkronisasi data Anda dengan segera</string>
@@ -546,7 +546,7 @@
     <string name="delete_tag_confirmation">Apakah Anda ingin menghapus tag %s?</string>
     <string name="reset_info">Atur Ulang Info</string>
     <string name="pref_archive_reader_mode_summary">Cara gambar di dalam arsip, seperti CBZ atau CBR, dimuat</string>
-    <string name="feed_delete">Hapus sumber dari daftar konten?</string>
+    <string name="feed_delete">Hapus item dari feed?</string>
     <string name="pref_center_margin">Tipe margin tengah</string>
     <string name="center_margin">Margin Tengah</string>
     <string name="pref_center_margin_summary">Tambahkan pengisi ruang untuk mengakomodasi ruang kosong pada perangkat lipat.</string>
@@ -564,7 +564,7 @@
     <string name="similar_titles">Judul serupa</string>
     <string name="pref_tracker_resolve_using_source_metadata">Pilih entri dengan sumber metadata</string>
     <string name="pref_tracker_resolve_using_source_metadata_summary">Secara otomatis memilih judul yang cocok bila sumber menyediakan tautan ke trackers. Saat ini didukung oleh MangaDex</string>
-    <string name="rec_hide_library_entries">Sembunyikan entri di perpustakaan</string>
+    <string name="rec_hide_library_entries">Sembunyikan entri di pustaka</string>
     <string name="rec_common_recommendations">Rekomendasi umum</string>
     <string name="rec_search_short">Temukan rekomendasi</string>
     <string name="rec_no_results">Rekomendasi tidak ditemukan</string>
@@ -582,9 +582,20 @@
     <string name="pref_include_chapter_url_hash_desc">Tambahkan enam karakter pertama dari hash MD5 URL bab ke nama file atau folder bab.</string>
     <string name="action_stop">Berhenti</string>
     <string name="eh_autoscroll_gestures">Gerakan gulir otomatis</string>
-    <string name="eh_autoscroll_gestures_help_message">Gulir otomatis aktif:\n- Ketuk untuk menjeda atau melanjutkan\n- Geser ke atas atau bawah untuk mengatur kecepatan\n- Seret dengan dua jari untuk menggulir manual\n- Geser ke samping untuk berhenti\n\nGulir otomatis nonaktif:\n- Geser ke samping untuk memulai, jika kontrol gulir otomatis aktif\n\nTutup menu pembaca untuk menggunakan gerakan.</string>
+    <string name="eh_autoscroll_gestures_help_message">Gulir otomatis aktif:
+- Ketuk untuk menjeda atau melanjutkan
+- Geser ke atas atau bawah untuk mengatur kecepatan
+- Seret dengan dua jari untuk menggulir manual
+- Geser ke samping untuk berhenti
+
+Gulir otomatis nonaktif:
+- Geser ke samping untuk memulai, jika kontrol gulir otomatis aktif
+
+Tutup menu pembaca untuk menggunakan gerakan.</string>
     <string name="eh_autoscroll_gesture_toasts">Pesan pop-up gerakan</string>
-    <string name="eh_autoscroll_gesture_toasts_help_message">Saat opsi ini diaktifkan, pembaca menampilkan pesan pop-up setelah gerakan gulir otomatis melakukan tindakan seperti memulai, menjeda, melanjutkan, berhenti, mengubah kecepatan, atau berpindah bab.\n\nSaat opsi ini dinonaktifkan, gerakan tetap bekerja dengan cara yang sama, tetapi pesan pop-up informasional tersebut tidak ditampilkan.</string>
+    <string name="eh_autoscroll_gesture_toasts_help_message">Saat opsi ini diaktifkan, pembaca menampilkan pesan pop-up setelah gerakan gulir otomatis melakukan tindakan seperti memulai, menjeda, melanjutkan, berhenti, mengubah kecepatan, atau berpindah bab.
+
+Saat opsi ini dinonaktifkan, gerakan tetap bekerja dengan cara yang sama, tetapi pesan pop-up informasional tersebut tidak ditampilkan.</string>
     <string name="remove_merged_entries">Hapus entri dari perpustakaan</string>
     <string name="collate_tags">Kumpulkan tag</string>
     <string name="entry_description">Deskripsi</string>
@@ -672,4 +683,6 @@
     <string name="backup_password_check">Cek password</string>
     <string name="source_uninstall_selected">Copot</string>
     <string name="source_uninstall_selected_confirmation">Copot extension di balik %d sumber terpilih? Android akan meminta konfirmasi untuk tiap extension yang terpasang di sistem.</string>
+    <string name="library_search_syntax">Sintaks pencarian</string>
+    <string name="library_search_syntax_help">title:foo  genre:action  genre:action$ (persis)  author:foo  status:ongoing  source:foo  id:123\nunread&gt;5  read&gt;=10  total&lt;100  added&gt;2024-01-01  fetch_interval&gt;3\n-foo (kecualikan)  foo || bar (atau)  foo OR bar  (foo bar) || baz\nTag: female:glasses  female: (apa saja)  a:foo$ (tag artis persis)</string>
 </resources>

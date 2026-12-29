@@ -36,6 +36,8 @@ import tachiyomi.domain.source.repository.SourceCategoryRepository
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
 
+private const val MAX_RESULTS_PER_SOURCE = 100
+
 abstract class SearchViewModel(
     initialState: State = State(),
     sourcePreferences: SourcePreferences,
@@ -76,6 +78,8 @@ abstract class SearchViewModel(
     protected val pinnedSources = sourcePreferences.pinnedSources.get()
 
     private var lastQuery: String? = null
+    var submittedQuery: String? = null
+        private set
     private var lastSourceFilter: SourceFilter? = null
 
     // SY -->
@@ -254,7 +258,12 @@ abstract class SearchViewModel(
         val extensionFilter = state.value.extensionFilter
         // SY <--
 
-        if (query.isNullOrBlank()) return
+        if (query.isNullOrBlank()) {
+            searchJob?.cancel()
+            lastQuery = null
+            state.update { it.copy(items = emptyMap()) }
+            return
+        }
 
         // SY -->
         // Incognito searches leave no recent-search trace.
@@ -277,6 +286,7 @@ abstract class SearchViewModel(
         // SY <--
 
         this.lastQuery = query
+        submittedQuery = query
         this.lastSourceFilter = sourceFilter
         // SY -->
         this.lastCategoryFilter = categoryFilter
@@ -292,8 +302,15 @@ abstract class SearchViewModel(
         // SY <--
         searchJob?.cancel()
 
-        val job = viewModelScope.launch(Dispatchers.IO) {
-            val sources = getSelectedSources()
+        searchJob = viewModelScope.launch(Dispatchers.IO) {
+            val sources = try {
+                getSelectedSources()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                updateItems(emptyMap(), replace = true)
+                return@launch
+            }
             // SY -->
             if (!searchGeneration.isCurrent(generation)) return@launch
             // SY <--
@@ -354,7 +371,9 @@ abstract class SearchViewModel(
                             }
                             // SY <--
 
+                            if (!isActive) return@async
                             val titles = page.mangas
+                                .take(MAX_RESULTS_PER_SOURCE)
                                 .map { it.toDomainManga(source.id) }
                                 .distinctBy { it.url }
                                 .let { networkToLocalManga(it) }

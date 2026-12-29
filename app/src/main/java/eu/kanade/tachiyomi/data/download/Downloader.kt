@@ -68,6 +68,7 @@ import tachiyomi.core.metadata.comicinfo.COMIC_INFO_FILE
 import tachiyomi.core.metadata.comicinfo.ComicInfo
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
@@ -102,6 +103,7 @@ class Downloader(
     // SY -->
     private val sourcePreferences: SourcePreferences,
     private val cbzCrypto: CbzCrypto,
+    private val chapterRepository: ChapterRepository,
     // SY <--
 ) {
     /**
@@ -134,11 +136,25 @@ class Downloader(
     // not each notify and re-pause (UND-02).
     private val storagePauseGate = StoragePauseGate()
 
+        @Volatile
+    private var queueClearedBeforeRestore = false
+
+    @Volatile
+    private var restoreFinished = false
+
     init {
         scope.launch(Dispatchers.Main, CoroutineStart.UNDISPATCHED) {
-            // Restored entries already live in the store; re-adding them rewrote the whole
-            // queue (serialize + preferences edit) on the main thread at every cold start.
-            addAllToQueue(withContext(Dispatchers.IO) { store.restore() }, persist = false)
+            val restored = withContext(Dispatchers.IO) { store.restore() }
+            lock.withLock {
+                restoreFinished = true
+                if (!queueClearedBeforeRestore && restored.isNotEmpty()) {
+                    val existingIds = _queueState.value.mapTo(HashSet()) { it.chapter.id }
+                    val toAdd = restored.filter { it.chapter.id !in existingIds }
+                    // Restored downloads are older than anything queued meanwhile.
+                    _queueState.update { toAdd + it }
+                    store.replaceAll(_queueState.value)
+                }
+            }
         }
     }
 
@@ -149,6 +165,16 @@ class Downloader(
      * @return true if the downloader is started, false otherwise.
      */
     suspend fun start(): Boolean = lock.withLock { startLocked() }
+
+    /** UND-17-02: start and return the owning job token, or null if already running/empty. */
+    suspend fun startWithToken(): Job? = lock.withLock {
+        if (startLocked()) downloaderJob else null
+    }
+
+    /** Stop only if [token] still owns the current run. */
+    suspend fun stopIfOwner(token: Job?, reason: String? = null) = lock.withLock {
+        if (token != null && downloaderJob === token) stopLocked(reason)
+    }
 
     /**
      * Stops the downloader.
@@ -173,6 +199,7 @@ class Downloader(
      * Removes everything from the queue.
      */
     suspend fun clearQueue() = lock.withLock {
+        if (!restoreFinished) queueClearedBeforeRestore = true
         cancelDownloaderJob()
 
         internalClearQueue()
@@ -518,6 +545,9 @@ class Downloader(
      * @param pagesStarted completed once every page has a slot.
      */
     private suspend fun downloadChapter(download: Download, slots: Semaphore, pagesStarted: CompletableDeferred<Unit>) {
+        // UND-17-05: chapter may have been renamed while queued
+        runCatching { chapterRepository.getChapterById(download.chapter.id) }
+            .getOrNull()?.let { download.chapter = it }
         val mangaDir =
             provider.getMangaDir(/* SY --> */ download.manga.ogTitle /* SY <-- */, download.source, download.manga.url).getOrElse { e ->
                 // No download directory (SAF revoked, storage gone) fails every
@@ -527,7 +557,19 @@ class Downloader(
                 return
             }
 
-        val chapterDirname = provider.getChapterDirName(
+        val availSpace = DiskUtil.getAvailableStorageSpace(mangaDir)
+        if (availSpace != -1L && availSpace < MIN_DISK_SPACE) {
+            download.status = Download.State.ERROR
+            notifier.onError(
+                context.stringResource(MR.strings.download_insufficient_space),
+                download.chapter.name,
+                download.manga.title,
+                download.manga.id,
+            )
+            return
+        }
+
+        var chapterDirname = provider.getChapterDirName(
             download.chapter.name,
             download.chapter.scanlator,
             download.chapter.url,
@@ -548,6 +590,11 @@ class Downloader(
         } ?: return
 
         try {
+            // UND-17-03: a retry after failure must not reuse signed URLs forever;
+            // refetch the page list when any page errored last attempt.
+            if (download.pages?.any { it.status is Page.State.Error } == true) {
+                download.pages = null
+            }
             // If the page list already exists, start from the file
             val pageList = download.pages ?: run {
                 // Otherwise, pull page list from network and add them to download object
@@ -633,6 +680,13 @@ class Downloader(
                 download.source,
             )
 
+            // UND-17-05: renamed while downloading -> finalize under the new name
+            runCatching { chapterRepository.getChapterById(download.chapter.id) }.getOrNull()?.let { fresh ->
+                if (fresh.name != download.chapter.name || fresh.scanlator != download.chapter.scanlator) {
+                    download.chapter = fresh
+                    chapterDirname = provider.getChapterDirName(fresh.name, fresh.scanlator, fresh.url)
+                }
+            }
             // SY -->
             writeDownloadManifest(tmpDir)
             // The complete download replaces any partial/corrupt leftover only
@@ -677,11 +731,6 @@ class Downloader(
         /* SY --> */
         dataSaver: DataSaver, /* SY <-- */
     ) {
-        // If the image URL is empty, do nothing
-        if (page.imageUrl == null) {
-            return
-        }
-
         val digitCount = (download.pages?.size ?: 0).toString().length.coerceAtLeast(3)
         val filename = "%0${digitCount}d".format(Locale.ENGLISH, pageNumber)
 
@@ -709,6 +758,13 @@ class Downloader(
         }
 
         try {
+            // UND-17-04: a complete _tmp page counts even if imageUrl is now
+            // null/empty; empty URL with no file is an error, not a network call.
+            if (imageFile == null && page.imageUrl.isNullOrEmpty()) {
+                page.progress = 0
+                page.status = Page.State.Error(Exception("Empty image URL"))
+                return
+            }
             // If the image is already downloaded, do nothing. Otherwise download from network
             if (imageFile == null) {
                 // SY -->
@@ -873,11 +929,8 @@ class Downloader(
                 val retryDelay = downloadRetryDelaySeconds(cause, attempt.toInt())
                 if (retryDelay != null) {
                     delay(retryDelay.seconds)
-                    // SY <--
-                    // SY -->
-                    if (source.isEhBasedSource()) {
-                        page.imageUrl = source.getImageUrl(page)
-                    }
+                    // UND-17-03: refresh possibly-expired image URL on retry (was EH-only)
+                    runCatching { page.imageUrl = source.getImageUrl(page) }
                     // SY <--
                     true
                 } else {
@@ -934,6 +987,8 @@ class Downloader(
      * @param file the file where the image is already downloaded.
      */
     private fun getImageExtension(response: Response, file: UniFile): String {
+        // UND-17-10: trust file content over the Content-Type header
+        ImageUtil.findImageType { file.openInputStream() }?.let { return it.extension }
         val mime = response.body.contentType()?.run { if (type == "image") "image/$subtype" else null }
         return ImageUtil.getExtensionFromMimeType(mime) { file.openInputStream() }
     }
@@ -1266,6 +1321,8 @@ class Downloader(
             }
             it - download
         }
+        // UND-17-11: no stale paused/progress notification for an empty queue
+        if (queueState.value.isEmpty()) notifier.dismissProgress()
     }
 
     private inline fun removeFromQueueIf(predicate: (Download) -> Boolean) {
@@ -1279,6 +1336,7 @@ class Downloader(
             }
             queue - downloads
         }
+        if (queueState.value.isEmpty()) notifier.dismissProgress() // UND-17-11
     }
 
     private fun removeFromQueue(chapters: List<Chapter>) {
@@ -1306,7 +1364,10 @@ class Downloader(
      * Replaces the queue with [transform] applied to the current queue. It runs under the lock, so downloads
      * queued or removed meanwhile aren't lost to a stale copy of the queue.
      */
-    suspend fun updateQueue(transform: (List<Download>) -> List<Download>) = editQueue {
+    suspend fun updateQueue(
+        transform: (List<Download>) -> List<Download>,
+        reviveChapterIds: Set<Long> = emptySet(),
+    ) = editQueue {
         // One update, since chapters are queued without the lock
         _queueState.update { queue ->
             val downloads = transform(queue).distinctBy { it.chapter.id }
@@ -1321,7 +1382,14 @@ class Downloader(
             // In-flight chapters keep DOWNLOADING: demoting them made a
             // reorder look like a restart and could re-pick them.
             downloads.forEach {
-                if (it.status != Download.State.DOWNLOADING) it.status = Download.State.QUEUE
+                // Reordering must not revive failed/finished downloads; only
+                // explicit start-now/add-to-start revives its own chapters.
+                if (it.status != Download.State.DOWNLOADING &&
+                    (it.chapter.id in reviveChapterIds ||
+                        (it.status != Download.State.ERROR && it.status != Download.State.DOWNLOADED))
+                ) {
+                    it.status = Download.State.QUEUE
+                }
             }
             store.replaceAll(downloads)
             downloads

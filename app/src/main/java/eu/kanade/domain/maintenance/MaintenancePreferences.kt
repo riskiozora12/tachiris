@@ -65,7 +65,6 @@ class MaintenancePreferences(
     val lastRunAtMs: Preference<Long> = preferenceStore.getLong(Preference.appStateKey("maintenance_last_run_at"), 0L)
     val lastSizeBeforeBytes: Preference<Long> = preferenceStore.getLong(Preference.appStateKey("maintenance_size_before"), -1L)
     val lastSizeAfterBytes: Preference<Long> = preferenceStore.getLong(Preference.appStateKey("maintenance_size_after"), -1L)
-    val lastVacuumReclaimedBytes: Preference<Long> = preferenceStore.getLong(Preference.appStateKey("maintenance_vacuum_reclaimed"), 0L)
     val lastVacuumed: Preference<Boolean> = preferenceStore.getBoolean(Preference.appStateKey("maintenance_vacuumed"), false)
     val lastHistoryTrimmed: Preference<Long> = preferenceStore.getLong(Preference.appStateKey("maintenance_history_trimmed"), 0L)
     val lastMangaRemoved: Preference<Long> = preferenceStore.getLong(Preference.appStateKey("maintenance_manga_removed"), 0L)

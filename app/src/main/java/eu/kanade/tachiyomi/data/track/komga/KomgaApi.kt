@@ -25,7 +25,7 @@ class KomgaApi(
 ) {
 
     private fun HttpSource.trackerHeaders(): Headers = headers.newBuilder()
-        .set("User-Agent", /* SY --> */ "TachiRis v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})" /* SY <-- */)
+        .set("User-Agent", /* SY --> */ "TachiRust v${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID})" /* SY <-- */)
         .build()
 
     suspend fun getTrackSearch(source: HttpSource, storedUrl: String): TrackSearch =

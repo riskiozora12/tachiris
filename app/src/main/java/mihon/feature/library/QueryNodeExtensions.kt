@@ -12,6 +12,7 @@ import mihon.domain.library.model.search.ComparisonQueryNode
 import mihon.domain.library.model.search.EmptyQueryNode
 import mihon.domain.library.model.search.FieldQueryNode
 import mihon.domain.library.model.search.GeneralQueryNode
+import mihon.domain.library.model.search.InvalidQueryNode
 import mihon.domain.library.model.search.MangaField
 import mihon.domain.library.model.search.NamespaceQueryNode
 import mihon.domain.library.model.search.NotNode
@@ -22,12 +23,20 @@ import tachiyomi.source.local.LocalSource
 import kotlin.math.abs
 import kotlin.time.Instant
 
+private fun fold(value: String): String =
+    java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "").lowercase()
+
+private fun String.containsFolded(other: String): Boolean = fold(this).contains(fold(other))
+private fun String.equalsFolded(other: String): Boolean = fold(this) == fold(other)
+
 fun QueryNode.matches(item: LibraryItem, /* SY --> */ extras: LibrarySearchExtras /* SY <-- */): Boolean {
     return when (this) {
         is AndNode -> children.all { it.matches(item, /* SY --> */ extras /* SY <-- */) }
         is OrNode -> children.any { it.matches(item, /* SY --> */ extras /* SY <-- */) }
         is NotNode -> !child.matches(item, /* SY --> */ extras /* SY <-- */)
         is EmptyQueryNode -> true
+        is InvalidQueryNode -> false
         is GeneralQueryNode -> matches(item, /* SY --> */ extras /* SY <-- */)
         is FieldQueryNode -> matches(item, /* SY --> */ extras /* SY <-- */)
         is ComparisonQueryNode -> matches(item)
@@ -45,19 +54,19 @@ private fun GeneralQueryNode.matches(item: LibraryItem, /* SY --> */ extras: Lib
         if (field.fieldOnly) return@any false
 
         when (field) {
-            MangaField.TITLE -> manga.title.contains(value, ignoreCase = true)
-            MangaField.AUTHOR -> manga.author?.contains(value, ignoreCase = true) ?: false
-            MangaField.ARTIST -> manga.artist?.contains(value, ignoreCase = true) ?: false
-            MangaField.DESCRIPTION -> manga.description?.contains(value, ignoreCase = true) ?: false
-            MangaField.GENRE -> manga.genre?.any { it.contains(value, ignoreCase = true) } ?: false
+            MangaField.TITLE -> manga.title.containsFolded(value)
+            MangaField.AUTHOR -> manga.author?.containsFolded(value) ?: false
+            MangaField.ARTIST -> manga.artist?.containsFolded(value) ?: false
+            MangaField.DESCRIPTION -> manga.description?.containsFolded(value) ?: false
+            MangaField.GENRE -> manga.genre?.any { it.containsFolded(value) } ?: false
             MangaField.SOURCE -> {
-                item.sourceName.contains(value, ignoreCase = true) ||
+                item.sourceName.containsFolded(value) ||
                     (value.equals("local", ignoreCase = true) && manga.source == LocalSource.ID)
             }
-            MangaField.NOTES -> manga.notes.contains(value, ignoreCase = true)
+            MangaField.NOTES -> manga.notes.containsFolded(value)
 
             // field-only queries; unreachable; added here to make `when` exhaustive
-            MangaField.LANGUAGE, MangaField.SOURCE_ID -> error("How did we get here?")
+            MangaField.LANGUAGE, MangaField.SOURCE_ID, MangaField.STATUS -> error("How did we get here?")
         }
     } /* SY --> */ || extras.matchesGeneral(item, value) /* SY <-- */
     return if (negated) !match else match
@@ -71,7 +80,7 @@ private fun FieldQueryNode.matches(item: LibraryItem, /* SY --> */ extras: Libra
             if (value.isEmpty()) {
                 manga.genre.isNullOrEmpty()
             } else {
-                manga.genre?.any { it.contains(value, ignoreCase = true) } ?: false
+                manga.genre?.any { if (exact) it.equalsFolded(value) else it.containsFolded(value) } ?: false
             }
         }
 
@@ -79,9 +88,17 @@ private fun FieldQueryNode.matches(item: LibraryItem, /* SY --> */ extras: Libra
             if (value.isEmpty()) {
                 item.sourceName.isEmpty()
             } else {
-                item.sourceName.contains(value, ignoreCase = true) ||
+                (if (exact) item.sourceName.equalsFolded(value) else item.sourceName.containsFolded(value)) ||
                     (value.equals("local", ignoreCase = true) && manga.source == LocalSource.ID)
             }
+        }
+
+        MangaField.STATUS -> {
+            val status = manga.status
+            value.toIntOrNull()?.let { it == status.code }
+                ?: status.name.equalsFolded(value.replace(" ", "").replace("_", "")) ||
+                (value.equals("finished", true) && status.name == "PublishingFinished") ||
+                (value.equals("hiatus", true) && status.name == "OnHiatus")
         }
 
         MangaField.SOURCE_ID -> {
@@ -98,16 +115,18 @@ private fun FieldQueryNode.matches(item: LibraryItem, /* SY --> */ extras: Libra
                 MangaField.LANGUAGE -> item.sourceLanguage
 
                 // unreachable; added here to make `when` exhaustive
-                MangaField.GENRE, MangaField.SOURCE, MangaField.SOURCE_ID -> error("How did we get here?")
+                MangaField.GENRE, MangaField.SOURCE, MangaField.SOURCE_ID, MangaField.STATUS -> error("How did we get here?")
             }
 
             if (value.isEmpty()) {
                 text.isNullOrEmpty()
+            } else if (exact) {
+                text?.equalsFolded(value) ?: false
             } else {
-                text?.contains(value, ignoreCase = true) ?: false
+                text?.containsFolded(value) ?: false
             }
         }
-    } /* SY --> */ || extras.matchesField(field, value) /* SY <-- */
+    } /* SY --> */ || extras.matchesField(field, value, exact) /* SY <-- */
 
     return if (negated) !match else match
 }
@@ -169,21 +188,21 @@ class LibrarySearchExtras(
     fun matchesGeneral(item: LibraryItem, value: String): Boolean {
         val source = item.libraryManga.manga.source
         return (source != LocalSource.ID && source.toString() == value) ||
-            searchTags.any { it.name.contains(value, ignoreCase = true) } ||
-            searchTitles.any { it.title.contains(value, ignoreCase = true) } ||
+            searchTags.any { it.name.containsFolded(value) } ||
+            searchTitles.any { it.title.containsFolded(value) } ||
             trackMatches(value)
     }
 
     /**
      * Metadata tags use the same names for some namespaces, e.g. `artist:` and `language:`.
      */
-    fun matchesField(field: MangaField, value: String): Boolean {
+    fun matchesField(field: MangaField, value: String, exact: Boolean = false): Boolean {
         if (value.isEmpty()) return false
         return searchTags.any { tag ->
             field.aliases.any { tag.namespace.equals(it, ignoreCase = true) } &&
-                tag.name.contains(value, ignoreCase = true)
+                if (exact) tag.name.equalsFolded(value) else tag.name.containsFolded(value)
         } ||
-            (field == MangaField.TITLE && searchTitles.any { it.title.contains(value, ignoreCase = true) })
+            (field == MangaField.TITLE && searchTitles.any { it.title.containsFolded(value) })
     }
 }
 
@@ -209,8 +228,8 @@ private fun NamespaceQueryNode.matches(item: LibraryItem, extras: LibrarySearchE
         tag.namespace.equals(resolvedNamespace, ignoreCase = true) &&
             when {
                 value.isEmpty() -> true
-                exact -> tag.name.equals(value, ignoreCase = true)
-                else -> tag.name.contains(value, ignoreCase = true)
+                exact -> tag.name.equalsFolded(value)
+                else -> tag.name.containsFolded(value)
             }
     } ||
         // An exact tag on a key that's also a field, e.g. `artist:name$`, still searches that field
@@ -223,3 +242,13 @@ private fun NamespaceQueryNode.matches(item: LibraryItem, extras: LibrarySearchE
     return if (negated) !match else match
 }
 // SY <--
+
+
+/** Whether evaluating this query can touch metadata tags/titles or tracker data. */
+fun QueryNode.needsSearchExtras(): Boolean = when (this) {
+    is AndNode -> children.any { it.needsSearchExtras() }
+    is OrNode -> children.any { it.needsSearchExtras() }
+    is NotNode -> child.needsSearchExtras()
+    is GeneralQueryNode, is FieldQueryNode, is NamespaceQueryNode -> true
+    else -> false
+}

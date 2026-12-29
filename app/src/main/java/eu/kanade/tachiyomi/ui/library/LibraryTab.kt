@@ -310,7 +310,7 @@ fun LibraryTab() {
                 initialSelection = dialog.initialSelection,
                 onDismissRequest = onDismissRequest,
                 onEditCategories = {
-                    viewModel.clearSelection()
+                    // KLIB-NEW-05: do not discard the manga selection
                     navigator.push(CategoryRoute)
                 },
                 onConfirm = { include, exclude ->

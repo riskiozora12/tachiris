@@ -1318,7 +1318,10 @@ class EHentai(
         // A sheet image backs every thumbnail on its page
         private val decodedSheets = object : LinkedHashMap<String, Bitmap>(0, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>): Boolean {
-                return size > MAX_DECODED_SHEETS
+                val evict = size > MAX_DECODED_SHEETS ||
+                    values.sumOf { it.allocationByteCount.toLong() } > 32L * 1024 * 1024
+                if (evict) eldest.value.recycle()
+                return evict
             }
         }
 
@@ -1361,19 +1364,24 @@ class EHentai(
         }
 
         private fun cropToJpegBody(bitmap: Bitmap, thumbnailPreview: EHentaiThumbnailPreview): ResponseBody {
+            val x = thumbnailPreview.widthOffset.coerceIn(0, (bitmap.width - 1).coerceAtLeast(0))
             val cropped = Bitmap.createBitmap(
                 bitmap,
-                thumbnailPreview.widthOffset,
+                x,
                 0,
-                thumbnailPreview.width.coerceAtMost(bitmap.width - thumbnailPreview.widthOffset),
-                thumbnailPreview.height.coerceAtMost(bitmap.height),
+                thumbnailPreview.width.coerceIn(1, bitmap.width - x),
+                thumbnailPreview.height.coerceIn(1, bitmap.height),
             )
-            return ByteArrayOutputStream()
-                .use {
-                    cropped.compress(Bitmap.CompressFormat.JPEG, 85, it)
-                    it.toByteArray()
-                }
-                .toResponseBody("image/jpeg".toMediaType())
+            return try {
+                ByteArrayOutputStream()
+                    .use {
+                        cropped.compress(Bitmap.CompressFormat.JPEG, 85, it)
+                        it.toByteArray()
+                    }
+                    .toResponseBody("image/jpeg".toMediaType())
+            } finally {
+                if (cropped !== bitmap) cropped.recycle()
+            }
         }
     }
 

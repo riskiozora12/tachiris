@@ -51,8 +51,7 @@ class PagePreviewCache(
 
     init {
         scope.launch {
-            pageLists.warmUp()
-            images.warmUp()
+            // warmUp is lazy on first access; cold start pays nothing.
         }
     }
 

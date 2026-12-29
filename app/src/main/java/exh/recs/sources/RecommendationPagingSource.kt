@@ -1,6 +1,7 @@
 package exh.recs.sources
 
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.MangasPage
@@ -67,6 +68,8 @@ abstract class RecommendationPagingSource(
                     add(MangaDexSimilarPagingSource(manga, source.getMainSource() as MangaDex, networkToLocalManga))
                 }
 
+                add(SourceRelatedPagingSource(manga, source, networkToLocalManga))
+
                 // Only include Comick if the source manga is from there
                 if (source.isComickSource()) {
                     add(ComickPagingSource(manga, source, networkToLocalManga, client, json))
@@ -123,5 +126,24 @@ abstract class TrackerRecommendationPagingSource(
         }
 
         return MangasPage(recs, false)
+    }
+}
+
+
+/** Related titles supplied by the source itself via SMangaUpdate.related. */
+class SourceRelatedPagingSource(
+    manga: Manga,
+    private val source: Source,
+    networkToLocalManga: NetworkToLocalManga,
+) : RecommendationPagingSource(manga, null, networkToLocalManga) {
+    override val name: String get() = source.name
+    override val associatedSourceId: Long get() = source.id
+
+    override suspend fun requestNextPage(source: Source?, currentPage: Int): MangasPage {
+        if (currentPage > 1) return MangasPage(emptyList(), false)
+        val related = this.source
+            .getMangaUpdate(manga.toSManga(), emptyList(), fetchDetails = false, fetchChapters = false)
+            .related?.invoke().orEmpty()
+        return MangasPage(related, false)
     }
 }

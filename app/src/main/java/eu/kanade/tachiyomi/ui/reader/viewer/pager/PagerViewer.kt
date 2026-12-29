@@ -284,7 +284,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         val position = /* SY --> */pagerItems.joinedItems.indexOfFirst { it.first == page || it.second == page } /* SY <-- */
         if (position != -1) {
             val currentPosition = pager.currentItem
-            pager.setCurrentItem(position, true)
+            pager.setCurrentItem(position, simplePaged.usePageTransitions)
             // manually call onPageChange since ViewPager listener is not triggered in this case
             if (currentPosition == position) {
                 tracker.onPageChange(position)

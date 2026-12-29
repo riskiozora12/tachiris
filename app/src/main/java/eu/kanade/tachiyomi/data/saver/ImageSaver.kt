@@ -91,6 +91,7 @@ class ImageSaver(
             MediaStore.MediaColumns.DISPLAY_NAME to if (isMimeTypeSupported) image.name else filename,
             MediaStore.MediaColumns.MIME_TYPE to type.mime,
             MediaStore.MediaColumns.DATE_MODIFIED to Clock.System.now().epochSeconds,
+            MediaStore.MediaColumns.IS_PENDING to 1,
         )
 
         val picture = findUriOrDefault(relativePath, filename) {
@@ -108,9 +109,18 @@ class ImageSaver(
             }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
+            runCatching { context.contentResolver.delete(picture, null, null) }
             throw IOException(context.stringResource(MR.strings.error_saving_picture))
         }
 
+        runCatching {
+            context.contentResolver.update(
+                picture,
+                contentValuesOf(MediaStore.MediaColumns.IS_PENDING to 0),
+                null,
+                null,
+            )
+        }
         DiskUtil.scanMedia(context, picture)
 
         return picture

@@ -22,6 +22,8 @@ class WebtoonPageTracker(
     var currentPage: Any? = null
         private set
 
+    private var endMenuShownFor: Any? = null
+
     /**
      * Marks the item at [position], the last one whose end is visible, as active.
      */
@@ -55,7 +57,13 @@ class WebtoonPageTracker(
 
         val lastItem = items.items.getOrNull(lastEndVisible)
         if (lastItem is ChapterTransition.Next && lastItem.to == null) {
-            activity.showMenu()
+            // RG2-05: once per arrival at the end, not on every tiny scroll
+            if (endMenuShownFor !== lastItem) {
+                endMenuShownFor = lastItem
+                activity.showMenu()
+            }
+        } else {
+            endMenuShownFor = null
         }
     }
 

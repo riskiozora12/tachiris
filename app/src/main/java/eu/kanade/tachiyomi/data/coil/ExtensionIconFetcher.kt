@@ -83,7 +83,7 @@ class InstalledExtensionIconKeyer : Keyer<InstalledExtensionIcon> {
 
 class InstalledSourceIconKeyer : Keyer<InstalledSourceIcon> {
     override fun key(data: InstalledSourceIcon, options: Options): String {
-        return "source;${data.sourceId}"
+        return "source;${data.sourceId};${options.iconTargetSizePx()}"
     }
 }
 

@@ -128,7 +128,11 @@ class BackupCreator(
                 backupManga.collect { manga ->
                     writer.writeEntry(manga)
                     sourceIds += manga.source
+                    manga.mergedEntries.forEach { sourceIds += it.mangaSourceId }
                 }
+                backupSavedSearches(options).forEach { sourceIds += it.source }
+                backupFeeds(options).forEach { sourceIds += it.source }
+                backupSourceCategories(options).forEach { sourceIds += it.sourceIds }
                 writer.writeMetadata(
                     Backup(
                         backupManga = emptyList(),
@@ -141,6 +145,7 @@ class BackupCreator(
                         backupSavedSearches = backupSavedSearches(options),
                         backupFeeds = backupFeeds(options),
                         backupSourceCategories = backupSourceCategories(options),
+                        schemaVersion = 1,
                         // SY <--
                     ),
                 )
@@ -392,9 +397,9 @@ class BackupCreator(
                 .takeIf { it.isNotBlank() }
         }
 
-        fun getFilename(): String {
+        fun getFilename(encrypted: Boolean = false): String {
             val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ENGLISH).format(Date())
-            return "${BuildConfig.APPLICATION_ID}_$date.tachibk"
+            return "${BuildConfig.APPLICATION_ID}_$date.tachibk" + if (encrypted) ".enc" else ""
         }
     }
 }

@@ -6,7 +6,13 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,6 +94,7 @@ private fun LibraryRegularToolbar(
     scrollBehavior: TopAppBarScrollBehavior?,
 ) {
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
+    var showSearchSyntax by remember { mutableStateOf(false) }
     SearchToolbar(
         titleContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -130,6 +137,10 @@ private fun LibraryRegularToolbar(
                         title = stringResource(MR.strings.action_open_random_manga),
                         onClick = onClickOpenRandomManga,
                     ),
+                    AppBar.OverflowAction(
+                        title = stringResource(SYMR.strings.library_search_syntax),
+                        onClick = { showSearchSyntax = true },
+                    ),
                 )./* SY --> */toMutableList().apply {
                     /* SY <-- */
                     // SY -->
@@ -156,6 +167,18 @@ private fun LibraryRegularToolbar(
         },
         scrollBehavior = scrollBehavior,
     )
+    if (showSearchSyntax) {
+        AlertDialog(
+            onDismissRequest = { showSearchSyntax = false },
+            title = { Text(stringResource(SYMR.strings.library_search_syntax)) },
+            text = { Text(stringResource(SYMR.strings.library_search_syntax_help)) },
+            confirmButton = {
+                TextButton(onClick = { showSearchSyntax = false }) {
+                    Text(stringResource(MR.strings.action_ok))
+                }
+            },
+        )
+    }
 }
 
 @Composable

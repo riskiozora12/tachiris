@@ -49,6 +49,7 @@ class ImageDecoder(
         val isHdr: Boolean,
         val hdrHeadroom: Float,
         val gainmap: ImageDecoder.Gainmap?,
+        val isAnimated: Boolean = false,
     ) : Image {
         val image: java.nio.ByteBuffer get() = frame.image
 
@@ -99,6 +100,7 @@ class ImageDecoder(
                                 dec.isHdr,
                                 dec.hdrHeadroom,
                                 if (dec.hdrKind == ImageDecoder.HdrKind.GAINMAP) dec.getGainmap() else null,
+                                isAnimated = dec.hasNext,
                             ),
                             isSampled = false,
                         )
@@ -149,7 +151,10 @@ class ImageDecoder(
                 val maxPageBytes = if (options.readerLowRam) LOW_RAM_MAX_PAGE_BYTES else MAX_PAGE_BYTES
                 // SY <--
                 val budgetWidth = sqrt(maxPageBytes.toDouble() / bytesPerPixel * dec.width / dec.height).toInt()
-                val stripWidth = maxOf(viewWidth, min(dec.width / sampleSize, budgetWidth))
+                val stripWidth = min(
+                    maxOf(viewWidth, min(dec.width / sampleSize, budgetWidth)),
+                    (budgetWidth * 3 / 2).coerceAtLeast(1),
+                )
                     // Older GPUs can't draw a texture wider than this
                     .coerceAtMost(MAX_STRIP_WIDTH)
                     .coerceIn(1, dec.width)
@@ -166,7 +171,8 @@ class ImageDecoder(
             // still handles HDR frames and library-less builds.
             if (!isHdr) {
                 decodeStripsNative(frame, stripWidth, /* SY --> */ options.readerLowRam /* SY <-- */)?.let { strips ->
-                    return@use DecodeResult(image = StripsImage(strips), isSampled = stripWidth < pageWidth)
+                    val result = if (options.cropBorders) trimStripBorders(strips) else strips
+                    return@use DecodeResult(image = StripsImage(result), isSampled = stripWidth < pageWidth)
                 }
             }
             // SY <--
@@ -240,12 +246,16 @@ class ImageDecoder(
             val count = info[0]
             val width = info[1]
             val strips = ArrayList<Bitmap>(count)
+            fun fail(): List<Bitmap>? {
+                strips.forEach { it.recycle() }
+                return null
+            }
             for (i in 0 until count) {
                 val height = info[2 + i]
                 val pixels = RustNative.bridge { slot ->
                     TachirisRsNative.n_nextStrip(handle, slot)
-                } ?: return null
-                if (pixels.size != width * height) return null
+                } ?: return fail()
+                if (pixels.size != width * height) return fail()
                 // SY -->
                 // Low-RAM profile: RGB565 strips (half the bytes) unless
                 // the page uses transparency, which RGB565 cannot hold.
@@ -264,13 +274,55 @@ class ImageDecoder(
     }
     // SY <--
 
+    /** Trims uniform-color rows from the first/last strip (crop borders). */
+    private fun trimStripBorders(strips: List<Bitmap>): List<Bitmap> {
+        if (strips.isEmpty()) return strips
+        fun uniformRow(bitmap: Bitmap, y: Int): Boolean {
+            val first = bitmap.getPixel(0, y)
+            val step = maxOf(1, bitmap.width / 32)
+            var x = step
+            while (x < bitmap.width) {
+                if (bitmap.getPixel(x, y) != first) return false
+                x += step
+            }
+            return true
+        }
+        val result = strips.toMutableList()
+        val first = result.first()
+        var top = 0
+        while (top < first.height - 1 && uniformRow(first, top)) top++
+        if (top > 0) {
+            result[0] = Bitmap.createBitmap(first, 0, top, first.width, first.height - top)
+            first.recycle()
+        }
+        val last = result.last()
+        var bottom = last.height - 1
+        while (bottom > 0 && uniformRow(last, bottom)) bottom--
+        if (bottom < last.height - 1) {
+            result[result.lastIndex] = Bitmap.createBitmap(last, 0, 0, last.width, bottom + 1)
+            last.recycle()
+        }
+        return result
+    }
+
     class Factory(/* SY --> */ private val cbzCrypto: CbzCrypto /* SY <-- */) : Decoder.Factory {
         override fun create(result: SourceFetchResult, options: Options, imageLoader: ImageLoader): Decoder? {
+            // Animated HEIF/AVIF/JXL must reach Coil's animated decoder, not
+            // this still-frame decoder.
+            if (!options.newDecoder && !options.webtoonStrips && isAnimatedExotic(result.source.source())) {
+                return null
+            }
             return if (options.newDecoder || options.webtoonStrips || isApplicable(result.source.source())) {
                 ImageDecoder(result.source, options, /* SY --> */ cbzCrypto /* SY <-- */)
             } else {
                 null
             }
+        }
+
+        private fun isAnimatedExotic(source: BufferedSource): Boolean {
+            val head = source.peek().use { it.readByteArray(minOf(it.buffer.size, 4096L)) }
+            val text = head.decodeToString()
+            return "avis" in text || "msf1" in text || "jxla" in text || "anim" in text && "ftyp" in text
         }
 
         private fun isApplicable(source: BufferedSource): Boolean {

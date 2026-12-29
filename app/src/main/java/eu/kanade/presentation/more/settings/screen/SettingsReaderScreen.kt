@@ -33,8 +33,18 @@ data object SettingsReaderScreen : SearchableSettings {
     override fun getPreferences(): List<Preference> {
         val context = LocalContext.current
         val readerPref = remember { context.appGraph.readerPreferences }
+        val highQuality by remember { context.appGraph.basePreferences.highQualityRenderer }
+            .collectAsState()
 
-        return listOf(
+        return listOfNotNull(
+            if (highQuality) {
+                Preference.PreferenceItem.InfoPreference(
+                    title = "High Quality Renderer is on: some paged/webtoon settings below " +
+                        "only apply to the classic viewer. Use the in-reader settings for WebGPU options.",
+                )
+            } else {
+                null
+            },
             Preference.PreferenceItem.ListPreference(
                 preference = readerPref.defaultReadingMode,
                 entries = ReadingMode.entries.drop(1)

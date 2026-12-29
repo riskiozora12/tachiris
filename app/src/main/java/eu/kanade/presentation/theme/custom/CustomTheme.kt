@@ -15,9 +15,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
+import mihon.app.di.appGraph
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * SY-specific file
@@ -172,8 +171,10 @@ data class CustomTheme(
     }
 
     companion object {
-        fun parse(json: String): CustomTheme? = runCatching {
-            val root = JSONObject(json)
+        fun parse(json: String): CustomTheme? = runCatching { JSONObject(json) }.getOrNull()?.let { parse(it, json) }
+
+        // PERF-17-05: catalog entries parse in place, no reserialize+reparse
+        fun parse(root: JSONObject, rawJson: String = root.toString()): CustomTheme? = runCatching {
             val colors = root.getJSONObject("colors")
             val wallpaper = root.optJSONObject("wallpaper") ?: JSONObject()
             val gradientArray: JSONArray = wallpaper.optJSONArray("gradient") ?: JSONArray()
@@ -195,7 +196,7 @@ data class CustomTheme(
                 gradient = gradient.ifEmpty { listOf(parseColor(colors.getString("background"))) },
                 overlayDarkOpacity = wallpaper.optDouble("overlay_dark_opacity", 0.55).toFloat(),
                 blurDp = wallpaper.optInt("blur_dp", 12),
-                rawJson = json,
+                rawJson = rawJson,
             )
         }.getOrNull()
 
@@ -261,7 +262,7 @@ object CustomThemeStore {
 
     /** Fetches the online catalog and caches it. Returns null when unreachable; caller keeps the cache/bundle. */
     fun downloadCatalog(context: Context): List<CustomTheme>? {
-        val json = fetch("$CATALOG_URL") ?: return null
+        val json = fetch(context, CATALOG_URL) ?: return null
         val parsed = parseCatalog(json)
         if (parsed.isEmpty()) return null
         runCatching { catalogCacheFile(context).writeText(json) }
@@ -275,7 +276,7 @@ object CustomThemeStore {
      * fresh online copy was used.
      */
     fun downloadTheme(context: Context, theme: CustomTheme): Boolean {
-        val json = fetch("$THEME_BASE_URL${theme.id}.json")
+        val json = fetch(context, "$THEME_BASE_URL${theme.id}.json")
         val parsed = json?.let { CustomTheme.parse(it) }
         return if (parsed != null && parsed.id == theme.id) {
             runCatching { themeFile(context, theme.id).writeText(json) }
@@ -286,23 +287,36 @@ object CustomThemeStore {
         }
     }
 
-    fun parseCatalog(json: String): List<CustomTheme> = runCatching {
-        val themes = JSONObject(json).getJSONArray("themes")
-        (0 until themes.length()).mapNotNull { CustomTheme.parse(themes.getJSONObject(it).toString()) }
-    }.getOrDefault(emptyList())
+    @Volatile
+    private var catalogCache: Pair<Int, List<CustomTheme>>? = null
 
-    private fun fetch(url: String): String? = runCatching {
-        val connection = URL(url).openConnection() as HttpURLConnection
-        connection.connectTimeout = 10_000
-        connection.readTimeout = 15_000
-        connection.setRequestProperty("User-Agent", "TachiRust")
-        try {
-            if (connection.responseCode !in 200..299) return null
-            connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
+    fun parseCatalog(json: String): List<CustomTheme> {
+        // PERF-17-05: cache by content hash; gallery reopen does not reparse ~455KB
+        val hash = json.hashCode()
+        catalogCache?.takeIf { it.first == hash }?.let { return it.second }
+        val parsed = runCatching {
+            val themes = JSONObject(json).getJSONArray("themes")
+            (0 until themes.length()).mapNotNull { CustomTheme.parse(themes.getJSONObject(it)) }
+        }.getOrDefault(emptyList())
+        if (parsed.isNotEmpty()) catalogCache = hash to parsed
+        return parsed
+    }
+
+    private fun fetch(context: Context, url: String): String? = runCatching {
+        // Same OkHttp stack as the rest of the app (DoH, proxy, interceptors),
+        // with a hard size cap so a bloated catalog can't OOM the phone.
+        val request = okhttp3.Request.Builder().url(url).header("User-Agent", "TachiRust").build()
+        context.appGraph.networkHelper.client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return null
+            val body = response.body ?: return null
+            if (body.contentLength() > MAX_FETCH_BYTES) return null
+            val bytes = body.byteStream().readNBytes(MAX_FETCH_BYTES + 1)
+            if (bytes.size > MAX_FETCH_BYTES) return null
+            bytes.decodeToString()
         }
     }.getOrNull()
+
+    private const val MAX_FETCH_BYTES = 2 * 1024 * 1024
 }
 
 // SY -->

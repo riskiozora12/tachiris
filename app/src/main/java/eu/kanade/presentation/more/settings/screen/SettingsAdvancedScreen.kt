@@ -482,6 +482,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
                         PREF_DOH_SHECAN to "Shecan",
                     ),
                     title = stringResource(MR.strings.pref_dns_over_https),
+                    subtitleProvider = { v, e -> e[v] + "\n" + stringResource(MR.strings.pref_dns_over_https_summary) },
                     onValueChanged = {
                         context.toast(MR.strings.requires_app_restart)
                         true
@@ -717,8 +718,14 @@ data object SettingsAdvancedScreen : SearchableSettings {
                         val mangaList = context.appGraph.getAllManga.await()
                         val downloadManager: DownloadManager = context.appGraph.downloadManager
                         var foldersCleared = 0
-                        context.appGraph.sourceManager.getOnlineSources().forEach { source ->
-                            val mangaFolders = downloadManager.getMangaFolders(source)
+                        // UND-17-01: sources sharing a sanitized display name share one
+                        // folder; process each folder once with manga from ALL of them,
+                        // or cleanup for one source deletes the other's downloads.
+                        val sourcesByDir = context.appGraph.sourceManager.getOnlineSources()
+                            .groupBy { downloadManager.getSourceDirName(it).lowercase() }
+                        sourcesByDir.values.forEach { sources ->
+                            val mangaFolders = downloadManager.getMangaFolders(sources.first())
+                            val sourceIds = sources.mapTo(mutableSetOf()) { it.id }
                             // Match every folder name a manga may have downloaded
                             // under (either non-ASCII filename setting), compared
                             // case/unicode-normalized like chapter folders. Matching
@@ -726,7 +733,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
                             // manga still in the library as "orphans" (P10-701).
                             val sourceMangaByFolderName = buildMap {
                                 mangaList
-                                    .filter { it.source == source.id }
+                                    .filter { it.source in sourceIds }
                                     .forEach { manga ->
                                         downloadManager.getMangaDirNames(manga.ogTitle).forEach { folderName ->
                                             putIfAbsent(normalizeDirName(folderName), manga)
@@ -751,7 +758,7 @@ data object SettingsAdvancedScreen : SearchableSettings {
                                     foldersCleared += downloadManager.cleanupChapters(
                                         chapterList,
                                         manga,
-                                        source,
+                                        sources.firstOrNull { it.id == manga.source } ?: sources.first(),
                                         removeRead,
                                         removeNonFavorite,
                                     )

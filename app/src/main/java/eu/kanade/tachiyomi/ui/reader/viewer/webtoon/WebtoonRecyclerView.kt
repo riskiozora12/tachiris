@@ -98,6 +98,11 @@ class WebtoonRecyclerView @JvmOverloads constructor(
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+            currentAnimator?.cancel()
+            currentAnimator = null
+            isZooming = false
+        }
         // SY -->
         if (autoScrollGestureModeEnabled && detector.handleAutoScrollTouchEvent(e)) {
             return true
@@ -109,7 +114,8 @@ class WebtoonRecyclerView @JvmOverloads constructor(
         // SY <--
 
         if (e.actionMasked == MotionEvent.ACTION_DOWN) {
-            tapDuringManualScroll = isManuallyScrolling
+            tapDuringManualScroll = isManuallyScrolling && scrollState != SCROLL_STATE_IDLE
+            if (scrollState == SCROLL_STATE_IDLE) isManuallyScrolling = false
         }
 
         detector.onTouchEvent(e)
@@ -163,6 +169,8 @@ class WebtoonRecyclerView @JvmOverloads constructor(
         return positionY.coerceIn(-maxPositionY, maxPositionY)
     }
 
+    private var currentAnimator: AnimatorSet? = null
+
     private fun zoom(
         fromRate: Float,
         toRate: Float,
@@ -171,8 +179,10 @@ class WebtoonRecyclerView @JvmOverloads constructor(
         fromY: Float,
         toY: Float,
     ) {
+        currentAnimator?.cancel()
         isZooming = true
         val animatorSet = AnimatorSet()
+        currentAnimator = animatorSet
         val translationXAnimator = ValueAnimator.ofFloat(fromX, toX)
         translationXAnimator.addUpdateListener { animation -> x = getPositionX(animation.animatedValue as Float) }
 
@@ -197,8 +207,10 @@ class WebtoonRecyclerView @JvmOverloads constructor(
     fun zoomFling(velocityX: Int, velocityY: Int): Boolean {
         if (currentScale <= 1f) return false
 
+        currentAnimator?.cancel()
         val distanceTimeFactor = 0.4f
         val animatorSet = AnimatorSet()
+        currentAnimator = animatorSet
 
         if (velocityX != 0) {
             val dx = (distanceTimeFactor * velocityX / 2)
@@ -237,7 +249,8 @@ class WebtoonRecyclerView @JvmOverloads constructor(
         x = getPositionX(x)
     }
 
-    fun onScale(scaleFactor: Float) {
+    fun onScale(scaleFactor: Float, focusX: Float = halfWidth.toFloat(), focusY: Float = halfHeight.toFloat()) {
+        val previousScale = currentScale
         currentScale *= scaleFactor
         currentScale = currentScale.coerceIn(
             minRate,
@@ -245,6 +258,12 @@ class WebtoonRecyclerView @JvmOverloads constructor(
         )
 
         setScaleRate(currentScale)
+        if (previousScale > 0f && currentScale != previousScale) {
+            // Keep the pinch focal point stationary instead of zooming to centre.
+            val ratio = currentScale / previousScale
+            x = getPositionX(x + (halfWidth - focusX) * (ratio - 1f))
+            y = getPositionY(y + (halfHeight - focusY) * (ratio - 1f))
+        }
 
         if (currentScale < 1) {
             layoutParams.height = (originalHeight / currentScale).toInt()
@@ -333,7 +352,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 
         // SY -->
         private val tapTimeout = ViewConfiguration.getLongPressTimeout().toLong()
-        private val autoScrollSpeedStep = resources.displayMetrics.density * 24f
+        private val autoScrollSpeedStep = resources.displayMetrics.density * 48f
         private val autoScrollStopThreshold = touchSlop * 4
 
         private var autoScrollPointerActive = false
@@ -491,9 +510,20 @@ class WebtoonRecyclerView @JvmOverloads constructor(
                     return true
                 }
                 MotionEvent.ACTION_POINTER_UP -> {
-                    if (autoScrollMode == AutoScrollGestureMode.MOVE && ev.pointerCount - 1 < 2) {
+                    if (ev.pointerCount - 1 < 2) {
+                        // Rebase on the remaining finger so it is not judged
+                        // from the old two-finger midpoint/start point.
+                        val remainingIndex = if (ev.actionIndex == 0) 1 else 0
+                        if (remainingIndex < ev.pointerCount) {
+                            autoScrollStartX = ev.getX(remainingIndex)
+                            autoScrollStartY = ev.getY(remainingIndex)
+                            autoScrollLastY = ev.getY(remainingIndex)
+                            autoScrollTwoFingerLastY = ev.getY(remainingIndex)
+                        }
                         autoScrollMode = AutoScrollGestureMode.NONE
                         autoScrollTwoFingerRemainder = 0f
+                        autoScrollSpeedAccumulator = 0f
+                        autoScrollMoved = true
                     }
                     return true
                 }

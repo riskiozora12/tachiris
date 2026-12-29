@@ -33,6 +33,13 @@ object Migrator {
         // data, and a failed migration must be reported instead of leaving
         // the app silently half-migrated (the version code is not recorded,
         // so it retries on the next launch).
+        // No migration range: complete immediately so the migrating
+        // screen never flashes on a normal cold start.
+        if (old >= new && beforeMigrations == null) {
+            result = CompletableDeferred(true)
+            onMigrationComplete()
+            return
+        }
         result = scope.async {
             beforeMigrations?.invoke()
             val migrated = strategy(migrations).await()

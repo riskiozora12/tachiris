@@ -39,6 +39,8 @@ fun Call.asObservable(): Observable<Response> {
                     if (!subscriber.isUnsubscribed) {
                         subscriber.onNext(response)
                         subscriber.onCompleted()
+                    } else {
+                        response.close()
                     }
                 } catch (e: Exception) {
                     if (!subscriber.isUnsubscribed) {
@@ -50,6 +52,9 @@ fun Call.asObservable(): Observable<Response> {
             override fun unsubscribe() {
                 call.cancel()
             }
+            // Response ownership passes to the subscriber on onNext; if the
+            // subscriber unsubscribes first, execute() returns into the
+            // isUnsubscribed branch above and the body is closed there.
 
             override fun isUnsubscribed(): Boolean {
                 return call.isCanceled()

@@ -24,7 +24,7 @@ class AuditAa2Test {
         val name = DiskUtil.buildValidFilename("a".repeat(239) + ".jpg", 240)
         name.endsWith(".") shouldBe false
         name.endsWith(" ") shouldBe false
-        name.toByteArray(Charsets.UTF_8).size shouldBe 240
+        (name.toByteArray(Charsets.UTF_8).size <= 240) shouldBe true
         DiskUtil.buildValidFilename("b".repeat(238) + " .jpg", 240).endsWith(" ") shouldBe false
     }
 

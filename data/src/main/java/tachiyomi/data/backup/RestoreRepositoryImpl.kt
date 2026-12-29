@@ -145,6 +145,9 @@ class RestoreRepositoryImpl(
             stats = details.stats,
             updateStrategy = details.updateStrategy,
             initialized = dbManga.initialized || manga.initialized,
+            notes = manga.notes.ifBlank { dbManga.notes },
+            viewerFlags = manga.viewerFlags,
+            chapterFlags = manga.chapterFlags,
             // Merge both backup and local data with local winning
             memo = JsonObject(manga.memo + dbManga.memo),
             nextUpdate = dbManga.nextUpdate ?: manga.nextUpdate,
@@ -342,6 +345,12 @@ class RestoreRepositoryImpl(
                         // SY <--
                         dateFetch = dbChapter.dateFetch,
                         sourceOrder = dbChapter.sourceOrder,
+                        version = if (isSync) chapter.version else max(chapter.version, dbChapter.version),
+                        lastModifiedAt = if (isSync) {
+                            chapter.lastModifiedAt
+                        } else {
+                            max(chapter.lastModifiedAt, dbChapter.lastModifiedAt)
+                        },
                         // Merge both backup and local data with local winning
                         memo = JsonObject(chapter.memo + dbChapter.memo),
                     )
@@ -461,10 +470,21 @@ class RestoreRepositoryImpl(
                         mangaId = manga.id,
                     )
 
-                if (track.lastChapterRead <= dbTrack.lastChapterRead) return@mapNotNull null
-
-                // Update to an existing track
-                dbTrack.copy(lastChapterRead = track.lastChapterRead)
+                // Merge: progress never goes backwards, other fields come
+                // from the backup when it carries them.
+                dbTrack.copy(
+                    remoteId = track.remoteId.takeIf { it != 0L } ?: dbTrack.remoteId,
+                    libraryId = track.libraryId ?: dbTrack.libraryId,
+                    title = track.title.ifBlank { dbTrack.title },
+                    lastChapterRead = max(track.lastChapterRead, dbTrack.lastChapterRead),
+                    totalChapters = max(track.totalChapters, dbTrack.totalChapters),
+                    status = track.status,
+                    score = if (track.score > 0) track.score else dbTrack.score,
+                    remoteUrl = track.remoteUrl.ifBlank { dbTrack.remoteUrl },
+                    startDate = track.startDate ?: dbTrack.startDate,
+                    finishDate = track.finishDate ?: dbTrack.finishDate,
+                    private = track.private,
+                )
             }
             .partition { it.id > 0 }
 
@@ -553,17 +573,17 @@ class RestoreRepositoryImpl(
             }
             mangaMergeRepository.insertMerge(mergeMangaId, settings.chapterSortMode, infoMangaId, settings.copyReadState)
         }
-        val dbMergedEntries = mangaMergeRepository.getAllEntries()
+        val dbMergedEntries = mangaMergeRepository.getEntriesById(mergeMangaId)
         // SY --> P11-102: entries the newer copy no longer lists were unmerged there, and
         // settings of entries it still lists follow the newer copy instead of staying stale.
         if (replace) {
             val keptMangaIds = entries.mapTo(mutableSetOf()) { it.mangaId }
             dbMergedEntries
-                .filter { it.mergeId == mergeMangaId && it.mangaId !in keptMangaIds }
+                .filter { it.mangaId !in keptMangaIds }
                 .forEach { mangaMergeRepository.deleteById(it.id) }
         }
         entries.forEach { entry ->
-            val existing = dbMergedEntries.firstOrNull { it.mergeId == mergeMangaId && it.mangaId == entry.mangaId }
+            val existing = dbMergedEntries.firstOrNull { it.mangaId == entry.mangaId }
             if (existing == null) {
                 mangaMergeRepository.insert(entry)
             } else if (replace) {

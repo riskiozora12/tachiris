@@ -52,6 +52,9 @@ CREATE INDEX chapter_manga_id_state_last_modified_at_index ON chapter(manga_id, 
 CREATE INDEX chapter_library_aggregate_index
     ON chapter(manga_id, user_read, user_bookmark, remote_date_upload, state_date_fetch);
 
+CREATE INDEX chapter_manga_read_index ON chapter(manga_id, user_read);
+CREATE INDEX chapter_syncing_modified_index ON chapter(state_is_syncing, state_last_modified_at);
+CREATE INDEX chapter_syncing_partial_index ON chapter(state_is_syncing) WHERE state_is_syncing = 1;
 -- SY <--
 
 -- SY -->
@@ -61,19 +64,13 @@ FOR EACH ROW
 WHEN new.state_is_syncing = 0 AND old.state_is_syncing = 0
 BEGIN
   UPDATE chapter
-  SET state_last_modified_at = strftime('%s', 'now')
+  SET state_last_modified_at = strftime('%s', 'now'),
+      state_version = state_version + CASE WHEN (
+          new.user_read != old.user_read OR
+          new.user_bookmark != old.user_bookmark OR
+          new.user_last_page_read != old.user_last_page_read
+      ) THEN 1 ELSE 0 END
   WHERE id = new.id;
-END;
-
-CREATE TRIGGER update_chapter_version AFTER UPDATE ON chapter
-WHEN new.state_is_syncing = 0 AND (
-    new.user_read != old.user_read OR
-    new.user_bookmark != old.user_bookmark OR
-    new.user_last_page_read != old.user_last_page_read
-)
-BEGIN
-    UPDATE chapter SET state_version = state_version + 1
-    WHERE id = new.id;
 END;
 -- SY <--
 
@@ -100,6 +97,7 @@ FROM chapter C
 WHERE C.manga_id = :mangaId
 AND (
     :applyScanlatorFilter = 0
+    OR NOT EXISTS (SELECT 1 FROM excluded_scanlator ES WHERE ES.manga_id = C.manga_id)
     -- A chapter without scanlators is excluded through the empty name
     OR EXISTS (
         SELECT 1
@@ -321,3 +319,6 @@ UPDATE chapter
 SET state_is_syncing = 0
 WHERE state_is_syncing = 1;
 -- SY <--
+
+getChapterUrlsByMangaIds:
+SELECT manga_id, remote_url FROM chapter WHERE manga_id IN :mangaIds;

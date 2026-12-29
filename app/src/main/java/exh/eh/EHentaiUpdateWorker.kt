@@ -339,8 +339,8 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
                 val request = PeriodicWorkRequestBuilder<EHentaiUpdateWorker>(
                     interval.toLong(),
                     TimeUnit.HOURS,
-                    10,
-                    TimeUnit.MINUTES,
+                    1,
+                    TimeUnit.HOURS,
                 )
                     .addTag(TAG)
                     .setConstraints(constraints)

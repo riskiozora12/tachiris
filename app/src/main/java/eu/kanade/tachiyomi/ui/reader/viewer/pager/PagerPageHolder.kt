@@ -67,6 +67,7 @@ class PagerPageHolder(
      * Job for loading the page.
      */
     private var extraLoadJob: Job? = null
+    private val imageSetGuard = java.util.concurrent.atomic.AtomicBoolean(false)
     // SY <--
 
     init {
@@ -89,6 +90,7 @@ class PagerPageHolder(
         extraLoadJob?.cancel()
         extraLoadJob = null
         // SY <--
+        recycle()
     }
 
     private fun initProgressIndicator() {
@@ -163,6 +165,8 @@ class PagerPageHolder(
      * Called when the page is ready.
      */
     private suspend fun setImage() {
+        // Both page jobs can reach here; merge+decode must run once.
+        if (!imageSetGuard.compareAndSet(false, true)) return
         // SY -->
         if (extraPage == null) {
             progressIndicator?.setProgress(0)
@@ -223,6 +227,7 @@ class PagerPageHolder(
                 removeErrorLayout()
             }
         } catch (e: Throwable) {
+            imageSetGuard.set(false)
             logcat(LogPriority.ERROR, e)
             // SY -->
             page.chapter.pageLoader?.onPageDecodeFailed(page)
@@ -296,8 +301,8 @@ class PagerPageHolder(
         val imageBitmap = decodeImage(imageSource)
         if (imageBitmap == null) {
             imageSource2.close()
-            page.fullPage = true
-            splitDoublePages()
+            // RG2-03: transient decode failure must not latch fullPage for the session
+            splitDoublePages(forceSplit = true)
             logcat(LogPriority.ERROR) { "Cannot combine pages" }
             return imageSource
         }
@@ -316,9 +321,8 @@ class PagerPageHolder(
             val imageBitmap2 = decodeImage(imageSource2)
             if (imageBitmap2 == null) {
                 imageSource2.close()
-                extraPage?.fullPage = true
                 page.isolatedPage = true
-                splitDoublePages()
+                splitDoublePages(forceSplit = true)
                 logcat(LogPriority.ERROR) { "Cannot combine pages" }
                 return imageSource
             }
@@ -398,11 +402,11 @@ class PagerPageHolder(
         }
     }
 
-    private fun splitDoublePages() {
+    private fun splitDoublePages(forceSplit: Boolean = false) {
         scope.launch {
             delay(100)
             viewer.splitDoublePages(page)
-            if (extraPage?.fullPage == true || page.fullPage) {
+            if (forceSplit || extraPage?.fullPage == true || page.fullPage) {
                 extraPage = null
             }
         }

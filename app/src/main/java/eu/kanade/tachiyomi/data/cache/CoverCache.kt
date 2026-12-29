@@ -50,6 +50,16 @@ class CoverCache(
 
     init {
         scope.launch {
+            // Cap the cover cache: evict oldest files past 500 MB.
+            runCatching {
+                val files = cacheDir.listFiles()?.filter { it.isFile }.orEmpty()
+                var total = files.sumOf { it.length() }
+                files.sortedBy { it.lastModified() }.forEach { file ->
+                    if (total <= 500L * 1024 * 1024) return@forEach
+                    total -= file.length()
+                    file.delete()
+                }
+            }
             val names = customCoverCacheDir.list().orEmpty()
             synchronized(customCoverNames) {
                 names.filterNotTo(customCoverNames) { it in deletedWhileIndexing }

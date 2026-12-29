@@ -114,17 +114,25 @@ class MigrateMangaUseCase(
                     .filter { it.read }
                     .maxOfOrNull { it.chapterNumber }
 
+                // PERF-17-04: index by chapter number / id instead of O(n*m) finds
+                val currentByNumber = currentChapters
+                    .filter { it.isRecognizedNumber }
+                    .associateBy { it.chapterNumber }
+                val currentHistoryByChapterId = currentHistory.associateBy { it.chapterId }
+                val targetHistoryChapterIds = targetHistory.mapTo(mutableSetOf()) { it.chapterId }
                 val chapterUpdates = /* SY --> */targetChapters/* SY <-- */
                     .filter { it.isRecognizedNumber }
-                    .map { mangaChapter ->
-                        val prevChapter = /* SY --> */currentChapters/* SY <-- */
-                            .find { it.isRecognizedNumber && it.chapterNumber == mangaChapter.chapterNumber }
+                    .mapNotNull { mangaChapter ->
+                        val prevChapter = currentByNumber[mangaChapter.chapterNumber]
+                        val markRead = maxChapterRead != null &&
+                            mangaChapter.chapterNumber <= maxChapterRead && !mangaChapter.read
+                        if (prevChapter == null && !markRead) return@mapNotNull null
 
                         // SY -->
                         if (prevChapter != null) {
-                            val updatedHistory = currentHistory.find { it.chapterId == prevChapter.id }
+                            val updatedHistory = currentHistoryByChapterId[prevChapter.id]
                             val chapterHasHistory =
-                                mangaChapter.read && targetHistory.find { it.chapterId == mangaChapter.id } != null
+                                mangaChapter.read && mangaChapter.id in targetHistoryChapterIds
 
                             if (updatedHistory != null && !chapterHasHistory) {
                                 // SY --> P11-402: replace moves the duration (the source row is

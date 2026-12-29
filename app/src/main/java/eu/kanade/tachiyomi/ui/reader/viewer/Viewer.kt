@@ -90,12 +90,13 @@ private data class MouseWheelInputElement(val viewer: Viewer) : ModifierNodeElem
 }
 
 private class MouseWheelInputNode(var easing: ViewerEasing) : Modifier.Node(), PointerInputModifierNode {
+    private var accumulatedDelta = 0f
 
     override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
         // The initial pass comes before the content's own handling, so the wheel never scrolls it as well
         if (pass != PointerEventPass.Initial || pointerEvent.type != PointerEventType.Scroll) return
         val change = pointerEvent.changes.first()
-        val delta = change.scrollDelta.y
+        val delta = if (change.scrollDelta.y != 0f) change.scrollDelta.y else change.scrollDelta.x
         if (delta == 0f) return
 
         val viewer = easing.viewer
@@ -109,8 +110,17 @@ private class MouseWheelInputNode(var easing: ViewerEasing) : Modifier.Node(), P
                 val scrollFactor = ViewConfiguration.get(requireView().context).scaledVerticalScrollFactor
                 easing.scrollBy(delta * scrollFactor, coroutineScope)
             }
-            delta > 0 -> viewer.moveForward()
-            else -> viewer.moveBackward()
+            else -> {
+                // Trackpads emit many small deltas; only turn a page per full notch.
+                accumulatedDelta += delta
+                if (accumulatedDelta >= 1f) {
+                    accumulatedDelta = 0f
+                    viewer.moveForward()
+                } else if (accumulatedDelta <= -1f) {
+                    accumulatedDelta = 0f
+                    viewer.moveBackward()
+                }
+            }
         }
         // Every wheel event, as once one is consumed Compose stops passing that pointer's events to an embedded view
         pointerEvent.changes.forEach { it.consume() }

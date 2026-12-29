@@ -51,6 +51,8 @@ import tachiyomi.presentation.core.components.material.Button
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 
+private val EH_LOGIN_HOSTS = setOf("forums.e-hentai.org", "e-hentai.org", "exhentai.org")
+
 /**
  * SY-specific file
  */
@@ -76,7 +78,7 @@ fun EhLoginWebViewScreen(
         topBar = {
             Box {
                 AppBar(
-                    title = "ExHentai login",
+                    title = "ExHentai login · $currentHost",
                     navigateUp = onUp,
                     navigationIcon = MaterialSymbols.Rounded.Close,
                 )
@@ -107,8 +109,20 @@ fun EhLoginWebViewScreen(
 
         val webClient = remember {
             object : AccompanistWebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    request: android.webkit.WebResourceRequest,
+                ): Boolean {
+                    if (!request.isForMainFrame) return false
+                    val url = request.url
+                    val host = url.host?.lowercase().orEmpty()
+                    val allowed = url.scheme == "https" && host in EH_LOGIN_HOSTS
+                    return !allowed
+                }
+
                 override fun onPageFinished(view: WebView, url: String?) {
                     super.onPageFinished(view, url)
+                    url?.let { currentHost = android.net.Uri.parse(it).host ?: currentHost }
                     onPageFinished(view, url ?: return)
                 }
 

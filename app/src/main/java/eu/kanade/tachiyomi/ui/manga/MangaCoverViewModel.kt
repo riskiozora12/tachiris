@@ -69,9 +69,11 @@ class MangaCoverViewModel(
     fun saveCover(context: Context) {
         viewModelScope.launch {
             try {
-                saveCoverInternal(context, temp = false)
+                val uri = saveCoverInternal(context, temp = false)
                 snackbarHostState.showSnackbar(
-                    context.stringResource(MR.strings.cover_saved),
+                    context.stringResource(
+                        if (uri != null) MR.strings.cover_saved else MR.strings.error_saving_cover,
+                    ),
                     withDismissAction = true,
                 )
             } catch (e: Throwable) {
@@ -111,7 +113,7 @@ class MangaCoverViewModel(
         val manga = state.value ?: return null
         val req = ImageRequest.Builder(context)
             .data(manga)
-            .size(Size.ORIGINAL)
+            .size(2048, 2048)
             .build()
 
         return withContext(Dispatchers.IO) {

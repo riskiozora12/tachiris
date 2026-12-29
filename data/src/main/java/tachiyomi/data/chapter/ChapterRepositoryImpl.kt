@@ -75,7 +75,7 @@ class ChapterRepositoryImpl(
     }
 
     override suspend fun removeChaptersWithIds(ids: List<Long>) {
-        database.chapterQueries.removeChaptersWithIds(ids)
+        ids.chunked(500).forEach { database.chapterQueries.removeChaptersWithIds(it) }
     }
     // SY <--
 
@@ -94,19 +94,16 @@ class ChapterRepositoryImpl(
     ): List<Chapter> {
         return database.transactionWithResult {
             if (removedIds.isNotEmpty()) {
-                database.chapterQueries.removeChaptersWithIds(removedIds)
+                removedIds.chunked(500).forEach { database.chapterQueries.removeChaptersWithIds(it) }
             }
             val existing = added.map { it.mangaId }
                 .distinct()
-                .flatMap { mangaId ->
+                .chunked(500)
+                .flatMap { mangaIds ->
                     database.chapterQueries
-                        .getChaptersByMangaId(
-                            mangaId = mangaId,
-                            applyScanlatorFilter = false.toLong(),
-                            mapper = ::mapChapter,
-                        )
+                        .getChapterUrlsByMangaIds(mangaIds)
                         .awaitAsList()
-                        .map { mangaId to it.url }
+                        .map { it.manga_id to it.remote_url }
                 }
                 .toMutableSet()
             val stored = added.filter { existing.add(it.mangaId to it.url) }.map { chapter ->

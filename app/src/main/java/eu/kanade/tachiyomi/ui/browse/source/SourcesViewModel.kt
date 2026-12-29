@@ -135,6 +135,9 @@ class SourcesViewModel(
                     extensions.forEach { extension ->
                         extension.sources.forEach { put(it.id, extension.contentWarning) }
                     }
+                    // Built-in adult sources get the same badge as extensions.
+                    put(exh.source.EH_SOURCE_ID, eu.kanade.tachiyomi.extension.model.ContentWarning.NSFW)
+                    put(exh.source.EXH_SOURCE_ID, eu.kanade.tachiyomi.extension.model.ContentWarning.NSFW)
                 }
             },
         ) { dataSaver, useNewSourceNavigation, contentWarnings ->

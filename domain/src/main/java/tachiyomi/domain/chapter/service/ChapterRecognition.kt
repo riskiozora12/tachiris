@@ -81,7 +81,7 @@ object ChapterRecognition {
     /**
      * Formats numbers without trailing zeros, with ASCII digits and a dot whatever the locale, e.g. 10.5, 3, 24.005
      */
-    private val formatter = DecimalFormat("#.###", DecimalFormatSymbols(Locale.ROOT))
+    private val formatter = DecimalFormat("#.######", DecimalFormatSymbols(Locale.ROOT))
 
     /**
      * The volume and chapter number recognized for a chapter, e.g. "10.5" or "19a", `null` when there is none.
@@ -132,14 +132,19 @@ object ChapterRecognition {
         val letter = number.last().takeIf { it.isLetter() }
         val value = number.removeSuffix(letter?.toString() ?: "").toDouble()
         val tenths = letter?.let { it - 'a' + 1 }
-        return if (tenths != null && tenths < 10 && '.' !in number) value + tenths / 10.0 else value
+        return when {
+            tenths == null || '.' in number -> value
+            tenths < 10 -> value + tenths / 10.0
+            // j..z (and Part 10+) stay ordered after i without reaching the next chapter
+            else -> value + 0.9 + (tenths - 9) / 1000.0
+        }
     }
 
     /** Reverse of [toDouble] save for letters, `null` for an unknown number. */
     fun fromDouble(chapterNumber: Double): String? {
         if (!chapterNumber.isFinite() || !chapterNumber.isKnown()) return null
         // BigDecimal over the shared formatter, which isn't thread-safe, rounded alike to drop float noise
-        return chapterNumber.toBigDecimal().setScale(3, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
+        return chapterNumber.toBigDecimal().setScale(6, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
     }
 
     private fun String.toRecognizedNumber(): RecognizedNumber {
@@ -335,7 +340,7 @@ object ChapterRecognition {
             decimal.isEmpty() && "omake" in alpha -> RecognizedNumber(value + 0.98)
             decimal.isEmpty() && "special" in alpha -> RecognizedNumber(value + 0.97)
             // Only up to i, like the decimals they used to stand for, since others are rather words like 5v2
-            else -> RecognizedNumber(value, alpha.trimStart('.').singleOrNull()?.takeIf { it in 'a'..'i' })
+            else -> RecognizedNumber(value, alpha.trimStart('.').singleOrNull()?.takeIf { it in 'a'..'z' })
         }
     }
 }

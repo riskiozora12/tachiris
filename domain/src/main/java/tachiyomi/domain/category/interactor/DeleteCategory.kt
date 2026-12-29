@@ -8,12 +8,16 @@ import tachiyomi.domain.category.repository.CategoryRepository
 import tachiyomi.domain.category.service.CategoryTombstones
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.upcoming.service.UpcomingPreferences
+import tachiyomi.domain.updates.service.UpdatesPreferences
 
 @Inject
 class DeleteCategory(
     private val categoryRepository: CategoryRepository,
     private val libraryPreferences: LibraryPreferences,
     private val downloadPreferences: DownloadPreferences,
+    private val updatesPreferences: UpdatesPreferences,
+    private val upcomingPreferences: UpcomingPreferences,
     // SY -->
     private val categoryTombstones: CategoryTombstones,
     // SY <--
@@ -22,7 +26,9 @@ class DeleteCategory(
     suspend fun await(categoryId: Long): Result {
         try {
             // SY -->
-            val uid = categoryRepository.get(categoryId)?.uid
+            val existing = categoryRepository.get(categoryId)
+                ?: return Result.InternalError(IllegalStateException("Category $categoryId no longer exists"))
+            val uid = existing.uid
             // SY <--
             categoryRepository.delete(categoryId)
             // SY -->
@@ -54,6 +60,15 @@ class DeleteCategory(
             val ids = preference.get()
             if (categoryIdString !in ids) return@forEach
             preference.set(ids.minus(categoryIdString))
+        }
+        listOf(
+            updatesPreferences.filterIncludedCategories,
+            updatesPreferences.filterExcludedCategories,
+            upcomingPreferences.filterIncludedCategories,
+            upcomingPreferences.filterExcludedCategories,
+        ).forEach { preference ->
+            val ids = preference.get()
+            if (categoryId in ids) preference.set(ids - categoryId)
         }
 
         return try {

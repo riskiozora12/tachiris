@@ -249,7 +249,7 @@ class MangaCoverFetcher(
     private fun writeResponseToCoverCache(response: Response, cacheFile: File?): File? {
         if (cacheFile == null || !options.diskCachePolicy.writeEnabled) return null
         return try {
-            response.peekBody(Long.MAX_VALUE).source().use { input ->
+            response.peekBody(32L * 1024 * 1024).source().use { input ->
                 writeSourceToCoverCache(input, cacheFile)
             }
             cacheFile.takeIf { it.exists() }
@@ -267,6 +267,14 @@ class MangaCoverFetcher(
         try {
             tmpFile.sink().buffer().use { output ->
                 output.writeAll(input)
+            }
+            // Never poison the cover cache with a non-image body (error page).
+            val isImage = tmpFile.inputStream().use {
+                tachiyomi.core.common.util.system.ImageUtil.findImageType(it) != null
+            }
+            if (!isImage) {
+                tmpFile.delete()
+                return
             }
             if (!tmpFile.renameTo(cacheFile)) {
                 tmpFile.inputStream().use { tmpInput ->

@@ -17,7 +17,12 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.shareIn
+import mihon.core.metro.AppCoroutineScope
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
@@ -51,6 +56,7 @@ class DownloadManager(
     private val downloadPreferences: DownloadPreferences,
     private val downloader: Downloader,
     private val pendingDeleter: DownloadPendingDeleter,
+    @AppCoroutineScope private val scope: CoroutineScope,
 ) {
 
     val queueState
@@ -103,10 +109,13 @@ class DownloadManager(
     suspend fun startDownloadNow(chapterId: Long) {
         // If not in queue try to start a new download
         val toAdd = getQueuedDownloadOrNull(chapterId) ?: downloadFromChapterId(chapterId) ?: return
-        downloader.updateQueue { queue ->
-            val (existing, others) = queue.partition { it.chapter.id == chapterId }
-            listOf(existing.firstOrNull() ?: toAdd) + others
-        }
+        downloader.updateQueue(
+            { queue ->
+                val (existing, others) = queue.partition { it.chapter.id == chapterId }
+                listOf(existing.firstOrNull() ?: toAdd) + others
+            },
+            reviveChapterIds = setOf(chapterId),
+        )
         startDownloads()
     }
 
@@ -152,10 +161,13 @@ class DownloadManager(
      */
     suspend fun addDownloadsToStartOfQueue(downloads: List<Download>) {
         if (downloads.isEmpty()) return
-        downloader.updateQueue { queue ->
-            val chapterIds = downloads.mapTo(HashSet()) { it.chapter.id }
-            downloads + queue.filter { it.chapter.id !in chapterIds }
-        }
+        downloader.updateQueue(
+            { queue ->
+                val chapterIds = downloads.mapTo(HashSet()) { it.chapter.id }
+                downloads + queue.filter { it.chapter.id !in chapterIds }
+            },
+            reviveChapterIds = downloads.mapTo(HashSet()) { it.chapter.id },
+        )
         startDownloads()
     }
 
@@ -331,6 +343,8 @@ class DownloadManager(
     /**
      * return the list of all manga folders
      */
+    fun getSourceDirName(source: Source): String = provider.getSourceDirName(source)
+
     suspend fun getMangaFolders(source: Source): List<UniFile> {
         return provider.findSourceDir(source)?.listFiles()?.toList().orEmpty()
     }
@@ -461,7 +475,9 @@ class DownloadManager(
 
         if (oldFolder.name == newName) return@withContext
 
-        // just to be safe, don't allow downloads for this manga while renaming it
+        // just to be safe, don't allow downloads for this manga while renaming it;
+        // remember them so a rename never silently drops the queue
+        val queuedForManga = downloader.queueState.value.filter { it.manga.id == manga.id }
         downloader.removeFromQueue(manga)
 
         val capitalizationChanged = oldFolder.name.equals(newName, ignoreCase = true)
@@ -469,6 +485,9 @@ class DownloadManager(
             val tempName = newName + Downloader.TMP_DIR_SUFFIX
             if (!oldFolder.renameTo(tempName)) {
                 logcat(LogPriority.ERROR) { "Failed to rename manga download folder: ${oldFolder.name}" }
+                if (queuedForManga.isNotEmpty()) {
+                    downloader.updateQueue { queue -> queue + queuedForManga }
+                }
                 return@withContext
             }
         }
@@ -477,6 +496,12 @@ class DownloadManager(
             cache.renameManga(manga, oldFolder, newTitle)
         } else {
             logcat(LogPriority.ERROR) { "Failed to rename manga download folder: ${oldFolder.name}" }
+        }
+        if (queuedForManga.isNotEmpty()) {
+            downloader.updateQueue { queue ->
+                val queuedIds = queue.mapTo(HashSet()) { it.chapter.id }
+                queue + queuedForManga.filter { it.chapter.id !in queuedIds }
+            }
         }
     }
 
@@ -538,32 +563,24 @@ class DownloadManager(
         }
     }
 
-    fun statusFlow(): Flow<Download> = queueState
+    // PERF-17-01: one shared fan-out for all collectors, not one per collector
+    private val sharedStatusFlow: Flow<Download> = queueState
         .flatMapLatest { downloads ->
-            downloads
-                .map { download ->
-                    download.statusFlow.drop(1).map { download }
-                }
-                .merge()
+            downloads.map { download -> download.statusFlow.drop(1).map { download } }.merge()
         }
-        .onStart {
-            emitAll(
-                queueState.value.filter { download -> download.status == Download.State.DOWNLOADING }.asFlow(),
-            )
-        }
+        .shareIn(scope, SharingStarted.WhileSubscribed(5.seconds))
 
-    fun progressFlow(): Flow<Download> = queueState
+    private val sharedProgressFlow: Flow<Download> = queueState
         .flatMapLatest { downloads ->
-            downloads
-                .map { download ->
-                    download.progressFlow.drop(1).map { download }
-                }
-                .merge()
+            downloads.map { download -> download.progressFlow.drop(1).map { download } }.merge()
         }
-        .onStart {
-            emitAll(
-                queueState.value.filter { download -> download.status == Download.State.DOWNLOADING }
-                    .asFlow(),
-            )
-        }
+        .shareIn(scope, SharingStarted.WhileSubscribed(5.seconds))
+
+    fun statusFlow(): Flow<Download> = sharedStatusFlow.onStart {
+        emitAll(queueState.value.filter { it.status == Download.State.DOWNLOADING }.asFlow())
+    }
+
+    fun progressFlow(): Flow<Download> = sharedProgressFlow.onStart {
+        emitAll(queueState.value.filter { it.status == Download.State.DOWNLOADING }.asFlow())
+    }
 }

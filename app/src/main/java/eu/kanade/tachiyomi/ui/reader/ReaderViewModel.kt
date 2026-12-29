@@ -603,8 +603,8 @@ class ReaderViewModel(
     /**
      * Called when the user is going to load the prev/next chapter through the toolbar buttons.
      */
-    private suspend fun loadAdjacent(chapter: ReaderChapter) {
-        val loader = loader ?: return
+    private suspend fun loadAdjacent(chapter: ReaderChapter): Boolean {
+        val loader = loader ?: return false
 
         logcat { "Loading adjacent ${chapter.chapter.url}" }
 
@@ -618,9 +618,11 @@ class ReaderViewModel(
                 throw e
             }
             logcat(LogPriority.ERROR, e)
+            return false
         } finally {
             mutableState.update { it.copy(isLoadingAdjacentChapter = false) }
         }
+        return chapter.pages != null
     }
 
     private var nextChapterPreloadJob: Job? = null
@@ -1048,17 +1050,17 @@ class ReaderViewModel(
     /**
      * Called from the activity to load and set the next chapter as active.
      */
-    suspend fun loadNextChapter() {
-        val nextChapter = state.value.viewerChapters?.nextChapter ?: return
-        loadAdjacent(nextChapter)
+    suspend fun loadNextChapter(): Boolean {
+        val nextChapter = state.value.viewerChapters?.nextChapter ?: return false
+        return loadAdjacent(nextChapter)
     }
 
     /**
      * Called from the activity to load and set the previous chapter as active.
      */
-    suspend fun loadPreviousChapter() {
-        val prevChapter = state.value.viewerChapters?.prevChapter ?: return
-        loadAdjacent(prevChapter)
+    suspend fun loadPreviousChapter(): Boolean {
+        val prevChapter = state.value.viewerChapters?.prevChapter ?: return false
+        return loadAdjacent(prevChapter)
     }
 
     /**
@@ -1314,6 +1316,7 @@ class ReaderViewModel(
     }
 
     private var ocrJob: Job? = null
+    private val ocrCache = mutableMapOf<String, OcrState.Done>()
 
     // SY -->
     private var ocrModelConsent: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
@@ -1333,6 +1336,12 @@ class ReaderViewModel(
      * Target is Indonesian, the user's language; English sources and
      * Japanese/Chinese/Korean raws are the expected inputs.
      */
+    private fun ocrTargetLanguage(): String {
+        val locale = java.util.Locale.getDefault().language
+        return com.google.mlkit.nl.translate.TranslateLanguage.fromLanguageTag(locale)
+            ?: com.google.mlkit.nl.translate.TranslateLanguage.INDONESIAN
+    }
+
     fun ocrTranslatePage(useExtraPage: Boolean) {
         // Ghost touch can fire this twice; one run at a time.
         if (ocrJob?.isActive == true) return
@@ -1343,12 +1352,18 @@ class ReaderViewModel(
         } ?: return
         if (page.status != Page.State.Ready) return
         val languageHint = state.value.source?.lang
+        val cacheKey = page.url + "|" + (page.imageUrl ?: "")
+        ocrCache[cacheKey]?.let { cached ->
+            mutableState.update { it.copy(dialog = Dialog.OcrTranslate, ocrState = cached) }
+            return
+        }
         mutableState.update { it.copy(dialog = Dialog.OcrTranslate, ocrState = OcrState.Running) }
         ocrJob = viewModelScope.launch(Dispatchers.IO) {
             var bitmap: android.graphics.Bitmap? = null
             try {
                 bitmap = page.stream?.invoke()?.use { input ->
-                    val bytes = input.readBytes()
+                    val bytes = input.readNBytes(32 * 1024 * 1024 + 1)
+                    if (bytes.size > 32 * 1024 * 1024) return@withContext null
                     // SY -->
                     // Native decoder first: BitmapFactory cannot decode
                     // JXL/JP2 (and AVIF/HEIF only on newer Android), so OCR
@@ -1374,10 +1389,11 @@ class ReaderViewModel(
                     }
                     // SY <--
                 } ?: throw IllegalStateException("page image unavailable")
-                val result = OcrTranslator.ocrAndTranslate(
+                val result = kotlinx.coroutines.withTimeout(120_000) {
+                    OcrTranslator.ocrAndTranslate(
                     bitmap = bitmap,
                     languageHint = languageHint,
-                    targetLanguage = com.google.mlkit.nl.translate.TranslateLanguage.INDONESIAN,
+                    targetLanguage = ocrTargetLanguage(),
                     onDownloadingModel = {
                         mutableState.update { it.copy(ocrState = OcrState.DownloadingModel) }
                     },
@@ -1409,6 +1425,9 @@ class ReaderViewModel(
                         ),
                     )
                 }
+                val done = OcrState.Done(result.original, result.translated)
+                ocrCache[cacheKey] = done
+                mutableState.update { it.copy(ocrState = done) }
             } catch (e: Throwable) {
                 // Includes OutOfMemoryError from decoding a huge page (A-01);
                 // cancellation and unexpected errors keep propagating.

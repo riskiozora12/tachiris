@@ -243,6 +243,41 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // tombstones, no sync, no version migrations. Nothing below may run in :error_handler.
         if (isCrashProcess) return
 
+        if (BuildConfig.DEBUG) {
+            android.os.StrictMode.setThreadPolicy(
+                android.os.StrictMode.ThreadPolicy.Builder()
+                    .detectDiskReads()
+                    .detectDiskWrites()
+                    .detectNetwork()
+                    .penaltyLog()
+                    .build(),
+            )
+            android.os.StrictMode.setVmPolicy(
+                android.os.StrictMode.VmPolicy.Builder()
+                    .detectLeakedClosableObjects()
+                    .penaltyLog()
+                    .build(),
+            )
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            scope.launch(Dispatchers.IO) {
+                runCatching {
+                    val manager = getSystemService(android.app.ActivityManager::class.java)
+                    manager.getHistoricalProcessExitReasons(packageName, 0, 3)
+                        .filter {
+                            it.reason == android.app.ApplicationExitInfo.REASON_ANR ||
+                                it.reason == android.app.ApplicationExitInfo.REASON_CRASH
+                        }
+                        .forEach {
+                            logcat(LogPriority.WARN) {
+                                "Previous exit reason=${it.reason} status=${it.status} " +
+                                    "description=${it.description}"
+                            }
+                        }
+                }
+            }
+        }
+
         // SY -->
         setupExhLogging() // EXH logging; console printer only, zero disk I/O on the main thread
         LogcatLogger.install()
@@ -571,7 +606,12 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     private fun setupNotificationChannels() {
         try {
+            val prefs = getSharedPreferences("notification_channels", MODE_PRIVATE)
+            val signature = BuildConfig.VERSION_CODE.toString() + "|" +
+                java.util.Locale.getDefault().toLanguageTag()
+            if (prefs.getString("signature", null) == signature) return
             Notifications.createChannels(this)
+            prefs.edit().putString("signature", signature).apply()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to modify notification channels" }
         }

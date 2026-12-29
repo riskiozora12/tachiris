@@ -269,12 +269,21 @@ internal class HttpPageLoader(
         synchronized(chunkProcessLock) {
             chunkProcessJob?.cancel()
             chunkProcessJob = scope.launch {
-                for (chunk in chunks) {
-                    // Left for another chapter, which gets the bandwidth
-                    if (!isBeingRead()) break
-                    val jobs = chunk.mapNotNull { page -> launchLoadOnce(page) }
-                    jobs.joinAll()
+                // Rolling window instead of a chunk barrier: a slow page must
+                // not stall every later page, and in-flight EH downloads are
+                // not thrown away by a small move.
+                val semaphore = kotlinx.coroutines.sync.Semaphore(chunkEndSize.coerceAtLeast(1))
+                val jobs = chunks.flatten().map { page ->
+                    launch {
+                        semaphore.acquire()
+                        try {
+                            if (isBeingRead()) launchLoadOnce(page)?.join()
+                        } finally {
+                            semaphore.release()
+                        }
+                    }
                 }
+                jobs.joinAll()
             }
         }
     }

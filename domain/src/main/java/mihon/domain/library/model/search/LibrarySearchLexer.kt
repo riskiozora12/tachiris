@@ -14,14 +14,14 @@ object LibrarySearchLexer {
             # Comparison fields
             (?<CompField> [a-zA-Z_][a-zA-Z0-9_]* )
             (?<Comparator> >=|<=|>|<|= )
-            (?: " (?<CompValQuoted> [^"]* ) " | ' (?<CompValSingleQuoted> [^']* ) ' | (?<CompVal> [^\s,()]+ ))|
+            (?: " (?<CompValQuoted> (?:\\.|[^"\\])* ) " | ' (?<CompValSingleQuoted> (?:\\.|[^'\\])* ) ' | (?<CompVal> [^\s,()]+ ))|
 
             # Key-Value fields
             (?<Field> [a-zA-Z_][a-zA-Z0-9_]* ) :
-            (?: " (?<FieldValQuoted> [^"]* ) " | ' (?<FieldValSingleQuoted> [^']* ) ' | (?<FieldVal> [^\s,()]+ ))|
+            (?: " (?<FieldValQuoted> (?:\\.|[^"\\])* ) " | ' (?<FieldValSingleQuoted> (?:\\.|[^'\\])* ) ' | (?<FieldVal> [^\s,()]+ ))|
 
             # General catch-all
-            (?: " (?<GeneralQuoted> [^"]* ) " | ' (?<GeneralSingleQuoted> [^']* ) ' | (?<General> [^\s,()]+ ))|
+            (?: " (?<GeneralQuoted> (?:\\.|[^"\\])* ) " | ' (?<GeneralSingleQuoted> (?:\\.|[^'\\])* ) ' | (?<General> [^\s,()]+ ))|
 
             # Seperator
             (?<Separator> [\s,]+ )
@@ -42,7 +42,7 @@ object LibrarySearchLexer {
 
     fun tokenize(input: String): List<Token> {
         val tokens = mutableListOf<Token>()
-        val matches = regex.findAll(input)
+        val matches = regex.findAll(normalize(input))
 
         for (match in matches) {
             val groups = match.groups
@@ -59,9 +59,9 @@ object LibrarySearchLexer {
                         Token.CompField(
                             field = groups["CompField"]!!.value,
                             comparator = groups["Comparator"]!!.value,
-                            value = groups["CompValQuoted"]?.value
+                            value = unescape(groups["CompValQuoted"]?.value
                                 ?: groups["CompValSingleQuoted"]?.value
-                                ?: groups["CompVal"]!!.value,
+                                ?: groups["CompVal"]!!.value),
                         ),
                     )
                 }
@@ -70,22 +70,82 @@ object LibrarySearchLexer {
                     tokens.add(
                         Token.Field(
                             field = groups["Field"]!!.value,
-                            value = groups["FieldValQuoted"]?.value
+                            value = unescape(groups["FieldValQuoted"]?.value
                                 ?: groups["FieldValSingleQuoted"]?.value
-                                ?: groups["FieldVal"]!!.value,
+                                ?: groups["FieldVal"]!!.value),
                         ),
                     )
                 }
 
                 else -> {
-                    val value = groups["GeneralQuoted"]?.value
-                        ?: groups["GeneralSingleQuoted"]?.value
-                        ?: groups["General"]!!.value
+                    val value = unescape(
+                        groups["GeneralQuoted"]?.value
+                            ?: groups["GeneralSingleQuoted"]?.value
+                            ?: groups["General"]!!.value,
+                    )
                     tokens.add(Token.General(value))
                 }
             }
         }
 
         return tokens
+    }
+
+    private fun unescape(value: String): String =
+        value.replace("\\\"", "\"").replace("\\'", "'").replace("\\,", ",").replace("\\\\", "\\")
+
+    /**
+     * Quote-aware spacing normalization so operators work glued or spaced:
+     * `foo||bar`, `action OR drama`, `- action`, `genre: action`, `unread>= 5`.
+     */
+    private fun normalize(input: String): String {
+        val out = StringBuilder()
+        var quote: Char? = null
+        var i = 0
+        while (i < input.length) {
+            val c = input[i]
+            if (quote != null) {
+                out.append(c)
+                if (c == '\\' && i + 1 < input.length) { out.append(input[++i]) }
+                else if (c == quote) quote = null
+                i++; continue
+            }
+            when {
+                c == '"' || c == '\'' -> { quote = c; out.append(c); i++ }
+                c == '\\' && i + 1 < input.length -> { out.append(c); out.append(input[i + 1]); i += 2 }
+                input.startsWith("||", i) || input.startsWith("&&", i) -> {
+                    out.append(' ').append(input.substring(i, i + 2)).append(' '); i += 2
+                }
+                // word operators OR / AND / NOT as standalone words
+                (c == 'O' || c == 'A' || c == 'N') && isWordAt(input, i, "OR") -> { out.append(" || "); i += 2 }
+                (c == 'A') && isWordAt(input, i, "AND") -> { out.append(" && "); i += 3 }
+                (c == 'N') && isWordAt(input, i, "NOT") -> { out.append(" -"); i += 3 }
+                // `- term` negation with a space
+                c == '-' && (out.isEmpty() || out.last() in " \t(,") &&
+                    i + 1 < input.length && input[i + 1] == ' ' -> { out.append('-'); i += 2 }
+                // `field: value` and `field>= value`: drop spaces after : or comparator
+                c == ':' && i + 1 < input.length && input[i + 1] == ' ' &&
+                    out.isNotEmpty() && (out.last().isLetterOrDigit() || out.last() == '_') -> {
+                    out.append(':'); i++
+                    while (i < input.length && input[i] == ' ') i++
+                }
+                (c == '>' || c == '<' || c == '=') -> {
+                    out.append(c); i++
+                    if (i < input.length && input[i] == '=') { out.append('='); i++ }
+                    var j = i
+                    while (j < input.length && input[j] == ' ') j++
+                    if (j > i && j < input.length && (input[j].isDigit() || input[j] == '"' || input[j] == '\'')) i = j
+                }
+                else -> { out.append(c); i++ }
+            }
+        }
+        return out.toString()
+    }
+
+    private fun isWordAt(input: String, i: Int, word: String): Boolean {
+        if (!input.startsWith(word, i)) return false
+        val before = if (i == 0) ' ' else input[i - 1]
+        val after = input.getOrNull(i + word.length) ?: ' '
+        return !before.isLetterOrDigit() && before != '_' && !after.isLetterOrDigit() && after != '_'
     }
 }

@@ -104,6 +104,7 @@ class EhLoginActivity : BaseActivity() {
     private fun onPageFinished(view: WebView, url: String, customIgneous: String?) {
         xLogD(eu.kanade.tachiyomi.util.system.redactedHost(url))
         val parsedUrl = url.toUri()
+        if (parsedUrl.scheme != "https") return
         if (parsedUrl.host.equals("forums.e-hentai.org", ignoreCase = true)) {
             view.evaluateJavascript(
                 """
@@ -167,7 +168,7 @@ class EhLoginActivity : BaseActivity() {
             var igneous: String? = customIgneous
 
             if (customIgneous != null) {
-                CookieManager.getInstance().setCookie(url, "$IGNEOUS_COOKIE=$customIgneous")
+                CookieManager.getInstance().setCookie(url, "$IGNEOUS_COOKIE=$customIgneous; Path=/; Secure")
             }
 
             parsed.forEach {

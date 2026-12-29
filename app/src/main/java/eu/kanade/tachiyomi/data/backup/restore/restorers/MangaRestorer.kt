@@ -56,6 +56,9 @@ class MangaRestorer(
         backupCategories: List<BackupCategory>,
         // SY -->
         replacesCategories: Boolean = false,
+        restoreChapters: Boolean = true,
+        restoreHistory: Boolean = true,
+        restoreTracking: Boolean = true,
         // SY --> P11-102
         replacesTracking: Boolean = false,
         replacesMangaParts: Boolean = false,
@@ -82,7 +85,7 @@ class MangaRestorer(
                 .lowercase()
             RestoredManga(
                 manga = manga.copy(language = language),
-                chapters = backupManga.chapters.map { backupChapter ->
+                chapters = if (!restoreChapters) emptyList() else backupManga.chapters.map { backupChapter ->
                     val chapter = backupChapter.toChapterImpl()
                     chapter.copy(language = chapter.language?.lowercase() ?: language)
                 },
@@ -91,11 +94,11 @@ class MangaRestorer(
                         dbCategoriesByName[backupCategory.name]?.id
                     }
                 },
-                history = backupManga.history.map {
+                history = if (!restoreHistory) emptyList() else backupManga.history.map {
                     val history = it.getHistoryImpl()
                     RestoredHistory(it.url, history.readAt, history.readDuration)
                 },
-                tracks = backupManga.tracking.map { it.getTrackImpl() },
+                tracks = if (!restoreTracking) emptyList() else backupManga.tracking.map { it.getTrackImpl() },
                 excludedScanlators = backupManga.excludedScanlators,
                 // SY -->
                 mergedEntries = backupManga.mergedEntries.map { ref ->

@@ -160,6 +160,14 @@ class InterceptActivity : BaseActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        status.value = InterceptResult.Idle
+        unlockShown = false
+        processLink()
+    }
+
     override fun onResume() {
         super.onResume()
         val link = pendingLink ?: return
@@ -195,6 +203,7 @@ class InterceptActivity : BaseActivity() {
                         )
                     }
                     is InterceptResult.Failure -> {
+                        if (isFinishing || isDestroyed) return@onEach
                         MaterialAlertDialogBuilder(this)
                             .setTitle(MR.strings.chapter_error.getString(this))
                             .setMessage(stringResource(SYMR.strings.could_not_open_entry, it.reason))
@@ -235,6 +244,7 @@ class InterceptActivity : BaseActivity() {
             val sources = galleryAdder.pickSource(gallery)
             if (sources.size > 1) {
                 withContext(Dispatchers.Main) {
+                    if (isFinishing || isDestroyed) return@withContext
                     MaterialAlertDialogBuilder(this@InterceptActivity)
                         .setTitle(MR.strings.label_sources.getString(this@InterceptActivity))
                         .setSingleChoiceItems(sources.map { it.toString() }.toTypedArray(), 0) { dialog, index ->

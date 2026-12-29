@@ -67,7 +67,11 @@ class NotificationReceiver : BroadcastReceiver() {
             // Pause the download service
             ACTION_PAUSE_DOWNLOADS -> launchAsync { downloadManager.pauseDownloads() }
             // Clear the download queue
-            ACTION_CLEAR_DOWNLOADS -> launchAsync { downloadManager.clearQueue() }
+            ACTION_CLEAR_DOWNLOADS -> {
+                dismissNotification(context, eu.kanade.tachiyomi.data.notification.Notifications.ID_DOWNLOAD_CHAPTER_PROGRESS)
+                dismissNotification(context, eu.kanade.tachiyomi.data.notification.Notifications.ID_DOWNLOAD_CHAPTER_PAUSED)
+                launchAsync { downloadManager.clearQueue() }
+            }
             // Launch share activity and dismiss notification
             ACTION_SHARE_IMAGE ->
                 shareImage(
@@ -81,13 +85,23 @@ class NotificationReceiver : BroadcastReceiver() {
                     intent.getParcelableExtraCompat(EXTRA_URI)!!,
                     "application/x-protobuf+gzip",
                 )
-            ACTION_CANCEL_RESTORE -> cancelRestore(context)
+            ACTION_CANCEL_RESTORE -> {
+                dismissNotification(context, eu.kanade.tachiyomi.data.notification.Notifications.ID_RESTORE_PROGRESS)
+                cancelRestore(context)
+            }
 
             // SY -->
-            ACTION_CANCEL_SYNC -> cancelSync(context)
+            ACTION_CANCEL_SYNC -> {
+                intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1).takeIf { it != -1 }
+                    ?.let { dismissNotification(context, it) }
+                cancelSync(context)
+            }
             // SY <--
             // Cancel library update and dismiss notification
-            ACTION_CANCEL_LIBRARY_UPDATE -> cancelLibraryUpdate(context)
+            ACTION_CANCEL_LIBRARY_UPDATE -> {
+                dismissNotification(context, eu.kanade.tachiyomi.data.notification.Notifications.ID_LIBRARY_PROGRESS)
+                cancelLibraryUpdate(context)
+            }
             // Mark updated manga chapters as read
             ACTION_MARK_AS_READ -> {
                 val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)

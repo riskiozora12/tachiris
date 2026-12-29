@@ -24,18 +24,18 @@ class ExtensionStoreRestorer(
         extensionStoreRepository.upsert(
             ExtensionStore(
                 indexUrl = backupStore.indexUrl,
-                name = backupStore.name,
-                badgeLabel = backupStore.badgeLabel ?: backupStore.name,
+                name = backupStore.name.ifBlank { existing?.name.orEmpty() },
+                badgeLabel = backupStore.badgeLabel ?: existing?.badgeLabel ?: backupStore.name,
                 // SY -->
                 signingKey = existing?.signingKey ?: "",
                 // SY <--
                 contact = ExtensionStore.Contact(
-                    website = backupStore.contactWebsite,
-                    discord = backupStore.contactDiscord,
+                    website = backupStore.contactWebsite.ifBlank { existing?.contact?.website.orEmpty() },
+                    discord = backupStore.contactDiscord ?: existing?.contact?.discord,
                 ),
-                isLegacy = backupStore.isLegacy ?: true,
-                extensionListUrl = backupStore.extensionListUrl,
-                iconUrl = backupStore.iconUrl,
+                isLegacy = backupStore.isLegacy ?: existing?.isLegacy ?: true,
+                extensionListUrl = backupStore.extensionListUrl ?: existing?.extensionListUrl,
+                iconUrl = backupStore.iconUrl ?: existing?.iconUrl,
             ),
         )
     }

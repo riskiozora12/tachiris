@@ -245,6 +245,7 @@ data object SettingsSecurityScreen : SearchableSettings {
                             if (authenticate(SYMR.strings.delete_cbz_archive_password)) {
                                 cbzCrypto.deleteKeyCbz()
                                 securityPreferences.cbzPassword.set("")
+                                // DS-1: a new password later must not silently re-enable encryption
                                 securityPreferences.passwordProtectDownloads.set(false)
                             }
                         }

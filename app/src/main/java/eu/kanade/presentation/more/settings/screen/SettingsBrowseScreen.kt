@@ -54,7 +54,7 @@ data object SettingsBrowseScreen : SearchableSettings {
                 title = stringResource(MR.strings.label_sources),
                 preferenceItems = listOf(
                     kotlin.run {
-                        val count by sourcePreferences.sourcesTabCategories.collectAsState()
+                        val count by remember { context.appGraph.getSourceCategories.subscribe() }.collectAsState(emptyList())
                         Preference.PreferenceItem.TextPreference(
                             title = stringResource(MR.strings.action_edit_categories),
                             subtitle = pluralStringResource(MR.plurals.num_categories, count.size, count.size),

@@ -22,6 +22,7 @@ import tachiyomi.i18n.MR
 class ExtensionInstallService : Service() {
 
     private var installer: Installer? = null
+    private var installerType: BasePreferences.ExtensionInstaller? = null
 
     override fun onCreate() {
         val notification = notificationBuilder(Notifications.CHANNEL_EXTENSIONS_UPDATE) {
@@ -44,7 +45,9 @@ class ExtensionInstallService : Service() {
             return START_NOT_STICKY
         }
 
-        if (installer == null) {
+        if (installer == null || installerType != installerUsed) {
+            installer?.onDestroy()
+            installerType = installerUsed
             installer = when (installerUsed) {
                 BasePreferences.ExtensionInstaller.PACKAGEINSTALLER -> PackageInstallerInstaller(this)
                 BasePreferences.ExtensionInstaller.SHIZUKU -> ShizukuInstaller(this)

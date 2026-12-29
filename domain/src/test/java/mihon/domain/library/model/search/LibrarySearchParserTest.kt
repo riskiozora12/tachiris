@@ -33,7 +33,7 @@ class LibrarySearchParserTest {
         QueryNode.from("female: -artist:") shouldBe AndNode(
             listOf(
                 NamespaceQueryNode("female", "", false),
-                NamespaceQueryNode("artist", "", true),
+                FieldQueryNode(MangaField.ARTIST, "", true),
             ),
         )
     }
@@ -41,7 +41,7 @@ class LibrarySearchParserTest {
     @Test
     fun `a trailing dollar is an exact tag`() {
         QueryNode.from("female:glasses$") shouldBe NamespaceQueryNode("female", "glasses", false, exact = true)
-        QueryNode.from("artist:\"some name$\"") shouldBe NamespaceQueryNode("artist", "some name", false, exact = true)
+        QueryNode.from("artist:\"some name$\"") shouldBe FieldQueryNode(MangaField.ARTIST, "some name", false, exact = true)
         QueryNode.from("glasses$") shouldBe GeneralQueryNode("glasses", false)
     }
 
@@ -98,6 +98,58 @@ class LibrarySearchParserTest {
                 GeneralQueryNode("title", false),
             ),
         )
+    }
+    @Test
+    fun `empty or branch does not match everything`() {
+        QueryNode.from("action ||") shouldBe GeneralQueryNode("action", false)
+        QueryNode.from("|| action") shouldBe GeneralQueryNode("action", false)
+        QueryNode.from("action || ()") shouldBe GeneralQueryNode("action", false)
+    }
+
+    @Test
+    fun `stray closing paren keeps the rest`() {
+        QueryNode.from(")action") shouldBe GeneralQueryNode("action", false)
+        QueryNode.from("action) drama") shouldBe AndNode(
+            listOf(GeneralQueryNode("action", false), GeneralQueryNode("drama", false)),
+        )
+    }
+
+    @Test
+    fun `operators work glued and spaced`() {
+        QueryNode.from("foo||bar") shouldBe OrNode(
+            listOf(GeneralQueryNode("foo", false), GeneralQueryNode("bar", false)),
+        )
+        QueryNode.from("action OR drama") shouldBe OrNode(
+            listOf(GeneralQueryNode("action", false), GeneralQueryNode("drama", false)),
+        )
+        QueryNode.from("- action") shouldBe GeneralQueryNode("action", true)
+        QueryNode.from("genre: action") shouldBe FieldQueryNode(MangaField.GENRE, "action", false)
+        QueryNode.from("unread>= 5") shouldBe ComparisonQueryNode(ComparisonField.UNREAD, "5", Comparator.GTE, false)
+    }
+
+    @Test
+    fun `known empty fields and exact id`() {
+        QueryNode.from("title:") shouldBe FieldQueryNode(MangaField.TITLE, "", false)
+        QueryNode.from("genre:action$") shouldBe FieldQueryNode(MangaField.GENRE, "action", false, exact = true)
+        QueryNode.from("id:12$") shouldBe ComparisonQueryNode(ComparisonField.ID, "12", Comparator.EQ, false)
+        QueryNode.from("a:foo$") shouldBe NamespaceQueryNode("artist", "foo", false, exact = true)
+        QueryNode.from("status:ongoing") shouldBe FieldQueryNode(MangaField.STATUS, "ongoing", false)
+    }
+
+    @Test
+    fun `invalid comparison never matches`() {
+        QueryNode.from("unread>abc") shouldBe InvalidQueryNode
+        QueryNode.from("-unread>abc") shouldBe InvalidQueryNode
+        QueryNode.from("added>31-12-2024") shouldBe InvalidQueryNode
+        QueryNode.from("fetch_interval>3") shouldBe
+            ComparisonQueryNode(ComparisonField.FETCH_INTERVAL, "3", Comparator.GT, false)
+    }
+
+    @Test
+    fun `escapes dedup and empty negation`() {
+        QueryNode.from("\"a\\\"b\"") shouldBe GeneralQueryNode("a\"b", false)
+        QueryNode.from("action action") shouldBe GeneralQueryNode("action", false)
+        QueryNode.from("-\"\"") shouldBe EmptyQueryNode
     }
 }
 // SY <--

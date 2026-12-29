@@ -96,12 +96,12 @@ fun OcrTranslateDialog(
                                         style = MaterialTheme.typography.titleSmall,
                                     )
                                     Text(text = ocrState.translated)
-                                    Text(
+                                    if (ocrState.original != ocrState.translated) Text(
                                         text = stringResource(SYMR.strings.ocr_original),
                                         style = MaterialTheme.typography.titleSmall,
                                         modifier = Modifier.padding(top = 12.dp),
                                     )
-                                    Text(
+                                    if (ocrState.original != ocrState.translated) Text(
                                         text = ocrState.original,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -120,8 +120,19 @@ fun OcrTranslateDialog(
                 }
             } else {
                 TextButton(onClick = onDismissRequest) {
-                    Text(text = stringResource(MR.strings.action_ok))
+                    Text(
+                        text = stringResource(
+                            if (ocrState is ReaderViewModel.OcrState.Running ||
+                                ocrState is ReaderViewModel.OcrState.DownloadingModel
+                            ) {
+                                MR.strings.action_cancel
+                            } else {
+                                MR.strings.action_ok
+                            },
+                        ),
+                    )
                 }
+            }
             }
             // SY <--
         },

@@ -1,0 +1,6 @@
+-- Audit 5-8 sisa, renumbered 58 -> 62 in integration.
+-- DB6-10/DB5-09: source+favorites, sync scans, per-manga read aggregates.
+CREATE INDEX IF NOT EXISTS manga_source_favorite_index ON manga(source_id, user_favorite_at);
+CREATE INDEX IF NOT EXISTS manga_syncing_modified_index ON manga(state_is_syncing, state_last_modified_at);
+CREATE INDEX IF NOT EXISTS chapter_manga_read_index ON chapter(manga_id, user_read);
+CREATE INDEX IF NOT EXISTS chapter_syncing_modified_index ON chapter(state_is_syncing, state_last_modified_at);

@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -99,10 +102,13 @@ internal fun WebGpuViewerSettings(viewModel: ReaderSettingsViewModel) {
 
     val dualPageView by viewModel.preferences.dualPageView.collectAsState()
     val windowSize = LocalWindowInfo.current.containerSize
+    // HQ-5: viewer decides on its viewport (minus system bars), not the raw window
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val systemBars = WindowInsets.statusBars.getTop(density) + WindowInsets.navigationBars.getBottom(density)
     val isDual = isPaged && when (dualPageView) {
         ReaderPreferences.DualPageView.NEVER -> false
         ReaderPreferences.DualPageView.ALWAYS -> true
-        ReaderPreferences.DualPageView.WIDE -> windowSize.width > windowSize.height
+        ReaderPreferences.DualPageView.WIDE -> windowSize.width > windowSize.height - systemBars
     }
     val isSingle = isPaged && !isDual
 

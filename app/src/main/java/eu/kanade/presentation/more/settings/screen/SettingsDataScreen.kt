@@ -150,6 +150,13 @@ data object SettingsDataScreen : SearchableSettings {
                 // revoked after the app is closed or the device is restarted.
                 // This also holds for some Samsung devices. Thus, we simply execute inside of a try-catch block and
                 // ignore the exception if it is thrown.
+                // Release the previous folder's grant so grants don't pile up.
+                runCatching {
+                    val old = storageDirPref.get()
+                    if (old.isNotEmpty() && old != uri.toString()) {
+                        context.contentResolver.releasePersistableUriPermission(old.toUri(), flags)
+                    }
+                }
                 try {
                     context.contentResolver.takePersistableUriPermission(uri, flags)
                 } catch (e: SecurityException) {
@@ -175,10 +182,15 @@ data object SettingsDataScreen : SearchableSettings {
             return stringResource(MR.strings.no_location_set)
         }
 
-        return remember(storageDir) {
-            val file = UniFile.fromUri(context, storageDir.toUri())
-            file?.displayablePath
+        val grantMissing = remember(storageDir) {
+            val uri = storageDir.toUri()
+            uri.scheme == "content" && context.contentResolver.persistedUriPermissions
+                .none { it.uri == uri && it.isReadPermission && it.isWritePermission }
+        }
+        val path = remember(storageDir) {
+            UniFile.fromUri(context, storageDir.toUri())?.displayablePath
         } ?: stringResource(MR.strings.invalid_location, storageDir)
+        return if (grantMissing) "$path (access revoked - please pick the folder again)" else path
     }
 
     @Composable
@@ -730,6 +742,12 @@ data object SettingsDataScreen : SearchableSettings {
                         // Trim spaces at the beginning and end, then remove trailing slash if present
                         val trimmedValue = newValue.trim()
                         val modifiedValue = trimmedValue.trimEnd { it == '/' }
+                        if (modifiedValue != syncPreferences.clientHost.get()) {
+                            // New server/account: old sync state must not
+                            // drive deletions against the new library.
+                            syncPreferences.lastSyncTimestamp.set(0L)
+                            syncPreferences.lastSyncEtag.set("")
+                        }
                         syncPreferences.clientHost.set(modifiedValue)
                     }
                     true

@@ -100,6 +100,17 @@ class ExtensionDetailsViewModel(
             .filterIsInstance<HttpSource>()
             .flatMap { listOf(it.baseUrl, it.getHomeUrl()) }
             .filter { it.isNotEmpty() }
+            .flatMap { url ->
+                // Session cookies often live on auth/api subdomains.
+                val parsed = runCatching { url.toHttpUrl() }.getOrNull()
+                if (parsed == null) {
+                    listOf(url)
+                } else {
+                    val host = parsed.host.removePrefix("www.")
+                    listOf(url) + listOf("www", "api", "auth", "login", "accounts", "m")
+                        .map { "https://$it.$host/" } + "https://$host/"
+                }
+            }
             .distinct()
 
         val cleared = urls.sumOf {
@@ -116,6 +127,8 @@ class ExtensionDetailsViewModel(
 
     fun uninstallExtension() {
         val extension = successState?.extension ?: return
+        // Don't leave the session behind for a future reinstall.
+        clearCookies()
         extensionManager.uninstallExtension(extension)
     }
 

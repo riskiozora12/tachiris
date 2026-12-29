@@ -1,0 +1,50 @@
+-- Audit 5-8 sisa, renumbered 59 -> 63 in integration.
+-- DB5-05: one trigger per table instead of two row rewrites per update.
+DROP TRIGGER IF EXISTS update_chapter_version;
+DROP TRIGGER IF EXISTS update_last_modified_at_chapter;
+CREATE TRIGGER update_last_modified_at_chapter
+AFTER UPDATE ON chapter
+FOR EACH ROW
+WHEN new.state_is_syncing = 0 AND old.state_is_syncing = 0
+BEGIN
+  UPDATE chapter
+  SET state_last_modified_at = strftime('%s', 'now'),
+      state_version = state_version + CASE WHEN (
+          new.user_read != old.user_read OR
+          new.user_bookmark != old.user_bookmark OR
+          new.user_last_page_read != old.user_last_page_read
+      ) THEN 1 ELSE 0 END
+  WHERE id = new.id;
+END;
+DROP TRIGGER IF EXISTS update_manga_version;
+DROP TRIGGER IF EXISTS update_last_modified_at_manga;
+CREATE TRIGGER update_last_modified_at_manga
+AFTER UPDATE ON manga
+FOR EACH ROW
+WHEN new.state_is_syncing = 0
+BEGIN
+  UPDATE manga
+  SET state_last_modified_at = CASE WHEN old.state_is_syncing = 0
+          THEN strftime('%s', 'now') ELSE state_last_modified_at END,
+      state_version = state_version + CASE WHEN (
+          new.remote_url IS NOT old.remote_url OR
+          new.remote_description IS NOT old.remote_description OR
+          new.user_favorite_at IS NOT old.user_favorite_at OR
+          new.user_notes IS NOT old.user_notes OR
+          new.user_reader_flags IS NOT old.user_reader_flags OR
+          new.user_chapter_flags IS NOT old.user_chapter_flags OR
+          new.user_title IS NOT old.user_title OR
+          new.user_author IS NOT old.user_author OR
+          new.user_artist IS NOT old.user_artist OR
+          new.user_thumbnail_url IS NOT old.user_thumbnail_url OR
+          new.user_description IS NOT old.user_description OR
+          new.user_genre IS NOT old.user_genre OR
+          new.user_status IS NOT old.user_status
+      ) THEN 1 ELSE 0 END
+  WHERE id = new.id;
+END;
+-- DB5-09: partial syncing indexes + small FK/filter indexes.
+CREATE INDEX IF NOT EXISTS chapter_syncing_partial_index ON chapter(state_is_syncing) WHERE state_is_syncing = 1;
+CREATE INDEX IF NOT EXISTS manga_syncing_partial_index ON manga(state_is_syncing) WHERE state_is_syncing = 1;
+CREATE INDEX IF NOT EXISTS merge_info_manga_id_index ON merge(info_manga_id);
+CREATE INDEX IF NOT EXISTS library_removal_removed_at_index ON library_removal(removed_at);

@@ -32,6 +32,42 @@ class DownloadPendingDeleter(
      */
     private var lastAddedEntry: Entry? = null
 
+    private val pendingWrites = mutableMapOf<Long, Entry>()
+    private var flushScheduled = false
+    private val flushExecutor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { runnable ->
+        Thread(runnable, "pending-deleter-flush").apply { isDaemon = true }
+    }
+
+    @Synchronized
+    private fun scheduleFlush(entry: Entry) {
+        pendingWrites[entry.manga.id] = entry
+        if (flushScheduled) return
+        flushScheduled = true
+        flushExecutor.schedule({
+            val writes: Map<Long, Entry>
+            synchronized(this) {
+                writes = pendingWrites.toMap()
+                pendingWrites.clear()
+                flushScheduled = false
+            }
+            writes.values.forEach { pending ->
+                val encoded = json.encodeToString(pending)
+                preferences.edit { putString(pending.manga.id.toString(), encoded) }
+            }
+        }, 1, java.util.concurrent.TimeUnit.SECONDS)
+    }
+
+    /** Flushes coalesced writes now; called before reading pending chapters. */
+    @Synchronized
+    fun flushPendingWrites() {
+        val writes = pendingWrites.toMap()
+        pendingWrites.clear()
+        writes.values.forEach { pending ->
+            val encoded = json.encodeToString(pending)
+            preferences.edit { putString(pending.manga.id.toString(), encoded) }
+        }
+    }
+
     /**
      * Adds a list of chapters for future deletion.
      *
@@ -70,12 +106,10 @@ class DownloadPendingDeleter(
             }
         }
 
-        // Save current state
-        val json = json.encodeToString(newEntry)
-        preferences.edit {
-            putString(newEntry.manga.id.toString(), json)
-        }
         lastAddedEntry = newEntry
+        // Coalesce bursts (marathon reading finishes many chapters): encode and
+        // write off the caller's thread, at most once per flush window.
+        scheduleFlush(newEntry)
     }
 
     /**
@@ -86,6 +120,7 @@ class DownloadPendingDeleter(
      */
     @Synchronized
     fun getPendingChapters(): Map<Manga, List<Chapter>> {
+        flushPendingWrites()
         val entries = decodeAll()
         preferences.edit {
             clear()
@@ -115,8 +150,10 @@ class DownloadPendingDeleter(
      */
     private fun List<ChapterEntry>.addUniqueById(chapters: List<Chapter>): List<ChapterEntry> {
         val newList = toMutableList()
+        val seen = mapTo(mutableSetOf()) { it.id }
         for (chapter in chapters) {
-            if (none { it.id == chapter.id }) {
+            // UND-17-12: dedup within the incoming batch too
+            if (seen.add(chapter.id)) {
                 newList.add(chapter.toEntry())
             }
         }

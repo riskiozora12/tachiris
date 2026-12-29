@@ -9,6 +9,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
 import androidx.paging.filter
@@ -178,6 +180,8 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
     }
     // SY <--
 
+    @Volatile private var userInteracted = false
+
     init {
         viewModelScope.launch(Dispatchers.IO) {
             val source = sourceManager.getOrStub(sourceId)
@@ -205,14 +209,16 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
             val filters = state.value.filters
             if (savedSearchFilters != null) {
                 val savedSearch = getExhSavedSearch.awaitOne(savedSearchFilters) { filters }
-                if (savedSearch != null) {
+                if (savedSearch != null && !userInteracted) {
                     search(query = savedSearch.query, filters = savedSearch.filterList)
                 }
             } else if (jsonFilters != null) {
                 runCatching {
                     val filtersJson = Json.decodeFromString<JsonArray>(jsonFilters)
-                    filterSerializer.deserialize(filters, filtersJson)
-                    search(filters = filters)
+                    if (!userInteracted) {
+                        filterSerializer.deserialize(filters, filtersJson)
+                        search(filters = filters)
+                    }
                 }
             }
             // SY <--
@@ -234,7 +240,8 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
         .map { listing ->
             Pager(PagingConfig(pageSize = 25)) {
                 // SY -->
-                createSourcePagingSource(listing.query ?: "", listing.filters)
+                val pagingSource = createSourcePagingSource(listing.query ?: "", listing.filters)
+                if (hideInLibraryItems) HideInLibraryPagingSource(pagingSource) else pagingSource
                 // SY <--
             }.flow.map { pagingData ->
                 pagingData.map { /* SY --> */(manga, metadata)/* SY <-- */ ->
@@ -271,15 +278,18 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
     // SY <--
 
     fun resetFilters() {
+        userInteracted = true
         val source = source ?: return
         state.update { it.copy(filters = source.getFilterList()) }
     }
 
     fun setListing(listing: Listing) {
+        userInteracted = true
         state.update { it.copy(listing = listing, toolbarQuery = null) }
     }
 
     fun setFilters(filters: FilterList) {
+        userInteracted = true
         state.update {
             it.copy(
                 filters = filters,
@@ -288,6 +298,7 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
     }
 
     fun search(query: String? = null, filters: FilterList? = null) {
+        userInteracted = true
         // SY -->
         if (filters != null && filters !== state.value.filters) {
             state.update { state -> state.copy(filters = filters) }
@@ -308,31 +319,55 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
     }
 
     fun searchGenre(genreName: String) {
+        userInteracted = true
         val defaultFilters = source?.getFilterList() ?: return
         var genreExists = false
+
+        fun apply(filter: SourceModelFilter<*>): Boolean {
+            if (!filter.name.equals(genreName, true)) {
+                // Select/Text filters carry the genre as a value, not as the filter name.
+                when (filter) {
+                    is SourceModelFilter.Select<*> -> {
+                        val index = filter.values.indexOfFirst {
+                            it is String && it.equals(genreName, true)
+                        }
+                        if (index != -1) {
+                            filter.state = index
+                            return true
+                        }
+                    }
+                    else -> {}
+                }
+                return false
+            }
+            when (filter) {
+                is SourceModelFilter.TriState -> filter.state = 1
+                is SourceModelFilter.CheckBox -> filter.state = true
+                is SourceModelFilter.Text -> filter.state = genreName
+                is SourceModelFilter.AutoComplete -> filter.state = listOf(genreName)
+                is SourceModelFilter.Select<*> -> {
+                    val index = filter.values.indexOfFirst {
+                        it is String && it.equals(genreName, true)
+                    }
+                    if (index == -1) return false
+                    filter.state = index
+                }
+                else -> return false
+            }
+            return true
+        }
 
         filter@ for (sourceFilter in defaultFilters) {
             if (sourceFilter is SourceModelFilter.Group<*>) {
                 for (filter in sourceFilter.state) {
-                    if (filter is SourceModelFilter<*> && filter.name.equals(genreName, true)) {
-                        when (filter) {
-                            is SourceModelFilter.TriState -> filter.state = 1
-                            is SourceModelFilter.CheckBox -> filter.state = true
-                            else -> {}
-                        }
+                    if (filter is SourceModelFilter<*> && apply(filter)) {
                         genreExists = true
                         break@filter
                     }
                 }
-            } else if (sourceFilter is SourceModelFilter.Select<*>) {
-                val index = sourceFilter.values.filterIsInstance<String>()
-                    .indexOfFirst { it.equals(genreName, true) }
-
-                if (index != -1) {
-                    sourceFilter.state = index
-                    genreExists = true
-                    break
-                }
+            } else if (apply(sourceFilter)) {
+                genreExists = true
+                break
             }
         }
 
@@ -696,4 +731,34 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
         state.update(block)
     }
     // SY <--
+}
+
+/**
+ * Filters library items inside the paging source, fetching further pages when a
+ * whole page is already in the library, instead of showing "no results".
+ */
+private class HideInLibraryPagingSource(
+    private val delegate: SourcePagingSource,
+) : PagingSource<Long, Pair<tachiyomi.domain.manga.model.Manga, exh.metadata.metadata.RaisedSearchMetadata?>>() {
+    override suspend fun load(
+        params: LoadParams<Long>,
+    ): LoadResult<Long, Pair<tachiyomi.domain.manga.model.Manga, exh.metadata.metadata.RaisedSearchMetadata?>> {
+        var result = delegate.load(params)
+        var pages = 0
+        while (result is LoadResult.Page && pages < 10) {
+            val filtered = result.data.filterNot { it.first.favorite }
+            if (filtered.isNotEmpty() || result.nextKey == null) {
+                return LoadResult.Page(filtered, result.prevKey, result.nextKey)
+            }
+            pages++
+            result = delegate.load(
+                LoadParams.Append(result.nextKey!!, params.loadSize, params.placeholdersEnabled),
+            )
+        }
+        return result
+    }
+
+    override fun getRefreshKey(
+        state: PagingState<Long, Pair<tachiyomi.domain.manga.model.Manga, exh.metadata.metadata.RaisedSearchMetadata?>>,
+    ): Long? = delegate.getRefreshKey(state)
 }

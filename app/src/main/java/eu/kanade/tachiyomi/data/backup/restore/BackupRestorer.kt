@@ -31,7 +31,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.asFlow
-import kotlinx.coroutines.flow.chunked
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -167,6 +168,11 @@ class BackupRestorer(
             }
         }
         // SY <--
+        if (entryCount == 0 && backup.backupCategories.isEmpty() &&
+            backup.backupPreferences.isEmpty() && backup.backupExtensionStores.isEmpty()
+        ) {
+            errors.add(Date() to "Backup contains no restorable entries (empty or sync-only file)")
+        }
 
         // Store source mapping for error messages
         val backupMaps = backup.backupSources
@@ -197,7 +203,7 @@ class BackupRestorer(
             restoreAmount += 1
         }
 
-        coroutineScope {
+        kotlinx.coroutines.supervisorScope {
             val restoreCategoriesJob = if (options.categories) {
                 restoreCategories(backup.backupCategories)
             } else {
@@ -217,7 +223,7 @@ class BackupRestorer(
             if (options.appSettings) {
                 restoreAppPreferences(
                     backup.backupPreferences,
-                    backup.backupCategories.takeIf { options.categories },
+                    backup.backupCategories,
                     restoreCategoriesJob,
                 )
             }
@@ -227,9 +233,10 @@ class BackupRestorer(
             if (options.libraryEntries) {
                 restoreManga(
                     uri,
-                    if (options.categories) backup.backupCategories else emptyList(),
+                    backup.backupCategories,
                     restoreCategoriesJob,
                     /* SY --> */ password, /* SY <-- */
+                    options,
                 )
             }
             if (options.extensionStores) {
@@ -243,11 +250,15 @@ class BackupRestorer(
     // Without a stub, a source that isn't installed has no name for the next backup to write
     private suspend fun restoreSourceNames(backupSources: List<BackupSource>) {
         backupSources
-            .filter { it.name.isNotBlank() }
-            .filter {
-                sourceManager.get(it.sourceId) == null && stubSourceRepository.getStubSource(it.sourceId) == null
+            .filter { it.name.isNotBlank() || it.language.isNotBlank() }
+            .filter { sourceManager.get(it.sourceId) == null }
+            .forEach {
+                stubSourceRepository.upsertStubSource(
+                    it.sourceId,
+                    language = it.language,
+                    name = it.name.ifBlank { it.sourceId.toString() },
+                )
             }
-            .forEach { stubSourceRepository.upsertStubSource(it.sourceId, language = it.language, name = it.name) }
     }
 
     private fun CoroutineScope.restoreCategories(backupCategories: List<BackupCategory>) = launch {
@@ -324,11 +335,11 @@ class BackupRestorer(
         // SY <--
 
         backupMangas
-            .chunked(250)
+            .chunkedByChapters(maxManga = 250, maxChapters = 5000)
             .collect { chunk ->
                 val restoredAsBatch = try {
                     ensureActive()
-                    mangaRestorer.restore(chunk, backupCategories, replacesMangaCategories, replacesTracking, replacesMangaParts)
+                    mangaRestorer.restore(chunk, backupCategories, replacesMangaCategories, options.chapters, options.history, options.tracking, replacesTracking, replacesMangaParts)
                         .forEach { errors.add(Date() to it) }
                     true
                 } catch (e: Exception) {
@@ -344,7 +355,7 @@ class BackupRestorer(
                         ensureActive()
 
                         try {
-                            mangaRestorer.restore(listOf(it), backupCategories, replacesMangaCategories, replacesTracking, replacesMangaParts)
+                            mangaRestorer.restore(listOf(it), backupCategories, replacesMangaCategories, options.chapters, options.history, options.tracking, replacesTracking, replacesMangaParts)
                                 .forEach { warning -> errors.add(Date() to warning) }
                         } catch (e: Exception) {
                             ensureActive()
@@ -444,3 +455,24 @@ class BackupRestorer(
 internal fun restoreReplacesMangaCategories(isSync: Boolean, options: RestoreOptions, requested: Boolean): Boolean =
     isSync && options.categories && requested
 // SY <--
+
+
+/** Chunks bounded by both manga count and total chapter count (DB6-11). */
+private fun Flow<BackupManga>.chunkedByChapters(
+    maxManga: Int,
+    maxChapters: Int,
+): Flow<List<BackupManga>> = flow {
+    val chunk = mutableListOf<BackupManga>()
+    var chapters = 0
+    collect { manga ->
+        val count = manga.chapters.size
+        if (chunk.isNotEmpty() && (chunk.size >= maxManga || chapters + count > maxChapters)) {
+            emit(chunk.toList())
+            chunk.clear()
+            chapters = 0
+        }
+        chunk += manga
+        chapters += count
+    }
+    if (chunk.isNotEmpty()) emit(chunk.toList())
+}

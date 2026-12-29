@@ -115,8 +115,13 @@ class TtlDiskCache(
      */
     @Throws(IOException::class)
     suspend fun put(key: String, write: (OutputStream) -> Unit): File = withContext(dispatcher) {
-        // Before the temporary file exists, as loading deletes those left over
-        mutex.withLock { load() }
+        // Before the temporary file exists, as loading deletes those left over.
+        // Evict expired entries first so a disk full of them cannot fail the write.
+        mutex.withLock {
+            load()
+            settleClock()
+            removeExpired()
+        }
         val name = fileName(key)
         val temp = tempFile(directory, name)
         try {

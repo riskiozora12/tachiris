@@ -83,8 +83,13 @@ class LocalRecommendationsViewModel(
                 .map { it.trim().lowercase() }
                 .filter { it.isNotEmpty() }
                 .distinct()
-            fun weightOf(item: LibraryManga) =
-                sqrt(item.readCount.toDouble()) + sqrt(item.bookmarkCount.toDouble()) * 2.0
+            // Cap both signals at the chapter count: bookmark spam (or a
+            // stale read count) must not dominate genuine reading.
+            fun weightOf(item: LibraryManga): Double {
+                val cap = item.totalChapters.coerceAtLeast(1)
+                return sqrt(item.readCount.coerceAtMost(cap).toDouble()) +
+                    sqrt(item.bookmarkCount.coerceAtMost(cap).toDouble()) * 2.0
+            }
 
             val training = library.filter { it.readCount > 0 || it.bookmarkCount > 0 }
             val genreWeights = mutableMapOf<String, Double>()

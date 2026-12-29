@@ -184,6 +184,9 @@ class UpdatesViewModel(
                     hideExcludedScanlators = it.filterExcludedScanlators,
                     includedCategories = it.filterIncludedCategories,
                     excludedCategories = it.filterExcludedCategories,
+                    // Downloaded is a Kotlin-side filter: fetch headroom so
+                    // it doesn't starve after the SQL limit.
+                    limit = if (it.filterDownloaded != TriState.DISABLED) 5000 else 500,
                 ).distinctUntilChanged()
             },
         downloadCache.changes.pausedWhileUnsubscribed(),

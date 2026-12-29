@@ -44,10 +44,10 @@ data class SyncTriggerOptions(
         )
 
         fun fromBooleanArray(array: BooleanArray) = SyncTriggerOptions(
-            syncOnChapterRead = array[0],
-            syncOnChapterOpen = array[1],
-            syncOnAppStart = array[2],
-            syncOnAppResume = array[3],
+            syncOnChapterRead = array.getOrElse(0) { false },
+            syncOnChapterOpen = array.getOrElse(1) { false },
+            syncOnAppStart = array.getOrElse(2) { false },
+            syncOnAppResume = array.getOrElse(3) { false },
         )
     }
 

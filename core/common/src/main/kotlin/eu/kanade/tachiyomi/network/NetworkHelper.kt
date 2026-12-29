@@ -54,6 +54,27 @@ open /* SY <-- */ class NetworkHelper(
             // Cloudflare retry user agent (API5-05)
             .addNetworkInterceptor(CloudflareRetryGuardInterceptor(::defaultUserAgentProvider))
         // SY <--
+            // Manual Cookie/Authorization headers must not follow redirects
+            // to a different host (OkHttp only strips Authorization itself
+            // for its own redirect handling of that header).
+            .addNetworkInterceptor { chain ->
+                val request = chain.request()
+                val firstHost = request.tag(String::class.java)
+                if (firstHost == null) {
+                    chain.proceed(
+                        request.newBuilder().tag(String::class.java, request.url.host).build(),
+                    )
+                } else if (firstHost != request.url.host) {
+                    chain.proceed(
+                        request.newBuilder()
+                            .removeHeader("Cookie")
+                            .removeHeader("Authorization")
+                            .build(),
+                    )
+                } else {
+                    chain.proceed(request)
+                }
+            }
 
         if (preferences.verboseLogging.get()) {
             val httpLoggingInterceptor = HttpLoggingInterceptor().apply {
@@ -70,6 +91,8 @@ open /* SY <-- */ class NetworkHelper(
             builder.addNetworkInterceptor(httpLoggingInterceptor)
         }
 
+        // F4: DoH covers OkHttp only; Android WebView has no DoH API and
+        // keeps system DNS (disclosed in the setting summary).
         when (preferences.dohProvider.get()) {
             PREF_DOH_CLOUDFLARE -> builder.dohCloudflare()
             PREF_DOH_GOOGLE -> builder.dohGoogle()

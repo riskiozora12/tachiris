@@ -359,7 +359,11 @@ class ExtensionManager(
     private suspend fun fetchExtensions(): ExtensionFetchResult {
         // SY <--
         // SY -->
-        return extensionStoreRepository.fetchExtensions(preferences.disabledExtensionStores.get())
+        // One door for catalog fetches: every caller refreshes the shared
+        // freshness timestamp the tab-visit throttle reads.
+        val extensions = extensionStoreRepository.fetchExtensions(preferences.disabledExtensionStores.get())
+        lastCatalogFetchAt = System.currentTimeMillis()
+        return extensions
         // SY <--
     }
 
@@ -434,7 +438,7 @@ class ExtensionManager(
             preferences.seededOwnExtensionStore.set(true)
             seededAny = true
         }
-        if (seededAny) {
+        if (seededAny && !context.isMeteredNetwork()) {
             findAvailableExtensions(force = true)
         }
     }
@@ -447,6 +451,13 @@ class ExtensionManager(
      */
     private suspend fun applyOwnStoreDefault() {
         if (preferences.ownStoreDefaultApplied.get()) return
+        // Only installs that already seeded built-in stores under the old
+        // default get the one-shot switch. A fresh install or a restore
+        // (stores arrived from backup, seeded flag unset) keeps its choice.
+        if (!preferences.seededExtensionStores.get()) {
+            preferences.ownStoreDefaultApplied.set(true)
+            return
+        }
         fun matchingUrls(indexUrl: String, stores: List<ExtensionStore>): Set<String> {
             // Exact host + owner/repo only: a foreign store carrying the
             // marker in its path must not be switched on as the default.
@@ -615,12 +626,13 @@ class ExtensionManager(
             .map(Extension.Available.Source::lang)
 
         val deviceLanguage = Locale.getDefault().language
-        val defaultLanguages = preferences.enabledLanguages.defaultValue()
         val languagesToEnable = availableLanguages.filter {
             it != deviceLanguage && it.startsWith(deviceLanguage)
         }
 
-        preferences.enabledLanguages.set(defaultLanguages + languagesToEnable)
+        // Union with the current value: a restored/manual choice that
+        // arrived before the first catalog must not be reset to default.
+        preferences.enabledLanguages.set(preferences.enabledLanguages.get() + languagesToEnable)
         subLanguagesEnabledOnFirstRun = true
     }
 

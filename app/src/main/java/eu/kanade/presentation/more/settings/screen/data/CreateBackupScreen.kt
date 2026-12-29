@@ -68,11 +68,16 @@ fun CreateBackupScreen() {
         contract = ActivityResultContracts.CreateDocument("application/*"),
     ) {
         if (it != null) {
-            context.contentResolver.takePersistableUriPermission(
-                it,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    it,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            } catch (e: SecurityException) {
+                // Provider without persistable grants: the temporary grant
+                // still covers the immediate backup job.
+            }
             viewModel.createBackup(context, it)
             navigator.pop()
         }
@@ -94,7 +99,7 @@ fun CreateBackupScreen() {
             onClickAction = {
                 scope.launch {
                     if (!BackupCreateWorker.isManualJobRunning(context)) {
-                        chooseBackupDir.launchOrToast(context, BackupCreator.getFilename())
+                        chooseBackupDir.launchOrToast(context, BackupCreator.getFilename(encrypted = state.password.isNotEmpty()))
                     } else {
                         context.toast(MR.strings.backup_in_progress)
                     }

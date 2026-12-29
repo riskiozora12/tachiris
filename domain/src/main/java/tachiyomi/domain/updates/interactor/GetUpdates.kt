@@ -19,7 +19,7 @@ class GetUpdates(
     suspend fun await(read: Boolean, after: Instant): List<UpdatesWithRelations> {
         // SY -->
         return flow {
-            emit(repository.awaitWithRead(read, after, limit = 500))
+            emit(repository.awaitWithRead(read, after, limit = 2000))
         }
             .catchNPE()
             .first()
@@ -34,10 +34,11 @@ class GetUpdates(
         hideExcludedScanlators: Boolean,
         includedCategories: List<Long>,
         excludedCategories: List<Long>,
+        limit: Long = 500,
     ): Flow<List<UpdatesWithRelations>> {
         return repository.subscribeAll(
             instant,
-            limit = 500,
+            limit = limit,
             unread = unread,
             started = started,
             bookmarked = bookmarked,

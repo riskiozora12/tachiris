@@ -81,14 +81,14 @@ class StatsViewModel(
             val overviewStatData = StatsData.Overview(
                 libraryMangaCount = distinctLibraryManga.size,
                 completedMangaCount = distinctLibraryManga.count {
-                    it.manga.status == MangaStatus.Completed && it.unreadCount == 0L
+                    it.manga.status == MangaStatus.Completed && it.totalChapters > 0 && it.unreadCount == 0L
                 },
                 totalReadDuration = getTotalReadDuration.await(),
             )
 
             val titlesStatData = StatsData.Titles(
                 globalUpdateItemCount = getGlobalUpdateItemCount(libraryManga),
-                startedMangaCount = distinctLibraryManga.count { it.hasStarted },
+                startedMangaCount = distinctLibraryManga.count { it.hasStarted || (it.manga.status == MangaStatus.Completed && it.totalChapters > 0) },
                 localMangaCount = distinctLibraryManga.count { it.manga.isLocal() },
             )
 
@@ -99,7 +99,13 @@ class StatsViewModel(
             )
 
             val trackersStatData = StatsData.Trackers(
-                trackedTitleCount = mangaTrackMap.count { it.value.isNotEmpty() },
+                trackedTitleCount = mangaTrackMap.count { (_, tracks) ->
+                    tracks.any { track ->
+                        // MDList auto-creates UNFOLLOWED rows; they aren't tracking.
+                        !(track.trackerId == TrackerManager.MDLIST &&
+                            track.status == exh.md.utils.FollowStatus.UNFOLLOWED.long)
+                    }
+                },
                 meanScore = meanScore,
                 trackerCount = loggedInTrackers.size,
             )
@@ -121,7 +127,7 @@ class StatsViewModel(
 
     private fun getGlobalUpdateItemCount(libraryManga: List<LibraryManga>): Int {
         val includedCategories = preferences.updateCategories.get().map { it.toLong() } /* SY --> */.toSet()/* SY <-- */
-        val excludedCategories = preferences.updateCategoriesExclude.get().map { it.toLong() } /* SY --> */.toSet()/* SY <-- */
+        val excludedCategories = preferences.updateCategoriesExclude.get().map { it.toLong() }.toSet() - includedCategories // KLIB-NEW-07
         val updateRestrictions = preferences.autoUpdateMangaRestrictions.get()
 
         return libraryManga.filter {
@@ -130,7 +136,8 @@ class StatsViewModel(
             included && !excluded
         }
             .fastCountNot {
-                (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status == MangaStatus.Completed) ||
+                it.manga.updateStrategy == eu.kanade.tachiyomi.source.model.UpdateStrategy.ONLY_FETCH_ONCE ||
+                    (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status == MangaStatus.Completed) ||
                     (MANGA_HAS_UNREAD in updateRestrictions && it.unreadCount != 0L) ||
                     (MANGA_NON_READ in updateRestrictions && it.totalChapters > 0 && !it.hasStarted)
             }

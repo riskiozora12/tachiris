@@ -189,7 +189,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
             // A manual run queued/blocked behind its sync counts too:
             // checking only RUNNING let auto and manual update together.
             if (context.workManager.isPendingOrRunning(WORK_NAME_MANUAL)) {
-                return Result.retry()
+                return if (runAttemptCount >= 5) Result.success() else Result.retry()
             }
             // SY <--
         }
@@ -277,7 +277,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         ) {
             // SY <--
             val includedCategories = libraryPreferences.updateCategories.get().map { it.toLong() } /* SY --> */.toSet()/* SY <-- */
-            val excludedCategories = libraryPreferences.updateCategoriesExclude.get().map { it.toLong() } /* SY --> */.toSet()/* SY <-- */
+            // KLIB-NEW-07: include wins on overlap (dialog shows include)
+            val excludedCategories = libraryPreferences.updateCategoriesExclude.get().map { it.toLong() }.toSet() - includedCategories
 
             libraryManga.filter {
                 val included = includedCategories.isEmpty() || it.categories.intersect(includedCategories).isNotEmpty()
@@ -451,7 +452,11 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                     }
                                 }
                                 // SY <--
+                                var consecutiveFailures = 0
                                 mangaInSource.forEach { libraryManga ->
+                                    // Circuit breaker: a dead source must not burn
+                                    // the whole run manga by manga.
+                                    if (consecutiveFailures >= 5) return@forEach
                                     val manga = libraryManga.manga
                                     ensureActive()
 
@@ -469,6 +474,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                         try {
                                             val newChapters = updateManga(manga, updateDetails, fetchWindow)
                                                 .sortedByDescending { it.sourceOrder }
+                                            consecutiveFailures = 0
 
                                             if (newChapters.isNotEmpty()) {
                                                 val chaptersToDownload = filterChaptersForDownload.await(manga, newChapters)
@@ -497,6 +503,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                                 )
                                                 else -> e.message
                                             }
+                                            consecutiveFailures++
                                             failedUpdates.add(manga to errorMessage)
                                         }
                                     }
@@ -809,8 +816,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                 val request = PeriodicWorkRequestBuilder<LibraryUpdateWorker>(
                     interval.toLong(),
                     TimeUnit.HOURS,
-                    10,
-                    TimeUnit.MINUTES,
+                    1,
+                    TimeUnit.HOURS,
                 )
                     .addTag(TAG)
                     .addTag(WORK_NAME_AUTO)

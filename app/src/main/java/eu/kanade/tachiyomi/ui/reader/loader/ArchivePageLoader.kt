@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,9 +30,7 @@ internal class ArchivePageLoader(
 ) : PageLoader() {
     // SY -->
     private val mutex = Mutex()
-    private val tmpDir = File(context.externalCacheDir, "reader_${reader.archiveHashCode}").also {
-        it.deleteRecursively()
-    }
+    private val tmpDir = File(context.externalCacheDir, "reader_${reader.archiveHashCode}")
 
     init {
         reader.wrongPassword?.let { wrongPassword ->
@@ -111,7 +110,8 @@ internal class ArchivePageLoader(
         super.recycle()
         reader.close()
         // SY -->
-        tmpDir.deleteRecursively()
+        val dir = tmpDir
+        CoroutineScope(Dispatchers.IO).launch { dir.deleteRecursively() }
         // SY <--
     }
 }

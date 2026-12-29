@@ -68,6 +68,9 @@ CREATE INDEX manga_user_favorite_at_index ON manga(user_favorite_at) WHERE user_
 -- >= :since) had no index to use and scanned the whole manga table on every run.
 CREATE INDEX manga_state_chapter_next_update_index ON manga(state_chapter_next_update);
 CREATE INDEX manga_state_last_modified_at_index ON manga(state_last_modified_at);
+CREATE INDEX manga_source_favorite_index ON manga(source_id, user_favorite_at);
+CREATE INDEX manga_syncing_modified_index ON manga(state_is_syncing, state_last_modified_at);
+CREATE INDEX manga_syncing_partial_index ON manga(state_is_syncing) WHERE state_is_syncing = 1;
 
 getMangaById:
 SELECT
@@ -212,9 +215,12 @@ WHERE M.user_favorite_at IS NOT NULL
 AND M.id != :id
 -- A blank title would match every title
 AND (
-    (trim(:remoteTitle) != '' AND lower(M.remote_title) LIKE '%' || lower(:remoteTitle) || '%')
+    (trim(:remoteTitle) != '' AND lower(M.remote_title) LIKE
+        '%' || replace(replace(replace(lower(:remoteTitle), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+        ESCAPE '\')
     OR M.id IN (SELECT manga_id FROM track_dupes)
-);
+)
+LIMIT 50;
 
 getUpcomingManga:
 SELECT
@@ -489,7 +495,25 @@ insertNetworkManga {
         remote_trackers = CASE WHEN :updateDetails THEN excluded.remote_trackers ELSE remote_trackers END,
         remote_stats = CASE WHEN :updateDetails THEN excluded.remote_stats ELSE remote_stats END,
         state_initialized = :updateDetails
-    WHERE user_favorite_at IS NULL;
+    WHERE user_favorite_at IS NULL
+    AND (
+        remote_title IS NOT excluded.remote_title
+        OR remote_cover IS NOT excluded.remote_cover
+        OR remote_memo IS NOT excluded.remote_memo
+        OR state_initialized IS NOT :updateDetails
+        OR (:updateDetails AND (
+            remote_author IS NOT excluded.remote_author
+            OR remote_artist IS NOT excluded.remote_artist
+            OR remote_description IS NOT excluded.remote_description
+            OR remote_genre IS NOT excluded.remote_genre
+            OR remote_status IS NOT excluded.remote_status
+            OR remote_update_strategy IS NOT excluded.remote_update_strategy
+            OR remote_alt_titles IS NOT excluded.remote_alt_titles
+            OR remote_banner IS NOT excluded.remote_banner
+            OR remote_language IS NOT excluded.remote_language
+            OR remote_stats IS NOT excluded.remote_stats
+        ))
+    );
 
     SELECT
         id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
@@ -511,60 +535,30 @@ insertNetworkManga {
 CREATE TRIGGER update_last_modified_at_manga
 AFTER UPDATE ON manga
 FOR EACH ROW
-WHEN new.state_is_syncing = 0 AND old.state_is_syncing = 0
+WHEN new.state_is_syncing = 0
 BEGIN
   UPDATE manga
-  SET state_last_modified_at = strftime('%s', 'now')
+  SET state_last_modified_at = CASE WHEN old.state_is_syncing = 0
+          THEN strftime('%s', 'now') ELSE state_last_modified_at END,
+      state_version = state_version + CASE WHEN (
+          new.remote_url IS NOT old.remote_url OR
+          new.remote_description IS NOT old.remote_description OR
+          new.user_favorite_at IS NOT old.user_favorite_at OR
+          new.user_notes IS NOT old.user_notes OR
+          new.user_reader_flags IS NOT old.user_reader_flags OR
+          new.user_chapter_flags IS NOT old.user_chapter_flags OR
+          new.user_title IS NOT old.user_title OR
+          new.user_author IS NOT old.user_author OR
+          new.user_artist IS NOT old.user_artist OR
+          new.user_thumbnail_url IS NOT old.user_thumbnail_url OR
+          new.user_description IS NOT old.user_description OR
+          new.user_genre IS NOT old.user_genre OR
+          new.user_status IS NOT old.user_status
+      ) THEN 1 ELSE 0 END
   WHERE id = new.id;
 END;
 
-CREATE TRIGGER update_manga_version AFTER UPDATE ON manga
-BEGIN
-    UPDATE manga SET state_version = state_version + 1
-    WHERE id = new.id AND new.state_is_syncing = 0 AND (
-        new.remote_url IS NOT old.remote_url OR
-        new.remote_description IS NOT old.remote_description OR
-        new.user_favorite_at IS NOT old.user_favorite_at OR
-        -- SY -->
-        -- User edits sync by version: without these, notes/custom-info/
-        -- flag changes never reached the other device.
-        new.user_notes IS NOT old.user_notes OR
-        new.user_reader_flags IS NOT old.user_reader_flags OR
-        new.user_chapter_flags IS NOT old.user_chapter_flags OR
-        new.user_title IS NOT old.user_title OR
-        new.user_author IS NOT old.user_author OR
-        new.user_artist IS NOT old.user_artist OR
-        new.user_thumbnail_url IS NOT old.user_thumbnail_url OR
-        new.user_description IS NOT old.user_description OR
-        new.user_genre IS NOT old.user_genre OR
-        new.user_status IS NOT old.user_status
-        -- SY <--
-    );
-END;
 
-getMangasToSync:
-SELECT
-    id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
-    remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
-    user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
-    state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
-    state_cover_last_modified, state_initialized,
-    state_last_modified_at, state_version, state_is_syncing,
-    user_title, user_author, user_artist, user_thumbnail_url, user_description, user_genre, user_status
-FROM manga
-WHERE user_favorite_at IS NOT NULL
-OR id IN (SELECT manga_id FROM library_removal WHERE removed_at >= :removedSince)
--- SY --> P11-101: "include all read entries" must reach the sync upload, not only file backups.
-OR (
-    :includeReadEntries
-    AND user_favorite_at IS NULL
-    AND EXISTS (
-        SELECT 1 FROM chapter
-        WHERE chapter.manga_id = manga.id
-        AND (user_read = 1 OR user_last_page_read != 0)
-    )
-);
--- SY <--
 
 getMangasModifiedSince:
 SELECT

@@ -66,7 +66,7 @@ class DownloadWorker(context: Context, workerParams: WorkerParameters) : Corouti
             return Result.failure()
         }
 
-        if (!downloader.start()) return Result.failure()
+        val ownerToken = downloader.startWithToken() ?: return Result.success()
 
         try {
             setForegroundSafely()
@@ -77,8 +77,9 @@ class DownloadWorker(context: Context, workerParams: WorkerParameters) : Corouti
             }
         } finally {
             // Stopped by WorkManager means already canceled, and taking the lock would then throw instead of stopping
-            if (downloader.isRunning && (networkIssue != null || isStopped)) {
-                withContext(NonCancellable) { downloader.stop(networkIssue) }
+            if (networkIssue != null || isStopped) {
+                // UND-17-02: never stop a newer run started after this worker
+                withContext(NonCancellable) { downloader.stopIfOwner(ownerToken, networkIssue) }
             }
         }
 
@@ -103,7 +104,7 @@ class DownloadWorker(context: Context, workerParams: WorkerParameters) : Corouti
                 .addTag(TAG)
                 .build()
             WorkManager.getInstance(context)
-                .enqueueUniqueWork(TAG, ExistingWorkPolicy.REPLACE, request)
+                .enqueueUniqueWork(TAG, ExistingWorkPolicy.KEEP, request) // UND-17-02: REPLACE killed the new run
         }
 
         fun isRunningFlow(context: Context): Flow<Boolean> {
