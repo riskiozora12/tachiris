@@ -102,7 +102,7 @@ class WebtoonViewer(
     private val tracker = WebtoonPageTracker(
         activity,
         webtoonItems,
-        readerPreferences.readerHideThreshold.get().threshold,
+        { readerPreferences.readerHideThreshold.get().threshold },
     )
 
     // SY -->
@@ -116,6 +116,7 @@ class WebtoonViewer(
 
     init {
         recycler.sidePaddingPercent = simpleLongStrip.page.sidePadding
+        recycler.doubleTapAnimDurationMs = general.doubleTapAnimDuration
         recycler.setItemViewCacheSize(RECYCLER_VIEW_CACHE_SIZE)
         recycler.isVisible = false // Don't let the recycler layout yet
         recycler.layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)

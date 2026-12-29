@@ -186,14 +186,17 @@ class CbzCrypto(private val securityPreferences: SecurityPreferences) {
         }
 
     fun detectCoverImageArchive(stream: InputStream): Boolean {
+        // Dugaan kat8: one read() may return a short chunk; loop to fill.
         val bytes = ByteArray(128)
-        if (stream.markSupported()) {
-            stream.mark(bytes.size)
-            stream.read(bytes, 0, bytes.size).also { stream.reset() }
-        } else {
-            stream.read(bytes, 0, bytes.size)
+        var read = 0
+        if (stream.markSupported()) stream.mark(bytes.size)
+        while (read < bytes.size) {
+            val n = stream.read(bytes, read, bytes.size - read)
+            if (n < 0) break
+            read += n
         }
-        return String(bytes).contains(DEFAULT_COVER_NAME, ignoreCase = true)
+        if (stream.markSupported()) stream.reset()
+        return String(bytes, 0, read).contains(DEFAULT_COVER_NAME, ignoreCase = true)
     }
 }
 

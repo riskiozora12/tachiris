@@ -18,6 +18,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import mihon.data.dalvik.DelegateLastClassLoaderCompat
@@ -61,6 +62,8 @@ internal object ExtensionLoader {
         (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else 0)
 
     private const val PRIVATE_EXTENSION_EXTENSION = "ext"
+
+    private const val EXTENSION_LOAD_TIMEOUT_MS = 30_000L
 
     private fun getPrivateExtensionDir(context: Context) = File(context.filesDir, "exts")
 
@@ -196,20 +199,45 @@ internal object ExtensionLoader {
 
         if (extPkgs.isEmpty()) return emptyList()
 
-        // Load each extension concurrently and wait for completion
+        // Load each extension concurrently and wait for completion. One
+        // extension whose constructor hangs must not hold the gate for
+        // every source: it is abandoned (its thread may stay blocked) and
+        // reported as failed to load.
         return withContext(Dispatchers.IO) {
             extPkgs
-                .map {
+                .map { info ->
                     async {
-                        loadExtensionCatching(
-                            context = context,
-                            extensionInfo = it,
-                            trustExtension = trustExtension,
-                            stores = stores,
-                            enabledContentWarnings = enabledContentWarnings,
-                            applyContentWarningsToInstalled = applyContentWarningsToInstalled,
-                            alreadyLoaded = alreadyLoaded[it.packageInfo.packageName],
-                        )
+                        withTimeoutOrNull(EXTENSION_LOAD_TIMEOUT_MS) {
+                            loadExtensionCatching(
+                                context = context,
+                                extensionInfo = info,
+                                trustExtension = trustExtension,
+                                stores = stores,
+                                enabledContentWarnings = enabledContentWarnings,
+                                applyContentWarningsToInstalled = applyContentWarningsToInstalled,
+                                alreadyLoaded = alreadyLoaded[info.packageInfo.packageName],
+                            )
+                        } ?: run {
+                            val pkgInfo = info.packageInfo
+                            logcat(LogPriority.ERROR) {
+                                "Extension load timed out: ${pkgInfo.packageName}"
+                            }
+                            val signatures = getSignatures(pkgInfo).orEmpty()
+                            Extension.NotLoaded(
+                                name = pkgInfo.packageName,
+                                pkgName = pkgInfo.packageName,
+                                versionName = pkgInfo.versionName.orEmpty(),
+                                versionCode = PackageInfoCompat.getLongVersionCode(pkgInfo),
+                                isShared = info.isShared,
+                                contentWarning = ContentWarning.SAFE,
+                                signatures = signatures,
+                                store = stores.firstOrNull { it.signingKey in signatures },
+                                reason = Extension.NotLoaded.Reason.Failed(
+                                    "Loading timed out",
+                                    "Extension constructor did not finish within ${EXTENSION_LOAD_TIMEOUT_MS / 1000} seconds",
+                                ),
+                            )
+                        }
                     }
                 }
                 .awaitAll()
@@ -539,7 +567,20 @@ internal object ExtensionLoader {
      * @param pkgInfo The package info of the application.
      * @return List SHA256 digest of the signatures
      */
+    // P26-603: SHA-256 of every extension's cert on every pref toggle is waste;
+    // cache per package+version+update-time.
+    private val signatureCache = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
+
     fun getSignatures(pkgInfo: PackageInfo): List<String>? {
+        val cacheKey = pkgInfo.packageName + ":" +
+            androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(pkgInfo) + ":" + pkgInfo.lastUpdateTime
+        signatureCache[cacheKey]?.let { return it }
+        val result = computeSignatures(pkgInfo)
+        if (result != null) signatureCache[cacheKey] = result
+        return result
+    }
+
+    private fun computeSignatures(pkgInfo: PackageInfo): List<String>? {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val signingInfo = pkgInfo.signingInfo
             when {

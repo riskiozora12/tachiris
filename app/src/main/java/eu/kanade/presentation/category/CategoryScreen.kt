@@ -89,7 +89,8 @@ private fun CategoryContent(
         onChangeOrder(item, to.index)
     }
 
-    LaunchedEffect(categories) {
+    // P26-203: also resync when a drag ends, picking up external changes made during it.
+    LaunchedEffect(categories, reorderableState.isAnyItemDragging) {
         if (!reorderableState.isAnyItemDragging) {
             categoriesState.clear()
             categoriesState.addAll(categories)

@@ -95,7 +95,7 @@ class NHentai(
     }
 
     override suspend fun parseIntoMetadata(metadata: NHentaiSearchMetadata, input: Response) {
-        if (nhConfig == null) getNhConfig()
+        ensureNhConfig()
         val jsonResponse = jsonParser.decodeFromString<JsonResponse>(input.body.string())
 
         with(metadata) {
@@ -207,7 +207,10 @@ class NHentai(
     }
 
     override suspend fun getPagePreviewList(manga: SManga, chapters: List<SChapter>, page: Int): PagePreviewPage {
-        if (nhConfig == null) getNhConfig()
+        ensureNhConfig()
+        // One host for the whole list: the list is cached for an hour, and
+        // spreading it over hosts pins a quarter of it to a dead host.
+        val host = thumbServer
         val metadata = fetchOrLoadMetadata(manga) {
             client.newCall(mangaDetailsRequest(manga)).awaitSuccess()
         }
@@ -216,7 +219,7 @@ class NHentai(
             metadata.pageImagePreviewUrls.mapIndexed { index, path ->
                 PagePreviewInfo(
                     index + 1,
-                    imageUrl = "$thumbServer/$path",
+                    imageUrl = "$host/$path",
                     cacheKey = "https://nhentai.net/$path",
                 )
             },
@@ -226,32 +229,59 @@ class NHentai(
     }
 
     var nhConfig: JsonConfig? = null
+    private var nhConfigFetchedAt: Long = 0
+
+    suspend fun ensureNhConfig() {
+        val fresh = nhConfig != null &&
+            System.currentTimeMillis() - nhConfigFetchedAt < NH_CONFIG_TTL_MS
+        if (!fresh) getNhConfig()
+    }
+
     suspend fun getNhConfig() {
         try {
             val response =
                 withContext(Dispatchers.IO) { client.newCall(GET("https://nhentai.net/api/v2/config", headers)).awaitSuccess() }
             val body = response.body.string()
-            nhConfig = jsonParser.decodeFromString<JsonConfig>(body)
+            val decoded = jsonParser.decodeFromString<JsonConfig>(body)
+            // An empty server list would crash every preview; treat it as a
+            // failed fetch and keep the fallback only until the next retry.
+            check(decoded.thumbServers.isNotEmpty() && decoded.imageServers.isNotEmpty())
+            nhConfig = decoded
+            nhConfigFetchedAt = System.currentTimeMillis()
         } catch (_: Exception) {
             nhConfig = JsonConfig(
                 (1..4).map { n -> "https://i$n.nhentai.net" },
                 (1..4).map { n -> "https://t$n.nhentai.net" },
             )
+            // Retry soon instead of pinning the fallback for the process.
+            nhConfigFetchedAt = System.currentTimeMillis() - NH_CONFIG_TTL_MS + NH_CONFIG_RETRY_MS
         }
     }
 
-    val thumbServer
-        get() = nhConfig?.thumbServers?.random()
+    val thumbServer: String
+        get() = nhConfig?.thumbServers?.randomOrNull() ?: "https://t1.nhentai.net"
 
     override suspend fun fetchPreviewImage(page: PagePreviewInfo, cacheControl: CacheControl?): Response {
-        return client.newCachelessCallWithProgress(
-            if (cacheControl != null) {
-                GET(page.imageUrl, cache = cacheControl)
-            } else {
-                GET(page.imageUrl)
-            },
-            page,
-        ).awaitSuccess()
+        // The same path is served by every thumb host; if the host pinned
+        // in the cached preview list is dead, try the others.
+        val path = page.imageUrl.substringAfter(".nhentai.net/", "")
+        val hosts = (nhConfig?.thumbServers.orEmpty() + (1..4).map { "https://t$it.nhentai.net" })
+            .distinct()
+        var lastFailure: Exception? = null
+        for (host in hosts) {
+            val url = if (path.isEmpty()) page.imageUrl else "$host/$path"
+            try {
+                return client.newCachelessCallWithProgress(
+                    if (cacheControl != null) GET(url, cache = cacheControl) else GET(url),
+                    page,
+                ).awaitSuccess()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                lastFailure = e
+                if (path.isEmpty()) break
+            }
+        }
+        throw lastFailure ?: IllegalStateException("No thumbnail host available")
     }
 
     companion object {
@@ -267,6 +297,8 @@ class NHentai(
         private val jsonParser = Json {
             ignoreUnknownKeys = true
         }
+        private const val NH_CONFIG_TTL_MS = 60 * 60 * 1000L
+        private const val NH_CONFIG_RETRY_MS = 5 * 60 * 1000L
         private const val TITLE_PREF = "Display manga title as:"
     }
 }

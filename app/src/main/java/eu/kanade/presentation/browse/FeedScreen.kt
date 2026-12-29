@@ -1,6 +1,7 @@
 package eu.kanade.presentation.browse
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -177,6 +178,11 @@ fun FeedAddDialog(
                 Text(text = stringResource(MR.strings.action_ok))
             }
         },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(MR.strings.action_cancel))
+            }
+        },
     )
 }
 
@@ -213,6 +219,11 @@ fun FeedAddSearchDialog(
                 Text(text = stringResource(MR.strings.action_ok))
             }
         },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(MR.strings.action_cancel))
+            }
+        },
     )
 }
 
@@ -229,7 +240,7 @@ fun <T> RadioSelector(
                 Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .clickable { onSelectOption(index) },
+                    .selectable(selected = selected == index, role = Role.RadioButton) { onSelectOption(index) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected == index, onClick = null)
@@ -257,6 +268,11 @@ fun FeedDeleteConfirmDialog(
         confirmButton = {
             TextButton(onClick = { onClickDeleteConfirm(feed) }) {
                 Text(text = stringResource(MR.strings.action_delete))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(MR.strings.action_cancel))
             }
         },
     )

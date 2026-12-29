@@ -68,13 +68,30 @@ abstract class WebViewInterceptor(
      */
     protected fun prepareWebView(): Boolean {
         if (!WebViewUtil.supportsWebView(context)) {
-            scope.launch(Dispatchers.Main) {
-                context.toast(MR.strings.information_webview_required, Toast.LENGTH_LONG)
+            // P26-306: at most one such toast per process session window.
+            if (claimWebViewToast()) {
+                scope.launch(Dispatchers.Main) {
+                    context.toast(MR.strings.information_webview_required, Toast.LENGTH_LONG)
+                }
             }
             return false
         }
         initWebView
         return true
+    }
+
+    companion object {
+        @Volatile private var lastWebViewToastAt = 0L
+
+        /** P26-306: true at most once per 5 minutes across all WebView interceptors. */
+        fun claimWebViewToast(): Boolean {
+            val now = System.currentTimeMillis()
+            synchronized(this) {
+                if (now - lastWebViewToastAt < 5 * 60 * 1000L) return false
+                lastWebViewToastAt = now
+                return true
+            }
+        }
     }
 
     fun CountDownLatch.awaitFor30Seconds() {

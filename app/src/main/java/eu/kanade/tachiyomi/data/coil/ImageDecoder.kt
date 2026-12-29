@@ -14,6 +14,7 @@ import coil3.decode.Decoder
 import coil3.decode.ImageSource
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
+import coil3.request.allowRgb565
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.util.storage.CbzCrypto
 import kotlinx.coroutines.sync.Semaphore
@@ -116,8 +117,17 @@ class ImageDecoder(
                         dstHeight = options.size.heightPx(options.scale) { dec.height },
                         scale = options.scale,
                     )
+                    val bitmap = dec.decodeToBitmap(null, sampleSize)
+                    // P26-404: honour allowRgb565 (low-RAM) for opaque non-HDR covers.
+                    val finalBitmap = if (options.allowRgb565 && !dec.isHdr && !bitmap.hasAlpha() &&
+                        bitmap.config != Bitmap.Config.RGB_565
+                    ) {
+                        bitmap.copy(Bitmap.Config.RGB_565, false).also { bitmap.recycle() }
+                    } else {
+                        bitmap
+                    }
                     DecodeResult(
-                        image = dec.decodeToBitmap(null, sampleSize).asImage(),
+                        image = finalBitmap.asImage(),
                         isSampled = sampleSize > 1,
                     )
                 }

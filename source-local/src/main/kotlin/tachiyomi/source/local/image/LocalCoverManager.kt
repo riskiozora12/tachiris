@@ -50,6 +50,9 @@ class LocalCoverManager(
             }
     }
 
+    // P26-804: remove an edited local cover so the default can return.
+    fun delete(mangaUrl: String): Boolean = find(mangaUrl)?.delete() == true
+
     fun update(
         manga: SManga,
         inputStream: InputStream,

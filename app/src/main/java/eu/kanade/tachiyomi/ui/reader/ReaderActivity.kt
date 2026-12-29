@@ -122,6 +122,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.Action
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerConfig
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
+import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.openInBrowser
@@ -423,7 +424,17 @@ class ReaderActivity : BaseActivity() {
                     DisplayRefreshHost(hostState = displayRefreshHost)
                 }
 
-                ReaderNavigationOverlay(state = navigationOverlayState)
+                ReaderNavigationOverlay(
+                    state = navigationOverlayState,
+                    // P26-105: overlay must cover the same inset rect as the viewer.
+                    modifier = Modifier.windowInsetsPadding(
+                        when {
+                            !general.fullscreen -> WindowInsets.systemBars
+                            !general.drawUnderCutout -> WindowInsets.displayCutout
+                            else -> WindowInsets(0)
+                        },
+                    ),
+                )
 
                 AppBars(state = state)
             }
@@ -1465,9 +1476,9 @@ class ReaderActivity : BaseActivity() {
         // SY -->
         val currentPageText = if (hasExtraPage) {
             val invertDoublePage = (viewer as? PagerViewer)?.config?.invertDoublePages ?: false
-            if ((resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_LTR) xor
-                invertDoublePage
-            ) {
+            // P26-104: same isLTR formula as the visual merge (PagerPageHolder), not locale direction.
+            val isRtlViewer = viewer is R2LPagerViewer
+            if ((!isRtlViewer) xor invertDoublePage) {
                 "${page.number}-${page.number + 1}"
             } else {
                 "${page.number + 1}-${page.number}"

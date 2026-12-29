@@ -47,7 +47,16 @@ object LibraryExporter {
         withContext(Dispatchers.IO) {
             context.contentResolver.openOutputStream(uri)?.use { outputStream ->
                 val rows = buildList(history.size + 1) {
-                    add(listOf("manga_title", "chapter_number", "read_at", "read_duration_seconds"))
+                    add(
+                        listOf(
+                            "manga_title",
+                            "chapter_number",
+                            "read_at",
+                            "read_duration_seconds",
+                            "manga_id",
+                            "chapter_id",
+                        ),
+                    )
                     history.forEach { entry ->
                         add(
                             listOf(
@@ -70,20 +79,35 @@ object LibraryExporter {
 
     private val escapeRequired = listOf("\r", "\n", "\"", ",")
 
-    private fun generateCsvData(favorites: List<Manga>, options: ExportOptions): String {
-        val columnSize = listOf(
-            options.includeTitle,
-            options.includeAuthor,
-            options.includeArtist,
+    internal fun generateCsvData(favorites: List<Manga>, options: ExportOptions): String {
+        // No columns selected is not an export; the dialog disables Save
+        // too, this keeps the exporter honest for any other caller.
+        require(options.includeTitle || options.includeAuthor || options.includeArtist) {
+            "Select at least one column to export"
+        }
+        val header = buildList {
+            if (options.includeTitle) add("title")
+            if (options.includeAuthor) add("author")
+            if (options.includeArtist) add("artist")
+            // Identity columns always ride along so rows from different
+            // sources with the same title stay distinguishable.
+            add("source_id")
+            add("url")
+        }
+        // Deterministic order: the favorites query has no ORDER BY, so
+        // sort here instead of exporting physical row order.
+        val sorted = favorites.sortedWith(
+            compareBy<Manga> { it.title.lowercase() }.thenBy { it.source }.thenBy { it.url },
         )
-            .count { it }
-
-        val rows = buildList(favorites.size) {
-            favorites.forEach { manga ->
-                buildList(columnSize) {
+        val rows = buildList(sorted.size + 1) {
+            add(header)
+            sorted.forEach { manga ->
+                buildList {
                     if (options.includeTitle) add(manga.title)
                     if (options.includeAuthor) add(manga.author)
                     if (options.includeArtist) add(manga.artist)
+                    add(manga.source.toString())
+                    add(manga.url)
                 }
                     .let(::add)
             }

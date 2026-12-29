@@ -32,8 +32,9 @@ class UpdatesSettingsViewModel(
         }
         when (category.id) {
             in includedCategories.get() -> {
-                includedCategories.getAndSet { it - category.id }
+                // P26-706: add to excluded first so no neutral (all-categories) intermediate is emitted.
                 excludedCategories.getAndSet { it + category.id }
+                includedCategories.getAndSet { it - category.id }
             }
 
             in excludedCategories.get() -> excludedCategories.getAndSet { it - category.id }

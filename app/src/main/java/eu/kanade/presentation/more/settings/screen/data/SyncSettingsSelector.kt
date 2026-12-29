@@ -50,6 +50,7 @@ fun SyncSettingsSelector() {
             actionLabel = stringResource(MR.strings.action_save),
             actionEnabled = true,
             onClickAction = {
+                model.save()
                 navigator.pop()
             },
         ) {
@@ -93,15 +94,29 @@ class SyncSettingsSelectorModel(
     val syncPreferences: SyncPreferences,
 ) : ViewModel() {
 
-    val state: StateFlow<State>
-        field = MutableStateFlow(State(syncOptionsToBackupOptions(syncPreferences.getSyncSettings())))
+    private val initialOptions = syncOptionsToBackupOptions(syncPreferences.getSyncSettings())
 
+    val state: StateFlow<State>
+        field = MutableStateFlow(State(initialOptions))
+
+    // Toggles only edit local state; nothing is stored until Save, so Back
+    // really cancels.
     fun toggle(setter: (BackupOptions, Boolean) -> BackupOptions, enabled: Boolean) {
-        state.update {
-            val updatedOptions = setter(it.options, enabled)
-            syncPreferences.setSyncSettings(backupOptionsToSyncOptions(updatedOptions))
-            it.copy(options = updatedOptions)
+        state.update { it.copy(options = setter(it.options, enabled)) }
+    }
+
+    fun save() {
+        // Apply only what this screen changed onto the current preferences,
+        // so an option changed elsewhere while the screen was open (for
+        // example by a sync restore) is not overwritten from a stale copy.
+        var merged = syncOptionsToBackupOptions(syncPreferences.getSyncSettings())
+        val edited = state.value.options
+        (BackupOptions.libraryOptions + BackupOptions.settingsOptions).forEach { option ->
+            if (option.getter(edited) != option.getter(initialOptions)) {
+                merged = option.setter(merged, option.getter(edited))
+            }
         }
+        syncPreferences.setSyncSettings(backupOptionsToSyncOptions(merged))
     }
 
     @Immutable

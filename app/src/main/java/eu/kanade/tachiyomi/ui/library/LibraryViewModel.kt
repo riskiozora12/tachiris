@@ -1330,26 +1330,23 @@ class LibraryViewModel(
             }
 
             LibraryGroup.BY_SOURCE -> {
-                val sources: List<Long>
-                groupBy { item ->
-                    item.libraryManga.manga.source
-                }.also {
-                    sources = it.keys
-                        .map {
-                            sourceManager.getOrStub(it)
-                        }
-                        .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.ifBlank { it.id.toString() } })
-                        .map { it.id }
-                }.mapKeys {
+                // P26-605: one getOrStub per source + O(1) order lookup.
+                val grouped = groupBy { item -> item.libraryManga.manga.source }
+                val sourcesById = grouped.keys.associateWith { sourceManager.getOrStub(it) }
+                val orderBySourceId = sourcesById.values
+                    .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.ifBlank { it.id.toString() } })
+                    .mapIndexed { index, source -> source.id to index.toLong() }
+                    .toMap()
+                grouped.mapKeys {
                     Category(
                         id = it.key,
                         name = if (it.key == LocalSource.ID) {
                             context.stringResource(MR.strings.local_source)
                         } else {
-                            val source = sourceManager.getOrStub(it.key)
+                            val source = sourcesById.getValue(it.key)
                             source.name.ifBlank { source.id.toString() }
                         },
-                        order = sources.indexOf(it.key).takeUnless { it == -1 }?.toLong() ?: Long.MAX_VALUE,
+                        order = orderBySourceId[it.key] ?: Long.MAX_VALUE,
                         flags = 0,
                     )
                 }

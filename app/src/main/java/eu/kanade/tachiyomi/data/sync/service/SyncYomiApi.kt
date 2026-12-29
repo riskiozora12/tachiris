@@ -14,6 +14,7 @@ import kotlinx.serialization.protobuf.ProtoBuf
 import logcat.LogPriority
 import logcat.logcat
 import okhttp3.Headers
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.apache.http.HttpStatus
@@ -44,6 +45,13 @@ private val CLIENT_HEADER_NAMES = setOf(
     "X-App-Name",
     "X-App-Version",
     "Content-Encoding",
+    // Preconditions and framing headers the client or OkHttp sets itself;
+    // an extra copy would be sent twice and could defeat the ETag guard.
+    "If-Match",
+    "If-None-Match",
+    "Content-Type",
+    "Content-Length",
+    "Host",
 )
 private const val CLIENT_HEADER_PREFIX = "X-Sync-"
 
@@ -53,7 +61,7 @@ internal fun syncAppVersion(versionName: String, previewRevision: String?): Stri
     previewRevision?.let { "r$it" } ?: versionName
 
 private val CAPABILITIES_CALL_TIMEOUT = 60.seconds
-private val EVENT_CALL_TIMEOUT = 10.seconds
+private val EVENT_CALL_TIMEOUT = 3.seconds
 private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
 internal data class ServerCapabilities(
@@ -76,11 +84,14 @@ private val capabilitiesJson = Json { ignoreUnknownKeys = true }
 
 private fun capabilitiesOf(body: String?): ServerCapabilities {
     val unknown = ServerCapabilities(v2 = true, items = false)
+    // An old v2 server answers with an empty body; a non-empty body that is
+    // not JSON is a proxy/login page in front of something else, and
+    // treating it as v2 would cache a wrong answer for a day.
     if (body.isNullOrBlank()) return unknown
     val listed = try {
         capabilitiesJson.decodeFromString(CapabilitiesBody.serializer(), body)
     } catch (_: IllegalArgumentException) {
-        return unknown
+        throw SyncYomiException("The sync server address did not answer as a sync server. Check the host in the sync settings.")
     }
     return ServerCapabilities(
         v2 = true,
@@ -222,9 +233,10 @@ internal class SyncYomiApi(
 
         return MergeAnswer(
             backup = protoBuf.decodeFromByteArray(Backup.serializer(), answer.body),
-            cursor = answer.headers["X-Sync-Cursor"]?.toLongOrNull() ?: throw SyncYomiException("Missing X-Sync-Cursor"),
-            changed = answer.headers["X-Sync-Changed"]?.toBoolean() ?: true,
-            fullRequested = answer.headers["X-Sync-Full-Requested"]?.toBoolean() ?: false,
+            cursor = answer.headers["X-Sync-Cursor"]?.toLongOrNull()?.takeIf { it >= 0 }
+                ?: throw SyncYomiException("Missing X-Sync-Cursor"),
+            changed = parseSyncBooleanHeader(answer.headers["X-Sync-Changed"], default = true),
+            fullRequested = parseSyncBooleanHeader(answer.headers["X-Sync-Full-Requested"], default = false),
         )
     }
 
@@ -271,4 +283,36 @@ internal class SyncYomiApi(
         }
         return headers
     }
+}
+
+/**
+ * A header value this client does not recognise must not silently read as
+ * false: for "changed" that would skip a restore and settle the cursor past
+ * it. Unknown values fall back to the safe default for that header.
+ */
+internal fun parseSyncBooleanHeader(value: String?, default: Boolean): Boolean =
+    when (value?.trim()?.lowercase()) {
+        null, "" -> default
+        "true", "1", "yes" -> true
+        "false", "0", "no" -> false
+        else -> default
+    }
+
+/**
+ * Returns a user-facing problem with [host], or null when it is usable.
+ * A path prefix is allowed for reverse proxies; query, fragment and
+ * userinfo are not, since request paths are appended to the host.
+ */
+internal fun syncHostProblem(host: String): String? {
+    val trimmed = host.trim().trimEnd('/')
+    if (trimmed.isEmpty()) return "Enter the sync server address, for example https://sync.example.com."
+    val url = trimmed.toHttpUrlOrNull()
+        ?: return "The sync server address must start with http:// or https:// and name a host."
+    if (url.username.isNotEmpty() || url.password.isNotEmpty()) {
+        return "The sync server address must not contain a user name or password."
+    }
+    if (url.query != null || url.fragment != null) {
+        return "The sync server address must not contain a query or fragment."
+    }
+    return null
 }

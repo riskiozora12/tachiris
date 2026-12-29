@@ -49,6 +49,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -524,6 +525,6 @@ private fun Download.pagesProgressFlow() = pagesFlow.flatMapLatest { pages ->
                     downloadedPages = states.count { (status, _) -> status == Page.State.Ready },
                     totalProgress = states.sumOf { (_, progress) -> progress },
                 )
-            }
+            }.distinctUntilChanged() // dugaan kat6: don't re-emit identical progress
     }
 }

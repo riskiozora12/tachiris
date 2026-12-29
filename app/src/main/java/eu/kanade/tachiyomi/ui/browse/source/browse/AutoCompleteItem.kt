@@ -37,7 +37,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
+import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 
 /**
@@ -96,7 +98,7 @@ fun AutoCompleteItem(
         ) {
             state.forEach {
                 InputChip(
-                    selected = false,
+                    selected = true,
                     onClick = {
                         onChange(state - it)
                     },
@@ -109,7 +111,10 @@ fun AutoCompleteItem(
                         )
                     },
                     trailingIcon = {
-                        Icon(MaterialSymbols.Rounded.Close, contentDescription = it)
+                        Icon(
+                            MaterialSymbols.Rounded.Close,
+                            contentDescription = stringResource(MR.strings.action_delete) + ": " + it,
+                        )
                     },
                     colors = InputChipDefaults.inputChipColors(
                         containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),

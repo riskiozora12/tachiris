@@ -604,7 +604,11 @@ class MangaViewModel(
             }
             // SY -->
             if (updateChapters) {
-                getPagePreviews(manga, sourceManager.getOrStub(manga.source), refresh = true)
+                // Re-read the manga: metadata sources build previews from
+                // the memo, and the snapshot from before the update would
+                // serve (and re-cache) the old list.
+                val freshManga = getMangaAndChapters.awaitManga(manga.id)
+                getPagePreviews(freshManga, sourceManager.getOrStub(freshManga.source), refresh = true)
             }
             // SY <--
         } catch (_: CancellationException) {
@@ -985,8 +989,11 @@ class MangaViewModel(
     }
 
     // SY -->
+    private var pagePreviewsJob: kotlinx.coroutines.Job? = null
+
     private fun getPagePreviews(manga: Manga, source: Source, refresh: Boolean = false) {
-        viewModelScope.launch(Dispatchers.IO) {
+        pagePreviewsJob?.cancel()
+        pagePreviewsJob = viewModelScope.launch(Dispatchers.IO) {
             when (val result = getPagePreviews.await(manga, source, 1, refresh)) {
                 is GetPagePreviews.Result.Error -> pagePreviewsState.value = PagePreviewState.Error(result.error)
                 is GetPagePreviews.Result.Success ->

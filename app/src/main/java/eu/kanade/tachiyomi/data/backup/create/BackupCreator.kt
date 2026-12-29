@@ -93,16 +93,13 @@ class BackupCreator(
         // SY <--
         try {
             val dir = if (isAutoBackup) UniFile.fromUri(context, uri) else null
-            file = if (isAutoBackup) {
-                // Create new file to place backup. Older backups are only pruned
-                // after the new one is written and validated (see below), so a
-                // failed backup never leaves fewer backups than before.
-                dir?.createFile(getFilename())
-            } else {
-                UniFile.fromUri(context, uri)
-            }
+            // The auto-backup destination is only created once the backup
+            // is written and validated below: creating it up front left an
+            // empty file with a final name behind whenever the process died
+            // mid-encode, and that empty file then took a retention slot.
+            file = if (isAutoBackup) null else UniFile.fromUri(context, uri)
 
-            if (file == null || !file.isFile) {
+            if (!isAutoBackup && (file == null || !file.isFile)) {
                 throw IllegalStateException(context.stringResource(MR.strings.create_backup_file_error))
             }
 

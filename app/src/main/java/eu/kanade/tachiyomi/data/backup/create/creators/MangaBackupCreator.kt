@@ -104,7 +104,10 @@ class MangaBackupCreator(
 
             mangaObject.excludedScanlators = excludedScanlatorsByMangaId[manga.id].orEmpty()
 
-            if (options.chapters) {
+            // History rows point at chapter URLs; without the chapters a
+            // restore into an empty database drops every history row, so
+            // chapters ride along whenever history is on.
+            if (options.chapters || options.history) {
                 mangaObject.chapters = chapters.map { it.toBackupChapter() }
             }
 

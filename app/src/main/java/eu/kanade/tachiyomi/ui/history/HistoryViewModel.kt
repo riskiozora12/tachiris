@@ -212,7 +212,10 @@ class HistoryViewModel(
         if (manga.favorite) return
 
         viewModelScope.launch {
-            updateManga.awaitUpdateFavorite(manga.id, true)
+            // P26-702: bind trackers only after the favorite is actually saved.
+            if (updateManga.awaitUpdateFavorite(manga.id, true)) {
+                appScope.launch { addTracks.bindEnhancedTrackers(manga, sourceManager.getOrStub(manga.source)) }
+            }
         }
     }
 
@@ -259,11 +262,14 @@ class HistoryViewModel(
                     if (existingIds.isEmpty()) moveMangaToCategory(manga.id, null)
                 }
 
-                // Choose a category
-                else -> showChangeCategoryDialog(manga)
+                // Choose a category: P26-702 bind happens on confirm, not on
+                // showing (or cancelling) the dialog.
+                else -> {
+                    showChangeCategoryDialog(manga)
+                    return@launch
+                }
             }
 
-            // Sync with tracking services if applicable
             appScope.launch { addTracks.bindEnhancedTrackers(manga, sourceManager.getOrStub(manga.source)) }
         }
     }

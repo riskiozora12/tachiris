@@ -19,6 +19,7 @@ import com.google.api.services.drive.DriveScopes
 import com.google.api.services.drive.model.File
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.sync.SyncPreferences
+import eu.kanade.tachiyomi.data.sync.SyncNotifier
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.track.OAuthPendingFlowStore
 import eu.kanade.tachiyomi.data.track.OAuthPendingFlows
@@ -46,7 +47,13 @@ import java.io.PipedOutputStream
 /**
  * SY-specific file
  */
-class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: SyncPreferences, private val protoBuf: ProtoBuf) : SyncService(
+class GoogleDriveSyncService(
+    context: Context,
+    json: Json,
+    syncPreferences: SyncPreferences,
+    private val protoBuf: ProtoBuf,
+    private val notifier: SyncNotifier? = null,
+) : SyncService(
     context,
     json,
     syncPreferences,
@@ -98,7 +105,11 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, "SyncService") { "Error syncing: ${e.message}" }
+            notifier?.showSyncError(e.message)
+            // Carrying the failure lets the caller classify a transient
+            // network error as retryable instead of giving up silently.
             return SyncResult(null, changed = false, protocolV2 = false, failure = e)
         }
     }

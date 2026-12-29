@@ -1,6 +1,7 @@
 package eu.kanade.presentation.more.settings.screen
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -493,6 +494,7 @@ data object SettingsSecurityScreen : SearchableSettings {
 
             title = { Text(text = stringResource(SYMR.strings.cbz_archive_password)) },
             text = {
+                Column {
                 TextField(
                     value = password,
                     onValueChange = { password = it },
@@ -535,12 +537,26 @@ data object SettingsSecurityScreen : SearchableSettings {
                         PasswordVisualTransformation()
                     },
                 )
+                TextField(
+                    value = confirmPassword,
+                    onValueChange = { confirmPassword = it },
+                    maxLines = 1,
+                    label = { Text(text = stringResource(MR.strings.password)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    visualTransformation = if (passwordVisibility) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                )
+                }
             },
             properties = DialogProperties(
                 usePlatformDefaultWidth = true,
             ),
             confirmButton = {
                 TextButton(
+                    enabled = password.isNotEmpty() && password == confirmPassword,
                     onClick = {
                         onReturnPassword(password)
                     },

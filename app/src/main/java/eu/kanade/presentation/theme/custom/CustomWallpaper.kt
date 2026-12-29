@@ -51,8 +51,12 @@ fun CustomWallpaperBackground(
     photoFocalX: Int = 50,
     photoFocalY: Int = 50,
     modifier: Modifier = Modifier,
+    baseColor: Color = Color.Black,
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    // An opaque base under everything: with a low photo opacity and no
+    // overlay, the light window background used to wash out the text of
+    // every (dark) custom theme.
+    Box(modifier = modifier.fillMaxSize().background(baseColor)) {
         if (photoEnabled) {
             val bitmap = remember(photoVersion) { loadPhoto(context) }
             if (bitmap != null) {

@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.sync
 
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import exh.source.MERGED_SOURCE_ID
@@ -37,6 +38,7 @@ class SyncChapterActions(
     private val downloadPreferences: DownloadPreferences,
     private val filterChaptersForDownload: FilterChaptersForDownload,
     private val sourceManager: SourceManager,
+    private val syncPreferences: SyncPreferences,
 ) {
 
     /**
@@ -60,15 +62,23 @@ class SyncChapterActions(
             }
     }
 
-    /** Deletes and downloads chapters by comparing the applied sync against [snapshot]'s [before]. */
+    /**
+     * Deletes and downloads chapters by comparing the applied sync against
+     * [snapshot]'s [before]. Work that fails (or a process death mid-apply)
+     * stays in [SyncPreferences.pendingSyncChapterActions] and is retried by
+     * the next sync instead of being settled away unseen.
+     */
     suspend fun apply(before: Map<Long, Map<Long, Boolean>>) {
-        if (before.isEmpty()) return
+        val pending = decodePendingChapterActions(syncPreferences.pendingSyncChapterActions.get())
+        val work = pending + before
+        if (work.isEmpty()) return
+        syncPreferences.pendingSyncChapterActions.set(encodePendingChapterActions(work))
 
         val removeAfterMarkedAsRead = downloadPreferences.removeAfterMarkedAsRead.get()
         val removeAfterReadSlots = downloadPreferences.removeAfterReadSlots.get()
         val mergeEntriesByChild = mangaMergeRepository.getAllEntries().groupBy { it.mangaId }
 
-        before.forEach { (mangaId, readBefore) ->
+        work.forEach { (mangaId, readBefore) ->
             try {
                 val chapters = chapterRepository.getChapterByMangaId(mangaId)
                 val manga = mangaRepository.getMangaById(mangaId)
@@ -81,7 +91,8 @@ class SyncChapterActions(
                 )
                 // deleted directly rather than through the pending queue, which the reader holds until it closes
                 val source = sourceManager.get(manga.source)
-                if (toDelete.isNotEmpty() && source != null) {
+                if (toDelete.isNotEmpty()) {
+                    check(source != null) { "Source ${manga.source} is not installed yet" }
                     downloadManager.deleteChapters(toDelete, manga, source)
                 }
 
@@ -90,9 +101,11 @@ class SyncChapterActions(
                     val toDownload = chaptersToDownload(manga, added, mergeEntriesByChild[mangaId].orEmpty())
                     if (toDownload.isNotEmpty()) downloadManager.downloadChapters(manga, toDownload)
                 }
+                val remaining = decodePendingChapterActions(syncPreferences.pendingSyncChapterActions.get()) - mangaId
+                syncPreferences.pendingSyncChapterActions.set(encodePendingChapterActions(remaining))
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                logcat(LogPriority.ERROR, e) { "Failed to apply download rules to synced manga $mangaId" }
+                logcat(LogPriority.ERROR, e) { "Failed to apply download rules to synced manga $mangaId; will retry next sync" }
             }
         }
     }
@@ -148,3 +161,24 @@ internal fun syncReadChaptersToDelete(
         .mapNotNull { readingOrder.getOrNull(positionById.getValue(it.id) - removeAfterReadSlots) }
         .filter { it.read }
 }
+
+/** One entry per manga: "mangaId:chapterId=1,chapterId=0" (1 = read before the sync). */
+internal fun encodePendingChapterActions(work: Map<Long, Map<Long, Boolean>>): Set<String> =
+    work.map { (mangaId, readBefore) ->
+        mangaId.toString() + ":" + readBefore.entries.joinToString(",") { (chapterId, read) ->
+            "$chapterId=${if (read) 1 else 0}"
+        }
+    }.toSet()
+
+internal fun decodePendingChapterActions(entries: Set<String>): Map<Long, Map<Long, Boolean>> =
+    entries.mapNotNull { entry ->
+        val mangaId = entry.substringBefore(':').toLongOrNull() ?: return@mapNotNull null
+        val readBefore = entry.substringAfter(':', "")
+            .split(',')
+            .mapNotNull { pair ->
+                val chapterId = pair.substringBefore('=').toLongOrNull() ?: return@mapNotNull null
+                chapterId to (pair.substringAfter('=', "0") == "1")
+            }
+            .toMap()
+        mangaId to readBefore
+    }.toMap()

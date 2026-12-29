@@ -106,6 +106,12 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
         graph.inject(this)
         // SY <--
 
+        // A periodic job scheduled before sync was turned off must not build
+        // a full backup (and drop tombstones) just to fail at the end.
+        if (!syncPreferences.isSyncEnabled()) {
+            return Result.success()
+        }
+
         val automatic = tags.contains(TAG_AUTO)
         if (automatic) {
             if (!context.isOnline()) {
@@ -188,7 +194,7 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
             val signature = if (interval > 0) "${interval}m|10m|connected" else ""
             if (!PeriodicScheduleGuard.shouldEnqueue(lastSchedule, signature, force)) return
 
-            if (interval > 0) {
+            if (interval > 0 && syncPreferences.isSyncEnabled()) {
                 val request = PeriodicWorkRequestBuilder<SyncDataJob>(
                     interval.toLong(),
                     TimeUnit.MINUTES,

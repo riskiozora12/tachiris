@@ -19,6 +19,7 @@ fun MigrationProgressDialog(
 ) {
     AlertDialog(
         onDismissRequest = {},
+        title = { Text(text = stringResource(MR.strings.label_migration)) },
         confirmButton = {
             TextButton(onClick = exitMigration) {
                 Text(text = stringResource(MR.strings.migrationListScreen_progressDialog_cancelLabel))

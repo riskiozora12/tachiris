@@ -38,6 +38,7 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.source.local.isLocal
 import tachiyomi.i18n.MR
 import tachiyomi.source.local.image.LocalCoverManager
 import kotlin.time.Duration.Companion.seconds
@@ -64,7 +65,23 @@ class MangaCoverViewModel(
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
-    fun hasCustomCover(): Boolean = coverCache.hasCustomCover(mangaId)
+    fun hasCustomCover(): Boolean =
+        coverCache.hasCustomCover(mangaId) ||
+            // P26-804: an edited local cover counts too.
+            state.value?.let { it.isLocal() && coverManager.find(it.url) != null } == true
+
+    /**
+     * The host only exists while the cover dialog is open; a message queued
+     * after it closes would surface stale on the next open, and several
+     * operations would queue back to back. Dismiss the current one and
+     * give up waiting after a few seconds.
+     */
+    private suspend fun showCoverSnackbar(message: String, withDismissAction: Boolean = false) {
+        snackbarHostState.currentSnackbarData?.dismiss()
+        kotlinx.coroutines.withTimeoutOrNull(4_000) {
+            snackbarHostState.showSnackbar(message, withDismissAction = withDismissAction)
+        }
+    }
 
     fun saveCover(context: Context) {
         viewModelScope.launch {
@@ -78,7 +95,7 @@ class MangaCoverViewModel(
                 )
             } catch (e: Throwable) {
                 logcat(LogPriority.ERROR, e)
-                snackbarHostState.showSnackbar(
+                showCoverSnackbar(
                     context.stringResource(MR.strings.error_saving_cover),
                     withDismissAction = true,
                 )
@@ -95,7 +112,7 @@ class MangaCoverViewModel(
                 }
             } catch (e: Throwable) {
                 logcat(LogPriority.ERROR, e)
-                snackbarHostState.showSnackbar(
+                showCoverSnackbar(
                     context.stringResource(MR.strings.error_sharing_cover),
                     withDismissAction = true,
                 )
@@ -157,6 +174,7 @@ class MangaCoverViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 coverCache.deleteCustomCover(mangaId)
+                state.value?.takeIf { it.isLocal() }?.let { coverManager.delete(it.url) } // P26-804
                 updateManga.awaitUpdateCoverLastModified(mangaId)
                 notifyCoverUpdated(context)
             } catch (e: Exception) {
@@ -167,7 +185,7 @@ class MangaCoverViewModel(
 
     fun addToLibraryWarning(context: Context) {
         viewModelScope.launch {
-            snackbarHostState.showSnackbar(
+            showCoverSnackbar(
                 context.stringResource(MR.strings.notification_first_add_to_library),
                 withDismissAction = true,
             )
@@ -176,7 +194,7 @@ class MangaCoverViewModel(
 
     private fun notifyCoverUpdated(context: Context) {
         viewModelScope.launch {
-            snackbarHostState.showSnackbar(
+            showCoverSnackbar(
                 context.stringResource(MR.strings.cover_updated),
                 withDismissAction = true,
             )
@@ -185,7 +203,7 @@ class MangaCoverViewModel(
 
     private fun notifyFailedCoverUpdate(context: Context, e: Throwable) {
         viewModelScope.launch {
-            snackbarHostState.showSnackbar(
+            showCoverSnackbar(
                 context.stringResource(MR.strings.notification_cover_update_failed),
                 withDismissAction = true,
             )

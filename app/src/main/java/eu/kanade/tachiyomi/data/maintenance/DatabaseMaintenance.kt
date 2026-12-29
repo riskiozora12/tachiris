@@ -91,7 +91,8 @@ class DatabaseMaintenance(
         }
 
         // R2 — old reading history (tombstones queued by the repository when deliverable)
-        val historyTrimmed = if (maintenancePreferences.trimHistory.get()) {
+        // D26-702: a foreign backup's <=0 days must not wipe all history.
+        val historyTrimmed = if (maintenancePreferences.trimHistory.get() && maintenancePreferences.trimHistoryDays.get() > 0) {
             val cutoffMs = epochMillis() - maintenancePreferences.trimHistoryDays.get().days.inWholeMilliseconds
             runCatching { historyRepository.deleteOldHistory(cutoffMs, historyTombstones.removalTimeMsToQueueOrNull()) }
                 .onFailure { logcat(LogPriority.ERROR, it) { "Maintenance: history trim failed" } }
@@ -101,7 +102,7 @@ class DatabaseMaintenance(
         }
 
         // R3 — stale, data-free non-library manga (rows + blobs + chapters via FK cascade)
-        val mangaRemoved = if (maintenancePreferences.trimNonLibraryManga.get()) {
+        val mangaRemoved = if (maintenancePreferences.trimNonLibraryManga.get() && maintenancePreferences.trimNonLibraryMangaDays.get() > 0) {
             val cutoffSeconds = epochSeconds() - maintenancePreferences.trimNonLibraryMangaDays.get().days.inWholeSeconds
             val cutoffMs = epochMillis() - maintenancePreferences.trimNonLibraryMangaDays.get().days.inWholeMilliseconds
             runCatching {

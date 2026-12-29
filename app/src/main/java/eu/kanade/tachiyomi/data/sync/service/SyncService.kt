@@ -98,25 +98,42 @@ abstract class SyncService(
      * @return The JSON string containing the merged sync data.
      */
     protected fun mergeSyncData(localSyncData: SyncData, remoteSyncData: SyncData): SyncData {
-        val mergedCategoriesList =
-            mergeCategoriesLists(localSyncData.backup?.backupCategories, remoteSyncData.backup?.backupCategories)
+        // A part the user turned off means "do not touch it": the merged
+        // result carries the remote copy of that part as-is, so pushing it
+        // back cannot erase it for every other device (P24-SYNC-01).
+        val settings = syncPreferences.getSyncSettings()
+        val local = localSyncData.backup
+        val remote = remoteSyncData.backup
 
-        val mergedMangaList = mergeMangaLists(
-            localSyncData.backup?.backupManga,
-            remoteSyncData.backup?.backupManga,
-            localSyncData.backup?.backupCategories ?: emptyList(),
-            remoteSyncData.backup?.backupCategories ?: emptyList(),
-            mergedCategoriesList,
-        )
+        val mergedCategoriesList = if (settings.categories) {
+            mergeCategoriesLists(local?.backupCategories, remote?.backupCategories)
+        } else {
+            remote?.backupCategories ?: emptyList()
+        }
 
-        val mergedSourcesList =
-            mergeSourcesLists(localSyncData.backup?.backupSources, remoteSyncData.backup?.backupSources)
-        val mergedPreferencesList =
-            mergePreferencesLists(localSyncData.backup?.backupPreferences, remoteSyncData.backup?.backupPreferences)
-        val mergedSourcePreferencesList = mergeSourcePreferencesLists(
-            localSyncData.backup?.backupSourcePreferences,
-            remoteSyncData.backup?.backupSourcePreferences,
-        )
+        val mergedMangaList = if (settings.libraryEntries) {
+            mergeMangaLists(
+                local?.backupManga,
+                remote?.backupManga,
+                local?.backupCategories ?: emptyList(),
+                remote?.backupCategories ?: emptyList(),
+                mergedCategoriesList,
+            )
+        } else {
+            // Remote manga keep their category orders; remap them only when
+            // categories themselves were merged into a different order space.
+            val remoteManga = remote?.backupManga ?: emptyList()
+            if (settings.categories) {
+                val remoteByOrder = (remote?.backupCategories ?: emptyList()).associateBy { it.order }
+                val mergedByName = mergedCategoriesList.associateBy { it.name }
+                remoteManga.forEach { manga ->
+                    manga.categories = manga.categories.mapNotNull { order ->
+                        remoteByOrder[order]?.let { mergedByName[it.name]?.order }
+                    }
+                }
+            }
+            remoteManga
+        }
 
         val mergedSavedSearchesList = mergeSavedSearchesLists(
             localSyncData.backup?.backupSavedSearches,
@@ -139,15 +156,21 @@ abstract class SyncService(
         )
         // SY <--
 
-        // Create the merged Backup object
         val mergedBackup = Backup(
             backupManga = mergedMangaList,
             backupCategories = mergedCategoriesList,
             backupSources = mergedSourcesList,
             backupPreferences = mergedPreferencesList,
             backupSourcePreferences = mergedSourcePreferencesList,
-
+            backupExtensionStores = if (settings.extensionStores) {
+                local?.backupExtensionStores ?: emptyList()
+            } else {
+                remote?.backupExtensionStores ?: emptyList()
+            },
             backupSavedSearches = mergedSavedSearchesList,
+            // The sync upload never carries feeds, so the remote copy is
+            // the only one there is; dropping it would erase it.
+            backupFeeds = remote?.backupFeeds ?: emptyList(),
             backupSourceCategories = mergedSourceCategoriesList,
             // SY -->
             backupExtensionStores = mergedExtensionStoresList,
@@ -155,7 +178,6 @@ abstract class SyncService(
             // SY <--
         )
 
-        // Create the merged SData object
         return SyncData(
             deviceId = syncPreferences.uniqueDeviceID(),
             backup = mergedBackup,
@@ -235,7 +257,16 @@ abstract class SyncService(
             when {
                 local != null && remote == null -> {
                     if (lastSyncTime == 0L || local.lastModifiedAt > lastSyncTime) {
-                        updateCategories(local, localCategoriesMapByOrder)
+                        if (syncOptions.categories) {
+                            updateCategories(local, localCategoriesMapByOrder)
+                        } else {
+                            // Local orders mean nothing in the remote category
+                            // space; map by name, drop what has no match.
+                            val remoteByName = mergedCategories.associateBy { it.name }
+                            local.categories = local.categories.mapNotNull { order ->
+                                localCategoriesMapByOrder[order]?.let { remoteByName[it.name]?.order }
+                            }
+                        }
                         local
                     } else {
                         logcat(LogPriority.DEBUG, logTag) { "Dropping local manga deleted on remote: ${local.title}." }
@@ -244,7 +275,7 @@ abstract class SyncService(
                 }
                 local == null && remote != null -> {
                     if (lastSyncTime == 0L || remote.lastModifiedAt > lastSyncTime) {
-                        updateCategories(remote, remoteCategoriesMapByOrder)
+                        if (syncOptions.categories) updateCategories(remote, remoteCategoriesMapByOrder)
                         remote
                     } else {
                         logcat(LogPriority.DEBUG, logTag) { "Dropping deleted remote manga: ${remote.title}." }

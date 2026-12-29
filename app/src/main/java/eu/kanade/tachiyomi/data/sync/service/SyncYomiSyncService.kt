@@ -14,8 +14,10 @@ import eu.kanade.tachiyomi.data.sync.withoutDeletedSourceCategories
 import eu.kanade.tachiyomi.util.system.isPreviewBuildType
 import exh.syDebugVersion
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -188,7 +190,10 @@ class SyncYomiSyncService(
         val remote = answer.backup
         val cursor = answer.cursor
         val changed = answer.changed
-        val fullRequested = answer.fullRequested
+        // A cursor that went backwards (server restored from an old backup)
+        // cannot be trusted for deltas; heal with a full sync next time.
+        val cursorWentBackwards = !full && cursor < syncPreferences.syncCursor.get()
+        val fullRequested = answer.fullRequested || cursorWentBackwards
 
         syncPreferences.recordUnappliedMergeAnswer(cursor)
         // Only drop the uids we actually sent; a category deleted during the request stays pending.
@@ -293,20 +298,37 @@ class SyncYomiSyncService(
         }
     }
 
-    private suspend fun reportSyncEvent(event: SyncEventStatus, message: String? = null) {
-        withContext(NonCancellable) {
+    /**
+     * Telemetry for the user's own server; never on the sync's critical
+     * path. A slow event endpoint must not delay the sync or make it
+     * uncancellable, and the message is a fixed label, never a raw error
+     * that can carry a response preview or the server address.
+     */
+    private fun reportSyncEvent(event: SyncEventStatus, message: String? = null) {
+        val safeMessage = message?.let { syncEventMessage(it) }
+        eventScope.launch {
             try {
                 val bodyObj = SyncEvent(
                     event = event,
                     deviceId = syncPreferences.uniqueDeviceID(),
                     deviceName = Build.MODEL,
-                    message = message,
+                    message = safeMessage,
                 )
-
                 api.postEvent(json.encodeToString(SyncEvent.serializer(), bodyObj))
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR) { "Failed to report sync event: ${e.message}" }
             }
         }
     }
+
+    private companion object {
+        val eventScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    }
+}
+
+/** Only fixed labels reach the server; anything else becomes its kind. */
+internal fun syncEventMessage(message: String): String = when {
+    message == "Failed to push sync data" || message == "OutOfMemoryError" -> message
+    message.startsWith("Server answered ") -> message.take(24)
+    else -> "Sync failed"
 }

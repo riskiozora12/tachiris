@@ -45,6 +45,17 @@ fun TachiyomiTheme(
     val context = LocalContext.current
     val uiPreferences = remember { context.appGraph.uiPreferences }
     // SY -->
+    // Built-in theme previews never read the custom-theme preferences:
+    // collecting them in every preview recomposed the whole row on each
+    // wallpaper slider tick.
+    if (appTheme != null) {
+        BaseTachiyomiTheme(
+            appTheme = appTheme,
+            isAmoled = amoled ?: uiPreferences.themeDarkAmoled.get(),
+            content = content,
+        )
+        return
+    }
     // A downloaded theme only overrides the real app (appTheme == null);
     // built-in theme previews keep showing the built-in palette untouched.
     // Observed live, so toggling a theme applies without an activity recreate.

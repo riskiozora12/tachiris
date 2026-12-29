@@ -126,6 +126,9 @@ class UpdatesQuery(
                         ON ME.manga_id = chapter.manga_id
                     JOIN merge AS MG
                         ON MG.manga_id = ME.merge_id
+                    -- P26-701: date filter before dedup, so a newer copy isn't
+                    -- hidden by an older higher-priority one.
+                    WHERE chapter.remote_date_upload > :after
                 )
                 SELECT *
                 FROM (
@@ -291,6 +294,7 @@ class UpdatesQuery(
             9 + includedCategories.size + includedCategories.size + excludedCategories.size + excludedCategories.size,
             binders = {
                 var parameterIndex = 0
+                bindLong(parameterIndex++, InstantColumnAdapter.encode(after)) // merged_base
                 bindLong(parameterIndex++, InstantColumnAdapter.encode(after))
                 bindLong(parameterIndex++, System.currentTimeMillis() + 86_400_000L)
                 bindBoolean(parameterIndex++, read)

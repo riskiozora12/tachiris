@@ -991,6 +991,8 @@ class MainActivity : BaseActivity() {
         // One shot per process: recreations and back-outs must not auto-resume again.
         if (didInstantResume || isBenchmarkBuildType) return
         didInstantResume = true
+        val startedAt = System.currentTimeMillis()
+        val startRoutes = navigator?.routes?.toList()
         try {
             // The switch (Reader settings; also restored like any user setting).
             if (!readerPreferences.instantResume.get()) return
@@ -1021,6 +1023,13 @@ class MainActivity : BaseActivity() {
 
                 withContext(Dispatchers.Main) {
                     if (isFinishing || isDestroyed) return@withContext
+                    // The user already went somewhere, or validation took so
+                    // long that resuming now would hijack the screen.
+                    if (System.currentTimeMillis() - startedAt > INSTANT_RESUME_MAX_DELAY_MS) return@withContext
+                    val routesNow = navigator?.routes?.toList()
+                    if (startRoutes != null && routesNow != null && routesNow != startRoutes) {
+                        return@withContext
+                    }
                     logcat(LogPriority.INFO) {
                         "Instant resume: manga ${snapshot.mangaId} chapter ${snapshot.chapterId} page ${snapshot.page}"
                     }
@@ -1045,6 +1054,7 @@ class MainActivity : BaseActivity() {
     // SY <--
 
     companion object {
+        private const val INSTANT_RESUME_MAX_DELAY_MS = 3_000L
         const val INTENT_SEARCH = "eu.kanade.tachiyomi.SEARCH"
         private const val EXTRA_RELAUNCHED_NON_ROOT = "relaunched_non_root"
         const val INTENT_SEARCH_QUERY = "query"

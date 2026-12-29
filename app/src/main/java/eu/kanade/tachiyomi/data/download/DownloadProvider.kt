@@ -453,18 +453,18 @@ class DownloadProvider(
         val booleanPairPermutation = listOf(false to false, false to true, true to false, true to true)
         val othersChapterDirNames = booleanPairPermutation
             .map { (disallowNonAsciiFilenames, enableChapterNameHash) ->
-                parts.dirName(disallowNonAsciiFilenames, enableChapterNameHash)
+                parts.dirName(disallowNonAsciiFilenames, enableChapterNameHash, hashLength = 6)
             }
         val splitChapterDirNames = booleanPairPermutation
             .map { (disallowNonAsciiFilenames, enableChapterNameHash) ->
-                parts.splitDirName(disallowNonAsciiFilenames, enableChapterNameHash, sanitizeScanlator = true)
+                parts.splitDirName(disallowNonAsciiFilenames, enableChapterNameHash, sanitizeScanlator = true, hashLength = 6)
             }
 
         // Scanlators weren't sanitized for a while. One with a "/" nested its folder, so it was never found anyway.
         val scanlator = parts.chapterScanlator
         val unsanitizedScanlatorChapterDirNames = if (scanlator != null && '/' !in scanlator) {
             booleanPairPermutation.map { (disallowNonAsciiFilenames, enableChapterNameHash) ->
-                parts.splitDirName(disallowNonAsciiFilenames, enableChapterNameHash, sanitizeScanlator = false)
+                parts.splitDirName(disallowNonAsciiFilenames, enableChapterNameHash, sanitizeScanlator = false, hashLength = 6)
             }
         } else {
             emptyList()
@@ -537,7 +537,8 @@ private class ChapterDirNameParts(chapterName: String, chapterScanlator: String?
     /** Chapters without a scanlator store it as empty, while downloaded folders were named from a missing one. */
     val chapterScanlator = chapterScanlator?.ifBlank { null }
 
-    private val hashSuffix by lazy(LazyThreadSafetyMode.NONE) { "_${md5(chapterUrl).take(6)}" }
+    // P26-803: 12 hex (48-bit); 6-hex names remain findable via legacy variants.
+    private fun hashSuffix(length: Int) = "_${md5(chapterUrl).take(length)}"
 
     private val sanitizedScanlator by lazy(LazyThreadSafetyMode.NONE) {
         chapterScanlator?.let { DiskUtil.buildValidFilename(it) }
@@ -547,25 +548,24 @@ private class ChapterDirNameParts(chapterName: String, chapterScanlator: String?
 
     private val validChapterNames = arrayOfNulls<String>(2)
 
-    fun dirName(disallowNonAscii: Boolean, enableHash: Boolean): String {
+    fun dirName(disallowNonAscii: Boolean, enableHash: Boolean, hashLength: Int = 12): String {
         val index = if (disallowNonAscii) 1 else 0
         val dirName = validDirNames[index]
             // The scanlator and the name are made valid together, as every version before 0.21.0 did
             ?: DiskUtil.buildValidFilename(
                 if (chapterScanlator.isNullOrBlank()) chapterName else "${chapterScanlator}_$chapterName",
-                // Subtract 7 bytes for hash and underscore, 4 bytes for .cbz
-                DiskUtil.MAX_FILE_NAME_BYTES - 11,
+                DiskUtil.MAX_FILE_NAME_BYTES - (hashLength + 5),
                 disallowNonAscii,
             )
                 .also { validDirNames[index] = it }
-        return if (enableHash) dirName + hashSuffix else dirName
+        return if (enableHash) dirName + hashSuffix(hashLength) else dirName
     }
 
     /**
      * The name 0.21.0 and 0.21.1 gave a chapter, which made only the chapter name valid and so differs for names
      * starting with a space or dot, long names, and non-ASCII scanlators.
      */
-    fun splitDirName(disallowNonAscii: Boolean, enableHash: Boolean, sanitizeScanlator: Boolean): String {
+    fun splitDirName(disallowNonAscii: Boolean, enableHash: Boolean, sanitizeScanlator: Boolean, hashLength: Int = 12): String {
         return buildString {
             if (!chapterScanlator.isNullOrBlank()) {
                 // A "/" in the scanlator would otherwise nest the chapter in a folder of its own
@@ -573,7 +573,7 @@ private class ChapterDirNameParts(chapterName: String, chapterScanlator: String?
                 append("_")
             }
             append(validChapterName(disallowNonAscii))
-            if (enableHash) append(hashSuffix)
+            if (enableHash) append(hashSuffix(hashLength))
         }
     }
 

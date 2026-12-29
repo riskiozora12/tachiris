@@ -118,7 +118,7 @@ class SyncManager(
             }
 
             SyncService.GOOGLE_DRIVE -> {
-                GoogleDriveSyncService(context, json, syncPreferences, protoBuf)
+                GoogleDriveSyncService(context, json, syncPreferences, protoBuf, notifier)
             }
 
             else -> {
@@ -258,6 +258,24 @@ class SyncManager(
             // SY <--
         }
 
+        // Deletions run only once the answer is accepted: on a first sync or
+        // an empty remote they must not delete local entries.
+        if (!nothingNew && remoteBackup.deletions.isNotEmpty()) {
+            val library = LocalLibrary(
+                mangaRepository,
+                chapterRepository,
+                historyRepository,
+                categoryRepository,
+                sourceCategoryRepository,
+            )
+            applyDeletions(deletionPlan(remoteBackup.deletions), library, syncOptions)
+        }
+
+        if (nothingNew) {
+            // Download rules an earlier sync could not finish are still owed.
+            runCatching { chapterActions.apply(emptyMap()) }
+                .onFailure { if (it is CancellationException) throw it }
+        }
         val outcome = if (nothingNew) {
             // nothing changed
             logcat(LogPriority.DEBUG) { "Skip restore, nothing new on the remote" }

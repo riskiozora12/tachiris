@@ -1,6 +1,9 @@
 package eu.kanade.domain.manga.interactor
 
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.withPermit
 import eu.kanade.domain.chapter.model.toSChapter
 import eu.kanade.domain.manga.model.PagePreview
 import eu.kanade.domain.manga.model.toSManga
@@ -132,6 +135,32 @@ class GetPagePreviews(
             Result.Error(e)
         }
     }
+
+    private suspend fun entryPreviews(
+        entryMangaId: Long,
+        entryChapters: List<tachiyomi.domain.chapter.model.Chapter>,
+        page: Int,
+        refresh: Boolean,
+    ): EntryPreviews? {
+        val entryManga = getManga.await(entryMangaId) ?: return null
+        val previewSource = sourceManager.getOrStub(entryManga.source)
+            .getMainSource<PagePreviewSource>() ?: return null
+        val chapters = entryChapters.sortedByDescending { it.sourceOrder }
+        val chapterIds = chapters.map { it.id }
+        val cached = if (refresh) null else pagePreviewCache.getPageList(entryManga, chapterIds, page)
+        // The total page count belongs to the gallery, not to a page, so a cached page
+        // can rule the entry out of later pages without fetching them
+        val pageCount = cached?.pagePreviewPages
+            ?: if (page > 1) {
+                pagePreviewCache.getPageList(entryManga, chapterIds, 1)?.pagePreviewPages
+            } else {
+                null
+            }
+        if (pageCount != null && page > pageCount) return null
+        val pagePreviews = cached
+            ?: previewSource.getPagePreviewList(entryManga.toSManga(), chapters.map { it.toSChapter() }, page)
+                .also { pagePreviewCache.putPageList(entryManga, chapterIds, it) }
+        EntryPreviews(previewSource.id, pagePreviews, chapters.minByOrNull { it.sourceOrder }?.url)    }
 
     private data class EntryPreviews(
         val sourceId: Long,

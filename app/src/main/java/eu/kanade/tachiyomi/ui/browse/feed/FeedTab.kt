@@ -23,6 +23,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Sort
 import mihon.icons.materialsymbols.rounded.Add
 import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.Refresh
 import tachiyomi.domain.source.interactor.GetRemoteManga
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
@@ -49,6 +50,11 @@ fun feedTab(viewModel: FeedViewModel): TabContent {
             )
         } else {
             listOf(
+                AppBar.Action(
+                    title = stringResource(MR.strings.action_webview_refresh),
+                    icon = MaterialSymbols.Rounded.Refresh,
+                    onClick = { viewModel.forceRefresh() },
+                ),
                 AppBar.Action(
                     title = stringResource(MR.strings.action_add),
                     icon = MaterialSymbols.Rounded.Add,

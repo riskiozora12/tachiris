@@ -19,7 +19,7 @@ import javax.crypto.spec.SecretKeySpec
  * Optional password encryption for a whole backup file. The plain backup
  * (gzip protobuf) is wrapped as:
  *
- *   magic "TACHIRUST-ENC" | version 1 | iterations (int32 BE) |
+ *   magic "TACHIRUST-ENC" | version | iterations (int32 BE) |
  *   salt length | salt | iv length | iv | AES-256-GCM ciphertext+tag
  *
  * The key is PBKDF2-HmacSHA256 over the password with a random salt; the
@@ -30,7 +30,12 @@ import javax.crypto.spec.SecretKeySpec
 object BackupEncryption {
 
     private val MAGIC = "TACHIRUST-ENC".toByteArray(Charsets.US_ASCII)
-    private const val VERSION: Byte = 1
+    // Version 2 derives the key from the password's UTF-8 bytes with our
+    // own PBKDF2: PBEKeySpec's char-to-byte conversion differs between
+    // providers, so a non-ASCII password could fail on another device.
+    // Version 1 files still decrypt through PBEKeySpec.
+    private const val VERSION: Byte = 2
+    private const val LEGACY_VERSION: Byte = 1
     private const val ITERATIONS = 210_000
     private const val SALT_BYTES = 16
     private const val IV_BYTES = 12
@@ -49,7 +54,7 @@ object BackupEncryption {
             read += count
         }
         if (read < head.size) return false
-        return head.copyOf(MAGIC.size).contentEquals(MAGIC) && head[MAGIC.size] == VERSION
+        return head.copyOf(MAGIC.size).contentEquals(MAGIC) && head[MAGIC.size] in LEGACY_VERSION..VERSION
     }
 
     fun encrypt(input: InputStream, output: OutputStream, password: CharArray) {
@@ -104,14 +109,15 @@ object BackupEncryption {
     fun decryptingInputStream(input: InputStream, password: CharArray): InputStream {
         val header = ByteArray(MAGIC.size + 1 + 4)
         readFully(input, header)
-        if (!header.copyOf(MAGIC.size).contentEquals(MAGIC) || header[MAGIC.size] != VERSION) {
+        val version = header[MAGIC.size]
+        if (!header.copyOf(MAGIC.size).contentEquals(MAGIC) || version !in LEGACY_VERSION..VERSION) {
             throw IOException("Not an encrypted backup file")
         }
         val iterations = header.readInt(MAGIC.size + 1)
         val salt = ByteArray(readLength(input)).also { readFully(input, it) }
         val iv = ByteArray(readLength(input)).also { readFully(input, it) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
-            init(Cipher.DECRYPT_MODE, deriveKey(password, salt, iterations), GCMParameterSpec(TAG_BITS, iv))
+            init(Cipher.DECRYPT_MODE, deriveKey(password, salt, iterations, version), GCMParameterSpec(TAG_BITS, iv))
         }
         return object : InputStream() {
             private var plain = ByteArray(0)
@@ -171,14 +177,56 @@ object BackupEncryption {
         return error
     }
 
-    private fun deriveKey(password: CharArray, salt: ByteArray, iterations: Int): SecretKeySpec {
-        val spec = PBEKeySpec(password, salt, iterations, KEY_BITS)
-        try {
-            val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-            return SecretKeySpec(key, "AES")
-        } finally {
-            spec.clearPassword()
+    private fun deriveKey(
+        password: CharArray,
+        salt: ByteArray,
+        iterations: Int,
+        version: Byte = VERSION,
+    ): SecretKeySpec {
+        if (version == LEGACY_VERSION) {
+            val spec = PBEKeySpec(password, salt, iterations, KEY_BITS)
+            try {
+                val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+                return SecretKeySpec(key, "AES")
+            } finally {
+                spec.clearPassword()
+            }
         }
+        val passwordBytes = String(password).toByteArray(Charsets.UTF_8)
+        try {
+            return SecretKeySpec(pbkdf2HmacSha256(passwordBytes, salt, iterations, KEY_BITS / 8), "AES")
+        } finally {
+            passwordBytes.fill(0)
+        }
+    }
+
+    /** PBKDF2-HmacSHA256 over raw bytes, so the result is provider-independent. */
+    internal fun pbkdf2HmacSha256(
+        password: ByteArray,
+        salt: ByteArray,
+        iterations: Int,
+        keyBytes: Int,
+    ): ByteArray {
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(password, "HmacSHA256"))
+        val result = ByteArray(keyBytes)
+        var offset = 0
+        var block = 1
+        while (offset < keyBytes) {
+            mac.update(salt)
+            mac.update(byteArrayOf((block ushr 24).toByte(), (block ushr 16).toByte(), (block ushr 8).toByte(), block.toByte()))
+            var u = mac.doFinal()
+            val t = u.copyOf()
+            repeat(iterations - 1) {
+                u = mac.doFinal(u)
+                for (i in t.indices) t[i] = (t[i].toInt() xor u[i].toInt()).toByte()
+            }
+            val take = minOf(t.size, keyBytes - offset)
+            t.copyInto(result, offset, 0, take)
+            offset += take
+            block++
+        }
+        return result
     }
 
     private fun readLength(input: InputStream): Int {

@@ -19,7 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.toMutableStateList
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,16 +48,12 @@ fun <T> TriStateListDialog(
     onDismissRequest: () -> Unit,
     onValueChanged: (newIncluded: List<T>, newExcluded: List<T>) -> Unit,
 ) {
-    val selected = remember {
-        items
-            .map {
-                when (it) {
-                    in initialChecked -> State.CHECKED
-                    in initialInversed -> State.INVERSED
-                    else -> State.UNCHECKED
-                }
-            }
-            .toMutableStateList()
+    // P26-201: keyed by item, not position; the live list may grow/shrink while open.
+    val selected = remember { mutableStateMapOf<T, State>() }
+    fun stateOf(item: T): State = selected[item] ?: when (item) {
+        in initialChecked -> State.CHECKED
+        in initialInversed -> State.INVERSED
+        else -> State.UNCHECKED
     }
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -74,13 +70,13 @@ fun <T> TriStateListDialog(
                 Box {
                     val listState = rememberLazyListState()
                     LazyColumn(state = listState) {
-                        itemsIndexed(items = items) { index, item ->
-                            val state = selected[index]
+                        itemsIndexed(items = items) { _, item ->
+                            val state = stateOf(item)
                             Row(
                                 modifier = Modifier
                                     .clip(MaterialTheme.shapes.small)
                                     .clickable {
-                                        selected[index] = when (state) {
+                                        selected[item] = when (state) {
                                             State.UNCHECKED -> State.CHECKED
                                             State.CHECKED -> State.INVERSED
                                             State.INVERSED -> State.UNCHECKED
@@ -128,12 +124,8 @@ fun <T> TriStateListDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val included = items.mapIndexedNotNull { index, category ->
-                        if (selected[index] == State.CHECKED) category else null
-                    }
-                    val excluded = items.mapIndexedNotNull { index, category ->
-                        if (selected[index] == State.INVERSED) category else null
-                    }
+                    val included = items.filter { stateOf(it) == State.CHECKED }
+                    val excluded = items.filter { stateOf(it) == State.INVERSED }
                     onValueChanged(included, excluded)
                 },
             ) {

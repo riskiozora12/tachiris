@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.sync.service
 
 import eu.kanade.tachiyomi.data.sync.PendingMangaDeletion
+import eu.kanade.tachiyomi.data.sync.PendingSourceCategoryDeletion
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -93,4 +94,17 @@ class DeletionRequestTest {
         chapterUrl = chapterUrl,
         removedAtMs = removedAtMs,
     )
+
+    @Test
+    fun `an undated source category tombstone sends no minted time`() {
+        val items = deletionItems(
+            chapters = emptyList(),
+            manga = emptyList(),
+            history = emptyList(),
+            sourceCategories = listOf(PendingSourceCategoryDeletion(uid = 9, atSeconds = null)),
+            nowSeconds = 1_700_000_000,
+        )
+
+        assertNull(items.single().actionTimeSeconds)
+    }
 }

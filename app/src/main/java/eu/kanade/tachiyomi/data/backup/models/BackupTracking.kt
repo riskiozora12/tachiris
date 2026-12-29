@@ -34,6 +34,13 @@ data class BackupTracking(
     @ProtoNumber(11) var finishedReadingDate: Long = 0,
     @ProtoNumber(12) var private: Boolean = false,
     @ProtoNumber(100) var mediaId: Long = 0,
+    // SY -->
+    // Exact copies of the float fields above: a score like 8.55 does not
+    // survive Float32, so new backups carry the Double and old ones fall
+    // back to the float.
+    @ProtoNumber(101) var lastChapterReadDouble: Double? = null,
+    @ProtoNumber(102) var scoreDouble: Double? = null,
+    // SY <--
 ) {
 
     @Suppress("DEPRECATION")
@@ -49,9 +56,9 @@ data class BackupTracking(
             },
             libraryId = this@BackupTracking.libraryId,
             title = this@BackupTracking.title,
-            lastChapterRead = this@BackupTracking.lastChapterRead.toDouble(),
+            lastChapterRead = this@BackupTracking.lastChapterReadDouble ?: this@BackupTracking.lastChapterRead.toDouble(),
             totalChapters = this@BackupTracking.totalChapters.toLong(),
-            score = this@BackupTracking.score.toDouble(),
+            score = this@BackupTracking.scoreDouble ?: this@BackupTracking.score.toDouble(),
             status = this@BackupTracking.status.toLong(),
             startDate = this@BackupTracking.startedReadingDate.toInstantOrNull(),
             finishDate = this@BackupTracking.finishedReadingDate.toInstantOrNull(),
@@ -70,6 +77,8 @@ fun Track.toBackupTracking() = BackupTracking(
     lastChapterRead = lastChapterRead.toFloat(),
     totalChapters = totalChapters.toInt(),
     score = score.toFloat(),
+    lastChapterReadDouble = lastChapterRead,
+    scoreDouble = score,
     status = status.toInt(),
     startedReadingDate = startDate.toEpochMillisOrZero(),
     finishedReadingDate = finishDate.toEpochMillisOrZero(),

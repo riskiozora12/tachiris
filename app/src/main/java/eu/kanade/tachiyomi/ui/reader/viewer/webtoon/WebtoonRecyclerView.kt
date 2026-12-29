@@ -59,6 +59,9 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 
     var doubleTapZoom = true
 
+    // P26-107: honoured by zoom()/snap-back instead of a fixed 200ms.
+    var doubleTapAnimDurationMs: Int = ANIMATOR_DURATION_TIME
+
     var tapListener: ((MotionEvent) -> Unit)? = null
     var longTapListener: ((MotionEvent) -> Boolean)? = null
 
@@ -195,7 +198,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
             setScaleRate(currentScale)
         }
         animatorSet.playTogether(translationXAnimator, translationYAnimator, scaleAnimator)
-        animatorSet.duration = ANIMATOR_DURATION_TIME.toLong()
+        animatorSet.duration = doubleTapAnimDurationMs.coerceAtLeast(0).toLong()
         animatorSet.interpolator = DecelerateInterpolator()
         animatorSet.start()
         animatorSet.doOnEnd {

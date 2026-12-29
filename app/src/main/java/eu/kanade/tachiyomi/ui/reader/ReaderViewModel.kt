@@ -126,6 +126,7 @@ import tachiyomi.source.local.image.LocalCoverManager
 import tachiyomi.source.local.isLocal
 import java.util.Locale
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -864,6 +865,7 @@ class ReaderViewModel(
         chapterPageIndex = pageIndex
         // SY -->
         chapterPageChapterId = readerChapter.chapter.id
+        lastReadActivityTime = Clock.System.now()
         // SY <--
 
         if (/* SY --> */isIncognitoFor(readerChapter.chapter.mangaId)/* SY <-- */ || page.status is Page.State.Error) return
@@ -1011,8 +1013,25 @@ class ReaderViewModel(
         // SY <--
     }
 
+    private var readCheckpointJob: kotlinx.coroutines.Job? = null
+    private var lastReadActivityTime: kotlin.time.Instant? = null
+
     fun restartReadTimer() {
         chapterReadStartTime = Clock.System.now()
+        lastReadActivityTime = chapterReadStartTime
+        readCheckpointJob?.cancel()
+        // Checkpoint while reading: a process death in the foreground
+        // (crash, OOM, battery) otherwise loses the whole session's
+        // duration and read-at, however long it was.
+        readCheckpointJob = viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(READ_CHECKPOINT_MS)
+                if (chapterReadStartTime == null) break
+                updateHistory()
+                chapterReadStartTime = Clock.System.now()
+                snapshotInstantResume()
+            }
+        }
     }
 
     /**
@@ -1851,3 +1870,6 @@ class ReaderViewModel(
 }
 
 private val PROGRESS_SAVE_DELAY = 2.seconds
+
+private const val READ_CHECKPOINT_MS = 30_000L
+private const val READ_IDLE_CAP_MS = 5 * 60 * 1000L

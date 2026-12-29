@@ -13,7 +13,7 @@ import kotlin.math.abs
 class WebtoonPageTracker(
     private val activity: ReaderActivity,
     private val items: WebtoonItems,
-    private val hideThreshold: Int,
+    private val hideThreshold: () -> Int,
 ) {
 
     /**
@@ -43,9 +43,18 @@ class WebtoonPageTracker(
      * Called when the list scrolled by [dy] pixels, leaving the items from [firstVisible] to [lastEndVisible] on
      * screen.
      */
+    // P26-103: accumulate distance since the menu showed; per-event dy depends on refresh rate.
+    private var accumulatedDy = 0f
+
     fun onScrolledBy(dy: Float, firstVisible: Int, lastEndVisible: Int) {
-        if (abs(dy) > hideThreshold && activity.viewModel.state.value.menuVisible) {
-            activity.hideMenu()
+        if (activity.viewModel.state.value.menuVisible) {
+            accumulatedDy += dy
+            if (abs(accumulatedDy) > hideThreshold()) {
+                activity.hideMenu()
+                accumulatedDy = 0f
+            }
+        } else {
+            accumulatedDy = 0f
         }
 
         if (dy < 0) {

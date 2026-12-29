@@ -1713,9 +1713,12 @@ open class WebGpuViewer(
                         }
                         installedPage.animate(firstDuration, release) {
                             withContext(animationDispatcher) {
+                                // D-P26-2 (kat4): a corrupt later frame stops the animation, not the app.
                                 val f = ahead?.also { ahead = null } ?: if (dec.hasNext) {
                                     val started = SystemClock.uptimeMillis()
-                                    dec.decodeNext().also {
+                                    runCatching { dec.decodeNext() }
+                                        .onFailure { logcat(LogPriority.WARN, it) { "Animation frame decode failed" } }
+                                        .getOrNull()?.also {
                                         logcat(LogPriority.DEBUG) {
                                             "Decoded frame ${it.index} of $name in " +
                                                 "${SystemClock.uptimeMillis() - started} ms"
@@ -1761,7 +1764,14 @@ open class WebGpuViewer(
         page.x = fromX
         page.y = fromY
         page.scale = fromScale
-        page.animateTo(targetX = toX, targetY = toY, targetScale = toScale)
+        // D-P26-2: never animate to the -1 sentinel / a non-finite or negative scale.
+        if (toScale.isFinite() && toScale > 0f && toX.isFinite() && toY.isFinite()) {
+            page.animateTo(targetX = toX, targetY = toY, targetScale = toScale)
+        } else {
+            page.x = toX.takeIf { it.isFinite() } ?: fromX
+            page.y = toY.takeIf { it.isFinite() } ?: fromY
+            page.scale = fromScale
+        }
     }
 
     private fun applyWideZoomIfNeeded(page: ImagePage.ImageSingle): Boolean {

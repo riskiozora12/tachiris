@@ -30,6 +30,9 @@ import exh.source.EXH_SOURCE_ID
 import exh.source.MERGED_SOURCE_ID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -95,6 +98,13 @@ class ExtensionManager(
 
     private val initialized = CompletableDeferred<Unit>()
 
+    private val loadSuccessState = MutableStateFlow(false)
+
+    /** True once a full extension load has succeeded in this process. */
+    val loadSuccessFlow: StateFlow<Boolean> = loadSuccessState.asStateFlow()
+
+    fun hasLoadedSuccessfully(): Boolean = loadSuccessState.value
+
     // A full load replaces both maps, so install events wait for it and apply on top instead of being overwritten
     private val loadMutex = Mutex()
 
@@ -147,7 +157,14 @@ class ExtensionManager(
         }
         // SY <--
         scope.launch(Dispatchers.IO) {
-            loadExtensions()
+            // A transient total failure (for example the package query
+            // blowing the binder limit) must not leave the app with no
+            // sources until restart: retry with backoff.
+            var attempt = 0
+            while (!loadExtensions() && attempt < LOAD_RETRY_DELAYS_MS.size) {
+                delay(LOAD_RETRY_DELAYS_MS[attempt])
+                attempt++
+            }
             ExtensionInstallReceiver(InstallationListener(), scope).register(context)
 
             // Everything the load decision rests on can change while running, so decide again
@@ -268,8 +285,12 @@ class ExtensionManager(
 
             // Newly loaded extensions have no status derived from the store index yet
             refreshStatuses()
+            loadSuccessState.value = true
+            true
         } catch (e: Throwable) {
+            if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e) { "Failed to load extensions" }
+            false
         } finally {
             // Release anything waiting on the extensions whether or not the load worked
             initialized.complete(Unit)
@@ -963,6 +984,11 @@ class ExtensionManager(
                         // SY <--
                     )
                 }
+                if (updated.values.map { it.statusSignature() } == current.values.map { it.statusSignature() }) {
+                    current
+                } else {
+                    updated
+                }
             }
             notLoadedExtensionMapFlow.update { current ->
                 current.mapValues { (_, extension) ->
@@ -972,10 +998,24 @@ class ExtensionManager(
                         store = if (stores.isEmpty()) extension.store else extension.pickStore(candidates),
                     )
                 }
+                if (updated.values.map { it.statusSignature() } == current.values.map { it.statusSignature() }) {
+                    current
+                } else {
+                    updated
+                }
             }
         }
         updatePendingUpdatesCount()
     }
+
+    private fun Extension.Installed.statusSignature(): List<Any?> = listOf(
+        pkgName,
+        versionCode,
+        hasUpdate,
+        store?.indexUrl,
+        (this as? Extension.Loaded)?.isObsolete,
+        (this as? Extension.Loaded)?.isRedundant,
+    )
 
     /**
      * Several stores can share a signing key, so one that lists the extension names where it comes from better

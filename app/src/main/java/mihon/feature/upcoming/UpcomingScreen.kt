@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
@@ -85,26 +84,19 @@ private fun ColumnScope.CategoryFilterSheet(
     val excluded by viewModel.upcomingPreferences.filterExcludedCategories.collectAsState()
     val included by viewModel.upcomingPreferences.filterIncludedCategories.collectAsState()
 
-    val selected = remember {
-        allCategories.map { category ->
-            when (category.id) {
+    // P26-704: state derived per category id from prefs; no positional copy.
+
+    Column {
+        allCategories.fastForEachIndexed { _, category ->
+            val state = when (category.id) {
                 in included -> TriState.ENABLED_IS
                 in excluded -> TriState.ENABLED_NOT
                 else -> TriState.DISABLED
             }
-        }.toMutableStateList()
-    }
-
-    Column {
-        allCategories.fastForEachIndexed { idx, category ->
-            val state = selected[idx]
             TriStateItem(
                 label = category.visualName,
                 state = state,
-                onClick = {
-                    selected[idx] = state.next()
-                    viewModel.cycleCategory(category)
-                },
+                onClick = { viewModel.cycleCategory(category) },
             )
         }
     }

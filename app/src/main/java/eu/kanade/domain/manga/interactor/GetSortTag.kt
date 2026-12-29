@@ -29,6 +29,6 @@ class GetSortTag(private val preferences: LibraryPreferences) {
                 null
             }
         }
-            .sortedBy { it.first }.map { it.second }
+            .sortedBy { it.first }.distinctBy { it.second }.map { it.second } // D-P26-201: duplicate keys from foreign restore
     }
 }

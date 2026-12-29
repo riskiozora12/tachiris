@@ -119,6 +119,15 @@ class SyncPreferences(
     )
     private val tombstoneMutex = Mutex()
 
+    /**
+     * Download/delete rules a sync still owes, as "mangaId:chapterId=read,..."
+     * entries. App state: the rules are this device's to finish.
+     */
+    val pendingSyncChapterActions: Preference<Set<String>> = preferenceStore.getStringSet(
+        Preference.appStateKey("sync_pending_chapter_actions"),
+        emptySet(),
+    )
+
     val syncInterval: Preference<Int> = preferenceStore.getInt("sync_interval", 0)
     val syncService: Preference<Int> = preferenceStore.getInt("sync_service", 0)
 

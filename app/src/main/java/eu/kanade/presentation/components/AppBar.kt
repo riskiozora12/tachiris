@@ -1,5 +1,8 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
@@ -95,7 +98,10 @@ fun AppBar(
         backgroundColor = backgroundColor,
         titleContent = {
             if (isActionMode) {
-                AppBarTitle(actionModeCounter.toString())
+                AppBarTitle(
+                    "$actionModeCounter " + stringResource(MR.strings.selected),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
             } else {
                 AppBarTitle(title, subtitle = subtitle)
             }

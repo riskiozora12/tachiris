@@ -1004,7 +1004,12 @@ private fun LazyListScope.sharedChapterItems(
                     // SY <--
                     thumbnail = if (manga.showChapterThumbnail) {
                         item.chapter.thumbnail
-                            ?.let { ChapterThumbnailImage(manga.source, it.url) }
+                            ?.let {
+                                ChapterThumbnailImage(
+                                    mergedData?.manga?.get(item.chapter.mangaId)?.source ?: manga.source,
+                                    it.url,
+                                )
+                            }
                             ?: manga.asMangaCover()
                     } else {
                         null

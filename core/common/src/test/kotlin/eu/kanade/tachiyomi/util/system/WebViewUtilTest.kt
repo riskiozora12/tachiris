@@ -57,6 +57,10 @@ class WebViewUtilTest {
         webViewUserAgent(desktop, mobile) shouldBe mobile
         webViewUserAgent(null, mobile) shouldBe mobile
         webViewUserAgent("", mobile) shouldBe mobile
+        // P26-301: a desktop *default* also never reaches the WebView;
+        // it is re-based on a mobile UA with the same Chrome major.
+        webViewUserAgent(null, desktop) shouldBe userAgentForChromeVersion(149)
+        webViewUserAgent(desktop, desktop) shouldBe userAgentForChromeVersion(149)
         // A mobile source user agent stays, so WebView and OkHttp agree
         val sourceMobile = "Mozilla/5.0 (Linux; Android 13; Pixel 7) Chrome/120.0.0.0 Mobile Safari/537.36"
         webViewUserAgent(sourceMobile, mobile) shouldBe sourceMobile

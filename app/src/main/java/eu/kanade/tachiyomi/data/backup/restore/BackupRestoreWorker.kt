@@ -232,6 +232,7 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
         ): OneTimeWorkRequest {
             val inputData = restoreInputData(uri.toString(), options, sync, replacesMangaCategories, replacesTracking, replacesMangaParts, password)
             val request = OneTimeWorkRequestBuilder<BackupRestoreWorker>()
+                .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .addTag(TAG)
                 .setInputData(inputData)
                 .build()

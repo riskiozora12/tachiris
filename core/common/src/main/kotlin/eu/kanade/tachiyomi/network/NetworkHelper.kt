@@ -35,18 +35,22 @@ open /* SY <-- */ class NetworkHelper(
     /* SY --> */
     open /* SY <-- */val cookieJar = AndroidCookieJar()
 
+    // P26-305: one cache instance so clear-cookies/WebView-data can evict it.
+    val httpCache: Cache by lazy {
+        Cache(directory = File(context.cacheDir, "network_cache"), maxSize = 5L * 1024 * 1024)
+    }
+
+    fun evictHttpCache() {
+        runCatching { httpCache.evictAll() }
+    }
+
     private fun clientBuilder(): OkHttpClient.Builder = run {
         val builder = OkHttpClient.Builder()
             .cookieJar(cookieJar)
             .connectTimeout(30.seconds)
             .readTimeout(30.seconds)
             .callTimeout(2.minutes)
-            .cache(
-                Cache(
-                    directory = File(context.cacheDir, "network_cache"),
-                    maxSize = 5L * 1024 * 1024, // 5 MiB
-                ),
-            )
+            .cache(httpCache)
             .addInterceptor(UncaughtExceptionInterceptor())
             .addInterceptor(UserAgentInterceptor(::defaultUserAgentProvider))
             // SY -->

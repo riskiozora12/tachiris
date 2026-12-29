@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -88,11 +89,17 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
     val activeThemeId by uiPreferences.customThemeId.collectAsState()
 
     var themes by remember { mutableStateOf<List<CustomTheme>>(emptyList()) }
+    var catalogLoaded by remember { mutableStateOf(false) }
     var downloadedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // Saveable so an activity recreate (built-in theme change) does not
+    // throw away the gallery search/filter the user was in the middle of.
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var busyThemeId by remember { mutableStateOf<String?>(null) }
     var refreshing by remember { mutableStateOf(false) }
+    // Bumped by Turn off / Back to default; an apply that finishes after
+    // that must not turn the theme back on against the last action.
+    var applyGeneration by remember { mutableStateOf(0) }
 
     val offlineText = stringResource(SYMR.strings.theme_catalog_offline)
     val appliedFromCatalogText = stringResource(SYMR.strings.theme_applied_from_catalog)
@@ -104,6 +111,7 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
             withContext(Dispatchers.Main) {
                 themes = cached
                 downloadedIds = downloaded
+                catalogLoaded = true
             }
         }
     }
@@ -144,7 +152,13 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                 modifier = Modifier.weight(1f),
             )
             if (themeEnabled) {
-                TextButton(onClick = { uiPreferences.customThemeEnabled.set(false) }) {
+                TextButton(
+                    onClick = {
+                        applyGeneration++
+                        busyThemeId = null
+                        uiPreferences.customThemeEnabled.set(false)
+                    },
+                ) {
                     Text(stringResource(SYMR.strings.theme_turn_off))
                 }
             } else if (activeThemeId.isNotEmpty()) {
@@ -155,6 +169,8 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
             if (activeThemeId.isNotEmpty()) {
                 TextButton(
                     onClick = {
+                        applyGeneration++
+                        busyThemeId = null
                         uiPreferences.customThemeEnabled.set(false)
                         uiPreferences.customThemeId.set("")
                         uiPreferences.customThemeJson.set("")
@@ -243,6 +259,7 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                     ) {
                         if (busyThemeId == theme.id) return@clickable
                         busyThemeId = theme.id
+                        val generation = applyGeneration
                         scope.launch {
                             // Downloaded/active themes apply offline (P21-THEME-01).
                             val online = if (isDownloaded || theme.id == activeThemeId) {
@@ -257,11 +274,13 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                                     CustomThemeStore.themeFile(context, theme.id).readText()
                                 }.getOrDefault(theme.rawJson)
                             }
-                            uiPreferences.customThemeJson.set(appliedJson)
-                            uiPreferences.customThemeId.set(theme.id)
-                            uiPreferences.customThemeEnabled.set(true)
+                            if (generation == applyGeneration) {
+                                uiPreferences.customThemeJson.set(appliedJson)
+                                uiPreferences.customThemeId.set(theme.id)
+                                uiPreferences.customThemeEnabled.set(true)
+                            }
                             downloadedIds = downloadedIds + theme.id
-                            busyThemeId = null
+                            if (busyThemeId == theme.id) busyThemeId = null
                             if (!online && !isDownloaded) {
                                 context.toast(appliedFromCatalogText)
                             }
@@ -532,17 +551,27 @@ private fun WallpaperSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     onValueChange: (Int) -> Unit,
 ) {
+    var draggingValue by remember(value) { mutableStateOf<Float?>(null) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f),
         )
-        Text(text = value.toString(), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = (draggingValue?.toInt() ?: value).toString(),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
+    // Local state while dragging; the preference (and the full-screen
+    // re-blur it triggers) is written once, when the drag finishes.
     Slider(
-        value = value.toFloat(),
-        onValueChange = { onValueChange(it.toInt()) },
+        value = draggingValue ?: value.toFloat(),
+        onValueChange = { draggingValue = it },
+        onValueChangeFinished = {
+            draggingValue?.let { onValueChange(it.toInt()) }
+            draggingValue = null
+        },
         valueRange = valueRange,
     )
 }
@@ -561,9 +590,20 @@ private fun saveWallpaperPhoto(context: android.content.Context, uri: Uri): Bool
     } ?: return false
     val file = CustomWallpaperPhoto.file(context)
     file.parentFile?.mkdirs()
-    FileOutputStream(file).use { out ->
+    // Write beside the target and rename, so a concurrent reader (or a
+    // process death) never sees a half-written JPEG as the wallpaper.
+    val temp = java.io.File(file.parentFile, file.name + ".part")
+    val written = FileOutputStream(temp).use { out ->
         bitmap.compress(Bitmap.CompressFormat.JPEG, 88, out)
     }
     bitmap.recycle()
+    if (!written) {
+        temp.delete()
+        return false
+    }
+    if (!temp.renameTo(file)) {
+        temp.copyTo(file, overwrite = true)
+        temp.delete()
+    }
     true
 }.getOrDefault(false)

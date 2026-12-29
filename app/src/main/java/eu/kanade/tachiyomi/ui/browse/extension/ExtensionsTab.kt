@@ -18,6 +18,8 @@ import mihon.core.navigation.ExtensionFilterRoute
 import mihon.core.navigation.ExtensionStoresRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.WebViewRoute
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Refresh
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -55,6 +57,11 @@ fun extensionsTab(
         onChangeSearchQuery = extensionsViewModel::search,
         // SY <--
         actions = listOf(
+            AppBar.Action(
+                title = stringResource(MR.strings.action_webview_refresh),
+                icon = MaterialSymbols.Rounded.Refresh,
+                onClick = { extensionsViewModel.findAvailableExtensions() },
+            ),
             AppBar.OverflowAction(
                 title = stringResource(MR.strings.action_filter),
                 onClick = { navigator.push(ExtensionFilterRoute) },

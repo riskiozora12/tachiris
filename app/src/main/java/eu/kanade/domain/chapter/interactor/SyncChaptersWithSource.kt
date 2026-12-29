@@ -132,7 +132,16 @@ class SyncChaptersWithSource(
                 )
             }
 
-        for (chapter in recognizedChapters) {
+        // P26-601: stable sourceOrder. Existing chapters keep their DB order (a new
+        // chapter on top gets a smaller, negative-going order) instead of shifting
+        // every old chapter by one and UPDATE-ing the whole catalogue. Only a new
+        // chapter squeezed between two existing ones with no gap renumbers.
+        val stableOrders = stableSourceOrders(recognizedChapters.map { dbChaptersByUrl[it.url]?.sourceOrder })
+        val orderedChapters = recognizedChapters.mapIndexed { i, chapter ->
+            if (chapter.sourceOrder == stableOrders[i]) chapter else chapter.copy(sourceOrder = stableOrders[i])
+        }
+
+        for (chapter in orderedChapters) {
             if (!sourceUrls.add(chapter.url)) continue
 
             val dbChapter = dbChaptersByUrl[chapter.url]
@@ -267,9 +276,9 @@ class SyncChaptersWithSource(
 
         // Date fetch is set in such a way that the upper ones will have bigger value than the lower ones
         // Sources MUST return the chapters from most to less recent, which is common.
-        var itemCount = newChapters.size
-        val toAdd = newChapters.map { toAddItem ->
-            var chapter = toAddItem.copy(dateFetch = nowInstant + (itemCount--).milliseconds)
+        // P26-705: anchor in the past (newest = now), never tomorrow.
+        val toAdd = newChapters.mapIndexed { index, toAddItem ->
+            var chapter = toAddItem.copy(dateFetch = nowInstant - index.milliseconds)
 
             if (chapter.chapterNumber in readChapterNumbers && markDuplicateAsRead) {
                 changedOrDuplicateReadUrls.add(chapter.url)
@@ -461,4 +470,30 @@ internal fun isPartialChapterList(
 ): Boolean {
     if (manualFetch || dbChapterCount < 20) return false
     return removedChapterCount > dbChapterCount / 2 && sourceChapterCount < dbChapterCount / 2
+}
+
+/**
+ * P26-601: orders for a newest-first source list given each chapter's existing DB
+ * order (null = new). Existing orders are preserved; new chapters above the first
+ * existing one count down from it, below the last count up, and between two
+ * existing ones they interpolate when there is a gap. With no gap (or no existing
+ * chapter at all) the list is renumbered 0..n-1 as before.
+ */
+internal fun stableSourceOrders(existing: List<Long?>): List<Long> {
+    val matched = existing.withIndex().filter { it.value != null }
+    if (matched.isEmpty()) return existing.indices.map { it.toLong() }
+    val result = LongArray(existing.size)
+    val first = matched.first()
+    for (i in 0 until first.index) result[i] = first.value!! - (first.index - i)
+    val last = matched.last()
+    for (i in last.index + 1 until existing.size) result[i] = last.value!! + (i - last.index)
+    for ((a, b) in matched.zipWithNext()) {
+        result[a.index] = a.value!!
+        val gap = b.index - a.index - 1
+        if (gap == 0) continue
+        if (b.value!! - a.value!! <= gap) return existing.indices.map { it.toLong() }
+        for (i in 1..gap) result[a.index + i] = a.value!! + i
+    }
+    result[last.index] = last.value!!
+    return result.toList()
 }

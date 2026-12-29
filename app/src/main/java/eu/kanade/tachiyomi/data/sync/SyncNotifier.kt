@@ -25,7 +25,7 @@ class SyncNotifier(
     private val preferences: SecurityPreferences,
 ) {
 
-    private val progressNotificationBuilder = context.notificationBuilder(
+    private fun progressNotificationBuilder() = context.notificationBuilder(
         Notifications.CHANNEL_BACKUP_RESTORE_PROGRESS,
     ) {
         setLargeIcon(BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher))
@@ -35,7 +35,7 @@ class SyncNotifier(
         setOnlyAlertOnce(true)
     }
 
-    private val completeNotificationBuilder = context.notificationBuilder(
+    private fun completeNotificationBuilder() = context.notificationBuilder(
         Notifications.CHANNEL_BACKUP_RESTORE_COMPLETE,
     ) {
         setLargeIcon(BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher))
@@ -48,12 +48,12 @@ class SyncNotifier(
     }
 
     fun showSyncProgress(content: String = "", progress: Int = 0, maxAmount: Int = 100): NotificationCompat.Builder {
-        val builder = with(progressNotificationBuilder) {
+        val builder = with(progressNotificationBuilder()) {
             setContentTitle(context.stringResource(MR.strings.syncing_library))
 
-            if (!preferences.hideNotificationContent.get()) {
-                setContentText(content)
-            }
+            // A fresh builder each time: reusing one kept the previous
+            // notification's text when content was hidden or empty.
+            setContentText(content.takeUnless { preferences.hideNotificationContent.get() })
 
             setProgress(maxAmount, progress, true)
             setOnlyAlertOnce(true)
@@ -74,7 +74,7 @@ class SyncNotifier(
     fun showSyncError(error: String?) {
         context.cancelNotification(Notifications.ID_RESTORE_PROGRESS)
 
-        with(completeNotificationBuilder) {
+        with(completeNotificationBuilder()) {
             setContentTitle(context.stringResource(SYMR.strings.sync_error))
             setContentText(error.takeIf { !preferences.hideNotificationContent.get() })
 
@@ -85,7 +85,7 @@ class SyncNotifier(
     fun showSyncSuccess(message: String?) {
         context.cancelNotification(Notifications.ID_RESTORE_PROGRESS)
 
-        with(completeNotificationBuilder) {
+        with(completeNotificationBuilder()) {
             setContentTitle(context.stringResource(SYMR.strings.sync_complete))
             setContentText(message.takeIf { !preferences.hideNotificationContent.get() })
 

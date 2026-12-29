@@ -15,8 +15,8 @@ sealed interface StatsData {
     ) : StatsData
 
     data class Chapters(
-        val totalChapterCount: Int,
-        val readChapterCount: Int,
+        val totalChapterCount: Long,
+        val readChapterCount: Long,
         val downloadCount: Int,
     ) : StatsData
 

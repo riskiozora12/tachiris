@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Parcelable
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
+import android.graphics.Rect
+import android.os.Build
 import android.view.MotionEvent
 import androidx.viewpager.widget.DirectionalViewPager
 import eu.kanade.tachiyomi.ui.reader.viewer.GestureDetectorWithLongTap
@@ -43,9 +45,37 @@ open class Pager(
     /**
      * Gesture listener that implements tap and long tap events.
      */
+    // P26-101: a tap that only stops a settling fling must not also run its tap zone.
+    private var scrollState = SCROLL_STATE_IDLE
+    private var tapDuringScroll = false
+
+    init {
+        addOnPageChangeListener(object : SimpleOnPageChangeListener() {
+            override fun onPageScrollStateChanged(state: Int) {
+                scrollState = state
+            }
+        })
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        // D-P26-3: keep edge swipes for page turns instead of the OEM back gesture.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && width > 0 && height > 0) {
+            val edge = (24 * resources.displayMetrics.density).toInt()
+            systemGestureExclusionRects = listOf(
+                Rect(0, 0, edge, height),
+                Rect(width - edge, 0, width, height),
+            )
+        }
+    }
+
     private val gestureListener = object : GestureDetectorWithLongTap.Listener() {
         override fun onSingleTapConfirmed(ev: MotionEvent): Boolean {
-            tapListener?.invoke(ev)
+            // D-P26-1: confirmed after a delay; reader may already be gone.
+            if (!tapDuringScroll && isAttachedToWindow) {
+                tapListener?.invoke(ev)
+            }
+            tapDuringScroll = false
             return true
         }
 
@@ -71,6 +101,9 @@ open class Pager(
      * Dispatches a touch event.
      */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            tapDuringScroll = scrollState != SCROLL_STATE_IDLE
+        }
         val handled = super.dispatchTouchEvent(ev)
         if (isGestureDetectorEnabled) {
             gestureDetector.onTouchEvent(ev)

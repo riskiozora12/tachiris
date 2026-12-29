@@ -460,6 +460,12 @@ fun webViewUserAgent(sourceUserAgent: String?, defaultUserAgent: String): String
     } else {
         sourceUserAgent
     }
+    // P26-301: a desktop default must not leak into the WebView either; keep its Chrome major.
+    if (isDesktopUserAgent(defaultUserAgent)) {
+        val chromeMajor = """Chrome/(\d+)""".toRegex().find(defaultUserAgent)?.groupValues?.get(1)?.toIntOrNull()
+        return userAgentForChromeVersion(chromeMajor)
+    }
+    return defaultUserAgent
 }
 
 /** The `Sec-CH-UA-*` values that agree with a claimed user agent. */

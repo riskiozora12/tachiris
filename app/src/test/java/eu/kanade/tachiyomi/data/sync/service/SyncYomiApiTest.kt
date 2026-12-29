@@ -218,11 +218,10 @@ class SyncYomiApiTest {
             reply(200, """{"version":2}"""),
             reply(200, "{}"),
             reply(200, ""),
-            reply(200, "not json"),
         )
         val api = api(server)
 
-        repeat(5) { assertEquals(true to false, api.capabilities().let { it.v2 to it.items }) }
+        repeat(4) { assertEquals(true to false, api.capabilities().let { it.v2 to it.items }) }
     }
 
     @Test
@@ -570,5 +569,42 @@ class SyncYomiApiTest {
 
         assertTrue(answer.isSuccessful)
         assertEquals(2, server.requests.size)
+    }
+
+    @Test
+    fun `a capabilities answer that is not json is not taken for v2`() = runTest {
+        val server = FakeSyncServer(reply(200, "<html>login</html>"))
+        val failure = runCatching { api(server).capabilities() }.exceptionOrNull()
+        assertTrue(failure is SyncYomiException)
+    }
+
+    @Test
+    fun `extra headers cannot duplicate the etag preconditions`() = runTest {
+        val server = FakeSyncServer(reply(200, "{}"))
+        val failure = runCatching {
+            api(server, extraHeaders = "If-Match: stale").supportsV2()
+        }.exceptionOrNull()
+        assertTrue(failure is SyncYomiException)
+        assertTrue(server.requests.isEmpty())
+    }
+
+    @Test
+    fun `an unrecognised changed header does not read as false`() {
+        assertTrue(parseSyncBooleanHeader("1", default = true))
+        assertTrue(parseSyncBooleanHeader("yes", default = true))
+        assertTrue(parseSyncBooleanHeader("maybe", default = true))
+        assertFalse(parseSyncBooleanHeader("0", default = true))
+        assertFalse(parseSyncBooleanHeader(null, default = false))
+    }
+
+    @Test
+    fun `the sync host is validated before it is saved`() {
+        assertNull(syncHostProblem("https://sync.example.com"))
+        assertNull(syncHostProblem("https://example.com/sync"))
+        assertTrue(syncHostProblem("") != null)
+        assertTrue(syncHostProblem("sync.example.com") != null)
+        assertTrue(syncHostProblem("https://") != null)
+        assertTrue(syncHostProblem("https://sync.example.com/?x=1") != null)
+        assertTrue(syncHostProblem("https://user@sync.example.com") != null)
     }
 }

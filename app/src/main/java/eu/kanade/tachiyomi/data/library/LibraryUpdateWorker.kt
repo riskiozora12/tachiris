@@ -212,10 +212,13 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         val group = inputData.getInt(KEY_GROUP, LibraryGroup.BY_DEFAULT)
         val groupExtra = inputData.getString(KEY_GROUP_EXTRA)
         // SY <--
-        addMangaToQueue(categoryId, /* SY --> */ group, groupExtra /* SY <-- */)
-
         return withContext(Dispatchers.IO) {
             try {
+                // P26-602: non-chapter targets never use the queue; don't load the
+                // whole-library aggregate for them (and never on the caller's thread).
+                if (target == Target.CHAPTERS) {
+                    addMangaToQueue(categoryId, group, groupExtra)
+                }
                 when (target) {
                     Target.CHAPTERS -> {
                         updateChapterList()
@@ -450,6 +453,9 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                                 xLogE("Error adding initial track for ${manga.title}", e)
                                             }
                                         }
+                                    } catch (e: Exception) {
+                                        if (e is CancellationException) throw e
+                                        xLogE("Error adding initial track for ${manga.title}", e)
                                     }
                                 }
                                 // SY <--

@@ -63,4 +63,23 @@ class BackupEncryptionTest {
     fun `same password encrypts differently every time`() {
         encrypt("correct horse battery") shouldNotBe encrypt("correct horse battery")
     }
+
+    @Test
+    fun `round trip with a non-ascii password`() {
+        val encrypted = encrypt("kata-sandi-\u00e9\u00e8-\u65e5\u672c\u8a9e")
+        decrypt(encrypted, "kata-sandi-\u00e9\u00e8-\u65e5\u672c\u8a9e") shouldBe plain
+    }
+
+    @Test
+    fun `pbkdf2 matches the published test vector`() {
+        // RFC 7914 PBKDF2-HmacSHA256, P="password", S="salt", c=1, dkLen=32
+        val derived = BackupEncryption.pbkdf2HmacSha256(
+            "password".toByteArray(),
+            "salt".toByteArray(),
+            iterations = 1,
+            keyBytes = 32,
+        )
+        derived.joinToString("") { "%02x".format(it) } shouldBe
+            "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b"
+    }
 }

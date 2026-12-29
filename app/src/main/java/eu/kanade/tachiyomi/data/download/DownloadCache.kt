@@ -534,7 +534,17 @@ class DownloadCache(
             }
             ensureActive()
             try {
-                diskCacheFile.writeBytes(bytes)
+                // Dugaan kat8: temp + rename so a cancelled/older write can't
+                // overwrite a newer index halfway.
+                val tmp = java.io.File(diskCacheFile.parentFile, diskCacheFile.name + ".tmp")
+                tmp.writeBytes(bytes)
+                ensureActive()
+                if (!tmp.renameTo(diskCacheFile)) {
+                    diskCacheFile.writeBytes(bytes)
+                    tmp.delete()
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Throwable) {
                 logcat(
                     priority = LogPriority.ERROR,

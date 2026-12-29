@@ -142,7 +142,8 @@ object WebGpuShaders {
         withContext(Dispatchers.IO) {
             synchronized(lock) {
                 val dir = dir(context)
-                val present = dir.list()?.toSet().orEmpty()
+                // P26-406: IO failure listing is not "all shaders gone"; abort the prune.
+                val present = dir.list()?.toSet() ?: return@withContext
                 val named = HashSet<String>()
                 for (pref in prefs) {
                     val shaders = pref.get()

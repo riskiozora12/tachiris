@@ -99,6 +99,9 @@ class LocalSource(
 
     override suspend fun getLatestUpdates(page: Int) = getSearchManga(page, "", LatestFilters)
 
+    private fun effectiveLastModified(dir: com.hippo.unifile.UniFile): Long =
+        maxOf(dir.lastModified(), dir.listFiles()?.maxOfOrNull { it.lastModified() } ?: 0L)
+
     override suspend fun getSearchManga(page: Int, query: String, filters: FilterList): MangasPage = withContext(
         Dispatchers.IO,
     ) {
@@ -134,7 +137,7 @@ class LocalSource(
                             } ?: false
                         }.getOrDefault(false)
                 } else {
-                    it.lastModified() >= lastModifiedLimit
+                    queryMatches && effectiveLastModified(it) >= lastModifiedLimit
                 }
             }
 
@@ -339,7 +342,9 @@ class LocalSource(
                     }
                 }
             }
-        } catch (e: Throwable) {
+        } catch (e: CancellationException) {
+            throw e // P26-806
+        } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Error setting manga details from local metadata for ${manga.title}" }
         }
 
@@ -562,7 +567,9 @@ class LocalSource(
                     }
                 }
             }
-        } catch (e: Throwable) {
+        } catch (e: CancellationException) {
+            throw e // P26-806
+        } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Error updating cover for ${manga.title}" }
             null
         }

@@ -72,7 +72,7 @@ class EhLoginActivity : BaseActivity() {
 
             EhLoginWebViewScreen(
                 onUp = { finish() },
-                userAgent = network.defaultUserAgentProvider(),
+                userAgent = eu.kanade.tachiyomi.util.system.webViewUserAgent(null, network.defaultUserAgentProvider()), // P26-301
                 onPageFinished = { view, url -> onPageFinished(view, url, igneous) },
                 onClickRecheckLoginStatus = ::recheckLoginStatus,
                 onClickAlternateLoginPage = ::alternateLoginPage,

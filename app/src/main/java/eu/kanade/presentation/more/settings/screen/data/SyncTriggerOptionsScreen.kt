@@ -49,6 +49,7 @@ fun SyncTriggerOptionsScreen() {
             actionLabel = stringResource(MR.strings.action_save),
             actionEnabled = true,
             onClickAction = {
+                model.save()
                 navigator.pop()
             },
         ) {
@@ -86,17 +87,24 @@ class SyncOptionsViewModel(
     val syncPreferences: SyncPreferences,
 ) : ViewModel() {
 
+    private val initialOptions = syncPreferences.getSyncTriggerOptions()
+
     val state: StateFlow<State>
-        field = MutableStateFlow(State(syncPreferences.getSyncTriggerOptions()))
+        field = MutableStateFlow(State(initialOptions))
 
     fun toggle(setter: (SyncTriggerOptions, Boolean) -> SyncTriggerOptions, enabled: Boolean) {
-        state.update {
-            val updatedTriggerOptions = setter(it.options, enabled)
-            syncPreferences.setSyncTriggerOptions(updatedTriggerOptions)
-            it.copy(
-                options = updatedTriggerOptions,
-            )
+        state.update { it.copy(options = setter(it.options, enabled)) }
+    }
+
+    fun save() {
+        var merged = syncPreferences.getSyncTriggerOptions()
+        val edited = state.value.options
+        SyncTriggerOptions.mainOptions.forEach { option ->
+            if (option.getter(edited) != option.getter(initialOptions)) {
+                merged = option.setter(merged, option.getter(edited))
+            }
         }
+        syncPreferences.setSyncTriggerOptions(merged)
     }
 
     @Immutable

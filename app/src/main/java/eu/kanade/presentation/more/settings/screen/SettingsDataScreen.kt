@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.settings.screen
 
+import androidx.compose.ui.unit.dp
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
@@ -7,17 +8,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -249,7 +249,6 @@ data object SettingsDataScreen : SearchableSettings {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(intrinsicSize = IntrinsicSize.Min)
                                     .padding(horizontal = PrefsHorizontalPadding),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
@@ -558,6 +557,7 @@ data object SettingsDataScreen : SearchableSettings {
             },
             confirmButton = {
                 TextButton(
+                    enabled = titleSelected || authorSelected || artistSelected,
                     onClick = {
                         onConfirm(
                             ExportOptions(
@@ -825,7 +825,6 @@ data object SettingsDataScreen : SearchableSettings {
                         }
                         syncPreferences.clientHost.set(modifiedValue)
                     }
-                    true
                 },
             ),
             Preference.PreferenceItem.CustomPreference(

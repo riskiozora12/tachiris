@@ -98,9 +98,10 @@ private abstract class ProxyDataSaver(preferences: SourcePreferences) : DataSave
         if (serverHost.isNotBlank() && imageUrl.contains(serverHost)) {
             return imageUrl
         }
-        return when {
-            imageUrl.contains(".jpeg", true) || imageUrl.contains(".jpg", true) -> if (ignoreJpg) imageUrl else getUrl(imageUrl)
-            imageUrl.contains(".gif", true) -> if (ignoreGif) imageUrl else getUrl(imageUrl)
+        // P26-405: format from the last path segment's extension, never query/host.
+        return when (imageExtension(imageUrl)) {
+            "jpeg", "jpg" -> if (ignoreJpg) imageUrl else getUrl(imageUrl)
+            "gif" -> if (ignoreGif) imageUrl else getUrl(imageUrl)
             else -> getUrl(imageUrl)
         }
     }
@@ -157,7 +158,7 @@ private class WsrvNlDataSaver(preferences: SourcePreferences) : ProxyDataSaver(p
     }
 
     override fun getUrl(imageUrl: String): String {
-        val animated = imageUrl.contains(".webp", true) || imageUrl.contains(".gif", true)
+        val animated = imageExtension(imageUrl) in setOf("webp", "gif") // P26-405
         return buildString {
             append("https://wsrv.nl/?url=").append(encodeUrl(imageUrl))
             if (animated) {

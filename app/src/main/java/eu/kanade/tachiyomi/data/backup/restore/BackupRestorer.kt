@@ -221,6 +221,9 @@ class BackupRestorer(
             }
             // SY <--
             if (options.appSettings) {
+                // The category definitions are passed even when restoring
+                // categories is off: preference remapping only reads them
+                // to translate ids by name, it creates nothing.
                 restoreAppPreferences(
                     backup.backupPreferences,
                     backup.backupCategories,

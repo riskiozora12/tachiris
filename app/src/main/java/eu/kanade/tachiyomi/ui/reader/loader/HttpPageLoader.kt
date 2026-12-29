@@ -127,7 +127,7 @@ internal class HttpPageLoader(
         val imageUrl = page.imageUrl
 
         // Check if the image has been deleted
-        if (page.status == Page.State.Ready && imageUrl != null && !chapterCache.isImageInCache(imageUrl)) {
+        if (page.status == Page.State.Ready && imageUrl != null && !chapterCache.isImageInCache(dataSaver.compress(imageUrl))) { // P26-402 variant key
             page.status = Page.State.Queue
         }
 
@@ -159,13 +159,26 @@ internal class HttpPageLoader(
         // SY <--
 
         val pageIndex = page.index
-        val previous = downloadJobs[pageIndex]?.also { it.cancel() }
-        scope.launch {
-            // Or its end would overwrite this load's status
+        // D-P26-1 (kat4): claim the slot atomically like launchLoadOnce, so a concurrent
+        // chain can't start a second load for the same page.
+        val previous = downloadJobs[pageIndex]
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             previous?.join()
             internalLoadPage(page, force = true)
         }
-            .trackAsDownloadJob(pageIndex)
+        val claimed = if (previous == null) {
+            downloadJobs.putIfAbsent(pageIndex, job) == null
+        } else {
+            previous.cancel()
+            downloadJobs.replace(pageIndex, previous, job)
+        }
+        if (!claimed) {
+            job.cancel()
+            retryPage(page)
+            return
+        }
+        job.invokeOnCompletion { downloadJobs.remove(pageIndex, job) }
+        job.start()
     }
 
     // SY -->
@@ -330,7 +343,9 @@ internal class HttpPageLoader(
             }
             val imageUrl = page.imageUrl!!
 
-            val file = chapterCache.getImageFile(imageUrl).takeUnless { force } ?: run {
+            // P26-402: cache key is the DataSaver variant URL, so quality/BW changes miss old entries.
+            val cacheKey = dataSaver.compress(imageUrl)
+            val file = chapterCache.getImageFile(cacheKey).takeUnless { force } ?: run {
                 // Together, so a viewer can't attach a stream after this took the page's
                 val live = synchronized(page) {
                     page.status = Page.State.DownloadImage
@@ -345,7 +360,7 @@ internal class HttpPageLoader(
                     // a reader that may already hold the partial proxy copy.
                     val viaProxy = dataSaver.compress(imageUrl) != imageUrl
                     source.withImage(page, dataSaver = dataSaver) { response, _ ->
-                        chapterCache.putImage(imageUrl, response, if (viaProxy) null else live)
+                        chapterCache.putImage(cacheKey, response, if (viaProxy) null else live)
                     }
                         .also { live?.finish() }
                     // SY <--

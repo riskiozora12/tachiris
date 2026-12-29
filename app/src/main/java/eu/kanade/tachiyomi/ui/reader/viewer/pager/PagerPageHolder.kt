@@ -375,7 +375,7 @@ class PagerPageHolder(
 
     private fun decodeImage(imageSource: BufferedSource): ImageDecoder.Frame? {
         return try {
-            ImageDecoder.open(imageSource.inputStream()).use { it.decodeNext() }
+            ImageDecoder.open(imageSource.peek().inputStream()).use { it.decodeNext() } // P26-401: don't consume
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Cannot decode image" }
             null

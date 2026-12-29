@@ -205,8 +205,8 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
         // Must run before the graph is built, since injecting dependencies initializes WebView and the
         // suffix can't be set once a provider exists in the process. Secondary processes die otherwise.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && packageName != processName) {
-            WebView.setDataDirectorySuffix(processName!!)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && processName != null && packageName != processName) {
+            WebView.setDataDirectorySuffix(processName) // D26-5: getProcessName() can be null
         }
 
         // The graph and the code after it read the default preferences straight away. Loading them takes a disk

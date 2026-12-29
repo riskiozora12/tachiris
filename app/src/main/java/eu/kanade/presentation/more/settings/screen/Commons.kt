@@ -29,6 +29,8 @@ fun getCategoriesLabel(
     val allExcluded = excludedCategories.size == allCategories.size
 
     val includedItemsText = when {
+        // P26-202: only stale IDs included -> worker updates nothing, not "All".
+        included.isNotEmpty() && includedCategories.isEmpty() -> stringResource(MR.strings.none)
         // Some selected, but not all
         includedCategories.isNotEmpty() && includedCategories.size != allCategories.size ->
             includedCategories.joinToString { it.visualName(context) }

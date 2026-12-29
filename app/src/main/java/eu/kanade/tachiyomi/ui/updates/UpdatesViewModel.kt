@@ -38,6 +38,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -174,6 +177,14 @@ class UpdatesViewModel(
         }
         .distinctUntilChanged()
 
+    private fun hourlyTicker() = flow {
+        emit(Unit)
+        while (true) {
+            delay(60 * 60 * 1000L)
+            emit(Unit)
+        }
+    }
+
     private val updateItems = combine(
         // needed for SQL filters (unread, started, bookmarked, etc)
         combine(
@@ -210,6 +221,16 @@ class UpdatesViewModel(
             .toUpdateItems()
             .applyFilters(itemPreferences)
     }
+        // D26-701: one error must not kill the feed subscription for the session.
+        .retryWhen { cause, attempt ->
+            if (cause is kotlinx.coroutines.CancellationException) {
+                false
+            } else {
+                logcat(LogPriority.ERROR, cause) { "Updates feed failed, retrying" }
+                delay(minOf(30_000L, 1_000L shl minOf(attempt, 5L).toInt()))
+                true
+            }
+        }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope + subscriberGate, SharingStarted.Eagerly, null)
 
@@ -500,7 +521,11 @@ class UpdatesViewModel(
     }
 
     fun resetNewUpdatesCount() {
-        libraryPreferences.newUpdatesCount.set(0)
+        // Same lock the workers increment under, so a reset cannot land
+        // between a worker's read and write and resurrect the count.
+        synchronized(libraryPreferences.newUpdatesCount) {
+            libraryPreferences.newUpdatesCount.set(0)
+        }
     }
 
     private fun getUpdatesItemPreferenceFlow(): Flow<ItemPreferences> {

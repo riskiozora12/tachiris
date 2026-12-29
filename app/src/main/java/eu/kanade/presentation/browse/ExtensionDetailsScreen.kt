@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
@@ -223,15 +224,7 @@ private fun DetailsHeader(
     val contentWarning = extension.contentWarning.label
 
     Column {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.padding.medium)
-                .padding(
-                    top = MaterialTheme.padding.medium,
-                    bottom = MaterialTheme.padding.small,
-                )
-                .clickable {
+    val copyDebugInfo = {
                     val extDebugInfo = buildString {
                         append(
                             """
@@ -257,7 +250,16 @@ private fun DetailsHeader(
                         }
                     }
                     context.copyToClipboard("Extension Debug information", extDebugInfo)
-                },
+
+    }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MaterialTheme.padding.medium)
+                .padding(
+                    top = MaterialTheme.padding.medium,
+                    bottom = MaterialTheme.padding.small,
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ExtensionIcon(
@@ -284,16 +286,21 @@ private fun DetailsHeader(
                 Text(
                     text = store.name,
                     modifier = Modifier
+                        .heightIn(min = 48.dp)
                         .clip(MaterialTheme.shapes.small)
                         .clickable(enabled = onClickStore != null) { onClickStore?.invoke() }
                         .padding(
-                            horizontal = MaterialTheme.padding.extraSmall,
-                            vertical = MaterialTheme.padding.extraSmall / 2,
+                            horizontal = MaterialTheme.padding.medium,
+                            vertical = MaterialTheme.padding.small,
                         ),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
+            }
+
+            TextButton(onClick = copyDebugInfo) {
+                Text(text = stringResource(MR.strings.action_copy_to_clipboard))
             }
 
             if ((extension as? Extension.Loaded)?.isShared == false) {

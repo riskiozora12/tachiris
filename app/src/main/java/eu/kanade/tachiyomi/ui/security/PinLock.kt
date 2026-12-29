@@ -28,6 +28,18 @@ object PinLock {
         ).joinToString(":")
     }
 
+    /** Whether [stored] has the shape [hash] writes; anything else can never verify. */
+    fun isWellFormed(stored: String): Boolean {
+        if (stored.isEmpty()) return true
+        val parts = stored.split(":")
+        if (parts.size != 3) return false
+        val iterations = parts[0].toIntOrNull() ?: return false
+        if (iterations <= 0) return false
+        val salt = runCatching { Base64.decode(parts[1], Base64.NO_WRAP) }.getOrNull() ?: return false
+        val hash = runCatching { Base64.decode(parts[2], Base64.NO_WRAP) }.getOrNull() ?: return false
+        return salt.isNotEmpty() && hash.isNotEmpty()
+    }
+
     fun verify(pin: String, stored: String): Boolean {
         val parts = stored.split(":")
         if (parts.size != 3) return false

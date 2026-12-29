@@ -10,6 +10,7 @@ import eu.kanade.domain.manga.model.getComicInfo
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.library.LibraryUpdateNotifier
+import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.UnmeteredSource
@@ -246,6 +247,7 @@ class Downloader(
             .filter { it.status == Download.State.DOWNLOADING }
             .forEach { it.status = Download.State.ERROR }
 
+        // D26-703: a notification failure must not block download control.
         if (reason != null) {
             // P19-804: do not leak isPaused into the next stop.
             isPaused = false
@@ -254,9 +256,9 @@ class Downloader(
         }
 
         if (isPaused && queueState.value.isNotEmpty()) {
-            notifier.onPaused()
+            runCatching { notifier.onPaused() }
         } else {
-            notifier.onComplete()
+            runCatching { notifier.onComplete() }
         }
 
         isPaused = false

@@ -103,7 +103,7 @@ fun ChapterListDialog(
                     thumbnailRatio = 1f,
                     read = chapterItem.chapter.read,
                     bookmark = chapterItem.chapter.bookmark,
-                    selected = false,
+                    selected = chapterItem.isCurrent,
                     downloadIndicatorEnabled = false,
                     downloadStateProvider = { downloadState },
                     downloadProgressProvider = { progress },

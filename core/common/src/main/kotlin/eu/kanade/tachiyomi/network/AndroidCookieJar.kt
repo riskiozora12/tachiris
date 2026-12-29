@@ -96,7 +96,8 @@ class AndroidCookieJar : CookieJar {
             .count()
     }
 
-    fun removeAll() {
-        manager.removeAllCookies {}
+    // P26-304: completion is async; callers toast from the callback.
+    fun removeAll(onComplete: () -> Unit = {}) {
+        manager.removeAllCookies { onComplete() }
     }
 }

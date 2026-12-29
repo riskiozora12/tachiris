@@ -113,6 +113,9 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
+        // WorkManager may ask for foreground info before doWork on the
+        // expedited path; injecting here keeps the lateinit fields ready.
+        graph.inject(this)
         return ForegroundInfo(
             Notifications.ID_EHENTAI_PROGRESS,
             updateNotifier.progressNotificationBuilder.build(),
@@ -230,10 +233,14 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
                     updateHelper.findAcceptedRootAndDiscardOthers(manga.source, chapters)
 
                 if (new.isNotEmpty() && manga.id == acceptedRoot.manga.id) {
-                    libraryPreferences.newUpdatesCount.getAndSet { it + new.size }
+                    synchronized(libraryPreferences.newUpdatesCount) {
+                        libraryPreferences.newUpdatesCount.getAndSet { it + new.size }
+                    }
                     updatedManga += acceptedRoot.manga to new.toTypedArray()
                 } else if (exhNew.isNotEmpty() && updatedManga.none { it.first.id == acceptedRoot.manga.id }) {
-                    libraryPreferences.newUpdatesCount.getAndSet { it + exhNew.size }
+                    synchronized(libraryPreferences.newUpdatesCount) {
+                        libraryPreferences.newUpdatesCount.getAndSet { it + exhNew.size }
+                    }
                     updatedManga += acceptedRoot.manga to exhNew.toTypedArray()
                 }
 

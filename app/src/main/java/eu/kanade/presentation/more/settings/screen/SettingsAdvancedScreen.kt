@@ -432,8 +432,10 @@ data object SettingsAdvancedScreen : SearchableSettings {
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_clear_cookies),
                     onClick = {
-                        networkHelper.cookieJar.removeAll()
-                        context.toast(MR.strings.cookies_cleared)
+                        networkHelper.evictHttpCache() // P26-305
+                        networkHelper.cookieJar.removeAll {
+                            context.toast(MR.strings.cookies_cleared) // P26-304
+                        }
                     },
                 ),
                 Preference.PreferenceItem.TextPreference(

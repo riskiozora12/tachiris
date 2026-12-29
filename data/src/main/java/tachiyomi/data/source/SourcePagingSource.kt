@@ -8,7 +8,10 @@ import eu.kanade.tachiyomi.source.model.MetadataMangasPage
 import exh.metadata.metadata.RaisedSearchMetadata
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import mihon.domain.manga.model.toDomainManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
@@ -71,17 +74,24 @@ abstract class BaseSourcePagingSource(
             // SY -->
             val source = source?.invoke()
             // SY <--
-            val mangasPage = withContext(Dispatchers.IO) {
-                requestNextPage(source, page.toInt())
-                    .takeIf { it.mangas.isNotEmpty() }
-                    ?: throw NoResultsException()
+            // A hung extension must surface as a retryable error, not an
+            // endless spinner with no way out but Back.
+            val mangasPage = withTimeout(LOAD_TIMEOUT_MS) {
+                withContext(Dispatchers.IO) {
+                    requestNextPage(source, page.toInt())
+                        .takeIf { it.mangas.isNotEmpty() }
+                        ?: throw NoResultsException()
+                }
             }
 
             // SY -->
             getPageLoadResult(source, params, mangasPage)
             // SY <--
         } catch (e: CancellationException) {
-            throw e
+            // Our timeout, or the extension's own, while paging itself was
+            // not cancelled: that is a load error with a retry, not a
+            // cancelled load that leaves the UI spinning.
+            if (currentCoroutineContext().isActive) LoadResult.Error(e) else throw e
         } catch (e: Exception) {
             LoadResult.Error(e)
         }
@@ -126,3 +136,5 @@ abstract class BaseSourcePagingSource(
 }
 
 class NoResultsException : Exception()
+
+private const val LOAD_TIMEOUT_MS = 60_000L

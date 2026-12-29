@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.sync
 
+import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.source.Source
@@ -152,6 +153,7 @@ class SyncChapterActionsTest {
         downloadPreferences = downloadPreferences,
         filterChaptersForDownload = filterChaptersForDownload,
         sourceManager = sourceManager,
+        syncPreferences = SyncPreferences(InMemoryPreferenceStore()),
     )
 
     private fun manga(id: Long) = Manga.create().copy(id = id, url = "/m$id", source = 1)
@@ -210,5 +212,12 @@ class SyncChapterActionsTest {
         coVerify { filterChaptersForDownload.await(downloadingMerge, any()) }
         coVerify(exactly = 0) { filterChaptersForDownload.await(nonDownloadingMerge, any()) }
         coVerify { downloadManager.downloadChapters(child, match { it.map(Chapter::id) == listOf(3L) }, any()) }
+    }
+
+    @Test
+    fun `pending chapter actions survive an encode decode round trip`() {
+        val work = mapOf(7L to mapOf(11L to true, 12L to false), 8L to emptyMap())
+        assertEquals(work, decodePendingChapterActions(encodePendingChapterActions(work)))
+        assertEquals(emptyMap<Long, Map<Long, Boolean>>(), decodePendingChapterActions(setOf("junk")))
     }
 }

@@ -108,12 +108,6 @@ class PagePreviewViewModel(
                         GetPagePreviews.Result.Unused -> Unit
                     }
                 }
-                .catch { e ->
-                    state.update {
-                        PagePreviewState.Error(e)
-                    }
-                }
-                .collect()
         }
     }
 

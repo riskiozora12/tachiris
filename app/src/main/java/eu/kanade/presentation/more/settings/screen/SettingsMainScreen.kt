@@ -1,7 +1,7 @@
 package eu.kanade.presentation.more.settings.screen
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -60,16 +60,19 @@ data object SettingsMainScreen : NavKey {
     @Composable
     private fun getPalerSurface(): Color {
         val surface = MaterialTheme.colorScheme.surface
-        val dark = isSystemInDarkTheme()
-        return remember(surface, dark) {
+        return remember(surface) {
+            // Direction from the scheme actually in use (a custom theme is
+            // always dark), not the system mode; keep the surface alpha so
+            // the wallpaper is not covered in the two-pane layout.
+            val dark = surface.luminance() < 0.5f
             val arr = FloatArray(3)
-            ColorUtils.colorToHSL(surface.toArgb(), arr)
+            ColorUtils.colorToHSL(surface.copy(alpha = 1f).toArgb(), arr)
             arr[2] = if (dark) {
                 arr[2] - 0.05f
             } else {
                 arr[2] + 0.02f
             }.coerceIn(0f, 1f)
-            Color.hsl(arr[0], arr[1], arr[2])
+            Color.hsl(arr[0], arr[1], arr[2], surface.alpha)
         }
     }
 

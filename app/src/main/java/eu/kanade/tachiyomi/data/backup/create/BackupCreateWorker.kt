@@ -190,6 +190,8 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
                 // SY <--
             )
             val request = OneTimeWorkRequestBuilder<BackupCreateWorker>()
+                // The user is waiting on this; do not let doze park it.
+                .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .addTag(TAG_MANUAL)
                 .setInputData(inputData)
                 .build()
@@ -199,6 +201,9 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
 }
 
 private const val TAG_AUTO = "BackupCreator"
+
+internal val AUTO_BACKUP_INTERVALS = setOf(0, 6, 12, 24, 48, 168)
+internal const val DEFAULT_AUTO_BACKUP_INTERVAL = 12
 private const val TAG_MANUAL = "$TAG_AUTO:manual"
 
 private const val IS_AUTO_BACKUP_KEY = "is_auto_backup" // Boolean

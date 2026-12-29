@@ -654,10 +654,21 @@ object ImageUtil {
 
     // SY -->
     fun ImageDecoder.Frame.toBitmap(): Bitmap {
-        return createBitmap(width, height).also { bitmap ->
-            image.rewind()
-            bitmap.copyPixelsFromBuffer(image)
+        // P26-403: HDR frames are 8 bytes/pixel (RGBA_F16); copying into ARGB_8888 garbles them.
+        // Decode as F16, then let Android tone-map down to ARGB for merge/save paths.
+        val isHdrFrame = image.capacity().toLong() >= width.toLong() * height * 8
+        if (!isHdrFrame) {
+            return createBitmap(width, height).also { bitmap ->
+                image.rewind()
+                bitmap.copyPixelsFromBuffer(image)
+            }
         }
+        val hdr = createBitmap(width, height, Bitmap.Config.RGBA_F16)
+        image.rewind()
+        hdr.copyPixelsFromBuffer(image)
+        val sdr = hdr.copy(Bitmap.Config.ARGB_8888, false)
+        hdr.recycle()
+        return sdr
     }
 
     fun mergeBitmaps(

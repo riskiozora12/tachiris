@@ -1,6 +1,7 @@
 package tachiyomi.presentation.core.util
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
@@ -39,12 +40,16 @@ fun Modifier.secondaryItemAlpha(): Modifier = this.alpha(SECONDARY_ALPHA)
 fun Modifier.clickableNoIndication(
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
-) = this.combinedClickable(
-    interactionSource = null,
-    indication = null,
-    onLongClick = onLongClick,
-    onClick = onClick,
-)
+): Modifier {
+    // No ripple, but keep an interaction source so keyboard/D-pad focus
+    // still gets the platform focus indication.
+    return this.combinedClickable(
+        interactionSource = MutableInteractionSource(),
+        indication = null,
+        onLongClick = onLongClick,
+        onClick = onClick,
+    )
+}
 
 /**
  * For TextField, the provided [action] will be invoked when

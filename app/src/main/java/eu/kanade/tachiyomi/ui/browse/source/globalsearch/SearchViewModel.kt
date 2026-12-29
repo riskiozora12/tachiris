@@ -133,8 +133,20 @@ abstract class SearchViewModel(
             }
         }
         viewModelScope.launch {
+            var hadCategories = false
             sourceCategoryRepository.getCategoriesAsFlow().collectLatest { categories ->
-                state.update { it.copy(categories = categories) }
+                state.update { current ->
+                    // The filtered category was deleted: drop the filter
+                    // instead of searching zero sources with no way out.
+                    val filterGone = hadCategories &&
+                        current.categoryFilter != null &&
+                        categories.none { it.id == current.categoryFilter }
+                    current.copy(
+                        categories = categories,
+                        categoryFilter = if (filterGone) null else current.categoryFilter,
+                    )
+                }
+                if (categories.isNotEmpty()) hadCategories = true
             }
         }
         // SY <--
@@ -259,6 +271,11 @@ abstract class SearchViewModel(
 
     fun searchRecent(query: String) {
         updateSearchQuery(query)
+        // A recent search was not necessarily run under the scope filters
+        // that happen to be active now; run it unscoped.
+        extensionFilter = null
+        state.update { it.copy(categoryFilter = null) }
+        lastCategoryFilter = null
         // Force a fresh run even if this was the last query.
         lastQuery = null
         search()
@@ -567,6 +584,8 @@ abstract class SearchViewModel(
     }
 }
 
+private const val MAX_RECENT_QUERY_LENGTH = 200
+
 enum class SourceFilter {
     All,
     PinnedOnly,
@@ -575,12 +594,15 @@ enum class SourceFilter {
 sealed interface SearchItemResult {
     data object Loading : SearchItemResult
 
+    // Only the message is kept: an exception can pin a whole response body
+    // in state until the next search.
     data class Error(
-        val throwable: Throwable,
+        val message: String?,
     ) : SearchItemResult
 
     data class Success(
         val result: List<Manga>,
+        val hasNextPage: Boolean = false,
     ) : SearchItemResult {
         val isEmpty: Boolean
             get() = result.isEmpty()

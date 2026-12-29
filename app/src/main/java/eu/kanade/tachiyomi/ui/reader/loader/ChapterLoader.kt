@@ -116,7 +116,7 @@ class ChapterLoader(
                 val manga = mergedManga[chapter.chapter.mangaId] ?: error("Manga for merged chapter was null")
                 val source = sourceManager.get(manga.source)
                     ?: error("Source ${manga.source} was null")
-                val isMergedMangaDownloaded = downloadManager.isChapterDownloaded(
+                val isMergedMangaDownloaded = downloadManager.isChapterDownloadedOnDisk(
                     chapterName = chapter.chapter.name,
                     chapterScanlator = chapter.chapter.scanlator,
                     chapterUrl = chapter.chapter.url,

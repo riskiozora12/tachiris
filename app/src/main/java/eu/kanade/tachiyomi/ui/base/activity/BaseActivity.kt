@@ -39,7 +39,15 @@ open class BaseActivity :
         combine(uiPreferences.appTheme.changes(), uiPreferences.themeDarkAmoled.changes(), ::Pair)
             .distinctUntilChanged()
             .drop(1)
-            .onEach { ActivityCompat.recreate(this) }
+            .onEach {
+                // While a custom theme is active the built-in change is
+                // invisible; recreating would only throw away screen
+                // state. It applies when the custom theme is turned off,
+                // which recomposes with the new preference value.
+                if (!uiPreferences.customThemeEnabled.get()) {
+                    ActivityCompat.recreate(this)
+                }
+            }
             .launchIn(lifecycleScope)
     }
 }

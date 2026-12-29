@@ -15,7 +15,7 @@ internal class DirectoryPageLoader(val file: UniFile) : PageLoader() {
 
     override suspend fun getPages(): List<ReaderPage> {
         return file.listFiles()
-            ?.filter { !it.isDirectory && ImageUtil.isImage(it.name) { it.openInputStream() } }
+            ?.filter { !it.isDirectory && !isCoverEntry(it.name) && ImageUtil.isImage(it.name) { it.openInputStream() } } // P26-807
             ?.sortedWith { f1, f2 -> f1.name.orEmpty().compareToCaseInsensitiveNaturalOrder(f2.name.orEmpty()) }
             ?.mapIndexed { i, file ->
                 val streamFn = { file.openInputStream() }
@@ -26,4 +26,10 @@ internal class DirectoryPageLoader(val file: UniFile) : PageLoader() {
             }
             .orEmpty()
     }
+}
+
+// P26-807: cover archives are covers, not chapter pages.
+internal fun isCoverEntry(name: String?): Boolean {
+    val base = name?.substringAfterLast('/')?.lowercase() ?: return false
+    return base.endsWith(".cbi") || base.substringBeforeLast('.') == "cover"
 }

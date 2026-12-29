@@ -134,7 +134,7 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
     }
 
     private fun scrollByHalfPage(direction: Int) {
-        state.animateScroll(direction * state.height / 2f)
+        state.animateScroll(direction * state.height * 3f / 4f) // P26-102: match classic webtoon/key step
     }
 
     override fun moveRight() = scrollByHalfPage(1)

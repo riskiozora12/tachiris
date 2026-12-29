@@ -25,6 +25,8 @@ class PagerPageTracker(
     var currentPage: Any? = null
         private set
 
+    private var currentHasExtraPage = false
+
     /**
      * Viewer chapters to set when the pager enters idle mode. Otherwise, if the view was settling
      * or dragging, there'd be a noticeable and annoying jump.
@@ -68,7 +70,7 @@ class PagerPageTracker(
         // SY -->
         val hasExtraPage = items.joinedItems.getOrNull(position)?.second != null
         // SY <--
-        if (page != null && currentPage != page) {
+        if (page != null && (currentPage != page || hasExtraPage != currentHasExtraPage)) { // P26-106
             val allowPreload = checkAllowPreload(page as? ReaderPage)
             val forward = when {
                 currentPage is ReaderPage && page is ReaderPage -> {
@@ -85,6 +87,7 @@ class PagerPageTracker(
                 else -> true
             }
             currentPage = page
+            currentHasExtraPage = hasExtraPage
             when (page) {
                 is ReaderPage -> onReaderPageSelected(page, allowPreload, forward, /* SY --> */hasExtraPage/* SY <-- */)
                 is ChapterTransition -> onTransitionSelected(page)

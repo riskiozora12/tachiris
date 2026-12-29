@@ -198,7 +198,8 @@ internal fun GlobalSearchContent(
                     title = fromSourceId?.let {
                         "▶ ${source.name}".takeIf { source.id == fromSourceId }
                     } ?: source.name,
-                    subtitle = LocaleHelper.getLocalizedDisplayName(source.legacyLang),
+                    subtitle = LocaleHelper.getLocalizedDisplayName(source.legacyLang) +
+                        if ((result as? SearchItemResult.Success)?.hasNextPage == true) " \u00b7 +" else "",
                     onClick = { onClickSource(source) },
                     modifier = Modifier.animateItem(),
                 ) {

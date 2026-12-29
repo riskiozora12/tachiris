@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -49,6 +50,7 @@ class StatsViewModel(
     private val trackerManager: TrackerManager,
     // SY -->
     private val getReadMangaNotInLibraryView: GetReadMangaNotInLibraryView,
+    private val mangaMergeRepository: tachiyomi.domain.manga.repository.MangaMergeRepository,
     // SY <--
 ) : ViewModel() {
 
@@ -133,6 +135,16 @@ class StatsViewModel(
         // SY <--
     }
 
+    // P26-606: session cache so toggling doesn't reload the whole aggregate each time.
+    @Volatile private var libraryCache: List<LibraryManga>? = null
+    @Volatile private var tracksCache: Map<Long, List<Track>>? = null
+
+    private suspend fun cachedLibraryManga(): List<LibraryManga> =
+        libraryCache ?: getLibraryManga.await().also { libraryCache = it }
+
+    private suspend fun cachedTracksPerManga(): Map<Long, List<Track>> =
+        tracksCache ?: getTracksPerManga.await().also { tracksCache = it }
+
     private fun getGlobalUpdateItemCount(libraryManga: List<LibraryManga>): Int {
         val includedCategories = preferences.updateCategories.get().map { it.toLong() } /* SY --> */.toSet()/* SY <-- */
         val excludedCategories = preferences.updateCategoriesExclude.get().map { it.toLong() }.toSet() - includedCategories // KLIB-NEW-07
@@ -151,14 +163,22 @@ class StatsViewModel(
             }
     }
 
-    private suspend fun getMangaTrackMap(libraryManga: List<LibraryManga>): Map<Long, List<Track>> {
+    private suspend fun getMangaTrackMap(
+        libraryManga: List<LibraryManga>,
+        constituentsByMergeId: Map<Long, List<tachiyomi.domain.manga.model.Manga>> = emptyMap(),
+    ): Map<Long, List<Track>> {
         val loggedInTrackerIds = loggedInTrackers.map { it.id }.toHashSet()
         if (loggedInTrackerIds.isEmpty()) return emptyMap()
 
-        val tracksPerManga = getTracksPerManga.await()
+        val tracksPerManga = cachedTracksPerManga()
         return libraryManga.associate { manga ->
-            val tracks = tracksPerManga[manga.id].orEmpty()
+            // Tracks made before a merge sit on the constituents; count
+            // them for the merged title, its own track winning per tracker.
+            val constituentTracks = constituentsByMergeId[manga.id].orEmpty()
+                .flatMap { tracksPerManga[it.id].orEmpty() }
+            val tracks = (tracksPerManga[manga.id].orEmpty() + constituentTracks)
                 .fastFilter { it.trackerId in loggedInTrackerIds }
+                .distinctBy { it.trackerId }
 
             manga.id to tracks
         }

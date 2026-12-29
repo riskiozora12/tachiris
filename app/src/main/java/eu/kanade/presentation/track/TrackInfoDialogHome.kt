@@ -40,6 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -192,6 +194,8 @@ private fun TrackInfoItem(
                     .height(48.dp)
                     .weight(1f)
                     .combinedClickable(
+                        onClickLabel = stringResource(MR.strings.action_search),
+                        onLongClickLabel = stringResource(MR.strings.action_copy_to_clipboard),
                         onClick = onNewSearch,
                         onLongClick = {
                             context.copyToClipboard(title, title)
@@ -230,12 +234,14 @@ private fun TrackInfoItem(
                 Row(modifier = Modifier.height(IntrinsicSize.Min)) {
                     TrackDetailsItem(
                         modifier = Modifier.weight(1f),
+                        label = stringResource(MR.strings.track_status),
                         text = status?.let { stringResource(it) } ?: "",
                         onClick = onStatusClick,
                     )
                     VerticalDivider()
                     TrackDetailsItem(
                         modifier = Modifier.weight(1f),
+                        label = stringResource(MR.strings.chapters),
                         text = chapters,
                         onClick = onChaptersClick,
                     )
@@ -243,6 +249,7 @@ private fun TrackInfoItem(
                         VerticalDivider()
                         TrackDetailsItem(
                             modifier = Modifier.weight(1f),
+                            label = stringResource(MR.strings.score),
                             text = score,
                             placeholder = stringResource(MR.strings.score),
                             onClick = onScoreClick,
@@ -255,6 +262,7 @@ private fun TrackInfoItem(
                     Row(modifier = Modifier.height(IntrinsicSize.Min)) {
                         TrackDetailsItem(
                             modifier = Modifier.weight(1F),
+                            label = stringResource(MR.strings.track_started_reading_date),
                             text = startDate,
                             placeholder = stringResource(MR.strings.track_started_reading_date),
                             onClick = onStartDateClick,
@@ -262,6 +270,7 @@ private fun TrackInfoItem(
                         VerticalDivider()
                         TrackDetailsItem(
                             modifier = Modifier.weight(1F),
+                            label = stringResource(MR.strings.track_finished_reading_date),
                             text = endDate,
                             placeholder = stringResource(MR.strings.track_finished_reading_date),
                             onClick = onEndDateClick,
@@ -277,14 +286,17 @@ private const val UNSET_TEXT_ALPHA = 0.5F
 
 @Composable
 private fun TrackDetailsItem(
+    label: String,
     text: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "",
 ) {
+    val description = "$label: ${text?.takeIf { it.isNotBlank() } ?: placeholder}"
     Box(
         modifier = modifier
-            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = description }
+            .clickable(onClickLabel = label, onClick = onClick)
             .fillMaxHeight()
             .padding(12.dp),
         contentAlignment = Alignment.Center,

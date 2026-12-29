@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -116,7 +115,7 @@ private fun ColumnScope.FilterSheet(
 
         Switch(
             checked = filterExcludedScanlators,
-            onCheckedChange = { toggleScanlatorFilter() },
+            onCheckedChange = null,
         )
     }
 }
@@ -155,19 +154,10 @@ private fun ColumnScope.CategoryFilterSheet(
                 in excluded -> TriState.ENABLED_NOT
                 else -> TriState.DISABLED
             }
-        }.toMutableStateList()
-    }
-
-    Column {
-        allCategories.fastForEachIndexed { idx, category ->
-            val state = selected[idx]
             TriStateItem(
                 label = category.visualName,
                 state = state,
-                onClick = {
-                    selected[idx] = state.next()
-                    viewModel.cycleCategory(category)
-                },
+                onClick = { viewModel.cycleCategory(category) },
             )
         }
     }

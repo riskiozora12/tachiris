@@ -72,7 +72,9 @@ class CloudflareInterceptor(
         // Check if Cloudflare anti-bot is on
         // Checking the cf-mitigated header is the official way to detect a Cloudflare challenge:
         // https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/
-        return response.header("cf-mitigated") == "challenge" && response.header("Server") in SERVER_CHECK
+        // D26-1: header values are case-insensitive in practice.
+        return response.header("cf-mitigated")?.equals("challenge", ignoreCase = true) == true &&
+            response.header("Server")?.lowercase() in SERVER_CHECK
     }
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -94,9 +96,7 @@ class CloudflareInterceptor(
         }
         // SY <--
 
-        // SY -->
-        return chain.proceed(request.withWebViewUserAgent())
-        // SY <--
+        return retryAfterSolve(chain, request)
     }
 
     override fun intercept(chain: Interceptor.Chain, request: Request, response: Response): Response {
@@ -189,6 +189,8 @@ class CloudflareInterceptor(
         // SY <--
 
         executor.execute {
+            // P26-302: any failure here must release the latch, not crash / hang.
+            try {
             webview = createWebView(originalRequest)
 
             fun onChallengeEvent(event: String) {
@@ -306,7 +308,7 @@ class CloudflareInterceptor(
                     errorResponse: WebResourceResponse?,
                 ) {
                     if (request?.isForMainFrame == true) {
-                        if (errorResponse?.responseHeaders["cf-mitigated"] == "challenge") {
+                        if (errorResponse?.responseHeaders?.entries?.any { it.key.equals("cf-mitigated", true) && it.value.equals("challenge", true) } == true) {
                             // Found the Cloudflare challenge page.
                             challengeFound = true
                         } else {
@@ -329,14 +331,25 @@ class CloudflareInterceptor(
             }
 
             webview.loadUrl(challengeUrl, headers)
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e) { "Cloudflare WebView setup failed" }
+                latch.countDown()
+            }
         }
 
-        latch.awaitFor30Seconds()
+        try {
+            latch.awaitFor30Seconds()
+        } catch (e: InterruptedException) {
+            // P26-302: still clean up below; restore the interrupt for the caller.
+            Thread.currentThread().interrupt()
+            logcat(LogPriority.ERROR, e) { "Cloudflare solve interrupted" }
+        }
 
         executor.execute {
             // Only destroy can be called on a WebView whose renderer is gone
-            if (!cloudflareBypassed && !isRenderProcessGone && webview?.isOutdated() == true) {
-                // Prompt user to update WebView if it seems too outdated
+            if (!cloudflareBypassed && !isRenderProcessGone && webview?.isOutdated() == true &&
+                claimWebViewToast() // P26-306
+            ) {
                 context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
             }
 

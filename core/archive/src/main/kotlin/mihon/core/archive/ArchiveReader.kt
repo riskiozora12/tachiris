@@ -31,12 +31,18 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
     }
     // SY <--
 
+    // P26-805: decrypt the passphrase once per reader, not per entry stream.
+    private val cachedPassword: (() -> ByteArray)? by lazy {
+        getDecryptedPassword?.let { provider ->
+            val bytes = provider()
+            ({ bytes })
+        }
+    }
+
     /* SY --> */inline/* SY <-- */ fun <T> useEntries(block: (Sequence<ArchiveEntry>) -> T): T = ArchiveInputStream(
         address,
         size,
-        // SY -->
-        if (encrypted) getDecryptedPassword else null,
-        // SY <--
+        if (encrypted) cachedPassword else null,
     ).use { block(generateSequence { it.getNextEntry() }) }
 
     // SY -->
@@ -71,7 +77,7 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
     // SY <--
 
     fun getInputStream(entryName: String): InputStream? {
-        val archive = ArchiveInputStream(address, size, /* SY --> */ if (encrypted) getDecryptedPassword else null /* SY <-- */)
+        val archive = ArchiveInputStream(address, size, if (encrypted) cachedPassword else null)
         try {
             while (true) {
                 val entry = archive.getNextEntry() ?: break
@@ -131,6 +137,8 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
     // SY <--
 
     override fun close() {
+        // P26-805: wipe the cached passphrase copy.
+        runCatching { cachedPassword?.invoke()?.fill(0) }
         Os.munmap(address, size)
     }
 }

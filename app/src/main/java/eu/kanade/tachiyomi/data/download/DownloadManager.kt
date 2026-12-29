@@ -193,7 +193,7 @@ class DownloadManager(
         )
         val files = withContext(Dispatchers.IO) {
             chapterDir?.listFiles().orEmpty()
-                .filter { it.isFile && ImageUtil.isImage(it.name) { it.openInputStream() } }
+                .filter { it.isFile && it.name?.lowercase()?.endsWith(".cbi") != true && ImageUtil.isImage(it.name) { it.openInputStream() } } // P26-807
         }
 
         if (files.isEmpty()) {

@@ -137,7 +137,9 @@ internal fun deletionItems(
             )
         } +
         sourceCategories.map {
-            DeletionItem(ITEM_KIND_SOURCE_CATEGORY, sourceCategoryItemKey(it.uid), it.atSeconds ?: nowSeconds)
+            // An undated legacy tombstone keeps no time: minting the send time
+            // would let it beat a recreation newer than the real deletion.
+            DeletionItem(ITEM_KIND_SOURCE_CATEGORY, sourceCategoryItemKey(it.uid), it.atSeconds)
         }
 
 @Serializable

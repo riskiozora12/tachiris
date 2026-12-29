@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.source.online.all
 
+import kotlinx.coroutines.sync.withLock
 import android.content.Context
 import android.net.Uri
 import dev.zacsweers.metro.Assisted
@@ -273,6 +274,12 @@ class Hitomi(
     override suspend fun fetchPreviewImage(page: PagePreviewInfo, cacheControl: CacheControl?): Response {
         val hash = page.imageUrl.toHttpUrl().fragment
             ?: throw IllegalStateException("No hash in preview URL: ${page.imageUrl}")
+        // After a process restart the preview list can come from the memo
+        // without any details fetch, so the gg.js/CDN state would still be
+        // the defaults and the thumbnail host wrong. Refresh it first
+        // (cached for 60s, single-flight); on failure the stale state is
+        // still better than nothing.
+        runCatching { refreshGgScript() }
         val url = resolveThumbnailUrl(hash)
         return client.newCachelessCallWithProgress(
             if (cacheControl != null) {
@@ -290,8 +297,12 @@ class Hitomi(
     private var ggSubdomainOffsetMap: Map<Int, Int> = emptyMap()
     private var ggCommonImageId = ""
 
-    private suspend fun refreshGgScript() {
-        if (ggScriptLastRetrieval != 0L && (ggScriptLastRetrieval + 60_000) > System.currentTimeMillis()) return
+    private val ggMutex = kotlinx.coroutines.sync.Mutex()
+
+    private suspend fun refreshGgScript() = ggMutex.withLock {
+        if (ggScriptLastRetrieval != 0L && (ggScriptLastRetrieval + 60_000) > System.currentTimeMillis()) {
+            return@withLock
+        }
         val cdnDomain = resolveCdnDomain()
         val ggScript = client.newCall(
             GET("https://ltn.$cdnDomain/gg.js?_=${System.currentTimeMillis()}", headers),
