@@ -95,6 +95,7 @@ object ImageUtil {
                     } else {
                         ImageDecoder.open(source.peek().inputStream()).use { dec -> dec.pages > 1 }
                     }
+                }
                 ImageType.PNG -> {
                     val head = source.peek().use { it.readByteArray(64 * 1024) }
                     val text = String(head, Charsets.ISO_8859_1)
