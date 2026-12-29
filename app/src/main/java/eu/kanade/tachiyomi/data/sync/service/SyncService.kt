@@ -198,6 +198,8 @@ abstract class SyncService(
         }
 
         // SY -->
+        val mergedCategoriesMapByName = mergedCategories.associateBy { it.name }
+
         fun mappedCategories(theManga: BackupManga, theMap: Map<Long, BackupCategory>): List<Long> =
             theManga.categories.mapNotNull {
                 theMap[it]?.let { category ->

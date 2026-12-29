@@ -1,6 +1,6 @@
 package tachiyomi.data.eh
 
-import app.cash.sqldelight.QueryResult
+import app.cash.sqldelight.db.QueryResult
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
