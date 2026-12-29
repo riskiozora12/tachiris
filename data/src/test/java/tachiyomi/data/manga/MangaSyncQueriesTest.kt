@@ -49,7 +49,7 @@ class MangaSyncQueriesTest {
 
         setInLibrary(id = 1, inLibrary = false)
 
-        database.mangaQueries.getMangasModifiedSince(1, false, MangaMapper::mapManga).awaitAsList()
+        database.mangaQueries.getMangasModifiedSince(false, 1, MangaMapper::mapManga).awaitAsList()
             .map { it.id to it.favorite } shouldContainExactly listOf(1L to false)
     }
 
@@ -95,7 +95,7 @@ class MangaSyncQueriesTest {
         db.execute("UPDATE manga SET remote_description = 'new' WHERE id = 1")
 
         database.mangaQueries.getMangasToSync(0, false, MangaMapper::mapManga).awaitAsList().shouldBeEmpty()
-        database.mangaQueries.getMangasModifiedSince(0, false, MangaMapper::mapManga).awaitAsList().shouldBeEmpty()
+        database.mangaQueries.getMangasModifiedSince(false, 0, MangaMapper::mapManga).awaitAsList().shouldBeEmpty()
     }
 
     @Test
