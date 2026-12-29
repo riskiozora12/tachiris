@@ -539,7 +539,7 @@ class DownloadCache(
                 val tmp = java.io.File(diskCacheFile.baseFile.parentFile, diskCacheFile.baseFile.name + ".tmp")
                 tmp.writeBytes(bytes)
                 ensureActive()
-                if (!tmp.renameTo(diskCacheFile)) {
+                if (!tmp.renameTo(diskCacheFile.baseFile)) {
                     diskCacheFile.writeBytes(bytes)
                     tmp.delete()
                 }

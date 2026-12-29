@@ -445,6 +445,7 @@ class FavoritesSyncHelper(
         var addIndex = 0
         changeSet.added.chunked(CHECKPOINT_BATCH_SIZE).forEach { batch ->
             val succeeded = mutableListOf<FavoriteEntry>()
+        val insertedMangaCategories = mutableListOf<Pair<Long, Manga>>()
             batch.forEach {
                 addIndex++
                 status.value = FavoritesSyncStatus.Processing.AddingGalleryToLocal(

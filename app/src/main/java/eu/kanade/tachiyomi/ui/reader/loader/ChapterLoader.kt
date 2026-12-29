@@ -123,6 +123,7 @@ class ChapterLoader(
                     mangaTitle = manga.ogTitle,
                     sourceId = manga.source,
                     mangaUrl = manga.url,
+                    source = source,
                 )
                 when {
                     isMergedMangaDownloaded -> DownloadPageLoader(

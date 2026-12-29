@@ -160,8 +160,8 @@ abstract class SyncService(
             backupManga = mergedMangaList,
             backupCategories = mergedCategoriesList,
             backupSources = (localSyncData.backup?.backupSources.orEmpty() + remoteSyncData.backup?.backupSources.orEmpty()).distinctBy { it.sourceId },
-            backupPreferences = mergedPreferencesList,
-            backupSourcePreferences = mergedSourcePreferencesList,
+            backupPreferences = localSyncData.backup?.backupPreferences.orEmpty(),
+            backupSourcePreferences = localSyncData.backup?.backupSourcePreferences.orEmpty(),
             backupExtensionStores = if (settings.extensionStores) {
                 local?.backupExtensionStores ?: emptyList()
             } else {

@@ -381,7 +381,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     private fun pan(fn: (PointF, SubsamplingScaleImageView) -> PointF) {
         (pageView as? SubsamplingScaleImageView)?.let { view ->
 
-            val target = fn(view.center ?: return, view)
+            val target = fn(view.center ?: return@let, view)
             view.animateCenter(target)?
                 .withEasing(EASE_OUT_QUAD)
                 .withDuration(250)

@@ -430,7 +430,7 @@ fun CustomWallpaperPhotoWidget(uiPreferences: UiPreferences) {
             title = { Text(stringResource(SYMR.strings.wallpaper_photo_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
-                    val bitmap = remember(uri) {
+                    val bitmap: androidx.compose.ui.graphics.ImageBitmap? = remember(uri) {
                         runCatching {
                             context.contentResolver.openInputStream(uri)?.use {
                                 BitmapFactory.decodeStream(it)

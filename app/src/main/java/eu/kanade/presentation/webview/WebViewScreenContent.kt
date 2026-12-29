@@ -175,7 +175,7 @@ fun WebViewScreenContent(
         }
     }
 
-    val headersHost = remember { url.toUri().host }
+    val headersHost: String? = remember { url.toUri().host }
 
     fun confirmExternal(view: WebView, url: String, action: () -> Unit) {
         AlertDialog.Builder(view.context)

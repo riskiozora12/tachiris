@@ -78,7 +78,7 @@ internal class ArchivePageLoader(
                     stream = {
                         when (mode) {
                             ReaderPreferences.ArchiveReaderMode.CACHE_TO_DISK -> {
-                                val file = synchronized(lock) {
+                                val file = synchronized(mutex) {
                                     tmpDir.mkdirs()
                                     File(tmpDir, entryName.substringAfterLast("/")).also { out ->
                                         if (!out.exists()) {
@@ -98,7 +98,7 @@ internal class ArchivePageLoader(
                                 file.inputStream()
                             }
                             ReaderPreferences.ArchiveReaderMode.LOAD_INTO_MEMORY -> {
-                                val bytes = synchronized(lock) {
+                                val bytes = synchronized(mutex) {
                                     cachedBytes ?: reader.getInputStream(entryName)!!.buffered().use {
                                         it.readBytes()
                                     }.also { cachedBytes = it }

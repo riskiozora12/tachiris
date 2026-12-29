@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.os.Build
 import android.view.MotionEvent
 import androidx.viewpager.widget.DirectionalViewPager
+import androidx.viewpager.widget.ViewPager.SimpleOnPageChangeListener
 import eu.kanade.tachiyomi.ui.reader.viewer.GestureDetectorWithLongTap
 
 /**

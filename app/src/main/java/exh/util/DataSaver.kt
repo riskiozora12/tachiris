@@ -17,6 +17,9 @@ import java.net.URLEncoder
 /**
  * SY-specific file
  */
+internal fun imageExtension(url: String): String =
+    url.substringBefore('?').substringBefore('#').substringAfterLast('.', "").lowercase()
+
 interface DataSaver {
 
     fun compress(imageUrl: String): String

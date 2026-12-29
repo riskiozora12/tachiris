@@ -175,6 +175,8 @@ fun EhLoginWebViewScreen(
                                 "code=${error?.errorCode}"
                         }
                     }
+                }
+
                 override fun onFormResubmission(view: WebView?, dontResend: Message?, resend: Message?) {
                     val ctx = view?.context
                     if (ctx == null) { dontResend?.sendToTarget(); return }

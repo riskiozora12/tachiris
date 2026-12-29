@@ -82,12 +82,6 @@ fun MetadataViewScreen(mangaId: Long, sourceId: Long) {
                                     onClick = {
                                         context.copyToClipboard(title, text)
                                     },
-                                    onClick = {
-                                        context.copyToClipboard(
-                                            title,
-                                            text,
-                                        )
-                                    },
                                 )
                                 .padding(vertical = 8.dp),
                         ) {

@@ -273,7 +273,7 @@ abstract class SearchViewModel(
         updateSearchQuery(query)
         // A recent search was not necessarily run under the scope filters
         // that happen to be active now; run it unscoped.
-        extensionFilter = null
+        state.update { it.copy(extensionFilter = null, extensionFilterName = null) }
         state.update { it.copy(categoryFilter = null) }
         lastCategoryFilter = null
         // Force a fresh run even if this was the last query.

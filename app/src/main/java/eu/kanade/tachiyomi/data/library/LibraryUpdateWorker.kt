@@ -453,9 +453,6 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                                 xLogE("Error adding initial track for ${manga.title}", e)
                                             }
                                         }
-                                    } catch (e: Exception) {
-                                        if (e is CancellationException) throw e
-                                        xLogE("Error adding initial track for ${manga.title}", e)
                                     }
                                 }
                                 // SY <--
