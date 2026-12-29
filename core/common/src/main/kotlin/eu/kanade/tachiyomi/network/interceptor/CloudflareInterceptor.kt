@@ -288,7 +288,7 @@ class CloudflareInterceptor(
                                 challengeFound = true
                                 if (!useIsolatedWorld) view.evaluateJavascript(listenerScript, null)
                             } else {
-                                val finished = runCatching { okhttp3.HttpUrl.get(url) }.getOrNull()
+                                val finished = runCatching { url.toHttpUrlOrNull() }.getOrNull()
                                 if (!challengeFailed && (isCleared(originalRequest.url, originalClearance) ||
                                         (finished != null && isCleared(finished, originalClearance)))
                                 ) {
