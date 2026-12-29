@@ -107,6 +107,8 @@ class BackupCreator(
 
             val nonFavoriteManga = if (options.readEntries) mangaRepository.getReadMangaNotInLibrary() else emptyList()
             // SY -->
+            // Every merged constituent, favorite or not, so a restored
+            // merged entry never loses a source the backup referenced.
             val mergedManga = getMergedManga.await()
             // SY <--
             val backupManga =

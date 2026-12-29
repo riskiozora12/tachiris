@@ -23,8 +23,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.decodeFromStream
 import logcat.LogPriority
 import mihon.core.archive.ArchiveLimitExceededException
 import mihon.core.archive.ArchiveLimits
@@ -47,7 +45,7 @@ import tachiyomi.core.metadata.comicinfo.ComicInfoPublishingStatus
 import tachiyomi.core.metadata.comicinfo.copyFromComicInfo
 import tachiyomi.core.metadata.comicinfo.getComicInfo
 import tachiyomi.core.metadata.comicinfo.toScanlators
-import tachiyomi.core.metadata.tachiyomi.MangaDetails
+import tachiyomi.core.metadata.tachiyomi.parseLegacyMangaDetails
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.source.local.filter.OrderBy
@@ -77,7 +75,6 @@ class LocalSource(
     private val localSourceAllowHiddenFiles: LocalSourceAllowHiddenFiles,
     private val cbzCrypto: CbzCrypto,
     // SY <--
-    private val json: Json,
     private val xml: XML,
 ) : Source, UnmeteredSource {
 
@@ -243,8 +240,21 @@ class LocalSource(
                 .firstOrNull { it.name == COMIC_INFO_FILE }
             val noXmlFile = mangaDirFiles
                 .firstOrNull { it.name == ".noxml" }
-            val legacyJsonDetailsFile = mangaDirFiles
-                .firstOrNull { it.extension == "json" }
+            // SY -->
+            // Only a file that really is the old details format counts; any
+            // other .json in the folder belongs to another app and stays.
+            val legacyJsonDetails by lazy {
+                mangaDirFiles
+                    .filter { it.extension == "json" && it.length() in 1..MAX_LEGACY_DETAILS_BYTES }
+                    .sortedByDescending { it.name == "details.json" }
+                    .firstNotNullOfOrNull { file ->
+                        val details = file.openInputStream().use { stream ->
+                            parseLegacyMangaDetails(LimitedInputStream(stream, ArchiveLimits.MAX_METADATA_BYTES, "legacy manga details").readBytes().decodeToString())
+                        }
+                        details?.let { file to it }
+                    }
+            }
+            // SY <--
             // SY -->
             val comicInfoArchiveFile = mangaDirFiles
                 .firstOrNull { it.name == COMIC_INFO_ARCHIVE }
@@ -268,8 +278,9 @@ class LocalSource(
 
                 // Old custom JSON format
                 // TODO: remove support for this entirely after a while
-                legacyJsonDetailsFile != null -> {
-                    json.decodeFromStream<MangaDetails>(/* SY --> */LimitedInputStream(legacyJsonDetailsFile.openInputStream(), ArchiveLimits.MAX_METADATA_BYTES, "legacy manga details")/* SY <-- */).run {
+                legacyJsonDetails != null -> {
+                    val (legacyJsonDetailsFile, details) = legacyJsonDetails!!
+                    details.run {
                         title?.let { manga.title = it }
                         author?.let { manga.author = it }
                         artist?.let { manga.artist = it }
@@ -277,16 +288,18 @@ class LocalSource(
                         genre?.let { manga.genres = it }
                         status?.let { manga.status = it }
                     }
-                    // Replace with ComicInfo.xml file
+                    // Replace with ComicInfo.xml file. The legacy file is
+                    // deleted only once the replacement is fully written and
+                    // closed, so a failed write cannot lose both copies.
                     val comicInfo = manga.getComicInfo()
-                    mangaDir
-                        .createFile(COMIC_INFO_FILE)
-                        ?.openOutputStream()
-                        ?.use {
+                    val comicInfoFile = mangaDir.createFile(COMIC_INFO_FILE)
+                    if (comicInfoFile != null) {
+                        comicInfoFile.openOutputStream().use {
                             val comicInfoString = xml.encodeToString(ComicInfo.serializer(), comicInfo)
                             it.write(comicInfoString.toByteArray())
-                            legacyJsonDetailsFile.delete()
                         }
+                        legacyJsonDetailsFile.delete()
+                    }
                 }
 
                 // Copy ComicInfo.xml from chapter archive to top level if found
@@ -543,6 +556,8 @@ class LocalSource(
 
         // SY -->
         const val COMIC_INFO_ARCHIVE = "ComicInfo.cbm"
+
+        private const val MAX_LEGACY_DETAILS_BYTES = 1_000_000L
         // SY <--
 
         private val LATEST_THRESHOLD = 7.days.inWholeMilliseconds

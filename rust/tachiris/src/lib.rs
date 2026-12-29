@@ -117,7 +117,10 @@ unsafe fn direct_view<'a>(
     let capacity = env
         .get_direct_buffer_capacity(buf)
         .map_err(|_| "frame buffer has no capacity".to_string())?;
-    let len = w * h * 4;
+    let len = w
+        .checked_mul(h)
+        .and_then(|n| n.checked_mul(4))
+        .ok_or_else(|| format!("frame dimensions {w}x{h} overflow"))?;
     if capacity != len {
         return Err(format!(
             "frame buffer holds {capacity} bytes, {w}x{h} RGBA needs {len}: not an RGBA frame"
@@ -339,7 +342,10 @@ pub extern "system" fn Java_rustanything_TachirisRsNative_n_1beginStrips<'local>
         let capacity = env
             .get_direct_buffer_capacity(buf)
             .map_err(|_| "frame buffer has no capacity".to_string())?;
-        let len = w * h * 4;
+        let len = w
+            .checked_mul(h)
+            .and_then(|n| n.checked_mul(4))
+            .ok_or_else(|| format!("frame dimensions {w}x{h} overflow"))?;
         if capacity != len {
             return Err(format!(
                 "frame buffer holds {capacity} bytes, {w}x{h} RGBA needs {len}: not an RGBA frame"

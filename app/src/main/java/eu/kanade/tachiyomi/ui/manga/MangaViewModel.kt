@@ -523,13 +523,16 @@ class MangaViewModel(
             // Fetch info-chapters when needed
             if (needRefreshInfo || needRefreshChapter) {
                 isRefreshingData.value = true
-                fetchAllFromSource(
-                    manga = manga,
-                    manualFetch = false,
-                    updateDetails = needRefreshInfo,
-                    updateChapters = needRefreshChapter,
-                )
-                isRefreshingData.value = false
+                try {
+                    fetchAllFromSource(
+                        manga = manga,
+                        manualFetch = false,
+                        updateDetails = needRefreshInfo,
+                        updateChapters = needRefreshChapter,
+                    )
+                } finally {
+                    isRefreshingData.value = false
+                }
             }
         }
     }
@@ -560,13 +563,16 @@ class MangaViewModel(
     fun fetchAllFromSource(manualFetch: Boolean = true) {
         viewModelScope.launch {
             isRefreshingData.value = true
-            fetchAllFromSource(
-                manga = getMangaAndChapters.awaitManga(mangaId),
-                manualFetch = manualFetch,
-                updateDetails = true,
-                updateChapters = true,
-            )
-            isRefreshingData.value = false
+            try {
+                fetchAllFromSource(
+                    manga = getMangaAndChapters.awaitManga(mangaId),
+                    manualFetch = manualFetch,
+                    updateDetails = true,
+                    updateChapters = true,
+                )
+            } finally {
+                isRefreshingData.value = false
+            }
         }
     }
 

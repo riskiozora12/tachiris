@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
@@ -380,9 +379,9 @@ data object SettingsSecurityScreen : SearchableSettings {
         onDismissRequest: () -> Unit,
         onSave: (String?) -> Unit,
     ) {
-        var current by rememberSaveable { mutableStateOf("") }
-        var newPin by rememberSaveable { mutableStateOf("") }
-        var confirm by rememberSaveable { mutableStateOf("") }
+        var current by remember { mutableStateOf("") }
+        var newPin by remember { mutableStateOf("") }
+        var confirm by remember { mutableStateOf("") }
         var error by remember { mutableStateOf<String?>(null) }
         val pinField: @Composable (String, String, (String) -> Unit) -> Unit = { label, value, onChange ->
             TextField(
@@ -472,7 +471,7 @@ data object SettingsSecurityScreen : SearchableSettings {
         onDismissRequest: () -> Unit,
         onReturnPassword: (String) -> Unit,
     ) {
-        var password by rememberSaveable { mutableStateOf("") }
+        var password by remember { mutableStateOf("") }
         var passwordVisibility by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = onDismissRequest,

@@ -22,6 +22,22 @@ class GetIncognitoState(
         return extensionPackage in sourcePreferences.incognitoExtensions.get()
     }
 
+    // SY -->
+    /**
+     * The subset of [sourceIds] that is incognito, checking each source's own
+     * extension. A merged entry's chapters come from its constituents, so the
+     * merged source id itself never matches a per-extension setting.
+     */
+    suspend fun awaitIncognitoSources(sourceIds: Collection<Long>): Set<Long> {
+        if (basePreferences.incognitoMode.get()) return sourceIds.toSet()
+        val incognitoExtensions = sourcePreferences.incognitoExtensions.get()
+        if (incognitoExtensions.isEmpty()) return emptySet()
+        return sourceIds.filterTo(mutableSetOf()) { sourceId ->
+            extensionManager.getExtensionPackage(sourceId) in incognitoExtensions
+        }
+    }
+    // SY <--
+
     fun subscribe(sourceId: Long?): Flow<Boolean> {
         if (sourceId == null) return basePreferences.incognitoMode.changes()
 

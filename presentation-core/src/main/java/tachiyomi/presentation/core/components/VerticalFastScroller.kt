@@ -803,10 +803,11 @@ object Scroller {
     const val STICKY_HEADER_KEY_PREFIX = "sticky:"
 }
 
-private val ThumbLength = 48.dp
-private val ThumbThickness = 12.dp
-private val ThumbShape = RoundedCornerShape(ThumbThickness / 2)
-private val ScrollBarVisibilityDuration = 2.seconds
-private val ImmediateFadeOutAnimationSpec = tween<Float>(
-    durationMillis = ViewConfiguration.getScrollBarFadeDuration(),
-)
+private val ThumbLength get() = 48.dp
+private val ThumbThickness get() = 12.dp
+private val ThumbShape get() = RoundedCornerShape(ThumbThickness / 2)
+private val ScrollBarVisibilityDuration get() = 2.seconds
+private val ImmediateFadeOutAnimationSpec
+    get() = tween<Float>(
+        durationMillis = ViewConfiguration.getScrollBarFadeDuration(),
+    )

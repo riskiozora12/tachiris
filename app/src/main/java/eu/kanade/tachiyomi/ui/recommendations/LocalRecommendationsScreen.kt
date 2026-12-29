@@ -75,44 +75,74 @@ class LocalRecommendationsViewModel(
 
     companion object {
         fun recommend(library: List<LibraryManga>): List<LocalRecommendation> {
+            fun genresOf(item: LibraryManga) = item.manga.genre.orEmpty()
+                .map { it.trim().lowercase() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+            fun authorsOf(item: LibraryManga) = listOfNotNull(item.manga.author, item.manga.artist)
+                .map { it.trim().lowercase() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+            fun weightOf(item: LibraryManga) =
+                sqrt(item.readCount.toDouble()) + sqrt(item.bookmarkCount.toDouble()) * 2.0
+
+            val training = library.filter { it.readCount > 0 || it.bookmarkCount > 0 }
             val genreWeights = mutableMapOf<String, Double>()
             val authorWeights = mutableMapOf<String, Double>()
-            library.filter { it.readCount > 0 || it.bookmarkCount > 0 }.forEach { item ->
-                val weight = sqrt(item.readCount.toDouble()) + item.bookmarkCount * 2.0
-                item.manga.genre.orEmpty().forEach { genre ->
+            val genreDocFreq = mutableMapOf<String, Int>()
+            training.forEach { item ->
+                val weight = weightOf(item)
+                genresOf(item).forEach { genre ->
                     genreWeights[genre] = (genreWeights[genre] ?: 0.0) + weight
+                    genreDocFreq[genre] = (genreDocFreq[genre] ?: 0) + 1
                 }
-                listOfNotNull(item.manga.author, item.manga.artist)
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() }
-                    .distinct()
-                    .forEach { author ->
-                        authorWeights[author] = (authorWeights[author] ?: 0.0) + weight * 3.0
-                    }
+                authorsOf(item).forEach { author ->
+                    authorWeights[author] = (authorWeights[author] ?: 0.0) + weight * 3.0
+                }
             }
             if (genreWeights.isEmpty() && authorWeights.isEmpty()) return emptyList()
+            fun idf(genre: String) =
+                kotlin.math.ln(1.0 + training.size.toDouble() / (genreDocFreq[genre] ?: 1))
 
             return library
-                .filter { item ->
-                    item.unreadCount > 0 &&
-                        (item.totalChapters == 0L || item.readCount * 2 < item.totalChapters)
-                }
+                .filter { item -> item.unreadCount > 0 && item.readCount * 2 < item.totalChapters }
                 .map { item ->
-                    val genres = item.manga.genre.orEmpty()
-                        .filter { (genreWeights[it] ?: 0.0) > 0.0 }
-                        .sortedByDescending { genreWeights[it] }
-                    val author = listOfNotNull(item.manga.author, item.manga.artist)
-                        .map { it.trim() }
-                        .firstOrNull { (authorWeights[it] ?: 0.0) > 0.0 }
-                    val score = genres.sumOf { genreWeights[it] ?: 0.0 } +
-                        (author?.let { authorWeights[it] } ?: 0.0)
-                    LocalRecommendation(item, score, genres.take(3), author)
+                    // Leave-one-out: a title must not recommend itself from
+                    // its own read/bookmark signal alone.
+                    val ownWeight = if (training.any { it === item }) weightOf(item) else 0.0
+                    val scoredGenres = genresOf(item)
+                        .map { genre -> genre to ((genreWeights[genre] ?: 0.0) - ownWeight) * idf(genre) }
+                        .filter { it.second > 0.0 }
+                        .sortedByDescending { it.second }
+                    val author = authorsOf(item)
+                        .map { it to ((authorWeights[it] ?: 0.0) - ownWeight * 3.0) }
+                        .filter { it.second > 0.0 }
+                        .maxByOrNull { it.second }
+                    val genreScore = if (scoredGenres.isEmpty()) {
+                        0.0
+                    } else {
+                        scoredGenres.sumOf { it.second } / sqrt(scoredGenres.size.toDouble())
+                    }
+                    LocalRecommendation(
+                        item,
+                        genreScore + (author?.second ?: 0.0),
+                        scoredGenres.take(3).map { it.first },
+                        author?.let { scored ->
+                            listOfNotNull(item.manga.author, item.manga.artist)
+                                .map { it.trim() }
+                                .firstOrNull { it.lowercase() == scored.first }
+                        },
+                    )
                 }
                 .filter { it.score > 0.0 }
                 .sortedWith(
                     compareByDescending<LocalRecommendation> { it.score }
                         .thenBy { it.libraryManga.manga.title.lowercase() },
                 )
+                .distinctBy {
+                    it.libraryManga.manga.title.trim().lowercase() + "|" +
+                        (it.libraryManga.manga.author?.trim()?.lowercase() ?: "")
+                }
                 .take(50)
         }
     }

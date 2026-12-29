@@ -327,17 +327,19 @@ class ExtensionManager(
         if (now - preferences.lastExtensionUpdateCheck.get() < UPDATE_CHECK_INTERVAL_MS) {
             return
         }
-        preferences.lastExtensionUpdateCheck.set(now)
         // SY <--
         // SY -->
         val result = try {
             updateExtensionStores(preferences.disabledExtensionStores.get())
             fetchExtensions()
         } catch (e: Exception) {
+            // A failed check must not silence update checks for the whole
+            // interval; only a successful fetch stamps the time (E3-12).
             logcat(LogPriority.ERROR, e)
             return
         }
         if (result.allFailed) return
+        preferences.lastExtensionUpdateCheck.set(now)
 
         initialized.await()
         setAvailableExtensions(result.extensions, result.failedStores)

@@ -11,26 +11,39 @@ import kotlin.time.Instant
 /**
  * SY-specific file
  */
+/** An [UpdatesView] row plus the constituent the chapter belongs to. */
+data class UpdatesQueryRow(
+    val view: UpdatesView,
+    val chapterMangaId: Long,
+    val chapterSourceId: Long,
+    val chapterOgMangaTitle: String,
+)
+
 private val mapper = { cursor: SqlCursor ->
-    UpdatesView(
-        cursor.getLong(0)!!,
-        cursor.getString(1)!!,
-        cursor.getLong(2)!!,
-        cursor.getString(3)!!,
-        StringListColumnAdapter.decode(cursor.getString(4)!!),
-        cursor.getString(5)!!,
-        cursor.getLong(6)!! == 1L,
-        cursor.getLong(7)!! == 1L,
-        IntColumnAdapter.decode(cursor.getLong(8)!!),
-        cursor.getLong(9)!!,
-        cursor.getLong(10)!! == 1L,
-        cursor.getString(11),
-        cursor.getLong(12)?.let(InstantColumnAdapter::decode),
-        cursor.getLong(13)?.let(InstantColumnAdapter::decode),
-        InstantColumnAdapter.decode(cursor.getLong(14)!!),
-        cursor.getString(15),
-        cursor.getString(16),
-        cursor.getString(17),
+    UpdatesQueryRow(
+        UpdatesView(
+            cursor.getLong(0)!!,
+            cursor.getString(1)!!,
+            cursor.getLong(2)!!,
+            cursor.getString(3)!!,
+            StringListColumnAdapter.decode(cursor.getString(4)!!),
+            cursor.getString(5)!!,
+            cursor.getLong(6)!! == 1L,
+            cursor.getLong(7)!! == 1L,
+            IntColumnAdapter.decode(cursor.getLong(8)!!),
+            cursor.getLong(9)!!,
+            cursor.getLong(10)!! == 1L,
+            cursor.getString(11),
+            cursor.getLong(12)?.let(InstantColumnAdapter::decode),
+            cursor.getLong(13)?.let(InstantColumnAdapter::decode),
+            InstantColumnAdapter.decode(cursor.getLong(14)!!),
+            cursor.getString(15),
+            cursor.getString(16),
+            cursor.getString(17),
+        ),
+        chapterMangaId = cursor.getLong(18)!!,
+        chapterSourceId = cursor.getLong(19)!!,
+        chapterOgMangaTitle = cursor.getString(20)!!,
     )
 }
 
@@ -74,7 +87,7 @@ class UpdatesQuery(
     val includedCategories: Collection<Long>,
     val excludedEmpty: Boolean,
     val excludedCategories: Collection<Long>,
-) : ExecutableQuery<UpdatesView>(mapper) {
+) : ExecutableQuery<UpdatesQueryRow>(mapper) {
     private fun createArguments(count: Int): String {
         if (count == 0) return "()"
 
@@ -141,7 +154,10 @@ class UpdatesQuery(
                             HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
                         ) AS excludedScanlator,
                         manga.user_title AS userTitle,
-                        manga.user_thumbnail_url AS userThumbnailUrl
+                        manga.user_thumbnail_url AS userThumbnailUrl,
+                        manga.id AS chapterMangaId,
+                        manga.source_id AS chapterSourceId,
+                        manga.remote_title AS chapterOgMangaTitle
                     FROM manga
                     JOIN chapter
                         ON manga.id = chapter.manga_id
@@ -176,12 +192,17 @@ class UpdatesQuery(
                             HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
                         ) AS excludedScanlator,
                         manga.user_title AS userTitle,
-                        manga.user_thumbnail_url AS userThumbnailUrl
+                        manga.user_thumbnail_url AS userThumbnailUrl,
+                        constituent.id AS chapterMangaId,
+                        constituent.source_id AS chapterSourceId,
+                        constituent.remote_title AS chapterOgMangaTitle
                     FROM merged_base AS base
                     JOIN chapter
                         ON chapter.id = base.id
                     JOIN manga
                         ON manga.id = base.merge_id
+                    JOIN manga AS constituent
+                        ON constituent.id = chapter.manga_id
                     WHERE manga.source_id = $MERGED_SOURCE_ID
                     AND chapter.state_date_fetch > manga.user_favorite_at
                     AND (

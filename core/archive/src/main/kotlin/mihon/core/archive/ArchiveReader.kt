@@ -39,6 +39,36 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
         // SY <--
     ).use { block(generateSequence { it.getNextEntry() }) }
 
+    // SY -->
+    /**
+     * Every entry's name and uncompressed size, read back in full. Throws on a
+     * truncated or unreadable archive instead of reporting what the header
+     * claims.
+     */
+    fun entrySizes(): List<Pair<String, Long>> {
+        val archive = ArchiveInputStream(
+            address,
+            size,
+            if (encrypted) getDecryptedPassword else null,
+        )
+        return archive.use { stream ->
+            buildList {
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val entry = stream.getNextEntry() ?: break
+                    var entrySize = 0L
+                    while (true) {
+                        val read = stream.read(buffer)
+                        if (read < 0) break
+                        entrySize += read
+                    }
+                    add(entry.name to entrySize)
+                }
+            }
+        }
+    }
+    // SY <--
+
     fun getInputStream(entryName: String): InputStream? {
         val archive = ArchiveInputStream(address, size, /* SY --> */ if (encrypted) getDecryptedPassword else null /* SY <-- */)
         try {

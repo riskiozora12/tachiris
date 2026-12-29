@@ -328,7 +328,8 @@ class BackupRestorer(
             .collect { chunk ->
                 val restoredAsBatch = try {
                     ensureActive()
-                    mangaRestorer.restore(chunk, backupCategories, /* SY --> */ replacesMangaCategories, replacesTracking, replacesMangaParts /* SY <-- */)
+                    mangaRestorer.restore(chunk, backupCategories, replacesMangaCategories, replacesTracking, replacesMangaParts)
+                        .forEach { errors.add(Date() to it) }
                     true
                 } catch (e: Exception) {
                     ensureActive()
@@ -343,7 +344,8 @@ class BackupRestorer(
                         ensureActive()
 
                         try {
-                            mangaRestorer.restore(listOf(it), backupCategories, /* SY --> */ replacesMangaCategories, replacesTracking, replacesMangaParts /* SY <-- */)
+                            mangaRestorer.restore(listOf(it), backupCategories, replacesMangaCategories, replacesTracking, replacesMangaParts)
+                                .forEach { warning -> errors.add(Date() to warning) }
                         } catch (e: Exception) {
                             ensureActive()
                             val sourceName = sourceMapping[it.source] ?: it.source.toString()

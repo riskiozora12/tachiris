@@ -46,7 +46,7 @@ import tachiyomi.domain.manga.model.FavoriteEntry
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.sy.SYMR
-import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -90,13 +90,25 @@ class FavoritesSyncHelper(
         if (syncJob?.isActive == true) {
             return
         }
-        if (status.value !is FavoritesSyncStatus.Idle && status.value !is FavoritesSyncStatus.Cancelled) {
+        if (status.value is FavoritesSyncStatus.Initializing ||
+            status.value is FavoritesSyncStatus.Processing
+        ) {
             return
         }
 
         status.value = FavoritesSyncStatus.Initializing
 
-        syncJob = scope.launch(Dispatchers.IO) { beginSync() }
+        syncJob = scope.launch(Dispatchers.IO) {
+            try {
+                beginSync()
+            } catch (e: CancellationException) {
+                // Cancellation in a phase without its own handler must not
+                // leave the status stuck on Processing forever (R3-05).
+                status.value = FavoritesSyncStatus.Cancelled
+                syncJob = null
+                throw e
+            }
+        }
     }
 
     @Synchronized
@@ -509,7 +521,7 @@ class FavoritesSyncHelper(
     companion object {
         private val THROTTLE_WARN = 1.seconds
 
-        private val WAKE_LOCK_TIMEOUT = 7.days.inWholeMilliseconds
+        private val WAKE_LOCK_TIMEOUT = 30.minutes.inWholeMilliseconds
 
         private const val CHECKPOINT_BATCH_SIZE = 25
     }

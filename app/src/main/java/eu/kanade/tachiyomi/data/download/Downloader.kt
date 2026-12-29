@@ -56,6 +56,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import logcat.LogPriority
 import mihon.core.archive.ZipWriter
+import mihon.core.archive.archiveReader
 import mihon.core.metro.AppCoroutineScope
 import mihon.data.cache.ChapterCache
 import nl.adaptivity.xmlutil.serialization.XML
@@ -1156,12 +1157,39 @@ class Downloader(
         }
         // SY <--
 
+        // SY -->
+        // The pages in tmpDir are the only copy until the archive is proven
+        // readable, so nothing below may delete them on a failure path.
+        val pageFiles = tmpDir.listFiles()
+            ?.takeIf { it.isNotEmpty() }
+            ?: throw Exception("No downloaded pages to archive for $dirname")
+        val expectedEntries = pageFiles.associate { file ->
+            (file.name ?: throw Exception("Downloaded page without a name in $dirname")) to file.length()
+        }
+        // SY <--
         val zip = mangaDir.createFile("$dirname.cbz$TMP_DIR_SUFFIX")
             ?: throw Exception(context.stringResource(MR.strings.download_cbz_create_error))
-        ZipWriter(context, zip, /* SY --> */ encryptInfo /* SY <-- */).use { writer ->
-            tmpDir.listFiles()?.forEach { file ->
-                writer.write(file)
+        try {
+            ZipWriter(context, zip, /* SY --> */ encryptInfo /* SY <-- */).use { writer ->
+                /* SY --> */pageFiles/* SY <-- */.forEach { file ->
+                    writer.write(file)
+                }
             }
+            // SY -->
+            // Reopen and check every entry before the pages are deleted: a
+            // close/flush failure or a truncated write otherwise becomes a
+            // DOWNLOADED chapter whose only copy is a broken archive.
+            val actualEntries = zip.archiveReader(
+                context,
+                if (encryptInfo != null) cbzCrypto::getDecryptedPasswordCbz else null,
+            ).use { it.entrySizes() }
+            verifyCbzEntries(expectedEntries, actualEntries)
+            // SY <--
+        } catch (e: Exception) {
+            // SY -->
+            zip.delete()
+            // SY <--
+            throw e
         }
         if (!zip.renameTo("$dirname.cbz")) {
             // The pages in tmpDir are the only complete copy; deleting them

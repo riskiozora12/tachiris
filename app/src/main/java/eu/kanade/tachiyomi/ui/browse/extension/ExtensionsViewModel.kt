@@ -236,7 +236,7 @@ class ExtensionsViewModel(
                             it.id == subquery.toLongOrNull()
                     }
 
-                    else -> false
+                    is Extension.NotLoaded -> extension.pkgName.contains(subquery, ignoreCase = true)
                 }
             }
         }

@@ -55,7 +55,7 @@ class MigratorTest {
     @Test
     fun sameVersion() = runBlocking {
         val strategy = migrationStrategyFactory.create(1, 1)
-        assertInstanceOf(NoopMigrationStrategy::class.java, strategy)
+        assertInstanceOf(AppliedMigrationStrategy::class.java, strategy)
 
         val execute = strategy(listOf(Migration.of(Migration.ALWAYS) { true }, Migration.of(2f) { false }))
 

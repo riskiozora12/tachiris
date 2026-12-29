@@ -61,7 +61,7 @@ class MangaRestorer(
         replacesMangaParts: Boolean = false,
         // SY <--
         // SY <--
-    ) {
+    ): /* SY --> */List<String>/* SY <-- */ {
         val dbCategoriesByName = getCategories.await().associateBy { it.name }
         val backupCategoriesByOrder = backupCategories.associateBy { it.order }
 
@@ -118,7 +118,7 @@ class MangaRestorer(
             )
         }
 
-        restoreRepository.restoreManga(entries, /* SY --> */ isSync /* SY <-- */) { manga ->
+        val warnings = restoreRepository.restoreManga(entries, /* SY --> */ isSync /* SY <-- */) { manga ->
             fetchInterval.withFetchInterval(manga, now, timeZone, currentFetchWindow).apply {
                 // A next update still ahead was worked out with the chapters the backup came from
                 manga.nextUpdate
@@ -132,6 +132,7 @@ class MangaRestorer(
             mangaRepository.resetIsSyncing()
             chapterRepository.resetIsSyncing()
         }
+        return warnings
         // SY <--
     }
 

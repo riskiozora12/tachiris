@@ -94,9 +94,17 @@ class ZipWriter(
     // SY <--
 
     override fun close() {
-        ArchiveEntry.free(entry)
-        Archive.writeFree(archive)
-        pfd.close()
+        // SY -->
+        // writeFree flushes the central directory and can fail (full disk,
+        // dropped SAF); that failure must reach the caller, and the fd must
+        // still be closed.
+        try {
+            ArchiveEntry.free(entry)
+            Archive.writeFree(archive)
+        } finally {
+            pfd.close()
+        }
+        // SY <--
     }
 
     // SY -->

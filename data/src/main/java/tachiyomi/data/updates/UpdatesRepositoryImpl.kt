@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import tachiyomi.core.common.util.lang.toLong
 import tachiyomi.data.Database
+import tachiyomi.data.UpdatesQueryRow
 import tachiyomi.data.getUpdatesQuery
 import tachiyomi.data.subscribeToList
 import tachiyomi.domain.chapter.model.toScanlator
@@ -160,7 +161,8 @@ class UpdatesRepositoryImpl(
     }
 
     // SY -->
-    fun mapUpdatesView(updatesView: UpdatesView): UpdatesWithRelations {
+    fun mapUpdatesView(row: UpdatesQueryRow): UpdatesWithRelations {
+        val updatesView = row.view
         return UpdatesWithRelations(
             mangaId = updatesView.mangaId,
             ogMangaTitle = updatesView.mangaTitle,
@@ -182,6 +184,9 @@ class UpdatesRepositoryImpl(
                 userThumbnailUrl = updatesView.userThumbnailUrl,
                 lastModified = updatesView.coverLastModified,
             ),
+            chapterMangaId = row.chapterMangaId,
+            chapterSourceId = row.chapterSourceId,
+            chapterOgMangaTitle = row.chapterOgMangaTitle,
         )
     }
     // SY <--

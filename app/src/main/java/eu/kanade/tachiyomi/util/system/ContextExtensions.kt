@@ -132,7 +132,7 @@ fun Context.createFileInCacheDir(name: String): File {
     return file
 }
 
-private val ReaderGrayBackgroundColor = Color.rgb(0x20, 0x21, 0x25)
+private val ReaderGrayBackgroundColor get() = Color.rgb(0x20, 0x21, 0x25)
 
 /**
  * Background color of the reader for the given [readerTheme].

@@ -234,8 +234,8 @@ class TtlDiskCache(
                 iterator.forEach { line ->
                     val parts = line.split(' ')
                     if (parts.size != 3) return@forEach
-                    val writtenAt = parts[1].toLongOrNull() ?: return@forEach
-                    val size = parts[2].toLongOrNull() ?: return@forEach
+                    val writtenAt = parts[1].toLongOrNull()?.takeIf { it >= 0 } ?: return@forEach
+                    val size = parts[2].toLongOrNull()?.takeIf { it >= 0 } ?: return@forEach
                     indexed[parts[0]] = Entry(File(directory, parts[0]), size, writtenAt)
                 }
             }

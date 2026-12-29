@@ -405,6 +405,9 @@ class NotificationReceiver : BroadcastReceiver() {
                     .putExtra(Constants.MANGA_EXTRA, manga.id)
                     .putExtra("notificationId", manga.id.hashCode())
                     .putExtra("groupId", groupId)
+                    // PendingIntent identity ignores extras; the data URI keeps
+                    // this distinct from openEntryPendingActivity (CAT3-11)
+                    .setData(android.net.Uri.parse("tachirust://notification/chapters/${manga.id}/$groupId"))
             return PendingIntent.getActivity(
                 context,
                 manga.id.hashCode(),
@@ -478,6 +481,7 @@ class NotificationReceiver : BroadcastReceiver() {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(Constants.MANGA_EXTRA, mangaId)
                 .putExtra("notificationId", mangaId.hashCode())
+                .setData(android.net.Uri.parse("tachirust://notification/entry/$mangaId"))
 
             return PendingIntent.getActivity(
                 context,

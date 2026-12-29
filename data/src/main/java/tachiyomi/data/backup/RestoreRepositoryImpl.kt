@@ -49,9 +49,10 @@ class RestoreRepositoryImpl(
         isSync: Boolean,
         // SY <--
         update: suspend (Manga) -> MangaUpdate,
-    ) {
+    ): /* SY --> */List<String>/* SY <-- */ {
         // SY -->
         val syncingFlag = if (isSync) SYNCING else NOT_SYNCING
+        val warnings = mutableListOf<String>()
         // SY <--
         database.transaction {
             entries.forEach { entry ->
@@ -61,8 +62,8 @@ class RestoreRepositoryImpl(
                 // one, which is what lets an absent row mean "deleted on the other device".
                 val (manga, replacesParts) = restore(entry, /* SY --> */ syncingFlag /* SY <-- */)
                 mangaRepository.update(update(manga))
-                restoreMergedManga(
-                    manga.id,
+                warnings += restoreMergedManga(
+                    manga,
                     entry.mergedEntries,
                     entry.mergeSettings,
                     replace = replacesParts && entry.replacesMergedEntries,
@@ -70,6 +71,9 @@ class RestoreRepositoryImpl(
                 // SY <--
             }
         }
+        // SY -->
+        return warnings
+        // SY <--
     }
 
     private suspend fun restore(entry: RestoredManga, /* SY --> */ syncingFlag: Long /* SY <-- */): Pair<Manga, Boolean> {
@@ -511,22 +515,27 @@ class RestoreRepositoryImpl(
 
     // SY -->
     private suspend fun restoreMergedManga(
-        mergeMangaId: Long,
+        mergeManga: Manga,
         backupMergedEntries: List<RestoredMergedEntry>,
         mergeSettings: RestoredMergeSettings?,
-        // SY --> P11-102
         replace: Boolean = false,
-        // SY <--
-    ) {
-        // SY --> P11-102: an empty list on a newer copy means the merge was undone there.
+    ): List<String> {
+        // An empty list on a newer copy means the merge was undone there.
         if (backupMergedEntries.isEmpty()) {
-            if (replace) mangaMergeRepository.deleteByMergeId(mergeMangaId)
-            return
+            if (replace) mangaMergeRepository.deleteByMergeId(mergeManga.id)
+            return emptyList()
         }
-        // SY <--
+        val mergeMangaId = mergeManga.id
+        // A reference the backup does not contain (an old or foreign backup)
+        // is dropped, but never silently: the caller puts it in the error log.
+        val warnings = mutableListOf<String>()
         val entries = backupMergedEntries.mapNotNull { ref ->
             val entryManga = mangaRepository.getMangaByUrlAndSourceId(ref.mangaUrl, ref.mangaSourceId)
-                ?: return@mapNotNull null
+            if (entryManga == null) {
+                warnings += "Merged entry '${mergeManga.ogTitle}' lost a source: " +
+                    "${ref.mangaUrl} (source ${ref.mangaSourceId}) is not in the backup"
+                return@mapNotNull null
+            }
             MergedEntry(
                 id = -1,
                 mergeId = mergeMangaId,
@@ -561,7 +570,7 @@ class RestoreRepositoryImpl(
                 mangaMergeRepository.updateAllEntries(listOf(entry.copy(id = existing.id)))
             }
         }
-        // SY <--
+        return warnings
     }
 
     // SY <--

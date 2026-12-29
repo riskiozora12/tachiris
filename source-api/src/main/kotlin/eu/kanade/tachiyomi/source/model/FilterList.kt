@@ -8,7 +8,9 @@ data class FilterList(val list: List<Filter<*>>) : List<Filter<*>> by list {
     constructor(vararg fs: Filter<*>) : this(if (fs.isNotEmpty()) fs.asList() else emptyList())
 
     override fun equals(other: Any?): Boolean {
-        return false
+        if (this === other) return true
+        if (other !is FilterList) return false
+        return list == other.list
     }
 
     override fun hashCode(): Int {

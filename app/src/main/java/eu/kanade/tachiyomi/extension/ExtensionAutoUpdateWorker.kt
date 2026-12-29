@@ -39,6 +39,8 @@ class ExtensionAutoUpdateWorker(
             val waiting = graph.extensionManager.checkExtensionUpdatesInBackground()
             logcat(LogPriority.INFO) { "Extension update check: $waiting updates waiting" }
             Result.success()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Extension update check failed" }
             // Bounded retry through WorkManager backoff, never a tight loop

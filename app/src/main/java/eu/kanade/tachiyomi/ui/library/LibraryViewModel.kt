@@ -510,7 +510,8 @@ class LibraryViewModel(
                     else ->
                         entry.value
                             .mapNotNull { trackerMap[it.trackerId]?.get10PointScore(it) }
-                            .average()
+                            .takeIf { it.isNotEmpty() }
+                            ?.average()
                 }
             }
         }
@@ -573,7 +574,10 @@ class LibraryViewModel(
                     val manga2IndexOfTag = listOfTags.indexOfFirst {
                         manga2.libraryManga.manga.genre?.contains(it) ?: false
                     }
-                    manga1IndexOfTag.compareTo(manga2IndexOfTag)
+                    // No priority tag sorts after every priority tag, not before
+                    val manga1TagRank = if (manga1IndexOfTag == -1) listOfTags.size else manga1IndexOfTag
+                    val manga2TagRank = if (manga2IndexOfTag == -1) listOfTags.size else manga2IndexOfTag
+                    manga1TagRank.compareTo(manga2TagRank)
                 }
                 // SY <--
             }

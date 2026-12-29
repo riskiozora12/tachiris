@@ -108,7 +108,7 @@ class RecommendationSearchHelper(
             // Map of results grouped by recommendation source
             val resultsMap = Collections.synchronizedMap(mutableMapOf<String, SearchResults>())
 
-            mangaList.forEachIndexed { index, sourceManga ->
+            mangaList.distinctBy { it.id }.forEachIndexed { index, sourceManga ->
                 // Check if the job has been cancelled
                 currentCoroutineContext().ensureActive()
 
@@ -135,7 +135,7 @@ class RecommendationSearchHelper(
 
                     // Parallelize fetching recommendations from all sources in the current context
                     CoroutineScope(currentCoroutineContext()).async(Dispatchers.IO) {
-                        val recSourceId = source::class.qualifiedName!!
+                        val recSourceId = source::class.qualifiedName!! + ":" + source.associatedSourceId + ":" + source.name
 
                         try {
                             val page = source.requestNextPage(null, 1)
@@ -152,7 +152,7 @@ class RecommendationSearchHelper(
                                     recAssociatedSourceId = source.associatedSourceId,
                                     results = mutableListOf(),
                                 )
-                            }.results.addAll(mangas)
+                            }.results.addAll(mangas.distinctBy { it.url })
                         } catch (_: NoResultsException) {
                         } catch (e: Exception) {
                             logger.e("Error while fetching recommendations for $recSourceId", e)

@@ -51,10 +51,8 @@ object ImageUtil {
         if (File(name).extension.equals("cbi", ignoreCase = true)) return true
         // SY <--
 
-        val extension = name.substringAfterLast('.')
-        // SY -->
-        return ImageType.entries.any { it.extension.equals(extension, ignoreCase = true) }
-        // SY <-- || openStream?.let { findImageType(it) } != null
+        val extension = name.substringAfterLast('.').lowercase()
+        return extension == "jpeg" || ImageType.entries.any { it.extension == extension } || openStream?.let { findImageType(it) } != null
     }
 
     fun findImageType(openStream: () -> InputStream): ImageType? {

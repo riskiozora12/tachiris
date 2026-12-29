@@ -385,7 +385,13 @@ class ReaderViewModel(
             .map(::ReaderChapter)
     }
 
-    private var incognitoMode: Boolean = false
+    // SY -->
+    // Manga ids whose chapters must leave no trace. For a merged entry this
+    // is per constituent, since incognito is set per extension.
+    private var incognitoMangaIds: Set<Long> = emptySet()
+
+    private fun isIncognitoFor(mangaId: Long): Boolean = mangaId in incognitoMangaIds
+    // SY <--
     private val downloadAheadAmount = downloadPreferences.autoDownloadWhileReading.get()
 
     init {
@@ -441,7 +447,6 @@ class ReaderViewModel(
             try {
                 val manga = getManga.await(mangaId) ?: error("Requested manga of id $mangaId not found")
                 val source = sourceManager.getOrStub(manga.source)
-                incognitoMode = getIncognitoState.await(manga.source)
                 // SY -->
                 val metadataSource = source.getMainSource<MetadataSource<*, *>>()
                 val metadata = metadataSource?.let { manga.memo.syMetadata()?.raiseMetadata(it.metaClass) }
@@ -450,6 +455,11 @@ class ReaderViewModel(
                 } else {
                     emptyMap()
                 }
+                val chapterMangas = mergedManga.values.ifEmpty { listOf(manga) }
+                val incognitoSources = getIncognitoState.awaitIncognitoSources(chapterMangas.map { it.source })
+                incognitoMangaIds = chapterMangas
+                    .filter { it.source in incognitoSources }
+                    .mapTo(mutableSetOf()) { it.id }
                 val relativeTime = uiPreferences.relativeTime.get()
                 // SY <--
                 mutableState.update {
@@ -843,7 +853,7 @@ class ReaderViewModel(
         chapterPageChapterId = readerChapter.chapter.id
         // SY <--
 
-        if (incognitoMode || page.status is Page.State.Error) return
+        if (/* SY --> */isIncognitoFor(readerChapter.chapter.mangaId)/* SY <-- */ || page.status is Page.State.Error) return
 
         // SY -->
         val isLastPage = ReaderCompletion.isLastPage(
@@ -1007,9 +1017,9 @@ class ReaderViewModel(
      * the previous (non-incognito) snapshot, so reading privately leaves no trace here.
      */
     fun snapshotInstantResume() {
-        if (incognitoMode) return
         val manga = manga ?: return
         val chapter = getCurrentChapter()?.chapter ?: return
+        if (isIncognitoFor(chapter.mangaId)) return
         // At a chapter boundary the page index may still belong to the
         // neighbouring chapter; then store no page and let the reader fall
         // back to that chapter's last read page from the DB.
@@ -1024,7 +1034,7 @@ class ReaderViewModel(
     private suspend fun updateHistory() {
         saveChapterProgress()
         getCurrentChapter()?.let { readerChapter ->
-            if (incognitoMode) return@let
+            if (/* SY --> */isIncognitoFor(readerChapter.chapter.mangaId)/* SY <-- */) return@let
 
             val chapterId = readerChapter.chapter.id
             val endTime = Clock.System.now()
@@ -1680,7 +1690,7 @@ class ReaderViewModel(
      * will run in a background thread and errors are ignored.
      */
     private fun updateTrackChapterRead(readerChapter: ReaderChapter) {
-        if (incognitoMode) return
+        if (/* SY --> */isIncognitoFor(readerChapter.chapter.mangaId)/* SY <-- */) return
         if (!trackPreferences.autoUpdateTrack.get()) return
 
         val manga = manga ?: return

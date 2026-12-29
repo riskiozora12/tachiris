@@ -43,7 +43,11 @@ internal class ArchivePageLoader(
             tmpDir.mkdirs()
             reader.useEntries { entries ->
                 entries
-                    .filter { it.isFile && ImageUtil.isImage(it.name) { reader.getInputStream(it.name)!! } }
+                    .filter {
+                it.isFile && !it.name.substringAfterLast('/').startsWith(".") &&
+                    !it.name.startsWith("__MACOSX/") &&
+                    ImageUtil.isImage(it.name) { reader.getInputStream(it.name)!! }
+            }
                     .sortedWith { f1, f2 -> f1.name.compareToCaseInsensitiveNaturalOrder(f2.name) }
                     .forEach { entry ->
                         File(tmpDir, entry.name.substringAfterLast("/"))

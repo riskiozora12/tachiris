@@ -75,8 +75,10 @@ fun AutoCompleteItem(
                 Pair({ it.contains(tagNoPrefix, true) }, prefix)
             },
             onSubmit = { tag ->
-                val tagNoPrefix = validPrefixes.find { tag.startsWith(it) }?.let { tag.removePrefix(it).trim() } ?: tag
-                if (tagNoPrefix !in skipAutoFillTags) {
+                val tagNoPrefix = validPrefixes.find { tag.startsWith(it) }?.let { tag.removePrefix(it).trim() } ?: tag.trim()
+                if (tagNoPrefix.isNotEmpty() && tagNoPrefix !in skipAutoFillTags &&
+                    state.none { it.equals(tag, ignoreCase = true) }
+                ) {
                     onChange(state + tag)
                     true
                 } else {

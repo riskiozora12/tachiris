@@ -253,9 +253,10 @@ class UpdatesViewModel(
                     update.scanlator,
                     update.chapterUrl,
                     // SY -->
-                    update.ogMangaTitle,
+                    // Downloads live under the constituent, not the merged parent
+                    update.chapterOgMangaTitle,
                     // SY <--
-                    update.sourceId,
+                    /* SY --> */update.chapterSourceId/* SY <-- */,
                 )
                 val downloadState = when {
                     activeDownload != null -> activeDownload.status
@@ -349,15 +350,17 @@ class UpdatesViewModel(
      */
     private fun downloadChapters(updatesItem: List<UpdatesItem>) {
         appScope.launch {
-            val groupedUpdates = updatesItem.groupBy { it.update.mangaId }.values
-            for (updates in groupedUpdates) {
-                val mangaId = updates.first().update.mangaId
+            // SY -->
+            // Group by the manga each chapter belongs to: a merged row names
+            // the parent, whose source cannot download anything.
+            val chapters = updatesItem.mapNotNull { getChapter.await(it.update.chapterId) }
+            for ((mangaId, mangaChapters) in chapters.groupBy { it.mangaId }) {
                 val manga = getManga.await(mangaId) ?: continue
                 // Don't download if source isn't available
                 sourceManager.get(manga.source) ?: continue
-                val chapters = updates.mapNotNull { getChapter.await(it.update.chapterId) }
-                downloadManager.downloadChapters(manga, chapters)
+                downloadManager.downloadChapters(manga, mangaChapters)
             }
+            // SY <--
         }
     }
 
@@ -368,15 +371,18 @@ class UpdatesViewModel(
      */
     fun deleteChapters(updatesItem: List<UpdatesItem>) {
         appScope.launch {
-            updatesItem
-                .groupBy { it.update.mangaId }
+            // SY -->
+            // As with downloading, delete under the constituent manga
+            val chapters = updatesItem.mapNotNull { getChapter.await(it.update.chapterId) }
+            chapters
+                .groupBy { it.mangaId }
                 .entries
-                .forEach { (mangaId, updates) ->
+                .forEach { (mangaId, mangaChapters) ->
                     val manga = getManga.await(mangaId) ?: return@forEach
                     val source = sourceManager.get(manga.source) ?: return@forEach
-                    val chapters = updates.mapNotNull { getChapter.await(it.update.chapterId) }
-                    downloadManager.deleteChapters(chapters, manga, source)
+                    downloadManager.deleteChapters(mangaChapters, manga, source)
                 }
+            // SY <--
         }
         toggleAllSelection(false)
     }
