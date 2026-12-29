@@ -14,7 +14,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Spotless apply and capture patch
         run: |
-          ./gradlew spotlessApply --max-workers=2 || true
+          ./gradlew spotlessApply --max-workers=2 --continue || true
           git diff > /tmp/spotless.patch
           wc -l /tmp/spotless.patch
           git diff --stat
