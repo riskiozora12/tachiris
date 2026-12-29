@@ -4,6 +4,7 @@ import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Error
 import com.apollographql.apollo.api.Operation
 import com.apollographql.apollo.exception.ApolloException
+import com.apollographql.apollo.exception.ApolloNetworkException
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
@@ -64,8 +65,8 @@ class ApolloExtensionsTest {
 
     @Test
     fun `non http exception throws when failOnError is set`() {
-        assertThrows<ApolloException> {
-            response(data = null, exception = ApolloException("broken"))
+        assertThrows<ApolloNetworkException> {
+            response(data = null, exception = ApolloNetworkException("broken", null))
                 .dataOrElse(errorLog = "test", default = { "fallback" }, failOnError = true) { "data" }
         }
     }
