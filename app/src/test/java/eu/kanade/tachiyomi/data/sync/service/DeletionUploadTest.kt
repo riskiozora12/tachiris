@@ -19,6 +19,7 @@ import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaTombstoneKey
 import tachiyomi.domain.manga.repository.MangaRepository
+import kotlin.time.Instant
 
 /**
  * SY-specific file
@@ -188,7 +189,7 @@ class DeletionUploadTest {
     @Test
     fun `a manga that is back in the library is forgotten and not sent`() = runTest {
         queueManga()
-        coEvery { mangaRepository.getMangaByUrlAndSourceId("/gone", 1) } returns Manga.create().copy(id = 9, favorite = true)
+        coEvery { mangaRepository.getMangaByUrlAndSourceId("/gone", 1) } returns Manga.create().copy(id = 9, favoriteAt = Instant.fromEpochSeconds(1))
         val server = FakeSyncServer()
 
         upload(server).submit(sourceCategoriesAsItems = false)
