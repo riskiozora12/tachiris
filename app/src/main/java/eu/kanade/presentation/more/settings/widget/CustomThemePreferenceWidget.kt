@@ -431,7 +431,7 @@ fun CustomWallpaperPhotoWidget(uiPreferences: UiPreferences) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
                     val bitmap: androidx.compose.ui.graphics.ImageBitmap? = remember(uri) {
-                        runCatching {
+                        runCatching<androidx.compose.ui.graphics.ImageBitmap?> {
                             context.contentResolver.openInputStream(uri)?.use {
                                 BitmapFactory.decodeStream(it)
                             }?.let { androidx.compose.ui.graphics.asImageBitmap(it) }

@@ -97,9 +97,13 @@ class BackupCreator(
             // is written and validated below: creating it up front left an
             // empty file with a final name behind whenever the process died
             // mid-encode, and that empty file then took a retention slot.
-            file = if (isAutoBackup) null else UniFile.fromUri(context, uri)
+            file = if (isAutoBackup) {
+                dir?.createFile(getFilename())
+            } else {
+                UniFile.fromUri(context, uri)
+            }
 
-            if (!isAutoBackup && (file == null || !file.isFile)) {
+            if (file == null || !file.isFile) {
                 throw IllegalStateException(context.stringResource(MR.strings.create_backup_file_error))
             }
 
@@ -181,7 +185,7 @@ class BackupCreator(
             }
             // SY <--
 
-            writeValidatedBackup(file, outputFile!!)
+            writeValidatedBackup(outputFile, file!!)
             installed = true
 
             if (isAutoBackup) {

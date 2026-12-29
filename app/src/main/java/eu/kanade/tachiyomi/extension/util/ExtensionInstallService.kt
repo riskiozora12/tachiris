@@ -57,7 +57,7 @@ class ExtensionInstallService : Service() {
                     return START_NOT_STICKY
                 }
             }
-            installer.onQueueEmpty = { stopSelf() }
+            installer?.onQueueEmpty = { stopSelf() }
         }
         installer?.addToQueue(id, uri)
         return START_NOT_STICKY

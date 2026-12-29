@@ -342,7 +342,7 @@ abstract class SearchViewModel(
         val generation = searchGeneration.next()
         // SY <--
         searchJob?.cancel()
-        state.update { it.copy(submittedQuery = query, isSearching = true) }
+        state.update { it.copy(isSearching = true) }
 
         searchJob = viewModelScope.launch(Dispatchers.IO) {
             val sources = try {

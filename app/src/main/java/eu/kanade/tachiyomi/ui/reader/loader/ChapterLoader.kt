@@ -121,7 +121,6 @@ class ChapterLoader(
                     chapterScanlator = chapter.chapter.scanlator,
                     chapterUrl = chapter.chapter.url,
                     mangaTitle = manga.ogTitle,
-                    sourceId = manga.source,
                     mangaUrl = manga.url,
                     source = source,
                 )

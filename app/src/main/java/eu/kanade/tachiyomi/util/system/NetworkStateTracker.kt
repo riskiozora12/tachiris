@@ -28,7 +28,7 @@ fun Context.activeNetworkState(): NetworkState {
 private fun android.content.Context.isUnderlyingWifi(): Boolean {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val caps = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
-        val underlying = caps?.underlyingNetworks?.toList().orEmpty()
+        val underlying = caps?.underlyingNetworks.orEmpty()
         if (underlying.isNotEmpty()) {
             return underlying.any { network ->
                 connectivityManager.getNetworkCapabilities(network)

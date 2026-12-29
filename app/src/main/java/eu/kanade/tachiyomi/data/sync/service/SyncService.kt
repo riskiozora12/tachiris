@@ -172,10 +172,6 @@ abstract class SyncService(
             // the only one there is; dropping it would erase it.
             backupFeeds = remote?.backupFeeds ?: emptyList(),
             backupSourceCategories = mergedSourceCategoriesList,
-            // SY -->
-            backupExtensionStores = mergedExtensionStoresList,
-            backupFeeds = mergedFeedsList,
-            // SY <--
         )
 
         return SyncData(
