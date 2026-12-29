@@ -11,24 +11,26 @@ fun Context.toast(
     resource: StringResource,
     duration: Int = Toast.LENGTH_SHORT,
     block: (Toast) -> Unit = {},
-) {
-    toast(stringResource(resource), duration, block)
+): Toast? {
+    return toast(stringResource(resource), duration, block)
 }
 
 fun Context.toast(
     text: String?,
     duration: Int = Toast.LENGTH_SHORT,
     block: (Toast) -> Unit = {},
-) {
+): Toast? {
     val app = applicationContext
-    val show: () -> Unit = {
+    if (Looper.myLooper() == Looper.getMainLooper()) {
+        val toast = Toast.makeText(app, text.orEmpty(), duration)
+        block(toast)
+        toast.show()
+        return toast
+    }
+    Handler(Looper.getMainLooper()).post {
         val toast = Toast.makeText(app, text.orEmpty(), duration)
         block(toast)
         toast.show()
     }
-    if (Looper.myLooper() == Looper.getMainLooper()) {
-        show()
-    } else {
-        Handler(Looper.getMainLooper()).post(show)
-    }
+    return null
 }
