@@ -23,6 +23,7 @@ class GetIncognitoState(
     }
 
     // SY -->
+
     /**
      * The subset of [sourceIds] that is incognito, checking each source's own
      * extension. A merged entry's chapters come from its constituents, so the

@@ -96,15 +96,19 @@ fun OcrTranslateDialog(
                                         style = MaterialTheme.typography.titleSmall,
                                     )
                                     Text(text = ocrState.translated)
-                                    if (ocrState.original != ocrState.translated) Text(
-                                        text = stringResource(SYMR.strings.ocr_original),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        modifier = Modifier.padding(top = 12.dp),
-                                    )
-                                    if (ocrState.original != ocrState.translated) Text(
-                                        text = ocrState.original,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                    if (ocrState.original != ocrState.translated) {
+                                        Text(
+                                            text = stringResource(SYMR.strings.ocr_original),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            modifier = Modifier.padding(top = 12.dp),
+                                        )
+                                    }
+                                    if (ocrState.original != ocrState.translated) {
+                                        Text(
+                                            text = ocrState.original,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
                         }

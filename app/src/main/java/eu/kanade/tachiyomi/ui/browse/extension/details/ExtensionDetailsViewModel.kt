@@ -114,16 +114,18 @@ class ExtensionDetailsViewModel(
             ?.sources
             ?.flatMap { it.mirrorUrls }
             .orEmpty()
-        val urls = (extension.sources
-            .filterIsInstance<HttpSource>()
-            // P19-604: a throwing getHomeUrl/baseUrl skips that source only.
-            .flatMap {
-                listOfNotNull(
-                    runCatching { it.baseUrl }.getOrNull(),
-                    runCatching { it.getHomeUrl() }.getOrNull(),
-                )
-            }
-            .filter { it.isNotEmpty() } + mirrorUrls)
+        val urls = (
+            extension.sources
+                .filterIsInstance<HttpSource>()
+                // P19-604: a throwing getHomeUrl/baseUrl skips that source only.
+                .flatMap {
+                    listOfNotNull(
+                        runCatching { it.baseUrl }.getOrNull(),
+                        runCatching { it.getHomeUrl() }.getOrNull(),
+                    )
+                }
+                .filter { it.isNotEmpty() } + mirrorUrls
+            )
             .filter { it.isNotEmpty() }
             .flatMap { url ->
                 // Session cookies often live on auth/api subdomains.

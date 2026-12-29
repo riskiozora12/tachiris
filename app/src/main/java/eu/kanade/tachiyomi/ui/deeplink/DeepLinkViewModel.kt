@@ -12,8 +12,6 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.source.ResolvableSource
-import tachiyomi.domain.source.model.legacyLang
-import tachiyomi.source.local.isLocal
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SChapter
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +25,9 @@ import tachiyomi.domain.chapter.interactor.GetChapterByUrlAndMangaId
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.source.local.isLocal
 
 @AssistedInject
 class DeepLinkViewModel(

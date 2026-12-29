@@ -2,13 +2,13 @@ package eu.kanade.domain.source.interactor
 
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.source.service.SourcePreferences
-import mihon.domain.extension.model.ContentWarning
 import exh.source.BlacklistedSources
 import exh.source.EH_SOURCE_ID
 import exh.source.EXH_SOURCE_ID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import mihon.domain.extension.model.ContentWarning
 import tachiyomi.domain.source.model.Pin
 import tachiyomi.domain.source.model.Pins
 import tachiyomi.domain.source.model.Source
@@ -50,8 +50,10 @@ class GetEnabledSources(
                 .filterNot {
                     it.id.toString() in disabledSources || it.id in BlacklistedSources.HIDDEN_SOURCES ||
                         // Built-in E-Hentai is NSFW: hiding NSFW hides it too.
-                        (ContentWarning.NSFW !in enabledContentWarnings &&
-                            (it.id == EH_SOURCE_ID || it.id == EXH_SOURCE_ID))
+                        (
+                            ContentWarning.NSFW !in enabledContentWarnings &&
+                                (it.id == EH_SOURCE_ID || it.id == EXH_SOURCE_ID)
+                            )
                 }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
                 .flatMap {

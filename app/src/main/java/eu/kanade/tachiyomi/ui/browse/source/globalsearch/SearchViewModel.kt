@@ -369,76 +369,76 @@ abstract class SearchViewModel(
             try {
                 // D18-GS04: overall deadline; unfinished rows stay Loading->Error via cancel.
                 withTimeoutOrNull(180_000) {
-                sources.map { source ->
-                    async {
-                        if (state.value.items[source] !is SearchItemResult.Loading) {
-                            return@async
-                        }
-
-                        try {
-                            // SY -->
-                            // One hung source must not hold a slot (and the
-                            // progress bar) forever. The timeout starts when
-                            // the search actually runs on the limited
-                            // dispatcher, not while it queues for a slot.
-                            val page = withContext(coroutineDispatcher) {
-                                withTimeout(20_000) {
-                                    source.getSearchManga(1, query, source.getFilterList())
-                                }
+                    sources.map { source ->
+                        async {
+                            if (state.value.items[source] !is SearchItemResult.Loading) {
+                                return@async
                             }
-                            // SY <--
 
-                            if (!isActive) return@async
-                            val domainTitles = page.mangas
-                                .take(MAX_RESULTS_PER_SOURCE)
-                                .map { it.toDomainManga(source.id) }
-                                .distinctBy { it.url }
-                            // P18-GS08: one poison entry must not kill the row.
-                            val titles = try {
-                                networkToLocalManga(domainTitles)
-                            } catch (e: Exception) {
-                                if (e is CancellationException) throw e
-                                domainTitles.mapNotNull { manga ->
-                                    try {
-                                        networkToLocalManga(listOf(manga)).firstOrNull()
-                                    } catch (e2: Exception) {
-                                        if (e2 is CancellationException) throw e2
-                                        null
+                            try {
+                                // SY -->
+                                // One hung source must not hold a slot (and the
+                                // progress bar) forever. The timeout starts when
+                                // the search actually runs on the limited
+                                // dispatcher, not while it queues for a slot.
+                                val page = withContext(coroutineDispatcher) {
+                                    withTimeout(20_000) {
+                                        source.getSearchManga(1, query, source.getFilterList())
                                     }
                                 }
-                            }.let { inserted ->
-                                // D18-GS02: honour hide-in-library in GS too.
-                                if (preferences.hideInLibraryItems.get()) {
-                                    inserted.filterNot { it.favorite }
-                                } else {
-                                    inserted
-                                }
-                            }
+                                // SY <--
 
-                            if (isActive && searchGeneration.isCurrent(generation)) {
-                                results.trySend(source to SearchItemResult.Success(titles))
-                            }
-                        } catch (e: CancellationException) {
-                            // SY -->
-                            // A timeout is this source failing; a cancelled
-                            // search job must stay cancelled.
-                            if (!isActive) throw e
-                            results.trySend(source to SearchItemResult.Error(e))
-                            // SY <--
-                        } catch (e: Throwable) {
-                            // GS-F07: a broken extension can throw an Error
-                            // (NoClassDefFoundError, ExceptionInInitializerError,
-                            // AbstractMethodError...), not just Exception. That
-                            // must fail this source's row, not crash the whole
-                            // global search. Fatal VM errors still propagate.
-                            if (!isSourceSearchFailure(e)) throw e
-                            if (isActive) {
+                                if (!isActive) return@async
+                                val domainTitles = page.mangas
+                                    .take(MAX_RESULTS_PER_SOURCE)
+                                    .map { it.toDomainManga(source.id) }
+                                    .distinctBy { it.url }
+                                // P18-GS08: one poison entry must not kill the row.
+                                val titles = try {
+                                    networkToLocalManga(domainTitles)
+                                } catch (e: Exception) {
+                                    if (e is CancellationException) throw e
+                                    domainTitles.mapNotNull { manga ->
+                                        try {
+                                            networkToLocalManga(listOf(manga)).firstOrNull()
+                                        } catch (e2: Exception) {
+                                            if (e2 is CancellationException) throw e2
+                                            null
+                                        }
+                                    }
+                                }.let { inserted ->
+                                    // D18-GS02: honour hide-in-library in GS too.
+                                    if (preferences.hideInLibraryItems.get()) {
+                                        inserted.filterNot { it.favorite }
+                                    } else {
+                                        inserted
+                                    }
+                                }
+
+                                if (isActive && searchGeneration.isCurrent(generation)) {
+                                    results.trySend(source to SearchItemResult.Success(titles))
+                                }
+                            } catch (e: CancellationException) {
+                                // SY -->
+                                // A timeout is this source failing; a cancelled
+                                // search job must stay cancelled.
+                                if (!isActive) throw e
                                 results.trySend(source to SearchItemResult.Error(e))
+                                // SY <--
+                            } catch (e: Throwable) {
+                                // GS-F07: a broken extension can throw an Error
+                                // (NoClassDefFoundError, ExceptionInInitializerError,
+                                // AbstractMethodError...), not just Exception. That
+                                // must fail this source's row, not crash the whole
+                                // global search. Fatal VM errors still propagate.
+                                if (!isSourceSearchFailure(e)) throw e
+                                if (isActive) {
+                                    results.trySend(source to SearchItemResult.Error(e))
+                                }
                             }
                         }
                     }
-                }
-                    .awaitAll()
+                        .awaitAll()
                 }
             } finally {
                 // SY -->

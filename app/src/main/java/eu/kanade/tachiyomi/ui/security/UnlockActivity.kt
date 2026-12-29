@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.ui.security
 
-import androidx.compose.material3.ButtonDefaults
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricPrompt
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text

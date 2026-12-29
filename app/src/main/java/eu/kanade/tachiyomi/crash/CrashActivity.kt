@@ -2,13 +2,13 @@ package eu.kanade.tachiyomi.crash
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 import eu.kanade.presentation.crash.CrashScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
@@ -25,20 +25,20 @@ class CrashActivity : ComponentActivity() {
         val exception = GlobalExceptionHandler.getThrowableFromIntent(intent)
         setContent {
             MaterialTheme {
-            // Opaque, like the lock screen: no wallpaper photo before unlock (T7-02)
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 1f)),
-            ) {
-                CrashScreen(
-                    exception = exception,
-                    onRestartClick = {
-                        finishAffinity()
-                        startActivity(Intent(this@CrashActivity, MainActivity::class.java))
-                    },
-                )
-            }
+                // Opaque, like the lock screen: no wallpaper photo before unlock (T7-02)
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 1f)),
+                ) {
+                    CrashScreen(
+                        exception = exception,
+                        onRestartClick = {
+                            finishAffinity()
+                            startActivity(Intent(this@CrashActivity, MainActivity::class.java))
+                        },
+                    )
+                }
             }
         }
     }

@@ -200,7 +200,6 @@ sealed class ExtensionStoreScreenState {
     }
 }
 
-
 /**
  * P19-303: returns the canonical form of a deeplink store URL, or null when
  * it carries userinfo, control/bidi characters, or is not http(s). The

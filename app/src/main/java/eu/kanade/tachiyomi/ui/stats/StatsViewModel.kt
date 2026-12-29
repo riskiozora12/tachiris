@@ -16,13 +16,13 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import tachiyomi.domain.history.interactor.GetTotalReadDuration
 import tachiyomi.domain.library.model.LibraryManga
@@ -67,65 +67,67 @@ class StatsViewModel(
         // D18-6: refresh when download cache becomes ready/changes.
         combine(_allRead, downloadManager.downloadChanges.onStart { emit(Unit) }) { allRead, _ -> allRead }
             .onEach { allRead ->
-            state.update { StatsScreenState.Loading }
-            val libraryManga = getLibraryManga.await() + if (allRead) {
-                getReadMangaNotInLibraryView.await()
-            } else {
-                emptyList()
-            }
-            // SY <--
+                state.update { StatsScreenState.Loading }
+                val libraryManga = getLibraryManga.await() + if (allRead) {
+                    getReadMangaNotInLibraryView.await()
+                } else {
+                    emptyList()
+                }
+                // SY <--
 
-            val distinctLibraryManga = libraryManga.fastDistinctBy { it.id }
+                val distinctLibraryManga = libraryManga.fastDistinctBy { it.id }
 
-            val mangaTrackMap = getMangaTrackMap(distinctLibraryManga)
-            val scoredMangaTrackerMap = getScoredMangaTrackMap(mangaTrackMap)
+                val mangaTrackMap = getMangaTrackMap(distinctLibraryManga)
+                val scoredMangaTrackerMap = getScoredMangaTrackMap(mangaTrackMap)
 
-            val meanScore = getTrackMeanScore(scoredMangaTrackerMap)
+                val meanScore = getTrackMeanScore(scoredMangaTrackerMap)
 
-            val overviewStatData = StatsData.Overview(
-                libraryMangaCount = distinctLibraryManga.size,
-                completedMangaCount = distinctLibraryManga.count {
-                    // D18-5: 0-chapter entries are not completed.
-                    it.manga.status == MangaStatus.Completed && it.totalChapters > 0 && it.unreadCount == 0L
-                },
-                totalReadDuration = getTotalReadDuration.await(),
-            )
-
-            val titlesStatData = StatsData.Titles(
-                globalUpdateItemCount = getGlobalUpdateItemCount(libraryManga),
-                // D18-5: history counts as started; 0-chapter entries are not completed.
-                startedMangaCount = distinctLibraryManga.count { it.hasStarted || it.lastRead != null || (it.manga.status == MangaStatus.Completed && it.totalChapters > 0) },
-                localMangaCount = distinctLibraryManga.count { it.manga.isLocal() },
-            )
-
-            val chaptersStatData = StatsData.Chapters(
-                totalChapterCount = distinctLibraryManga.sumOf { it.totalChapters }.toInt(),
-                readChapterCount = distinctLibraryManga.sumOf { it.readCount }.toInt(),
-                downloadCount = downloadManager.getDownloadCount(),
-            )
-
-            val trackersStatData = StatsData.Trackers(
-                trackedTitleCount = mangaTrackMap.count { (_, tracks) ->
-                    tracks.any { track ->
-                        // MDList auto-creates UNFOLLOWED rows; they aren't tracking.
-                        !(track.trackerId == TrackerManager.MDLIST &&
-                            track.status == exh.md.utils.FollowStatus.UNFOLLOWED.long)
-                    }
-                },
-                meanScore = meanScore,
-                trackerCount = loggedInTrackers.size,
-            )
-
-            state.update {
-                StatsScreenState.Success(
-                    overview = overviewStatData,
-                    titles = titlesStatData,
-                    chapters = chaptersStatData,
-                    trackers = trackersStatData,
+                val overviewStatData = StatsData.Overview(
+                    libraryMangaCount = distinctLibraryManga.size,
+                    completedMangaCount = distinctLibraryManga.count {
+                        // D18-5: 0-chapter entries are not completed.
+                        it.manga.status == MangaStatus.Completed && it.totalChapters > 0 && it.unreadCount == 0L
+                    },
+                    totalReadDuration = getTotalReadDuration.await(),
                 )
+
+                val titlesStatData = StatsData.Titles(
+                    globalUpdateItemCount = getGlobalUpdateItemCount(libraryManga),
+                    // D18-5: history counts as started; 0-chapter entries are not completed.
+                    startedMangaCount = distinctLibraryManga.count { it.hasStarted || it.lastRead != null || (it.manga.status == MangaStatus.Completed && it.totalChapters > 0) },
+                    localMangaCount = distinctLibraryManga.count { it.manga.isLocal() },
+                )
+
+                val chaptersStatData = StatsData.Chapters(
+                    totalChapterCount = distinctLibraryManga.sumOf { it.totalChapters }.toInt(),
+                    readChapterCount = distinctLibraryManga.sumOf { it.readCount }.toInt(),
+                    downloadCount = downloadManager.getDownloadCount(),
+                )
+
+                val trackersStatData = StatsData.Trackers(
+                    trackedTitleCount = mangaTrackMap.count { (_, tracks) ->
+                        tracks.any { track ->
+                            // MDList auto-creates UNFOLLOWED rows; they aren't tracking.
+                            !(
+                                track.trackerId == TrackerManager.MDLIST &&
+                                    track.status == exh.md.utils.FollowStatus.UNFOLLOWED.long
+                                )
+                        }
+                    },
+                    meanScore = meanScore,
+                    trackerCount = loggedInTrackers.size,
+                )
+
+                state.update {
+                    StatsScreenState.Success(
+                        overview = overviewStatData,
+                        titles = titlesStatData,
+                        chapters = chaptersStatData,
+                        trackers = trackersStatData,
+                    )
+                }
+                // SY -->
             }
-            // SY -->
-        }
             .flowOn(Dispatchers.IO)
             .launchIn(viewModelScope)
         // SY <--

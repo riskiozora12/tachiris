@@ -80,8 +80,8 @@ import mihon.core.common.utils.mutate
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.library.model.search.QueryNode
 import mihon.feature.library.LibrarySearchExtras
-import mihon.feature.library.needsSearchExtras
 import mihon.feature.library.matches
+import mihon.feature.library.needsSearchExtras
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -232,8 +232,10 @@ class LibraryViewModel(
             categories.any { it.sort.type == LibrarySort.Type.TrackerMean } ||
             // SY -->
             libraryPrefs.groupType == LibraryGroup.BY_TRACK_STATUS ||
-            (libraryPrefs.groupType != LibraryGroup.BY_DEFAULT &&
-                libraryPrefs.sortingMode.type == LibrarySort.Type.TrackerMean)
+            (
+                libraryPrefs.groupType != LibraryGroup.BY_DEFAULT &&
+                    libraryPrefs.sortingMode.type == LibrarySort.Type.TrackerMean
+                )
         // SY <--
     }
         .distinctUntilChanged()
@@ -329,8 +331,8 @@ class LibraryViewModel(
     val state: StateFlow<State> = combine(
         library,
         combine(searchQuery, selection, dialog, ::Triple),
-        combine(activeCategoryIndex, displayPreferences, hasActiveFilters, activeCategoryKey) {
-            index, display, filters, key -> Triple(index, display, filters) to key
+        combine(activeCategoryIndex, displayPreferences, hasActiveFilters, activeCategoryKey) { index, display, filters, key ->
+            Triple(index, display, filters) to key
         },
         // SY -->
         combine(isHentaiEnabled, syncService, ::Pair),

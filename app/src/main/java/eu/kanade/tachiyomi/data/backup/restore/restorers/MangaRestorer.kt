@@ -85,18 +85,26 @@ class MangaRestorer(
                 .lowercase()
             RestoredManga(
                 manga = manga.copy(language = language),
-                chapters = if (!restoreChapters) emptyList() else backupManga.chapters.map { backupChapter ->
-                    val chapter = backupChapter.toChapterImpl()
-                    chapter.copy(language = chapter.language?.lowercase() ?: language)
+                chapters = if (!restoreChapters) {
+                    emptyList()
+                } else {
+                    backupManga.chapters.map { backupChapter ->
+                        val chapter = backupChapter.toChapterImpl()
+                        chapter.copy(language = chapter.language?.lowercase() ?: language)
+                    }
                 },
                 categoryIds = backupManga.categories.mapNotNull { backupCategoryOrder ->
                     backupCategoriesByOrder[backupCategoryOrder]?.let { backupCategory ->
                         dbCategoriesByName[backupCategory.name]?.id
                     }
                 },
-                history = if (!restoreHistory) emptyList() else backupManga.history.map {
-                    val history = it.getHistoryImpl()
-                    RestoredHistory(it.url, history.readAt, history.readDuration)
+                history = if (!restoreHistory) {
+                    emptyList()
+                } else {
+                    backupManga.history.map {
+                        val history = it.getHistoryImpl()
+                        RestoredHistory(it.url, history.readAt, history.readDuration)
+                    }
                 },
                 tracks = if (!restoreTracking) emptyList() else backupManga.tracking.map { it.getTrackImpl() },
                 excludedScanlators = backupManga.excludedScanlators,

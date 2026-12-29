@@ -18,9 +18,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
 import logcat.logcat
+import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.history.model.PendingHistoryDeletion
 import tachiyomi.domain.history.repository.HistoryRepository
-import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.manga.repository.MangaRepository
 import kotlin.time.Clock
 

@@ -83,6 +83,7 @@ class LocalRecommendationsViewModel(
                 .map { it.trim().lowercase() }
                 .filter { it.isNotEmpty() }
                 .distinct()
+
             // Cap both signals at the chapter count: bookmark spam (or a
             // stale read count) must not dominate genuine reading.
             fun weightOf(item: LibraryManga): Double {

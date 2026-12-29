@@ -243,7 +243,6 @@ private fun NamespaceQueryNode.matches(item: LibraryItem, extras: LibrarySearchE
 }
 // SY <--
 
-
 /** Whether evaluating this query can touch metadata tags/titles or tracker data. */
 fun QueryNode.needsSearchExtras(): Boolean = when (this) {
     is AndNode -> children.any { it.needsSearchExtras() }

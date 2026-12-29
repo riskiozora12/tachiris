@@ -88,33 +88,33 @@ class CategoryRepositoryImpl(
             categories.sortedBy { it.order }
                 .filter { it.uid == 0L || seenUids.add(it.uid) }
                 .forEach { category ->
-                val order = max(category.order, nextOrder)
-                nextOrder = order + 1
-                val match = localByUid[category.uid]
-                    ?.takeIf { category.uid != 0L && it.id !in syncedIds }
-                    ?: nameCandidates.firstOrNull { it.name == category.name && it.id !in syncedIds }
-                if (match != null) {
-                    syncedIds += match.id
-                    database.categoryQueries.updateSync(
-                        name = category.name,
-                        order = order,
-                        flags = category.flags,
-                        stateVersion = category.version,
-                        stateUid = category.uid.takeIf { it != 0L } ?: match.uid,
-                        stateLastModifiedAt = category.lastModifiedAt,
-                        id = match.id,
-                    )
-                } else {
-                    database.categoryQueries.insertWithOrder(
-                        name = category.name,
-                        order = order,
-                        flags = category.flags,
-                        stateVersion = category.version,
-                        stateUid = category.uid,
-                        stateLastModifiedAt = category.lastModifiedAt,
-                    ).awaitAsOne()
+                    val order = max(category.order, nextOrder)
+                    nextOrder = order + 1
+                    val match = localByUid[category.uid]
+                        ?.takeIf { category.uid != 0L && it.id !in syncedIds }
+                        ?: nameCandidates.firstOrNull { it.name == category.name && it.id !in syncedIds }
+                    if (match != null) {
+                        syncedIds += match.id
+                        database.categoryQueries.updateSync(
+                            name = category.name,
+                            order = order,
+                            flags = category.flags,
+                            stateVersion = category.version,
+                            stateUid = category.uid.takeIf { it != 0L } ?: match.uid,
+                            stateLastModifiedAt = category.lastModifiedAt,
+                            id = match.id,
+                        )
+                    } else {
+                        database.categoryQueries.insertWithOrder(
+                            name = category.name,
+                            order = order,
+                            flags = category.flags,
+                            stateVersion = category.version,
+                            stateUid = category.uid,
+                            stateLastModifiedAt = category.lastModifiedAt,
+                        ).awaitAsOne()
+                    }
                 }
-            }
             local.filterNot { it.id in syncedIds }.forEach { category ->
                 database.categoryQueries.updateOrderWhileSyncing(order = nextOrder++, id = category.id)
             }

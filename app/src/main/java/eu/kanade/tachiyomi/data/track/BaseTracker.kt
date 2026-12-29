@@ -244,7 +244,6 @@ sealed interface RefreshResult {
     data class Error(val msg: String) : RefreshResult
 }
 
-
 /** Pure seam for P19-101, unit-testable without Android. */
 internal fun reopenCompletedIfNewChapters(
     track: Track,

@@ -391,6 +391,7 @@ class ReaderViewModel(
     private var incognitoMangaIds: Set<Long> = emptySet()
 
     private fun isIncognitoFor(mangaId: Long): Boolean = mangaId in incognitoMangaIds
+
     // SY <--
     private val downloadAheadAmount = downloadPreferences.autoDownloadWhileReading.get()
 
@@ -1399,28 +1400,28 @@ class ReaderViewModel(
                 } ?: throw IllegalStateException("page image unavailable")
                 val result = kotlinx.coroutines.withTimeout(120_000) {
                     OcrTranslator.ocrAndTranslate(
-                    bitmap = bitmap,
-                    languageHint = languageHint,
-                    targetLanguage = ocrTargetLanguage(),
-                    onDownloadingModel = {
-                        mutableState.update { it.copy(ocrState = OcrState.DownloadingModel) }
-                    },
-                    // SY --> consent before the ~30 MB download, with the
-                    // metered state disclosed in the dialog (C5-01/C5-05)
-                    confirmModelDownload = { sourceLanguage ->
-                        val consent = kotlinx.coroutines.CompletableDeferred<Boolean>()
-                        ocrModelConsent = consent
-                        mutableState.update {
-                            it.copy(
-                                ocrState = OcrState.ConfirmModelDownload(
-                                    sourceLanguage = sourceLanguage,
-                                    metered = context.isMeteredNetwork(),
-                                ),
-                            )
-                        }
-                        consent.await()
-                    },
-                    // SY <--
+                        bitmap = bitmap,
+                        languageHint = languageHint,
+                        targetLanguage = ocrTargetLanguage(),
+                        onDownloadingModel = {
+                            mutableState.update { it.copy(ocrState = OcrState.DownloadingModel) }
+                        },
+                        // SY --> consent before the ~30 MB download, with the
+                        // metered state disclosed in the dialog (C5-01/C5-05)
+                        confirmModelDownload = { sourceLanguage ->
+                            val consent = kotlinx.coroutines.CompletableDeferred<Boolean>()
+                            ocrModelConsent = consent
+                            mutableState.update {
+                                it.copy(
+                                    ocrState = OcrState.ConfirmModelDownload(
+                                        sourceLanguage = sourceLanguage,
+                                        metered = context.isMeteredNetwork(),
+                                    ),
+                                )
+                            }
+                            consent.await()
+                        },
+                        // SY <--
                     )
                 }
                 mutableState.update {

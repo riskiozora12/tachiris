@@ -28,14 +28,13 @@ import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import exh.source.MERGED_SOURCE_ID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
@@ -468,7 +467,6 @@ class BackupRestorer(
 internal fun restoreReplacesMangaCategories(isSync: Boolean, options: RestoreOptions, requested: Boolean): Boolean =
     isSync && options.categories && requested
 // SY <--
-
 
 /** Chunks bounded by both manga count and total chapter count (DB6-11). */
 private fun Flow<BackupManga>.chunkedByChapters(

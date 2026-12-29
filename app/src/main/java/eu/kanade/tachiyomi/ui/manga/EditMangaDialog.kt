@@ -1,8 +1,5 @@
 package eu.kanade.tachiyomi.ui.manga
 
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +59,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -539,10 +539,20 @@ private fun ReorderableTagFlow(
                     .semantics {
                         customActions = listOf(
                             CustomAccessibilityAction(moveLeftLabel) {
-                                if (index > 0) { tags.move(index, index - 1); true } else false
+                                if (index > 0) {
+                                    tags.move(index, index - 1)
+                                    true
+                                } else {
+                                    false
+                                }
                             },
                             CustomAccessibilityAction(moveRightLabel) {
-                                if (index < tags.lastIndex) { tags.move(index, index + 1); true } else false
+                                if (index < tags.lastIndex) {
+                                    tags.move(index, index + 1)
+                                    true
+                                } else {
+                                    false
+                                }
                             },
                         )
                     }

@@ -136,7 +136,7 @@ class Downloader(
     // not each notify and re-pause (UND-02).
     private val storagePauseGate = StoragePauseGate()
 
-        @Volatile
+    @Volatile
     private var queueClearedBeforeRestore = false
 
     @Volatile
@@ -1393,8 +1393,10 @@ class Downloader(
                 // Reordering must not revive failed/finished downloads; only
                 // explicit start-now/add-to-start revives its own chapters.
                 if (it.status != Download.State.DOWNLOADING &&
-                    (it.chapter.id in reviveChapterIds ||
-                        (it.status != Download.State.ERROR && it.status != Download.State.DOWNLOADED))
+                    (
+                        it.chapter.id in reviveChapterIds ||
+                            (it.status != Download.State.ERROR && it.status != Download.State.DOWNLOADED)
+                        )
                 ) {
                     it.status = Download.State.QUEUE
                 }

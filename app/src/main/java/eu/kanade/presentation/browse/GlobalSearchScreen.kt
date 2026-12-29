@@ -1,8 +1,6 @@
 package eu.kanade.presentation.browse
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.platform.LocalContext
-import eu.kanade.presentation.util.formattedMessage
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,12 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
 import eu.kanade.presentation.browse.components.GlobalSearchErrorResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
+import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchEmpty
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
@@ -160,19 +160,19 @@ fun GlobalSearchScreen(
                 }
             }
         } else {
-        // SY <--
-        // P18-GS03: new search/filter starts at the top.
-        androidx.compose.runtime.key(state.searchQuery, state.sourceFilter, state.categoryFilter) {
-        GlobalSearchContent(
-            items = state.filteredItems,
-            contentPadding = paddingValues,
-            getManga = getManga,
-            onClickSource = onClickSource,
-            onClickItem = onClickItem,
-            onLongClickItem = onLongClickItem,
-        )
-        }
-        // SY -->
+            // SY <--
+            // P18-GS03: new search/filter starts at the top.
+            androidx.compose.runtime.key(state.searchQuery, state.sourceFilter, state.categoryFilter) {
+                GlobalSearchContent(
+                    items = state.filteredItems,
+                    contentPadding = paddingValues,
+                    getManga = getManga,
+                    onClickSource = onClickSource,
+                    onClickItem = onClickItem,
+                    onLongClickItem = onLongClickItem,
+                )
+            }
+            // SY -->
         }
         // SY <--
     }

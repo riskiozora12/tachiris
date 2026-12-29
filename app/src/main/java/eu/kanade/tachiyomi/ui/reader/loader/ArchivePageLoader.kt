@@ -43,10 +43,10 @@ internal class ArchivePageLoader(
             reader.useEntries { entries ->
                 entries
                     .filter {
-                it.isFile && !it.name.substringAfterLast('/').startsWith(".") &&
-                    !it.name.startsWith("__MACOSX/") &&
-                    ImageUtil.isImage(it.name) { reader.getInputStream(it.name)!! }
-            }
+                        it.isFile && !it.name.substringAfterLast('/').startsWith(".") &&
+                            !it.name.startsWith("__MACOSX/") &&
+                            ImageUtil.isImage(it.name) { reader.getInputStream(it.name)!! }
+                    }
                     .sortedWith { f1, f2 -> f1.name.compareToCaseInsensitiveNaturalOrder(f2.name) }
                     .forEachIndexed { index, entry ->
                         // RC18-11: index prefix keeps full-path order after flattening.

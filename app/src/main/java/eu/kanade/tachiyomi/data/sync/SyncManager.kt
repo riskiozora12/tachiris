@@ -444,7 +444,7 @@ class SyncManager(
         if (newSyncData.hasNothingToRestore()) {
             // the category deletions were the whole change; an empty backup cannot be decoded
             applyCategoryDeletions()
-        applySourceCategoryDeletions()
+            applySourceCategoryDeletions()
             applySourceCategoryDeletions()
             return ApplyOutcome.NOTHING_TO_APPLY
         }

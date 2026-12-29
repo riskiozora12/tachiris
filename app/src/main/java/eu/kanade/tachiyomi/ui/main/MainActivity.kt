@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.ui.main
 
-import tachiyomi.presentation.widget.WidgetManager
 import android.animation.ValueAnimator
 import android.app.SearchManager
 import android.app.assist.AssistContent
@@ -161,6 +160,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.widget.WidgetManager
 import java.util.LinkedList
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds

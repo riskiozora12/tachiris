@@ -15,9 +15,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import tachiyomi.domain.manga.interactor.GetMergedManga
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import tachiyomi.domain.manga.interactor.GetMergedManga
 import kotlin.time.Duration.Companion.seconds
 
 @Inject

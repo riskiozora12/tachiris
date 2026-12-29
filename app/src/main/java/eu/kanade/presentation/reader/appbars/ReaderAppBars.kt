@@ -224,8 +224,8 @@ fun ReaderAppBars(
                             AutoScrollControls(
                                 onFaster = onAutoScrollFaster,
                                 onStart = onStartAutoScroll,
-                        isRunning = isAutoScrolling,
-                        onStop = onStopAutoScroll,
+                                isRunning = isAutoScrolling,
+                                onStop = onStopAutoScroll,
                                 onSlower = onAutoScrollSlower,
                                 modifier = Modifier.padding(bottom = if (isTabletUi()) 24.dp else 8.dp),
                             )

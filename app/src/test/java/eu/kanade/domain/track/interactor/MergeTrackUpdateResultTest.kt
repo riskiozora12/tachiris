@@ -1,11 +1,11 @@
 package eu.kanade.domain.track.interactor
 
-import eu.kanade.tachiyomi.data.database.models.Track as DbTrack
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import tachiyomi.domain.track.model.Track as DomainTrack
 import kotlin.time.Instant
+import eu.kanade.tachiyomi.data.database.models.Track as DbTrack
+import tachiyomi.domain.track.model.Track as DomainTrack
 
 /**
  * SY-specific file

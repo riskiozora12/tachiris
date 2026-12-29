@@ -1065,7 +1065,10 @@ class ReaderActivity : BaseActivity() {
             onAutoScrollFaster = { changeAutoScrollInterval(-1) },
             onStartAutoScroll = ::startAutoScroll,
             isAutoScrolling = isAutoScrolling,
-            onStopAutoScroll = { isAutoScrolling = false; isAutoScrollPaused = false },
+            onStopAutoScroll = {
+                isAutoScrolling = false
+                isAutoScrollPaused = false
+            },
             onAutoScrollSlower = { changeAutoScrollInterval(1) },
 
             readingMode = ReadingMode.fromPreference(

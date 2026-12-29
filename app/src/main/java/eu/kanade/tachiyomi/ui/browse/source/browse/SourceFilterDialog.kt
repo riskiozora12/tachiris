@@ -16,10 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
@@ -146,17 +146,17 @@ private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit/* SY --> */, star
         // SY -->
         is Filter.AutoComplete -> {
             key(filter) {
-            AutoCompleteItem(
-                name = filter.name,
-                state = filter.state.toList(),
-                hint = filter.hint,
-                values = filter.values,
-                skipAutoFillTags = filter.skipAutoFillTags,
-                validPrefixes = filter.validPrefixes,
-            ) {
-                filter.state = it
-                onUpdate()
-            }
+                AutoCompleteItem(
+                    name = filter.name,
+                    state = filter.state.toList(),
+                    hint = filter.hint,
+                    values = filter.values,
+                    skipAutoFillTags = filter.skipAutoFillTags,
+                    validPrefixes = filter.validPrefixes,
+                ) {
+                    filter.state = it
+                    onUpdate()
+                }
             }
         }
         // SY <--

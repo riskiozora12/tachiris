@@ -129,7 +129,6 @@ abstract class TrackerRecommendationPagingSource(
     }
 }
 
-
 /** Related titles supplied by the source itself via SMangaUpdate.related. */
 class SourceRelatedPagingSource(
     manga: Manga,

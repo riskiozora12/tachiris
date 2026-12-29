@@ -916,7 +916,6 @@ data object SettingsDataScreen : SearchableSettings {
     // SY <--
 }
 
-
 /** P18-105: http:// to anything but localhost / a private LAN address. */
 internal fun isCleartextRemoteSyncHost(host: String): Boolean {
     val trimmed = host.trim().lowercase()

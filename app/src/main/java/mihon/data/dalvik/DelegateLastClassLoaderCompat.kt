@@ -80,7 +80,6 @@ private class DelegateLastPathClassLoader(
     }
 }
 
-
 /** Packages whose class identity must match the host (P19-605). */
 private val HOST_API_PACKAGES = listOf(
     "eu.kanade.tachiyomi.source.",
