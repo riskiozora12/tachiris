@@ -64,8 +64,8 @@ class ExtensionInstallService : Service() {
     }
 
     override fun onDestroy() {
-        installers.values.forEach { it.onDestroy() }
-        installers.clear()
+        installer?.onDestroy()
+        installer = null
     }
 
     override fun onBind(i: Intent?): IBinder? = null

@@ -397,6 +397,19 @@ class BackupCreator(
                 .takeIf { it.isNotBlank() }
         }
 
+        fun latestAutomaticBackupUri(context: Context, baseStorageDirectory: String): Uri? {
+            val dirs = listOfNotNull(
+                baseStorageDirectory.takeIf { it.isNotBlank() }?.let { Uri.parse(it) },
+                fallbackAutomaticBackupsDir(context),
+            )
+            return dirs.asSequence()
+                .mapNotNull { UniFile.fromUri(context, it) }
+                .flatMap { dir -> dir.listFiles().orEmpty().asSequence() }
+                .filter { it.isFile && it.name?.let { name -> FILENAME_REGEX.matches(name) } == true }
+                .maxByOrNull { it.name.orEmpty() }
+                ?.uri
+        }
+
         fun getFilename(encrypted: Boolean = false): String {
             val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss-SSS", Locale.ENGLISH).format(Date())
             return "${BuildConfig.APPLICATION_ID}_$date.tachibk" + if (encrypted) ".enc" else ""

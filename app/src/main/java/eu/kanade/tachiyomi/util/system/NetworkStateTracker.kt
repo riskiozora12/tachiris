@@ -26,16 +26,6 @@ fun Context.activeNetworkState(): NetworkState {
 }
 
 private fun android.content.Context.isUnderlyingWifi(): Boolean {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val caps = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
-        val underlying = caps?.underlyingNetworks.orEmpty()
-        if (underlying.isNotEmpty()) {
-            return underlying.any { network ->
-                connectivityManager.getNetworkCapabilities(network)
-                    ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
-            }
-        }
-    }
     // No underlying info: any WiFi network present counts, so wifi-only
     // downloads are not silently blocked for every VPN user.
     return connectivityManager.allNetworks.any { network ->

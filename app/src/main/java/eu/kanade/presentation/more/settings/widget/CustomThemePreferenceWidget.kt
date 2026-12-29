@@ -36,6 +36,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -434,7 +435,7 @@ fun CustomWallpaperPhotoWidget(uiPreferences: UiPreferences) {
                         runCatching<androidx.compose.ui.graphics.ImageBitmap?> {
                             context.contentResolver.openInputStream(uri)?.use {
                                 BitmapFactory.decodeStream(it)
-                            }?.let { androidx.compose.ui.graphics.asImageBitmap(it) }
+                            }?.let { it.asImageBitmap() }
                         }.getOrNull()
                     }
                     if (bitmap != null) {

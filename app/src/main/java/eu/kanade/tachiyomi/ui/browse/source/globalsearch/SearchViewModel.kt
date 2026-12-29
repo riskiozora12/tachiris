@@ -450,7 +450,7 @@ abstract class SearchViewModel(
                                 // A timeout is this source failing; a cancelled
                                 // search job must stay cancelled.
                                 if (!isActive) throw e
-                                results.trySend(source to SearchItemResult.Error(e))
+                                results.trySend(source to SearchItemResult.Error(e.message))
                                 // SY <--
                             } catch (e: Throwable) {
                                 // GS-F07: a broken extension can throw an Error

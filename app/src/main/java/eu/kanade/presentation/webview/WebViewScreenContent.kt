@@ -298,10 +298,6 @@ fun WebViewScreenContent(
                 if (current != null && url.substringBefore('#') == current.substringBefore('#')) return false
 
                 // SY -->
-                // Only web urls load here; content/file/javascript and
-                // app schemes are refused instead of handed to WebView.
-                val scheme = request.url.scheme?.lowercase()
-                if (scheme != "http" && scheme != "https") return true
 
                 // Session headers only to the source origin: same scheme,
                 // host and port. Another host, an http downgrade or
