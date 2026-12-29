@@ -502,7 +502,7 @@ internal fun loadGoogleClientSecrets(openAsset: () -> InputStream): GoogleClient
             GoogleClientSecrets.load(JacksonFactory.getDefaultInstance(), reader)
         }
     } catch (e: IOException) {
-        logcat(priority = LogPriority.ERROR) { "Google Drive client secrets unavailable: ${e.message}" }
+        logcat("GoogleDriveSyncService", LogPriority.ERROR, e) { "Google Drive client secrets unavailable" }
         null
     }
 }

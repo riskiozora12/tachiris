@@ -210,15 +210,6 @@ data class CustomTheme(
     }
 }
 
-/** WCAG contrast ratio between two colours, 1.0 (same) to 21.0 (black on white). */
-internal fun contrastRatio(foreground: Color, background: Color): Float {
-    val fg = foreground.luminance()
-    val bg = background.luminance()
-    val lighter = maxOf(fg, bg)
-    val darker = minOf(fg, bg)
-    return (lighter + 0.05f) / (darker + 0.05f)
-}
-
 /**
  * [color] moved toward white (dark background) or black (light background)
  * just far enough to reach [minRatio] against [background]. Colours that

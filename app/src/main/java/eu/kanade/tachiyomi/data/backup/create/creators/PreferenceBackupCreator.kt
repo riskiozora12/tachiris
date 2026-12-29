@@ -113,7 +113,7 @@ class PreferenceBackupCreator(
             Preference.appStateKey("hidden_extensions"),
         )
 
-        private val SOURCE_PREFS_FILE = Regex("^source_-?\d+\.xml$")
+        private val SOURCE_PREFS_FILE = Regex("""^source_-?\d+\.xml$""")
 
         /** `source_$id` keys present on disk but not installed (BK2-01). */
         internal fun orphanSourcePreferenceKeys(

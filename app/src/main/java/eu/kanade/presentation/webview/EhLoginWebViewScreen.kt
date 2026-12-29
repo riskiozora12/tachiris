@@ -127,14 +127,14 @@ fun EhLoginWebViewScreen(
 
                 override fun onReceivedError(
                     view: WebView,
-                    request: WebResourceRequest,
-                    error: WebResourceError,
+                    request: WebResourceRequest?,
+                    error: WebResourceError?,
                 ) {
                     super.onReceivedError(view, request, error)
-                    if (request.isForMainFrame) {
+                    if (request?.isForMainFrame == true) {
                         logcat(LogPriority.ERROR) {
                             "EH login load failed: host=${redactedHost(request.url?.toString())}, " +
-                                "code=${error.errorCode}"
+                                "code=${error?.errorCode}"
                         }
                     }
                 }

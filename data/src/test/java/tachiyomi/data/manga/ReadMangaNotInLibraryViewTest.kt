@@ -65,10 +65,10 @@ class ReadMangaNotInLibraryViewTest {
             db.execute(
                 """
                 INSERT INTO chapter (
-                    id, manga_id, remote_url, remote_name, remote_chapter_number, remote_order, remote_memo,
+                    id, manga_id, remote_url, remote_name, remote_number, remote_order, remote_memo,
                     user_read, user_bookmark, user_last_page_read, state_date_fetch
                 ) VALUES (
-                    $chapterId, $id, '/m$id/ch$chapter', 'ch$chapter', $chapter.0, $chapter, X'7B7D',
+                    $chapterId, $id, '/m$id/ch$chapter', 'ch$chapter', '$chapter', $chapter, X'7B7D',
                     ${if (chapter <= readChapters) 1 else 0}, 0, 0, 0
                 )
                 """.trimIndent(),

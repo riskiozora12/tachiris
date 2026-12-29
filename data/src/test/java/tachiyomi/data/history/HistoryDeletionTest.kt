@@ -88,9 +88,9 @@ class HistoryDeletionTest {
         db.execute(
             """
             INSERT INTO chapter (
-                id, manga_id, remote_url, remote_name, remote_chapter_number, remote_order, remote_memo,
+                id, manga_id, remote_url, remote_name, remote_number, remote_order, remote_memo,
                 user_read, user_bookmark, user_last_page_read, state_date_fetch
-            ) VALUES ($chapterId, 1, '/m/ch$chapterId', 'ch$chapterId', 1.0, 1, X'7B7D', 1, 0, 0, 0)
+            ) VALUES ($chapterId, 1, '/m/ch$chapterId', 'ch$chapterId', '1', 1, X'7B7D', 1, 0, 0, 0)
             """.trimIndent(),
         )
         db.execute(

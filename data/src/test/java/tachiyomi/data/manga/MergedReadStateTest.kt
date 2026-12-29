@@ -126,10 +126,10 @@ class MergedReadStateTest {
         db.execute(
             """
             INSERT INTO chapter (
-                id, manga_id, remote_url, remote_name, remote_scanlator, remote_chapter_number, remote_order,
+                id, manga_id, remote_url, remote_name, remote_scanlators, remote_number, remote_order,
                 remote_memo, user_read, user_bookmark, user_last_page_read, state_date_fetch
             ) VALUES (
-                $id, $mangaId, '$url', 'ch', '$scanlator', $number, $id, X'7B7D',
+                $id, $mangaId, '$url', 'ch', '["$scanlator"]', '$number', $id, X'7B7D',
                 ${if (read) 1 else 0}, 0, 0, 0
             )
             """.trimIndent(),
