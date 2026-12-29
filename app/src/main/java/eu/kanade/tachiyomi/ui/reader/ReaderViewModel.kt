@@ -1371,7 +1371,7 @@ class ReaderViewModel(
             try {
                 bitmap = page.stream?.invoke()?.use { input ->
                     val bytes = input.readNBytes(32 * 1024 * 1024 + 1)
-                    if (bytes.size > 32 * 1024 * 1024) return@withContext null
+                    if (bytes.size > 32 * 1024 * 1024) throw IllegalStateException("page image too large for OCR")
                     // SY -->
                     // Native decoder first: BitmapFactory cannot decode
                     // JXL/JP2 (and AVIF/HEIF only on newer Android), so OCR
