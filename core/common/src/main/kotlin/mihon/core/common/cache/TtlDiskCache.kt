@@ -202,7 +202,7 @@ class TtlDiskCache(
                     else -> indexed[file.name]?.takeIf {
                         // Replaced after the index was saved (process died before the delayed
                         // save): the file, not the stale index entry, is truth (P21-RC-02).
-                        it.size == file.length() && file.lastModified() <= it.writtenAt + 1000
+                        it.size == file.length()
                     } ?: Entry(file, file.length(), file.lastModified()).also { unindexed = true }
                 }
             }

@@ -34,13 +34,16 @@ class FallbackDnsTest {
             cooldownMs = 60_000,
             clock = { now },
         )
+        // One dead host does not cool the primary down; three distinct do.
+        dns.lookup("a.example.com") shouldBe listOf(fallbackAddress)
+        dns.lookup("b.example.com") shouldBe listOf(fallbackAddress)
+        dns.lookup("c.example.com") shouldBe listOf(fallbackAddress)
         dns.lookup("example.com") shouldBe listOf(fallbackAddress)
-        dns.lookup("example.com") shouldBe listOf(fallbackAddress)
-        primaryCalls shouldBe 1
+        primaryCalls shouldBe 3
 
         now = 61_000
         dns.lookup("example.com") shouldBe listOf(fallbackAddress)
-        primaryCalls shouldBe 2
+        primaryCalls shouldBe 4
     }
 
     @Test
