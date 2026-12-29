@@ -65,7 +65,6 @@ android {
         create("foss") {
             initWith(getByName("release"))
 
-
             matchingFallbacks.add("release")
 
             buildConfigField("boolean", "INCLUDE_UPDATER", "false")

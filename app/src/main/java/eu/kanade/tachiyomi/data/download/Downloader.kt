@@ -718,15 +718,14 @@ class Downloader(
             val storedIdentity = metaFile?.openInputStream()?.use {
                 it.readBytes().decodeToString().trim()
             }
-            var file = tmpDir.findFile("$filename.tmp")
-            if (file != null &&
-                !DownloadValidation.shouldResume(storedIdentity, identity, file.length())
+            val existingFile = tmpDir.findFile("$filename.tmp")
+            var file: UniFile = if (existingFile != null &&
+                DownloadValidation.shouldResume(storedIdentity, identity, existingFile.length())
             ) {
-                file.delete()
-                file = null
-            }
-            if (file == null) {
-                file = tmpDir.createFile("$filename.tmp")!!
+                existingFile
+            } else {
+                existingFile?.delete()
+                tmpDir.createFile("$filename.tmp")!!
             }
             (metaFile ?: tmpDir.createFile("$filename.tmp.meta")!!)
                 .openOutputStream().use { it.write(identity.toByteArray()) }

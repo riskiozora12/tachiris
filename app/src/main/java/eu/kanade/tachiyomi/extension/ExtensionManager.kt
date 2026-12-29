@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.extension.util.ExtensionInstallReceiver
 import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
+import eu.kanade.tachiyomi.network.JavaScriptEngine
 import eu.kanade.tachiyomi.util.system.isMeteredNetwork
 import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.toast
@@ -84,6 +85,7 @@ class ExtensionManager(
     private val extensionUpdateNotifier: ExtensionUpdateNotifier,
     // SY -->
     private val basePreferences: BasePreferences,
+    private val javaScriptEngine: JavaScriptEngine,
     // SY <--
 ) {
 
@@ -779,10 +781,18 @@ class ExtensionManager(
      */
     private inner class InstallationListener : ExtensionInstallReceiver.Listener {
 
-        override suspend fun onExtensionLoaded(extension: Extension.Loaded) = loadMutex.withLock {
-            registerExtension(extension)
-            notLoadedExtensionMapFlow.update { it - extension.pkgName }
-            refreshStatuses()
+        override suspend fun onExtensionLoaded(extension: Extension.Loaded) {
+            loadMutex.withLock {
+                registerExtension(extension)
+                notLoadedExtensionMapFlow.update { it - extension.pkgName }
+                refreshStatuses()
+            }
+            // SY -->
+            // Warm the JS engine up after an install/update so a source's
+            // first script does not pay for it. Failure is log-only inside
+            // warmup, never a toast.
+            scope.launch { javaScriptEngine.warmup() }
+            // SY <--
         }
 
         override suspend fun onExtensionNotLoaded(extension: Extension.NotLoaded) = loadMutex.withLock {

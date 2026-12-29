@@ -316,8 +316,10 @@ class GoogleDriveService(private val context: Context, private val syncPreferenc
             .setApprovalPrompt("force")
             // SY -->
             .setState(pending.state)
-            .setCodeChallenge(pending.codeChallenge)
-            .setCodeChallengeMethod("S256")
+            .apply {
+                setCodeChallenge(pending.codeChallenge)
+                set("code_challenge_method", "S256")
+            }
             // SY <--
             .build()
     }
@@ -483,7 +485,7 @@ internal fun loadGoogleClientSecrets(openAsset: () -> InputStream): GoogleClient
             GoogleClientSecrets.load(JacksonFactory.getDefaultInstance(), reader)
         }
     } catch (e: IOException) {
-        logcat(LogPriority.ERROR, throwable = e) { "Google Drive client secrets unavailable" }
+        logcat(priority = LogPriority.ERROR) { "Google Drive client secrets unavailable: ${e.message}" }
         null
     }
 }

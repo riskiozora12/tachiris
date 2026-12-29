@@ -56,7 +56,6 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.Pin
 import tachiyomi.domain.source.model.Source
 import tachiyomi.domain.source.model.SourceCategory
-import tachiyomi.i18n.sy.SYMR
 import tachiyomi.source.local.isLocal
 import kotlin.time.Duration.Companion.seconds
 
