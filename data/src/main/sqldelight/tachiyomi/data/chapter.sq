@@ -263,7 +263,7 @@ base AS MATERIALIZED (
     JOIN refs R
     ON R.manga_id = C.manga_id
     WHERE :applyScanlatorFilter = 0
-    OR NOT EXISTS (SELECT 1 FROM excluded_scanlator ES WHERE ES.manga_id = C.manga_id)
+    OR NOT EXISTS (SELECT 1 FROM excluded_scanlator ES WHERE ES.manga_id = :mergeId)
     OR EXISTS (
         SELECT 1
         FROM chapter EC

@@ -823,6 +823,7 @@ data object SettingsDataScreen : SearchableSettings {
                         }
                         syncPreferences.clientHost.set(modifiedValue)
                     }
+                    true
                 },
             ),
             Preference.PreferenceItem.CustomPreference(

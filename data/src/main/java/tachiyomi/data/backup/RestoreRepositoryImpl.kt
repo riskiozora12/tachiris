@@ -98,7 +98,7 @@ class RestoreRepositoryImpl(
         // SY <--
         // Manual restore replaces categories consistently, including clearing them when the
         // backup has none; sync keeps the version-gated behaviour above (P23-CAT-03).
-        if (!isSync || ((entry.categoryIds.isNotEmpty() || clearsCategories) && !keepsLocalManga)) {
+        if ((entry.categoryIds.isNotEmpty() || clearsCategories) && !keepsLocalManga) {
             mangaRepository.setMangaCategories(manga.id, entry.categoryIds)
         }
         restoreChapters(manga, entry.chapters, /* SY --> */ syncingFlag /* SY <-- */)

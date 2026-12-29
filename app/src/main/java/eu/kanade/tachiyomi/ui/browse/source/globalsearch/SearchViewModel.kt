@@ -460,7 +460,7 @@ abstract class SearchViewModel(
                                 // global search. Fatal VM errors still propagate.
                                 if (!isSourceSearchFailure(e)) throw e
                                 if (isActive) {
-                                    results.trySend(source to SearchItemResult.Error(e))
+                                    results.trySend(source to SearchItemResult.Error(e.message))
                                 }
                             }
                         }
