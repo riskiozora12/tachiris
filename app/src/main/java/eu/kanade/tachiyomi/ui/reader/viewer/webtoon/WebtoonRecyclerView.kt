@@ -323,8 +323,10 @@ class WebtoonRecyclerView @JvmOverloads constructor(
     inner class Detector : GestureDetectorWithLongTap(context, listener) {
 
         private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+
         // SY -->
         private val zoomPanTracker = WebtoonZoomPanTracker(touchSlop)
+
         // SY <--
         var isDoubleTapping = false
         var isQuickScaling = false

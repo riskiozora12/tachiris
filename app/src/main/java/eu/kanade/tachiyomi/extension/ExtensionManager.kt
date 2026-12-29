@@ -334,6 +334,7 @@ class ExtensionManager(
     }
 
     // SY -->
+
     /**
      * Seeds the built-in stores once: the default store active, the
      * other built-in stores present but switched off. While seeding is
@@ -590,6 +591,7 @@ class ExtensionManager(
     }
 
     // SY -->
+
     /**
      * Only our own store's system-installed extensions may go through the
      * silent Shizuku path: the store that vouches for the apk's signing key
@@ -670,6 +672,7 @@ class ExtensionManager(
     }
 
     // SY -->
+
     /** Trusts every currently untrusted extension at once. Returns how many there were. */
     fun trustAllUntrusted(): Int {
         val untrusted = notLoadedExtensionMapFlow.value.values

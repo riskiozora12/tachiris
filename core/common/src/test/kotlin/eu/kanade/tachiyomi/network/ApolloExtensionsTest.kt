@@ -64,8 +64,8 @@ class ApolloExtensionsTest {
 
     @Test
     fun `non http exception throws when failOnError is set`() {
-        assertThrows<IllegalStateException> {
-            response(data = null, exception = IllegalStateException("broken"))
+        assertThrows<ApolloException> {
+            response(data = null, exception = ApolloException("broken"))
                 .dataOrElse(errorLog = "test", default = { "fallback" }, failOnError = true) { "data" }
         }
     }
