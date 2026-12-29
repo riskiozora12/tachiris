@@ -10,7 +10,10 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.source.ResolvableSource
+import tachiyomi.domain.source.model.legacyLang
+import tachiyomi.source.local.isLocal
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SChapter
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +36,7 @@ class DeepLinkViewModel(
     private val networkToLocalManga: NetworkToLocalManga,
     private val getChapterByUrlAndMangaId: GetChapterByUrlAndMangaId,
     private val updateMangaFromRemote: UpdateMangaFromRemote,
+    private val sourcePreferences: SourcePreferences,
 ) : ViewModel() {
 
     val state: StateFlow<DeepLinkViewModel.State>
@@ -47,8 +51,27 @@ class DeepLinkViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            val source = sourceManager.getAll()
-                .firstOrNull { it is ResolvableSource && it.isResolvable(query) }
+            // P19-301: only sources the user has enabled (visible + language
+            // + not disabled, same rule as global search), in a deterministic
+            // pinned-then-name order instead of hash-map order.
+            val enabledLanguages = sourcePreferences.enabledLanguages.get()
+            val disabledSources = sourcePreferences.disabledSources.get()
+            val pinnedSources = sourcePreferences.pinnedSources.get()
+            val source = sourceManager.getVisibleSources()
+                .filter {
+                    (it.legacyLang in enabledLanguages || it.isLocal()) &&
+                        "${it.id}" !in disabledSources
+                }
+                .sortedWith(
+                    compareBy(
+                        { "${it.id}" !in pinnedSources },
+                        { "${it.name.lowercase()} (${it.legacyLang})" },
+                    ),
+                )
+                .firstOrNull {
+                    it is ResolvableSource &&
+                        runCatching { it.isResolvable(query) }.getOrDefault(false)
+                }
             val resource = (source as? ResolvableSource)?.let { runCatching { it.resolve(query) }.getOrNull() }
             if (source == null || resource !is ResolvableSource.Resource.Manga) {
                 state.update { State.NoResults }

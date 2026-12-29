@@ -269,8 +269,11 @@ class DownloadCache(
             // Retrieve the cached source directory or cache a new one
             var sourceDir = rootDownloadsDir.sourceDirs[manga.source]
             if (sourceDir == null) {
-                val source = sourceManager.get(manga.source) ?: return
-                val sourceUniFile = provider.findSourceDir(source) ?: return
+                // P19-803: record from the manga directory the caller
+                // already holds; a missing source/folder lookup must not
+                // silently drop the finished chapter from the index.
+                val sourceUniFile = sourceManager.get(manga.source)
+                    ?.let { provider.findSourceDir(it) }
                 sourceDir = SourceDirectory(sourceUniFile)
                 rootDownloadsDir.sourceDirs += manga.source to sourceDir
             }

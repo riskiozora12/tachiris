@@ -15,7 +15,10 @@ class UpsertTrack(
         try {
             trackRepository.upsert(track)
         } catch (e: Exception) {
+            // P19-105: never swallow DB errors; callers must not treat a
+            // failed write as success (e.g. dropping the delayed queue).
             logcat(LogPriority.ERROR, e)
+            throw e
         }
     }
 
@@ -23,7 +26,10 @@ class UpsertTrack(
         try {
             trackRepository.upsertAll(tracks)
         } catch (e: Exception) {
+            // P19-105: never swallow DB errors; callers must not treat a
+            // failed write as success (e.g. dropping the delayed queue).
             logcat(LogPriority.ERROR, e)
+            throw e
         }
     }
 }

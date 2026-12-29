@@ -172,7 +172,8 @@ fun SavedSearchRenameDialog(
     name: String,
     renameSavedSearch: (String) -> Unit,
 ) {
-    var textFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+    // D18-GS05: key by the search being renamed.
+    var textFieldValue by rememberSaveable(name, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(name))
     }
     val context = LocalContext.current

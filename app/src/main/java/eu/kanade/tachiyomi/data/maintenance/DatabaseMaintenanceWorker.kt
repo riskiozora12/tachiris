@@ -48,8 +48,6 @@ class DatabaseMaintenanceWorker(
     @Inject lateinit var maintenance: DatabaseMaintenance
 
     override suspend fun doWork(): Result {
-        graph.inject(this)
-
         val manual = inputData.getBoolean(KEY_MANUAL, false)
         if (!manual) {
             // "Idle or charging, never while reading": reading means the screen is on and this
@@ -76,6 +74,8 @@ class DatabaseMaintenanceWorker(
                 // SY <--
             }
         }
+        // P18-803: inject only after the idle/charging gate passes.
+        graph.inject(this)
 
         return withContext(Dispatchers.IO) {
             try {

@@ -31,17 +31,17 @@
     <string name="watched_tags_summary">Membuka tampilan web ke halaman tag yang pernah Anda tonton di E/ExHentai</string>
     <string name="watched_tags_exh">Tag yang Telah Ditonton di ExHentai</string>
     <string name="tag_filtering_threshold">Batasan Pemfilteran Tag</string>
-    <string name="tag_filtering_threshhold_error">Harus diantara -9999 dan 0!</string>
+    <string name="tag_filtering_threshhold_error">Harus di antara -9999 dan 0!</string>
     <string name="tag_filtering_threshhold_summary">Anda dapat memfilter tag secara halus dengan menambahkannya ke halaman My Tags E/ExHentai dengan bobot negatif. Jika sebuah galeri memiliki tag yang jumlah bobotnya di bawah nilai ini, galeri tersebut akan disaring dari tampilan. Batasan ini dapat diatur antara -9999 dan 0. Saat ini: %1$d</string>
     <string name="tag_watching_threshhold">Batasan Pengawasan Tag</string>
-    <string name="tag_watching_threshhold_error">Harus diantara 0 dan 9999!</string>
-    <string name="tag_watching_threshhold_summary">Galeri yang baru diunggah akan ditampilkan di layar yang dilihat jika memiliki setidaknya satu tag yang dilihat dengan bobot positif, dan jumlah bobot pada tag yang dilihat mencapai nilai ini atau lebih tinggi. Batasan ini dapat diatur antara 0 dan 9999. Saat ini: %1$d</string>
+    <string name="tag_watching_threshhold_error">Harus di antara 0 dan 9999!</string>
+    <string name="tag_watching_threshhold_summary">Galeri yang baru diunggah akan ditampilkan di layar pantauan jika memiliki setidaknya satu tag pantauan dengan bobot positif, dan jumlah bobot tag pantauannya mencapai nilai ini atau lebih tinggi. Batasan ini dapat diatur antara 0 dan 9999. Saat ini: %1$d</string>
     <string name="language_filtering">Penyaringan bahasa</string>
     <string name="language_filtering_summary">Jika Anda ingin menyembunyikan galeri dalam bahasa tertentu dari daftar galeri dan pencarian, pilih galeri tersebut di dialog yang akan muncul.\nPerhatikan bahwa galeri yang sesuai tidak akan pernah muncul terlepas dari kueri pencarian Anda.\nTldr dicentang = dikecualikan</string>
     <string name="frong_page_categories">Kategori halaman depan</string>
     <string name="fromt_page_categories_summary">Kategori apa yang ingin Anda tampilkan secara default di halaman depan dan dalam hasil pencarian? Kategori-kategori tersebut masih dapat diaktifkan dengan mengaktifkan filternya</string>
     <string name="watched_list_default">Filter Daftar Pantauan Status Default</string>
-    <string name="watched_list_state_summary">Saat menjelajahi ExHentai/E-Hentai, apakah filter daftar tontonan harus diaktifkan secara default</string>
+    <string name="watched_list_state_summary">Saat menjelajahi ExHentai/E-Hentai, apakah filter daftar pantauan harus diaktifkan secara default</string>
     <string name="eh_image_quality_summary">Kualitas gambar yang diunduh</string>
     <string name="eh_image_quality">Kualitas gambar</string>
     <string name="eh_image_quality_auto">Auto</string>
@@ -78,12 +78,12 @@
     <string name="time_between_batches_summary_2">%1$s memeriksa/memperbarui galeri secara bertahap. Artinya, sistem akan menunggu %2$d jam, memeriksa %3$d galeri, menunggu %2$d jam, memeriksa %3$d galeri, dan seterusnya…</string>
     <string name="show_updater_statistics">Tampilkan statistik pembaruan</string>
     <string name="gallery_updater_statistics_collection">Mengumpulkan statistik…</string>
-    <string name="gallery_updater_statistics">Galeri Statistik Pembaruan</string>
+    <string name="gallery_updater_statistics">Statistik pembaruan galeri</string>
     <string name="gallery_updater_stats_text">Pembaruan terakhir dijalankan pada %1$s, dan memeriksa %2$d dari %3$d galeri yang siap untuk diperiksa.</string>
     <string name="gallery_updater_not_ran_yet">Pembaruan belum berjalan.</string>
     <string name="gallery_updater_stats_time">\nGaleri yang diperiksa dalam waktu terakhir:\n- 1 jam: %1$d\n- 6 jam: %2$d\n- 12 jam: %3$d\n- 1 hari: %4$d\n- 2 hari: %5$d\n- 1 minggu: %6$d\n- 1 bulan: %7$d\n- 1 tahun: %8$d</string>
     <!-- EH Settings Upload Dialogs -->
-    <string name="settings_profile_note">Pengaturan Profil Catatan</string>
+    <string name="settings_profile_note">Catatan profil pengaturan</string>
     <string name="settings_profile_note_message">Aplikasi ini akan menambahkan profil pengaturan baru di E-Hentai dan ExHentai untuk mengoptimalkan kinerja aplikasi. Pastikan Anda memiliki kurang dari tiga profil di kedua situs tersebut.\n\nJika Anda tidak tahu apa itu profil pengaturan, maka mungkin tidak masalah, cukup tekan ‘OK’.</string>
     <string name="eh_settings_successfully_uploaded">Pengaturan berhasil diunggah!</string>
     <string name="eh_settings_configuration_failed">Konfigurasi Gagal!</string>
@@ -112,7 +112,7 @@
     <string name="starting_cleanup">Mulai membersihkan</string>
     <string name="clean_up_downloaded_chapters">Hapus bab terunduh</string>
     <string name="delete_unused_chapters">Hapus folder bab yang kosong, diunduh sebagian, dan sudah dibaca</string>
-    <string name="no_folders_to_cleanup">Tak ada folder yang dihapus</string>
+    <string name="no_folders_to_cleanup">Tidak ada folder yang perlu dibersihkan</string>
     <string name="clean_orphaned_downloads">Hapus folder kosong</string>
     <string name="clean_read_downloads">Hapus yang sudah dibaca</string>
     <string name="clean_read_entries_not_in_library">Hapus manga yang tak ada di pustaka</string>
@@ -138,12 +138,12 @@
     <!-- General Settings -->
     <string name="toggle_expand_search_filters">Perluas semua filter pencarian secara default</string>
     <string name="put_recommends_in_overflow">Rekomendasi di tombol overflow</string>
-    <string name="put_recommends_in_overflow_summary">Letakkan tombol rekomendasi di tombol overflow alih-alih di halaman info manga</string>
+    <string name="put_recommends_in_overflow_summary">Letakkan tombol rekomendasi di menu luapan, bukan di halaman entri</string>
     <!-- Appearance Settings -->
     <string name="pref_category_navbar">Bilah navigasi</string>
     <string name="pref_hide_updates_button">Tampilkan menu Pembaruan di navbar</string>
     <string name="pref_hide_history_button">Tampilkan menu Riwayat di navbar</string>
-    <string name="pref_show_bottom_bar_labels">Tampilkan label di navbar</string>
+    <string name="pref_show_bottom_bar_labels">Selalu tampilkan label navigasi</string>
     <!-- Library settings -->
     <string name="pref_sorting_settings">Pengaturan Penyortiran</string>
     <string name="library_group_updates">Pembaruan dinamis kategori di pustaka</string>
@@ -158,7 +158,7 @@
     <string name="pref_local_source_hidden_folders">Folder tersembunyi sumber lokal</string>
     <string name="pref_local_source_hidden_folders_summery">Izinkan sumber lokal untuk melihat folder tersembunyi</string>
     <!-- Backup settings -->
-    <string name="custom_entry_info">Info manga yang diedit</string>
+    <string name="custom_entry_info">Info entri kustom</string>
     <!-- Security settings -->
     <string name="biometric_lock_times">Waktu kunci biometrik</string>
     <string name="action_edit_biometric_lock_times">Edit waktu kunci</string>
@@ -191,10 +191,10 @@
     <string name="eh_autoscroll">Gulir Otomatis</string>
     <string name="eh_retry_all">Muat ulang</string>
     <string name="eh_boost_page">Percepat halaman</string>
-    <string name="eh_retry_all_help">Panduan Muat Ulang</string>
+    <string name="eh_retry_all_help">Panduan coba lagi semua</string>
     <string name="eh_retry_all_help_message">Tambahkan kembali semua halaman yang gagal ke antrean unduhan.</string>
     <string name="eh_boost_page_help">Panduan Percepat Halaman</string>
-    <string name="eh_boost_page_help_message">Biasanya pengunduh hanya dapat mengunduh beberapa halaman secara bersamaan. Artinya Anda harus menunggu sampai unduhan halaman tertentu selesai, setelah ada slot lagi untuk mengunduh, baru memulai mengunduh lagi. Menekan \'Percepat halaman\' akan memaksa pengunduh untuk mulai mengunduh halaman saat ini, terlepas dari apakah ada slot yang tersedia atau tidak.</string>
+    <string name="eh_boost_page_help_message">Biasanya pengunduh hanya dapat mengunduh sejumlah halaman tertentu secara bersamaan. Artinya, halaman yang Anda tunggu belum akan mulai diunduh sampai ada slot unduhan yang kosong. Menekan \'Percepat halaman\' akan memaksa pengunduh mulai mengunduh halaman saat ini, ada slot kosong atau tidak.</string>
     <string name="eh_boost_page_invalid">Halaman ini tak bisa dipercepat (halaman tidak valid)!</string>
     <string name="eh_boost_page_errored">Halaman gagal dimuat, tekan tombol muat ulang!</string>
     <string name="eh_boost_page_downloading">Halaman ini sedang diunduh!</string>
@@ -243,7 +243,7 @@
     <string name="data_saver_exclude">Kecualikan dari penghemat data</string>
     <string name="data_saver_stop_exclude">Berhenti mengecualikan dari penghemat data</string>
     <!-- Smart Search -->
-    <string name="searching_source">Menelusuri…</string>
+    <string name="searching_source">Menelusuri sumber…</string>
     <string name="could_not_find_entry">Tak dapat menemukan manga di sumber ini!</string>
     <string name="automatic_search_error">Terjadi kesalahan saat melakukan pencarian!</string>
     <!-- Saved Searches -->
@@ -264,7 +264,7 @@
     <string name="information_empty_tags">Kamu tidak memiliki tagar. Ketuk tombol tambah untuk membuatnya</string>
     <string name="error_tag_exists">Tag ini sudah ada!</string>
     <!-- Extension section -->
-    <string name="ext_redundant">Duplikat</string>
+    <string name="ext_redundant">Berlebih</string>
     <string name="redundant_extension_message">Ekstensi ini duplikat dan tak akan digunakan di dalam versi Tachiyomi ini.</string>
     <string name="migration">Migrasi</string>
     <!-- Library -->
@@ -317,8 +317,8 @@
     <string name="favorites_sync_reset_message">Mengatur ulang status sinkronisasi dapat menyebabkan sinkronisasi berikutnya menjadi sangat lambat.</string>
     <!-- Gallery Adder -->
     <!-- Batch Add -->
-    <string name="eh_batch_add">Tambahkan Batch</string>
-    <string name="eh_batch_add_description">Contoh:\n\nhttp://e-hentai.org/g/12345/1a2b3c4e\nhttp://g.e-hentai.org/g/67890/6f7g8h9i\nhttp://exhentai.org/g/13579/1a3b5c7e\nhttps://exhentai.org/g/24680/2f4g6h8i\n\nIni juga mendukung data yang diekspor E-H\n</string>
+    <string name="eh_batch_add">Tambah massal</string>
+    <string name="eh_batch_add_description">Contoh:\n\nhttp://e-hentai.org/g/12345/1a2b3c4e\nhttp://g.e-hentai.org/g/67890/6f7g8h9i\nhttp://exhentai.org/g/13579/1a3b5c7e\nhttps://exhentai.org/g/24680/2f4g6h8i\n\nIni juga mendukung data ekspor E-H Visited\n</string>
     <string name="eh_batch_add_title">Masukkan galeri untuk ditambahkan (dipisahkan dengan baris baru):</string>
     <string name="eh_batch_add_button">Tambahkan galeri</string>
     <string name="eh_batch_add_adding_galleries">Menambahkan galeri…</string>
@@ -415,13 +415,13 @@
     <string name="language_translated">%1$s TR</string>
     <!-- Merged manga -->
     <string name="merge_settings">Pengaturan gabung</string>
-    <string name="fetch_chapter_updates">Perbarui bab</string>
+    <string name="fetch_chapter_updates">Ambil pembaruan bab</string>
     <string name="delete_merged_entry">Apa Anda yakin?</string>
-    <string name="delete_merged_entry_desc">Ini akan menghapus manga dari penggabungan, menggunakan ini juga akan membuat hilangnya semua perubahan yang diterapkan pada manga yang sebelumnya digabungkan</string>
-    <string name="chapter_updates_merged_entry">Tombol pembaruan bab</string>
-    <string name="chapter_updates_merged_entry_desc">Mengalihkan ini akan menonaktifkan atau mengaktifkan pembaruan bab untuk manga gabungan ini</string>
-    <string name="download_merged_entry">Tombol unduhan bab baru</string>
-    <string name="download_merged_entry_desc">Mengalihkan ini akan menonaktifkan atau mengaktifkan unduhan bab untuk manga gabungan ini</string>
+    <string name="delete_merged_entry_desc">Ini akan menghapus entri dari gabungan. Perubahan yang belum disimpan pada entri gabungan juga akan hilang.</string>
+    <string name="chapter_updates_merged_entry">Aktif/nonaktifkan pembaruan bab</string>
+    <string name="chapter_updates_merged_entry_desc">Mengaktifkan/menonaktifkan ini akan mengaktifkan atau menonaktifkan pembaruan bab untuk entri gabungan ini</string>
+    <string name="download_merged_entry">Aktif/nonaktifkan unduhan bab baru</string>
+    <string name="download_merged_entry_desc">Mengaktifkan/menonaktifkan ini akan mengaktifkan atau menonaktifkan unduhan bab untuk entri gabungan ini</string>
     <string name="merged_references_invalid">Referensi penggabungan tidak valid</string>
     <!-- MangaDex -->
     <string name="md_follows_unfollowed">Tak diikuti</string>
@@ -461,13 +461,16 @@
     <string name="pref_sync_host_summ">Masukkan alamat host untuk menyinkronkan pustaka Anda</string>
     <string name="pref_sync_api_key">Kunci API</string>
     <string name="pref_sync_api_key_summ">Masukkan kunci API untuk menyinkronkan pustaka Anda</string>
+    <string name="pref_sync_api_key_qr_confirm_title">Ganti kunci API?</string>
+    <string name="pref_sync_api_key_qr_confirm_body">Kunci hasil pindai: %1\$s (%2\$d karakter). Kunci API sync saat ini akan diganti.</string>
+    <string name="pref_sync_api_key_qr_invalid">Kode QR itu tidak terlihat seperti kunci API.</string>
     <string name="pref_sync_now_group_title">Tindakan Sinkronisasi</string>
     <string name="pref_sync_now">Sinkronisasi sekarang</string>
     <string name="pref_sync_now_subtitle">Memulai sinkronisasi data Anda dengan segera</string>
     <string name="pref_sync_service">Layanan</string>
     <string name="pref_sync_service_category">Sinkronisasi</string>
-    <string name="pref_sync_automatic_category">Otomatis Sinkronisasi</string>
-    <string name="pref_choose_what_to_sync">Pilih apa yang akan di sinkronisasi</string>
+    <string name="pref_sync_automatic_category">Sinkronisasi otomatis</string>
+    <string name="pref_choose_what_to_sync">Pilih apa yang akan disinkronkan</string>
     <string name="syncyomi">Sinkronisasi Yomi</string>
     <string name="last_synchronization">Sinkronisasi Terakhir: %1$s</string>
     <string name="google_drive">Google Drive</string>
@@ -478,14 +481,14 @@
     <string name="google_drive_login_success">Masuk ke Google Drive</string>
     <string name="pref_hide_feed">Sembunyikan tab Daftar Konten</string>
     <string name="pref_feed_position">Posisi tab Daftar Konten</string>
-    <string name="pref_feed_position_summery">Apakah Anda ingin tab Daftar Konten menjadi tab pertama dalam penjelajahan? Ini akan menjadikannya tab default saat membuka penjelajahan, tidak disarankan jika Anda menggunakan data atau jaringan terukur</string>
+    <string name="pref_feed_position_summery">Apakah Anda ingin tab Umpan menjadi tab pertama di Jelajah? Umpan akan menjadi tab bawaan saat membuka Jelajah. Tidak disarankan jika Anda memakai data seluler atau jaringan berkuota</string>
     <string name="google_drive_login_failed">Gagal masuk ke Google Drive: %s</string>
     <string name="google_drive_not_signed_in">Belum masuk ke Google Drive</string>
     <string name="pref_sync_options">Buat pemicu sinkronisasi</string>
     <string name="pref_purge_confirmation_title">Konfirmasi pembersihan</string>
-    <string name="sync_on_chapter_read">Sinkronisasi pada Bab Baca</string>
+    <string name="sync_on_chapter_read">Sinkronisasi saat bab dibaca</string>
     <string name="sync_on_chapter_open">Sinkronisasi pada Bab Terbuka</string>
-    <string name="sync_on_app_resume">Sinkronisasi pada saat Melanjutkan Aplikasi</string>
+    <string name="sync_on_app_resume">Sinkronisasi saat aplikasi dilanjutkan</string>
     <string name="sync_library">Sinkronkan pustaka</string>
     <string name="delete_time_range_confirmation">Apakah Anda ingin menghapus rentang waktu %s?</string>
     <string name="encrypt_database_subtitle">Membutuhkan restart aplikasi untuk menerapkannya</string>
@@ -522,7 +525,7 @@
     <string name="delete_tag">Hapus tag</string>
     <string name="relation_sequel">Sekuel</string>
     <string name="relation_alternate_story">Cerita alternatif</string>
-    <string name="feed_tab_empty">Anda tidak memiliki sumber apapun di daftar konten Anda, navigasikan ke kanan atas untuk menambahkan satu</string>
+    <string name="feed_tab_empty">Anda tidak memiliki sumber apa pun di umpan Anda, buka kanan atas untuk menambahkan satu</string>
     <string name="archive_mode_cache_to_disk">Salin ke disk penyimpanan</string>
     <string name="pref_archive_reader_mode">Mode pembaca arsip</string>
     <string name="add_tags">Tambahkan Tag</string>
@@ -553,7 +556,7 @@
     <string name="center_margin_double_page">Tambahkan ke Halaman ganda</string>
     <string name="center_margin_wide_page">Tambahkan ke Halaman lebar</string>
     <string name="feed">Daftar Konten</string>
-    <string name="too_many_in_feed">Terlalu banyak sumber di daftar konten Anda, tidak dapat menambahkan lebih dari 10</string>
+    <string name="too_many_in_feed">Terlalu banyak sumber di umpan Anda, tidak dapat menambahkan lebih dari 10</string>
     <string name="entry_not_tracked">Entri tidak dilacak.</string>
     <string name="favorites_sync_unable_to_add_to_remote">Tidak dapat menambahkan galeri ke remote server: \'%1$s\' (GID: %2$s)!</string>
     <string name="relation_shared_universe">Semesta bersama</string>
@@ -604,7 +607,7 @@ Saat opsi ini dinonaktifkan, gerakan tetap bekerja dengan cara yang sama, tetapi
     <string name="action_sort_feed">Urutkan daftar konten</string>
     <string name="rec_search_in">Cari di</string>
     <string name="rec_sources_summary">Sumber masing-masing entri</string>
-    <string name="rec_trackers_summary">Layanan pelacakan Anda yang tersinkronisasi</string>
+    <string name="rec_trackers_summary">Layanan pelacakan yang sudah Anda masuki</string>
     <string name="total_views">Total tayangan</string>
     <string name="total_downloads">Total unduhan</string>
     <string name="disowned">Dilepas</string>
@@ -616,8 +619,8 @@ Saat opsi ini dinonaktifkan, gerakan tetap bekerja dengan cara yang sama, tetapi
     <string name="ext_trust_all">Percayai semua</string>
     <string name="ext_trust_all_confirmation">Percayai semua %d ekstensi yang tidak terpercaya? Semuanya akan langsung dimuat. Lakukan hanya untuk ekstensi dari store yang kamu percaya.</string>
     <string name="ext_store_enabled">Aktif</string>
-    <string name="ext_auto_update">Update ekstensi otomatis</string>
-    <string name="ext_auto_update_summary">Cek store yang aktif di latar belakang dan beri tahu bila ada update ekstensi. Ekstensi tetap terpasang di sistem; memperbarui akan bertanya per ekstensi, kecuali installer Shizuku dipilih dan siap</string>
+    <string name="ext_auto_update">Perbarui ekstensi otomatis</string>
+    <string name="ext_auto_update_summary">Periksa toko ekstensi yang aktif di latar belakang dan beri tahu bila ada pembaruan ekstensi yang menunggu. Ekstensi tetap terpasang di sistem; pembaruan akan bertanya per ekstensi, kecuali pemasang Shizuku dipilih dan siap</string>
     <string name="app_auto_check_update">Cek update aplikasi otomatis</string>
     <string name="app_auto_check_update_summary">Cek GitHub untuk TachiRust yang lebih baru di latar belakang</string>
 
@@ -672,15 +675,15 @@ Saat opsi ini dinonaktifkan, gerakan tetap bekerja dengan cara yang sama, tetapi
     <string name="history_exported">Riwayat baca diekspor</string>
 
     <!-- Backup terenkripsi -->
-    <string name="backup_encrypt_with_password">Enkripsi dengan password</string>
-    <string name="backup_encrypt_summary">Opsional. Tanpa password, backup ini tidak bisa dipulihkan, bahkan oleh aplikasi. Simpan password di tempat aman.</string>
-    <string name="backup_password">Password backup</string>
-    <string name="backup_password_confirm">Ulangi password</string>
-    <string name="backup_password_too_short">Password minimal 8 karakter</string>
-    <string name="backup_password_mismatch">Password tidak sama</string>
-    <string name="backup_encrypted_password_required">Backup ini terenkripsi. Masukkan password-nya untuk memulihkan.</string>
+    <string name="backup_encrypt_with_password">Enkripsi dengan kata sandi</string>
+    <string name="backup_encrypt_summary">Opsional. Tanpa kata sandi, cadangan ini tidak bisa dipulihkan, bahkan oleh aplikasi. Simpan kata sandi di tempat aman.</string>
+    <string name="backup_password">Kata sandi cadangan</string>
+    <string name="backup_password_confirm">Ulangi kata sandi</string>
+    <string name="backup_password_too_short">Kata sandi minimal 8 karakter</string>
+    <string name="backup_password_mismatch">Kata sandi tidak sama</string>
+    <string name="backup_encrypted_password_required">Cadangan ini terenkripsi. Masukkan kata sandinya untuk memulihkan.</string>
     <string name="backup_wrong_password">Password salah. Tidak ada yang dipulihkan; data kamu sekarang tidak berubah.</string>
-    <string name="backup_password_check">Cek password</string>
+    <string name="backup_password_check">Periksa kata sandi</string>
     <string name="source_uninstall_selected">Copot</string>
     <string name="source_uninstall_selected_confirmation">Copot extension di balik %d sumber terpilih? Android akan meminta konfirmasi untuk tiap extension yang terpasang di sistem.</string>
     <string name="library_search_syntax">Sintaks pencarian</string>

@@ -213,7 +213,7 @@ SELECT
 FROM merged_entry;
 
 insertEntry:
-INSERT INTO merged_entry(
+INSERT OR IGNORE INTO merged_entry(
     merge_id, manga_id, fetch_chapter_updates, download_chapters, chapter_priority
 )
 VALUES (
@@ -221,7 +221,7 @@ VALUES (
 );
 
 insertEntryReturningId:
-INSERT INTO merged_entry(
+INSERT OR IGNORE INTO merged_entry(
     merge_id, manga_id, fetch_chapter_updates, download_chapters, chapter_priority
 )
 VALUES (
@@ -248,7 +248,7 @@ selectMergedMangasById:
 SELECT
     manga.id, manga.source_id, manga.remote_url, manga.remote_title, manga.remote_author,
     manga.remote_artist, manga.remote_description, manga.remote_genre, manga.remote_status,
-    manga.remote_cover, manga.remote_update_strategy, manga.remote_memo, manga.user_favorite_at,
+    manga.remote_cover, manga.remote_update_strategy, manga.remote_memo, manga.remote_alt_titles, manga.remote_banner, manga.remote_language, manga.remote_original_language, manga.remote_content_rating, manga.remote_rating, manga.remote_reading_mode, manga.remote_external_links, manga.remote_extra_info, manga.remote_trackers, manga.remote_stats, manga.user_favorite_at,
     manga.user_notes, manga.user_reader_flags, manga.user_chapter_flags,
     manga.state_chapter_last_update, manga.state_chapter_next_update,
     manga.state_chapter_fetch_interval, manga.state_cover_last_modified, manga.state_initialized,
@@ -265,7 +265,7 @@ selectMergedMangasForDownloadingById:
 SELECT
     manga.id, manga.source_id, manga.remote_url, manga.remote_title, manga.remote_author,
     manga.remote_artist, manga.remote_description, manga.remote_genre, manga.remote_status,
-    manga.remote_cover, manga.remote_update_strategy, manga.remote_memo, manga.user_favorite_at,
+    manga.remote_cover, manga.remote_update_strategy, manga.remote_memo, manga.remote_alt_titles, manga.remote_banner, manga.remote_language, manga.remote_original_language, manga.remote_content_rating, manga.remote_rating, manga.remote_reading_mode, manga.remote_external_links, manga.remote_extra_info, manga.remote_trackers, manga.remote_stats, manga.user_favorite_at,
     manga.user_notes, manga.user_reader_flags, manga.user_chapter_flags,
     manga.state_chapter_last_update, manga.state_chapter_next_update,
     manga.state_chapter_fetch_interval, manga.state_cover_last_modified, manga.state_initialized,
@@ -282,7 +282,7 @@ selectAllMergedMangas:
 SELECT
     manga.id, manga.source_id, manga.remote_url, manga.remote_title, manga.remote_author,
     manga.remote_artist, manga.remote_description, manga.remote_genre, manga.remote_status,
-    manga.remote_cover, manga.remote_update_strategy, manga.remote_memo, manga.user_favorite_at,
+    manga.remote_cover, manga.remote_update_strategy, manga.remote_memo, manga.remote_alt_titles, manga.remote_banner, manga.remote_language, manga.remote_original_language, manga.remote_content_rating, manga.remote_rating, manga.remote_reading_mode, manga.remote_external_links, manga.remote_extra_info, manga.remote_trackers, manga.remote_stats, manga.user_favorite_at,
     manga.user_notes, manga.user_reader_flags, manga.user_chapter_flags,
     manga.state_chapter_last_update, manga.state_chapter_next_update,
     manga.state_chapter_fetch_interval, manga.state_cover_last_modified, manga.state_initialized,
@@ -290,7 +290,8 @@ SELECT
     manga.user_title, manga.user_author, manga.user_artist, manga.user_thumbnail_url,
     manga.user_description, manga.user_genre, manga.user_status
 FROM (
-    SELECT manga_id FROM merged_entry
+    -- P19-408: a manga in several merges must appear once
+    SELECT DISTINCT manga_id FROM merged_entry
 ) AS M
 JOIN manga
 ON manga.id = M.manga_id;

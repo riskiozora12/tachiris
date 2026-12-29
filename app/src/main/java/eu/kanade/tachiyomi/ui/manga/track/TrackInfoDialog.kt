@@ -369,8 +369,9 @@ class TrackInfoDialogHomeViewModel(
         trackerManager.get(trackerId)?.let { tracker ->
             try {
                 tracker.searchById(remoteId)?.let { track ->
-                    tracker.register(track, mangaId)
-                    return true
+                    // P19-107: only report success when the bind really worked,
+                    // otherwise fall through to manual search.
+                    return tracker.register(track, mangaId)
                 }
             } catch (e: Throwable) {
                 logcat(LogPriority.ERROR, e) { "Failed to register tracking by id" }

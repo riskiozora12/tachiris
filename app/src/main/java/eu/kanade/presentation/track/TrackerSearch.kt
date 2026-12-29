@@ -1,5 +1,8 @@
 package eu.kanade.presentation.track
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import android.content.ClipData
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -264,7 +267,12 @@ private fun SearchResultItem(
                 color = borderColor,
                 shape = shape,
             )
+            .semantics {
+                this.selected = selected
+                stateDescription = if (selected) "Selected" else "Not selected"
+            }
             .combinedClickable(
+                onLongClickLabel = "More options",
                 onLongClick = { dropDownMenuExpanded = true },
                 onClick = {
                     focusManager.clearFocus()

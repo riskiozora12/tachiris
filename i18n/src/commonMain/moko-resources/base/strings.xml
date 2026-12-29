@@ -6,6 +6,15 @@
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="selected">Selected</string>
+    <string name="format_bold">Bold</string>
+    <string name="format_italic">Italic</string>
+    <string name="format_underline">Underline</string>
+    <string name="format_bulleted_list">Bulleted list</string>
+    <string name="format_numbered_list">Numbered list</string>
+    <string name="action_stop_auto_scroll">Stop auto scroll</string>
+    <string name="action_move_left">Move left</string>
+    <string name="action_move_right">Move right</string>
+    <string name="onboarding_step">Step %1$d of %2$d</string>
     <string name="not_selected">Not selected</string>
     <string name="action_menu_overflow_description">More options</string>
     <string name="action_bar_up_description">Navigate up</string>
@@ -712,6 +721,8 @@
     <string name="website">Website</string>
     <string name="version">Version</string>
     <string name="whats_new">What\'s new</string>
+    <string name="migration_failed_title">Update migration failed</string>
+    <string name="migration_failed_body">Your data was kept and the migration will retry on the next launch. A backup from before the update is in the automatic backups folder.</string>
     <string name="licenses">Open source licenses</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="check_for_updates">Check for updates</string>

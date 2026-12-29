@@ -38,11 +38,13 @@ class PreferenceRestorer(
     suspend fun restoreApp(
         preferences: List<BackupPreference>,
         backupCategories: List<BackupCategory>?,
+        isSync: Boolean = false,
     ) {
         restorePreferences(
             preferences,
             preferenceStore,
             backupCategories,
+            replaceCategorySets = isSync,
         )
 
         // SY -->
@@ -97,6 +99,7 @@ class PreferenceRestorer(
         toRestore: List<BackupPreference>,
         preferenceStore: PreferenceStore,
         backupCategories: List<BackupCategory>? = null,
+        replaceCategorySets: Boolean = false,
     ) {
         val allCategories = if (backupCategories != null) getCategories.await() else emptyList()
         val categoriesByName = allCategories.associateBy { it.name }
@@ -150,6 +153,7 @@ class PreferenceRestorer(
                                 preferenceStore,
                                 backupCategoriesById,
                                 categoriesByName,
+                                replaceCategorySets,
                             )
                             if (!restored) preferenceStore.getStringSet(key).set(value.value)
                         }
@@ -167,6 +171,7 @@ class PreferenceRestorer(
         preferenceStore: PreferenceStore,
         backupCategoriesById: Map<String, BackupCategory>,
         categoriesByName: Map<String, Category>,
+        replace: Boolean = false,
     ): Boolean {
         val categoryPreferences = LibraryPreferences.categoryPreferenceKeys + DownloadPreferences.categoryPreferenceKeys
         if (key !in categoryPreferences) return false
@@ -177,7 +182,11 @@ class PreferenceRestorer(
             }
         }
 
-        if (ids.isNotEmpty()) {
+        // P18-101: sync must converge, so a category removed on the other
+        // device is removed here too; a manual backup restore only adds.
+        if (replace) {
+            preferenceStore.getStringSet(key).set(ids.toSet())
+        } else if (ids.isNotEmpty()) {
             preferenceStore.getStringSet(key) += ids
         }
         return true

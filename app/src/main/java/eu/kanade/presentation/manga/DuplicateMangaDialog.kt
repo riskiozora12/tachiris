@@ -49,6 +49,7 @@ import coil3.request.crossfade
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.manga.components.MangaCover
+import exh.source.MERGED_SOURCE_ID
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.source.Source
@@ -190,7 +191,9 @@ private fun DuplicateMangaListItem(
                 onLongClick = { onOpenManga() },
                 onClick = {
                     onDismissRequest()
-                    onMigrate()
+                    // S18-01: migrating FROM a merged entry loses progress;
+                    // open it instead, like the other guarded paths.
+                    if (manga.source == MERGED_SOURCE_ID) onOpenManga() else onMigrate()
                 },
             )
             .padding(MaterialTheme.padding.small),

@@ -235,6 +235,8 @@ class Downloader(
             .forEach { it.status = Download.State.ERROR }
 
         if (reason != null) {
+            // P19-804: do not leak isPaused into the next stop.
+            isPaused = false
             notifier.onWarning(reason)
             return
         }
@@ -279,7 +281,7 @@ class Downloader(
                         .filter { it.status.value <= Download.State.DOWNLOADING.value }
                         .groupBy { it.source }
                         .toList()
-                        .take(parallelCount)
+                        .take(parallelCount.coerceIn(1, 10)) // P19-806: restored prefs can be out of range
                         .map { (_, downloads) -> downloads.first() }
                     emit(activeDownloads)
 
@@ -349,7 +351,7 @@ class Downloader(
         downloadJobs: MutableMap<Download, Job>,
         owner: Job,
     ) = launch(Dispatchers.IO) {
-        val slots = Semaphore(downloadPreferences.parallelPageLimit.get())
+        val slots = Semaphore(downloadPreferences.parallelPageLimit.get().coerceIn(1, 15)) // P19-806
         while (true) {
             // A canceled job can mark a chapter as downloading after it's been reset, so that counts as waiting too
             val download = queueState
@@ -1011,8 +1013,11 @@ class Downloader(
             return false
         }
 
-        // Ensure that the chapter folder has all the pages
-        val downloadedImagesCount = tmpDir.listFiles().orEmpty().count {
+        // P19-802: every expected page must be present; extra image files
+        // (stale digit width, duplicate extension, foreign file) must not
+        // lock a complete chapter in ERROR forever.
+        val digitCount = downloadPageCount.toString().length.coerceAtLeast(3)
+        val presentFiles = tmpDir.listFiles().orEmpty().filter {
             val fileName = it.name.orEmpty()
             when {
                 fileName in listOf(COMIC_INFO_FILE, NOMEDIA_FILE) -> false
@@ -1032,7 +1037,6 @@ class Downloader(
                 else -> true
             }
         }
-        return downloadedImagesCount == downloadPageCount
     }
 
     /**

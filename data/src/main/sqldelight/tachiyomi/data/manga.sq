@@ -199,9 +199,13 @@ SELECT
     M.user_title, M.user_author, M.user_artist, M.user_thumbnail_url, M.user_description, M.user_genre, M.user_status,
     -- SY <--
     (
-        SELECT count(*)
+        -- S18-01: merged entries count constituent chapters (deduped by
+        -- number), not the always-empty merged id itself.
+        SELECT count(DISTINCT CASE WHEN CAST(C.remote_number AS REAL) > 0
+            THEN 'n:' || CAST(C.remote_number AS REAL) ELSE 'i:' || C.id END)
         FROM chapter C
-        WHERE C.manga_id = M.id
+        WHERE (C.manga_id = M.id
+            OR C.manga_id IN (SELECT manga_id FROM merged_entry WHERE merge_id = M.id))
         AND EXISTS (
             SELECT 1
             FROM chapter EC
@@ -470,7 +474,11 @@ insertNetworkManga {
             WHEN :updateDetails THEN excluded.remote_update_strategy
             ELSE remote_update_strategy
         END,
-        remote_memo = excluded.remote_memo,
+        -- P19-403: never wipe an existing memo with an empty browse memo
+        remote_memo = CASE
+            WHEN :updateDetails OR CAST(excluded.remote_memo AS TEXT) <> '{}' THEN excluded.remote_memo
+            ELSE remote_memo
+        END,
         remote_alt_titles = CASE WHEN :updateDetails THEN excluded.remote_alt_titles ELSE remote_alt_titles END,
         remote_banner = CASE WHEN :updateDetails THEN excluded.remote_banner ELSE remote_banner END,
         remote_language = CASE WHEN :updateDetails THEN excluded.remote_language ELSE remote_language END,
@@ -564,6 +572,7 @@ getMangasToSync:
 SELECT
     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
+    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating, remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized,
@@ -589,7 +598,7 @@ getMangasModifiedSince:
 SELECT
     M.id, M.source_id, M.remote_url, M.remote_title, M.remote_author, M.remote_artist,
     M.remote_description, M.remote_genre, M.remote_status, M.remote_cover,
-    M.remote_update_strategy, M.remote_memo, M.user_favorite_at, M.user_notes,
+    M.remote_update_strategy, M.remote_memo, M.remote_alt_titles, M.remote_banner, M.remote_language, M.remote_original_language, M.remote_content_rating, M.remote_rating, M.remote_reading_mode, M.remote_external_links, M.remote_extra_info, M.remote_trackers, M.remote_stats, M.user_favorite_at, M.user_notes,
     M.user_reader_flags, M.user_chapter_flags, M.state_chapter_last_update,
     M.state_chapter_next_update, M.state_chapter_fetch_interval,
     M.state_cover_last_modified, M.state_initialized,
@@ -621,6 +630,7 @@ getBySource:
 SELECT
     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
+    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating, remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized,
@@ -637,6 +647,7 @@ getAll:
 SELECT
     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
     remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
+    remote_alt_titles, remote_banner, remote_language, remote_original_language, remote_content_rating, remote_rating, remote_reading_mode, remote_external_links, remote_extra_info, remote_trackers, remote_stats,
     user_favorite_at, user_notes, user_reader_flags, user_chapter_flags,
     state_chapter_last_update, state_chapter_next_update, state_chapter_fetch_interval,
     state_cover_last_modified, state_initialized,

@@ -188,6 +188,7 @@ class DownloadNotifier(
      * @param mangaId the id of the entry being warned about
      * Only works on Android 8+.
      */
+    @Synchronized
     fun onWarning(reason: String, timeout: Long? = null, contentIntent: PendingIntent? = null, mangaId: Long? = null) {
         context.notify(
             Notifications.ID_DOWNLOAD_CHAPTER_WARNING,
@@ -209,8 +210,7 @@ class DownloadNotifier(
             contentIntent?.let { setContentIntent(it) }
         }
 
-        // Reset download information
-        isDownloading = false
+        // P19-201: see onError; the progress session may still be running.
     }
 
     /**
@@ -221,6 +221,7 @@ class DownloadNotifier(
      * @param chapter string containing chapter title.
      * @param mangaId the id of the entry that the error occurred on
      */
+    @Synchronized
     fun onError(error: String? = null, chapter: String? = null, mangaTitle: String? = null, mangaId: Long? = null) {
         // Create notification
         context.notify(
@@ -243,8 +244,8 @@ class DownloadNotifier(
             }
         }
 
-        // Reset download information
-        isDownloading = false
+        // P19-201: do not reset isDownloading here; parallel downloads may
+        // still be running. onPaused/onComplete reset it at session end.
     }
 }
 

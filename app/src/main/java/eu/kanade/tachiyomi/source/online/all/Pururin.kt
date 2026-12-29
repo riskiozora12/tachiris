@@ -147,7 +147,12 @@ class Pururin(
     )
 
     override suspend fun mapUrlToMangaUrl(uri: Uri): String {
-        return "${PururinSearchMetadata.BASE_URL}/gallery/${uri.pathSegments.getOrNull(1)}/${uri.lastPathSegment}"
+        // P19-302: re-encode decoded segments; reject dot segments.
+        fun safe(segment: String?): String =
+            segment?.takeIf { it.isNotEmpty() && it != "." && it != ".." }
+                ?.let { Uri.encode(it) }
+                .orEmpty()
+        return "${PururinSearchMetadata.BASE_URL}/gallery/${safe(uri.pathSegments.getOrNull(1))}/${safe(uri.lastPathSegment)}"
     }
 
     companion object {

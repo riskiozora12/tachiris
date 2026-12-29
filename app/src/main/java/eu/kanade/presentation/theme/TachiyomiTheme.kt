@@ -128,7 +128,8 @@ private fun BaseTachiyomiTheme(
         // navigation) instead of only behind transparent areas.
         if (wallpaper) {
             scheme.copy(
-                background = scheme.background.copy(alpha = 0.62f),
+                // D-P18-1: keep text contrast over light wallpaper.
+                background = scheme.background.copy(alpha = 0.85f),
                 surface = scheme.surface.copy(alpha = 0.82f),
                 surfaceVariant = scheme.surfaceVariant.copy(alpha = 0.84f),
                 surfaceContainerLowest = scheme.surfaceContainerLowest.copy(alpha = 0.84f),

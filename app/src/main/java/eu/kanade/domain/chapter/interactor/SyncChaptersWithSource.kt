@@ -376,7 +376,6 @@ class SyncChaptersWithSource(
 
         // SY -->
         val tombstoneKey = { chapter: Chapter -> chapterTombstoneKey(manga.source, manga.url, chapter.url) }
-        syncPreferences.rememberDeletedChapters(removedChapters.map(tombstoneKey))
         // SY <--
         val added = chapterRepository.updateFromRemote(
             removedIds = removedChapters.map { it.id },
@@ -384,6 +383,9 @@ class SyncChaptersWithSource(
             updated = updatedChapters,
         )
         // SY -->
+        // P18-102: only tombstone once the DB delete actually succeeded,
+        // otherwise a failed update tombstones chapters still present.
+        syncPreferences.rememberDeletedChapters(removedChapters.map(tombstoneKey))
         syncPreferences.forgetDeletedChapters(added.map(tombstoneKey))
         if (inheritedHistoryByUrl.isNotEmpty()) {
             val inheritedHistory = added.mapNotNull { chapter ->

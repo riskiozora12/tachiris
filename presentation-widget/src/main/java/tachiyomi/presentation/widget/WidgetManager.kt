@@ -46,10 +46,15 @@ class WidgetManager(
             .flatMapLatest { hasWidgets ->
                 if (hasWidgets) {
                     combine(
-                        getUpdates.subscribe(
-                            read = false,
-                            after = BaseUpdatesGridGlanceWidget.DateLimit,
-                        ),
+                        // D18-4: re-evaluate the 3-month limit periodically.
+                        kotlinx.coroutines.flow.flow {
+                            while (true) {
+                                emit(BaseUpdatesGridGlanceWidget.DateLimit)
+                                kotlinx.coroutines.delay(6 * 60 * 60 * 1000L)
+                            }
+                        }.flatMapLatest { limit ->
+                            getUpdates.subscribe(read = false, after = limit)
+                        },
                         // SY: PIN changes must refresh the widget lock too
                         combine(
                             securityPreferences.useAuthenticator.changes(),

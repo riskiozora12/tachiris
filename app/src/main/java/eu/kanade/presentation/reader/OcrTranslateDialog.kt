@@ -133,7 +133,6 @@ fun OcrTranslateDialog(
                     )
                 }
             }
-            }
             // SY <--
         },
         // SY -->

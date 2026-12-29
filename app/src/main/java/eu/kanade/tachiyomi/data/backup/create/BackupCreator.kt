@@ -85,6 +85,7 @@ class BackupCreator(
         // SY <--
     ): String {
         var file: UniFile? = null
+        var installed = false
         var tempFile: File? = null
         // SY -->
         var encryptedTempFile: File? = null
@@ -111,11 +112,29 @@ class BackupCreator(
             // merged entry never loses a source the backup referenced.
             val mergedManga = getMergedManga.await()
             // SY <--
-            val backupManga =
-                backupMangas(
-                    (getFavorites.await() + nonFavoriteManga /* SY --> */ + mergedManga).distinctBy { it.id } /* SY <-- */,
-                    options,
-                )
+            val mangaToBackup =
+                (getFavorites.await() + nonFavoriteManga /* SY --> */ + mergedManga).distinctBy { it.id } /* SY <-- */
+            // BK18-03: snapshot metadata before streaming entries, so edits
+            // during a long backup cannot orphan assignments/references.
+            val metadata = Backup(
+                backupManga = emptyList(),
+                backupCategories = backupCategories(options),
+                backupSources = backupSources(
+                    mangaToBackup.mapTo(mutableSetOf()) { it.source }.also { sourceIds ->
+                        backupSavedSearches(options).forEach { sourceIds += it.source }
+                        backupFeeds(options).forEach { sourceIds += it.source }
+                        backupSourceCategories(options).forEach { sourceIds += it.sourceIds }
+                    },
+                ),
+                backupPreferences = backupAppPreferences(options),
+                backupExtensionStores = backupExtensionStores(options),
+                backupSourcePreferences = backupSourcePreferences(options),
+                backupSavedSearches = backupSavedSearches(options),
+                backupFeeds = backupFeeds(options),
+                backupSourceCategories = backupSourceCategories(options),
+                schemaVersion = 1,
+            )
+            val backupManga = backupMangas(mangaToBackup, options)
 
             // Write to a temp file first and only overwrite the destination once
             // the backup is complete and validated. Truncating the destination up
@@ -130,25 +149,7 @@ class BackupCreator(
                     sourceIds += manga.source
                     manga.mergedEntries.forEach { sourceIds += it.mangaSourceId }
                 }
-                backupSavedSearches(options).forEach { sourceIds += it.source }
-                backupFeeds(options).forEach { sourceIds += it.source }
-                backupSourceCategories(options).forEach { sourceIds += it.sourceIds }
-                writer.writeMetadata(
-                    Backup(
-                        backupManga = emptyList(),
-                        backupCategories = backupCategories(options),
-                        backupSources = backupSources(sourceIds),
-                        backupPreferences = backupAppPreferences(options),
-                        backupExtensionStores = backupExtensionStores(options),
-                        backupSourcePreferences = backupSourcePreferences(options),
-                        // SY -->
-                        backupSavedSearches = backupSavedSearches(options),
-                        backupFeeds = backupFeeds(options),
-                        backupSourceCategories = backupSourceCategories(options),
-                        schemaVersion = 1,
-                        // SY <--
-                    ),
-                )
+                writer.writeMetadata(metadata)
                 if (writer.isEmpty) {
                     throw EmptyBackupException(context.stringResource(MR.strings.empty_backup_error))
                 }
@@ -184,27 +185,22 @@ class BackupCreator(
             // SY <--
 
             writeValidatedBackup(/* SY --> */ outputFile /* SY <-- */, file)
+            installed = true
 
             if (isAutoBackup) {
-                // Prune older backups only now that the new one exists.
-                // The file being restored (pre-restore snapshot) and the
-                // snapshot just written are never pruned: deleting the
-                // restore source would abort the restore and lose that
-                // historical backup for good.
-                val protectedNames = setOfNotNull(
-                    file.name,
-                    pruneProtectedUri?.let { protectedBackupName(it) },
-                )
-                val existing = dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
-                    .orEmpty()
-                val pruneNames = autoBackupFilesToPrune(
-                    existing.mapNotNull { it.name },
-                    protectedNames,
-                ).toSet()
-                existing
-                    .filter { it.name in pruneNames }
-                    .forEach { it.delete() }
-                backupPreferences.lastAutoBackupTimestamp.set(Clock.System.now().toEpochMilliseconds())
+                // BK18-05: prune/timestamp failure must not delete the new backup.
+                runCatching {
+                    dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }
+                        .orEmpty()
+                        .sortedByDescending { it.name }
+                        .drop(MAX_AUTO_BACKUPS)
+                        .forEach { old ->
+                            if (!old.delete()) {
+                                logcat(LogPriority.WARN) { "Failed to prune old auto-backup ${old.name}" }
+                            }
+                        }
+                    backupPreferences.lastAutoBackupTimestamp.set(Clock.System.now().toEpochMilliseconds())
+                }.onFailure { logcat(LogPriority.ERROR, it) { "Auto-backup prune failed" } }
             }
 
             return file.uri.toString()
@@ -212,7 +208,7 @@ class BackupCreator(
             logcat(LogPriority.ERROR, e)
             // Only an auto-backup file was newly created by us; a manual backup
             // destination is the user's existing file and must survive failures.
-            if (isAutoBackup) file?.delete()
+            if (isAutoBackup && !installed) file?.delete()
             throw e
         } finally {
             tempFile?.delete()
@@ -313,6 +309,9 @@ class BackupCreator(
         return sourcesBackupCreator(sourceIds)
     }
 
+    suspend fun backupAllSources(extraIds: Set<Long> = emptySet()): List<BackupSource> =
+        sourcesBackupCreator.all(extraIds)
+
     fun backupAppPreferences(options: BackupOptions): List<BackupPreference> {
         if (!options.appSettings) return emptyList()
 
@@ -354,7 +353,7 @@ class BackupCreator(
     companion object {
         private const val MAX_AUTO_BACKUPS: Int = 4
         private val FILENAME_REGEX =
-            """${BuildConfig.APPLICATION_ID}_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(-\d{2})?\.tachibk""".toRegex()
+            """${Regex.escape(BuildConfig.APPLICATION_ID)}_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(-\d{2})?(-\d{3})?\.tachibk""".toRegex()
 
         // SY -->
 
@@ -398,7 +397,7 @@ class BackupCreator(
         }
 
         fun getFilename(encrypted: Boolean = false): String {
-            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ENGLISH).format(Date())
+            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss-SSS", Locale.ENGLISH).format(Date())
             return "${BuildConfig.APPLICATION_ID}_$date.tachibk" + if (encrypted) ".enc" else ""
         }
     }

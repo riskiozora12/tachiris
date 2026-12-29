@@ -133,7 +133,7 @@ fun SourceFilterDialog(
             }
             // SY <--
 
-            items(filters) {
+            items(filters, key = { it.name + it.javaClass.name }) {
                 FilterItem(it, updateFilters /* SY --> */, startExpanded /* SY <-- */)
             }
         }
@@ -145,6 +145,7 @@ private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit/* SY --> */, star
     when (filter) {
         // SY -->
         is Filter.AutoComplete -> {
+            key(filter) {
             AutoCompleteItem(
                 name = filter.name,
                 state = filter.state.toList(),
@@ -155,6 +156,7 @@ private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit/* SY --> */, star
             ) {
                 filter.state = it
                 onUpdate()
+            }
             }
         }
         // SY <--
@@ -218,15 +220,12 @@ private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit/* SY --> */, star
                             label = item,
                             sortDescending = if (sortAscending != null) !sortAscending else null,
                             onClick = {
-                                val ascending = if (index == filter.state?.index) {
-                                    !filter.state!!.ascending
-                                } else {
-                                    filter.state?.ascending ?: true
+                                // P18-GS07: asc -> desc -> no sort (site default).
+                                filter.state = when {
+                                    index == filter.state?.index && filter.state?.ascending == false -> null
+                                    index == filter.state?.index -> Filter.Sort.Selection(index, ascending = false)
+                                    else -> Filter.Sort.Selection(index, ascending = true)
                                 }
-                                filter.state = Filter.Sort.Selection(
-                                    index = index,
-                                    ascending = ascending,
-                                )
                                 onUpdate()
                             },
                         )

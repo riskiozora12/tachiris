@@ -415,10 +415,11 @@ data object SettingsDataScreen : SearchableSettings {
         ) { uri ->
             uri?.let {
                 scope.launch {
+                    // S18-03: load fresh at export time, never an unloaded snapshot.
                     LibraryExporter.exportToCsv(
                         context = context,
                         uri = it,
-                        favorites = favorites,
+                        favorites = getFavorites.await(),
                         options = exportOptions,
                         onExportComplete = {
                             scope.launch(Dispatchers.Main) {
@@ -717,12 +718,58 @@ data object SettingsDataScreen : SearchableSettings {
         val scope = rememberCoroutineScope()
         val extraHeadersEnabled by syncPreferences.clientExtraHeadersEnabled.collectAsState()
 
+        val context = LocalContext.current
+        // P19-306: a scanned QR never overwrites the API key silently;
+        // validate its shape and ask for confirmation with a redacted
+        // preview first.
+        var pendingQrApiKey by remember { mutableStateOf<String?>(null) }
         val qrScanLauncher = rememberLauncherForActivityResult(ScanContract()) {
-            if (it.contents != null && it.contents.isNotEmpty()) {
-                syncPreferences.clientAPIKey.set(it.contents.trim())
+            val scanned = it.contents?.trim().orEmpty()
+            if (scanned.isNotEmpty()) {
+                if (scanned.length > 512 || scanned.any { c -> c.isWhitespace() || c.isISOControl() }) {
+                    context.toast(SYMR.strings.pref_sync_api_key_qr_invalid)
+                } else if (syncPreferences.clientAPIKey.get().isEmpty()) {
+                    syncPreferences.clientAPIKey.set(scanned)
+                } else {
+                    pendingQrApiKey = scanned
+                }
             }
         }
-        val context = LocalContext.current
+        pendingQrApiKey?.let { scanned ->
+            val preview = if (scanned.length > 8) {
+                "${scanned.take(4)}…${scanned.takeLast(4)}"
+            } else {
+                "••••"
+            }
+            AlertDialog(
+                onDismissRequest = { pendingQrApiKey = null },
+                title = { Text(text = stringResource(SYMR.strings.pref_sync_api_key_qr_confirm_title)) },
+                text = {
+                    Text(
+                        text = stringResource(
+                            SYMR.strings.pref_sync_api_key_qr_confirm_body,
+                            preview,
+                            scanned.length,
+                        ),
+                    )
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingQrApiKey = null }) {
+                        Text(text = stringResource(MR.strings.action_cancel))
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            syncPreferences.clientAPIKey.set(scanned)
+                            pendingQrApiKey = null
+                        },
+                    ) {
+                        Text(text = stringResource(MR.strings.action_ok))
+                    }
+                },
+            )
+        }
         val scanOptions = remember {
             ScanOptions().apply {
                 setDesiredBarcodeFormats(ScanOptions.QR_CODE)
@@ -735,7 +782,12 @@ data object SettingsDataScreen : SearchableSettings {
         return listOf(
             Preference.PreferenceItem.EditTextPreference(
                 title = stringResource(SYMR.strings.pref_sync_host),
-                subtitle = stringResource(SYMR.strings.pref_sync_host_summ),
+                // P18-105: warn (but still allow) cleartext http to a non-local host.
+                subtitle = if (isCleartextRemoteSyncHost(syncPreferences.clientHost.get())) {
+                    stringResource(SYMR.strings.pref_sync_host_http_warning)
+                } else {
+                    stringResource(SYMR.strings.pref_sync_host_summ)
+                },
                 preference = syncPreferences.clientHost,
                 onValueChanged = { newValue ->
                     scope.launch {
@@ -862,4 +914,20 @@ data object SettingsDataScreen : SearchableSettings {
         )
     }
     // SY <--
+}
+
+
+/** P18-105: http:// to anything but localhost / a private LAN address. */
+internal fun isCleartextRemoteSyncHost(host: String): Boolean {
+    val trimmed = host.trim().lowercase()
+    if (!trimmed.startsWith("http://")) return false
+    val authority = trimmed.removePrefix("http://").substringBefore('/').substringBefore(':')
+        .removeSurrounding("[", "]")
+    if (authority == "localhost" || authority.endsWith(".local") || authority == "::1") return false
+    val parts = authority.split('.').map { it.toIntOrNull() }
+    if (parts.size == 4 && parts.all { it != null && it in 0..255 }) {
+        val (a, b) = parts[0]!! to parts[1]!!
+        return !(a == 10 || a == 127 || (a == 172 && b in 16..31) || (a == 192 && b == 168))
+    }
+    return true
 }

@@ -79,7 +79,9 @@ class PagePreviewFetcher(
             if (snapshot != null) {
                 val snapshotPagePreviewCache = moveSnapshotToPagePreviewCache(snapshot)
                 if (snapshotPagePreviewCache != null) {
-                    // Read from page preview cache
+                    // RC18-01: release the Coil snapshot lock after the move.
+                    snapshot.close()
+                    snapshot = null
                     return fileLoader(snapshotPagePreviewCache)
                 }
 
@@ -182,6 +184,7 @@ class PagePreviewFetcher(
     }
 
     private suspend fun moveSnapshotToPagePreviewCache(snapshot: DiskCache.Snapshot): File? {
+        if (!options.diskCachePolicy.writeEnabled) return null
         return try {
             imageLoader.diskCache?.run {
                 val file = fileSystem.source(snapshot.data).use { input -> writeToCache(input) }
@@ -211,6 +214,7 @@ class PagePreviewFetcher(
     private fun writeToDiskCache(
         response: Response,
     ): DiskCache.Snapshot? {
+        if (!options.diskCachePolicy.writeEnabled) return null
         val diskCache = imageLoader.diskCache
         val editor = diskCache?.openEditor(diskCacheKey) ?: return null
         try {

@@ -247,12 +247,15 @@ open class SourceFeedViewModel(
                                 is SourceFeedUI.SourceSavedSearch -> source.getSearchManga(
                                     page = 1,
                                     query = sourceFeed.savedSearch.query.orEmpty(),
+                                    // P19-603: fall back to source defaults, not empty filters.
                                     filters = SavedSearchFilters.deserialize(sourceFeed.savedSearch) { source.getFilterList() }
-                                        ?: FilterList(),
+                                        ?: runCatching { source.getFilterList() }.getOrElse { FilterList() },
                                 )
                             }
                         }.mangas
-                    } catch (_: Exception) {
+                    } catch (e: Throwable) {
+                        // P19-601
+                        if (e is kotlinx.coroutines.CancellationException) throw e
                         emptyList()
                     }
 

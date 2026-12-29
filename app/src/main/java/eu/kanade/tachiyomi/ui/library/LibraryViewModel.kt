@@ -145,7 +145,7 @@ class LibraryViewModel(
     private val sourceManager: SourceManager,
     private val downloadManager: DownloadManager,
     private val downloadCache: DownloadCache,
-    private val trackerManager: TrackerManager,
+    private val trackerManagerLazy: Lazy<TrackerManager>,
 
     // SY -->
     private val exhPreferences: ExhPreferences,
@@ -364,7 +364,7 @@ class LibraryViewModel(
     }
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
 
-    private data class LibraryPrefs(
+    data class LibraryPrefs(
         val groupType: Int,
         val sortingMode: LibrarySort,
         val randomSeed: Int,
@@ -542,7 +542,7 @@ class LibraryViewModel(
 
         val defaultTrackerScoreSortValue = -1.0
         val trackerScores by lazy {
-            val trackerMap = trackerManager.getAll(loggedInTrackerIds).associateBy { e -> e.id }
+            val trackerMap = trackerManagerLazy.value.getAll(loggedInTrackerIds).associateBy { e -> e.id }
             trackMap.mapValues { entry ->
                 when {
                     entry.value.isEmpty() -> null
@@ -758,7 +758,7 @@ class LibraryViewModel(
      * @return map of track id with the filter value
      */
     private fun getTrackingFiltersFlow(): Flow<Map<Long, TriState>> {
-        return trackerManager.loggedInTrackersFlow().flatMapLatest { loggedInTrackers ->
+        return trackerManagerLazy.value.loggedInTrackersFlow().flatMapLatest { loggedInTrackers ->
             if (loggedInTrackers.isEmpty()) {
                 flowOf(emptyMap())
             } else {
@@ -1129,12 +1129,12 @@ class LibraryViewModel(
 
     private fun filterTracks(constraint: String, tracks: List<Track>, context: Context): Boolean {
         return tracks.fastAny { track ->
-            val trackService = trackerManager.get(track.trackerId)
+            val trackService = trackerManagerLazy.value.get(track.trackerId)
             if (trackService != null) {
                 val status = trackService.getStatus(track.status)?.let {
                     context.stringResource(it)
                 }
-                val name = trackerManager.get(track.trackerId)?.name
+                val name = trackerManagerLazy.value.get(track.trackerId)?.name
                 status?.contains(constraint, true) == true || name?.contains(constraint, true) == true
             } else {
                 false

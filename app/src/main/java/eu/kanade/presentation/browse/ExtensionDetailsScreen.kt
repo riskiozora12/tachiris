@@ -117,6 +117,7 @@ fun ExtensionDetailsScreen(
                 ?.takeIf { it.isNotBlank() }
                 ?.let { website -> { uriHandler.openUri(website) } },
             sources = state.sources,
+            sourceMessages = state.sourceMessages,
             incognitoMode = state.isIncognito,
             onClickSourcePreferences = onClickSourcePreferences,
             onClickUninstall = onClickUninstall,
@@ -132,6 +133,7 @@ private fun ExtensionDetails(
     extension: Extension.Loaded,
     onClickStore: (() -> Unit)?,
     sources: List<ExtensionSourceItem>,
+    sourceMessages: List<String> = emptyList(),
     incognitoMode: Boolean,
     onClickSourcePreferences: (sourceId: Long) -> Unit,
     onClickUninstall: () -> Unit,
@@ -155,6 +157,12 @@ private fun ExtensionDetails(
         if (extension.isObsolete) {
             item {
                 WarningBanner(MR.strings.obsolete_extension_message)
+            }
+        }
+        // P19-606: store per-source messages (domain moved, login required…)
+        sourceMessages.forEach { message ->
+            item {
+                WarningBanner(message)
             }
         }
 

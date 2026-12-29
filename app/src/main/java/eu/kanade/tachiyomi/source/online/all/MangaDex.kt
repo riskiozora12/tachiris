@@ -193,11 +193,16 @@ class MangaDex(
     }
 
     // UrlImportableSource methods
+    private val UUID_REGEX =
+        Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     override suspend fun mapUrlToMangaUrl(uri: Uri): String? {
         val lcFirstPathSegment = uri.pathSegments.firstOrNull()?.lowercase() ?: return null
 
         return if (lcFirstPathSegment == "title" || lcFirstPathSegment == "manga") {
-            MdUtil.buildMangaUrl(uri.pathSegments[1])
+            // P19-302: only a bare UUID may become the manga key.
+            uri.pathSegments.getOrNull(1)
+                ?.takeIf { UUID_REGEX.matches(it) }
+                ?.let { MdUtil.buildMangaUrl(it) }
         } else {
             null
         }
@@ -205,12 +210,12 @@ class MangaDex(
 
     override fun mapUrlToChapterUrl(uri: Uri): String? {
         if (!uri.pathSegments.firstOrNull().equals("chapter", true)) return null
-        val id = uri.pathSegments.getOrNull(1) ?: return null
+        val id = uri.pathSegments.getOrNull(1)?.takeIf { UUID_REGEX.matches(it) } ?: return null
         return MdApi.chapter + '/' + id
     }
 
     override suspend fun mapChapterUrlToMangaUrl(uri: Uri): String? {
-        val id = uri.pathSegments.getOrNull(1) ?: return null
+        val id = uri.pathSegments.getOrNull(1)?.takeIf { UUID_REGEX.matches(it) } ?: return null
         return mangaHandler.getMangaFromChapterId(id)?.let { MdUtil.buildMangaUrl(it) }
     }
 

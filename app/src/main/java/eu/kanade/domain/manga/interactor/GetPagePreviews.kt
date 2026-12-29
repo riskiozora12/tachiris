@@ -38,8 +38,10 @@ class GetPagePreviews(
         val chapterIds = chapters.map { it.id }
         return try {
             val pagePreviews = if (refresh) {
-                source.getPagePreviewList(manga.toSManga(), chapters.map { it.toSChapter() }, page).also {
-                    pagePreviewCache.putPageList(manga, chapterIds, it)
+                source.getPagePreviewList(manga.toSManga(), chapters.map { it.toSChapter() }, page).also { fresh ->
+                    // RC18-03: a refresh also evicts the cached images.
+                    fresh.pagePreviews.forEach { pagePreviewCache.removeImage(it.cacheKey) }
+                    pagePreviewCache.putPageList(manga, chapterIds, fresh)
                 }
             } else {
                 pagePreviewCache.getPageList(manga, chapterIds, page)
@@ -54,7 +56,9 @@ class GetPagePreviews(
                 pagePreviews.hasNextPage,
                 pagePreviews.pagePreviewPages,
             )
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // P19-601: extension Errors become Result.Error, not a crash.
+            if (e is kotlinx.coroutines.CancellationException) throw e
             Result.Error(e)
         }
     }
@@ -74,8 +78,9 @@ class GetPagePreviews(
                     val cached = if (refresh) null else pagePreviewCache.getPageList(entryManga, chapterIds, page)
                     // The total page count belongs to the gallery, not to a page, so a cached page
                     // can rule the entry out of later pages without fetching them
+                    // RC18-03: refresh must not be ruled out by a stale page count.
                     val pageCount = cached?.pagePreviewPages
-                        ?: if (page > 1) {
+                        ?: if (!refresh && page > 1) {
                             pagePreviewCache.getPageList(entryManga, chapterIds, 1)?.pagePreviewPages
                         } else {
                             null
@@ -83,7 +88,12 @@ class GetPagePreviews(
                     if (pageCount != null && page > pageCount) return@mapNotNull null
                     val pagePreviews = cached
                         ?: previewSource.getPagePreviewList(entryManga.toSManga(), chapters.map { it.toSChapter() }, page)
-                            .also { pagePreviewCache.putPageList(entryManga, chapterIds, it) }
+                            .also { fresh ->
+                                if (refresh) {
+                                    fresh.pagePreviews.forEach { pagePreviewCache.removeImage(it.cacheKey) }
+                                }
+                                pagePreviewCache.putPageList(entryManga, chapterIds, fresh)
+                            }
                     EntryPreviews(previewSource.id, pagePreviews, chapters.minByOrNull { it.sourceOrder }?.url)
                 }
             if (entries.isEmpty()) return Result.Unused
@@ -110,7 +120,9 @@ class GetPagePreviews(
                 included.any { it.pagePreviews.hasNextPage },
                 included.mapNotNull { it.pagePreviews.pagePreviewPages }.maxOrNull(),
             )
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // P19-601: extension Errors become Result.Error, not a crash.
+            if (e is kotlinx.coroutines.CancellationException) throw e
             Result.Error(e)
         }
     }

@@ -55,14 +55,18 @@ fun WhatsNewDialog(onDismissRequest: () -> Unit) {
             Column {
                 val context = LocalContext.current
                 val changelog by produceState<List<DisplayChangelog>?>(initialValue = null) {
+                    // P19-504: a malformed changelog must not crash the
+                    // dialog (or the first launch after an update).
                     value = withContext(Dispatchers.IO) {
-                        XML.decodeFromReader<Changelog>(
-                            AndroidXmlReader(
-                                context.resources.openRawResource(
-                                    if (isPreviewBuildType) R.raw.changelog_debug else R.raw.changelog_release,
-                                ).bufferedReader(),
-                            ),
-                        ).toDisplayChangelog()
+                        runCatching {
+                            XML.decodeFromReader<Changelog>(
+                                AndroidXmlReader(
+                                    context.resources.openRawResource(
+                                        if (isPreviewBuildType) R.raw.changelog_debug else R.raw.changelog_release,
+                                    ).bufferedReader(),
+                                ),
+                            ).toDisplayChangelog()
+                        }.getOrElse { emptyList() }
                     }
                 }
                 if (changelog != null) {

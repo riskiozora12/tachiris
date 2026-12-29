@@ -226,7 +226,9 @@ class ExtensionsViewModel(
                 when (extension) {
                     is Extension.Loaded -> extension.sources.any { source ->
                         source.name.contains(subquery, ignoreCase = true) ||
-                            (source as? HttpSource)?.getHomeUrl()?.contains(subquery, ignoreCase = true) == true ||
+                            // P19-604: a throwing getHomeUrl must not crash search.
+                            runCatching { (source as? HttpSource)?.getHomeUrl() }
+                                .getOrNull()?.contains(subquery, ignoreCase = true) == true ||
                             source.id == subquery.toLongOrNull()
                     }
 

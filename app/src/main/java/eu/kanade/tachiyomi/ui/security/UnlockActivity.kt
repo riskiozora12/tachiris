@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.security
 
+import androidx.compose.material3.ButtonDefaults
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricPrompt
@@ -206,6 +207,11 @@ private fun PinPad(
                         modifier = Modifier
                             .size(72.dp)
                             .padding(vertical = 4.dp),
+                        // P18-T02: opaque surface over the wallpaper.
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
                     ) {
                         Text(text = key, style = MaterialTheme.typography.titleLarge)
                     }

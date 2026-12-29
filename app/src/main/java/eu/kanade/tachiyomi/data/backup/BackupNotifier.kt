@@ -64,6 +64,8 @@ class BackupNotifier(
         context.cancelNotification(Notifications.ID_BACKUP_PROGRESS)
 
         with(completeNotificationBuilder) {
+            clearActions()
+            setContentIntent(null)
             setContentTitle(context.stringResource(MR.strings.creating_backup_error))
             setContentText(error)
 
@@ -76,16 +78,14 @@ class BackupNotifier(
     /** A migration after an app update failed; it will retry on next launch. */
     fun showMigrationFailed() {
         with(completeNotificationBuilder) {
-            setContentTitle("Update migration failed")
-            setContentText(
-                "Your data was kept and the migration will retry on the next launch. " +
-                    "A backup from before the update is in the automatic backups folder.",
-            )
+            clearActions()
+            setContentIntent(null)
+            // P19-503: localized strings, not hardcoded English.
+            setContentTitle(context.stringResource(MR.strings.migration_failed_title))
+            setContentText(context.stringResource(MR.strings.migration_failed_body))
             setStyle(
-                androidx.core.app.NotificationCompat.BigTextStyle().bigText(
-                    "Your data was kept and the migration will retry on the next launch. " +
-                        "A backup from before the update is in the automatic backups folder.",
-                ),
+                androidx.core.app.NotificationCompat.BigTextStyle()
+                    .bigText(context.stringResource(MR.strings.migration_failed_body)),
             )
             show(Notifications.ID_BACKUP_COMPLETE)
         }
@@ -150,6 +150,8 @@ class BackupNotifier(
         context.cancelNotification(Notifications.ID_RESTORE_PROGRESS)
 
         with(completeNotificationBuilder) {
+            clearActions()
+            setContentIntent(null)
             setContentTitle(context.stringResource(MR.strings.restoring_backup_error))
             setContentText(error)
 

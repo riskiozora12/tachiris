@@ -530,7 +530,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                     val errorFile = writeErrorFile(failedUpdates)
                     notifier.showUpdateErrorNotification(
                         failedUpdates.size,
-                        errorFile.getUriCompat(context),
+                        errorFile?.let { runCatching { it.getUriCompat(context) }.getOrNull() },
                     )
                 }
             }
@@ -710,7 +710,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     /**
      * Writes basic file of update errors to cache dir.
      */
-    private suspend fun writeErrorFile(errors: List<Pair<Manga, String?>>): File {
+    private suspend fun writeErrorFile(errors: List<Pair<Manga, String?>>): File? {
         try {
             if (errors.isNotEmpty()) {
                 val file = context.createFileInCacheDir("mihon_update_errors.txt")
@@ -734,7 +734,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                 return file
             }
         } catch (_: Exception) {}
-        return File("")
+        return null
     }
 
     /**

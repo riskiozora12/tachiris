@@ -69,6 +69,7 @@ fun EhLoginWebViewScreen(
     val state = rememberWebViewState(
         url = "https://forums.e-hentai.org/index.php?act=Login",
     )
+    var currentHost by rememberSaveable { mutableStateOf("forums.e-hentai.org") }
     val navigator = rememberWebViewNavigator()
     // Opening login must not wipe every source's cookies and Cloudflare
     // clearances; an existing EH session is reused, and logging out is

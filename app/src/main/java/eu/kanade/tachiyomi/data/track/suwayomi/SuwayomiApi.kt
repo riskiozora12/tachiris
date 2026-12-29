@@ -25,18 +25,27 @@ class SuwayomiApi(
     @Volatile
     private var connection: Connection? = null
 
+    private val connectionLock = Any()
+
     private suspend fun connection(): Connection {
-        connection?.let { return it }
+        // P19-104: re-check the source's current baseUrl on every call so a
+        // server address change in the extension takes effect without a
+        // process restart; the lock also stops duplicate clients racing.
         val source = sourceManager.get(sourceId) as HttpSource
         val baseUrl = source.baseUrl.trimEnd('/')
-        val graphQlClient = ApolloClient.Builder()
-            .serverUrl("$baseUrl/api/graphql")
-            .okHttpClient(source.client)
-            .dispatcher(Dispatchers.IO)
-            // required to log the error body in dataOrElse, which also properly closes it
-            .httpExposeErrorBody(true)
-            .build()
-        return Connection(source, baseUrl, graphQlClient).also { connection = it }
+        connection?.takeIf { it.baseUrl == baseUrl && it.source === source }?.let { return it }
+        return synchronized(connectionLock) {
+            connection?.takeIf { it.baseUrl == baseUrl && it.source === source } ?: run {
+                val graphQlClient = ApolloClient.Builder()
+                    .serverUrl("$baseUrl/api/graphql")
+                    .okHttpClient(source.client)
+                    .dispatcher(Dispatchers.IO)
+                    // required to log the error body in dataOrElse, which also properly closes it
+                    .httpExposeErrorBody(true)
+                    .build()
+                Connection(source, baseUrl, graphQlClient).also { connection = it }
+            }
+        }
     }
 
     suspend fun sourcePreferences(): SharedPreferences {

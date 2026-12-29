@@ -132,6 +132,8 @@ class DownloadProvider(
         // instead of treated as orphans.
         getValidMangaDirNames(mangaTitle, mangaUrl, source.id)
             .firstNotNullOfOrNull { sourceDir.findFile(it) }
+            // P19-805: folders created with the old bare-hex encoding.
+            ?: sourceDir.findFile(DiskUtil.buildValidFilenameLegacyHex(mangaTitle))
     }
 
     /**

@@ -45,6 +45,8 @@ internal class HttpPageLoader(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val chunkProcessLock = Any()
     private var chunkProcessJob: Job? = null
+    private var selectionJob: Job? = null
+    private var selectionSequence = 0L
     private val downloadJobs = ConcurrentHashMap<Int, Job>()
 
     // SY -->
@@ -93,11 +95,15 @@ internal class HttpPageLoader(
 
     override fun onPageSelected(page: ReaderPage) {
         selectedIndex = page.index
-        scope.launch {
+        // RC18-02: one selection job at a time; stale selections never
+        // requeue/reset pages the user already flung past.
+        val sequence = synchronized(chunkProcessLock) { ++selectionSequence }
+        selectionJob?.cancel()
+        selectionJob = scope.launch {
+            if (sequence != selectionSequence) return@launch
             requeueIfNeeded(page)
             synchronized(chunkProcessLock) {
-                // A newer selection plans instead, else this one would cancel its downloads
-                if (page.index != selectedIndex) return@launch
+                if (sequence != selectionSequence || page.index != selectedIndex) return@launch
                 // Planning the chunks walks the whole chapter, so don't make the page being read wait on it
                 launchLoadOnce(page)
                 // Alone in the first chunk, so it has the connection to itself and shows sooner

@@ -70,7 +70,10 @@ class CategoriesRestorer(
 
         val dbCategoryNames = dbCategories.mapTo(HashSet()) { it.name }
 
+        // BK18-06: duplicate name/order in the file collapses to the first.
         val newCategories = userCategories
+            .distinctBy { it.name }
+            .distinctBy { it.order }
             .filter { it.name !in dbCategoryNames }
             .sortedBy { it.order }
         categoryRepository.insertAll(newCategories.map { NewCategory(name = it.name, flags = it.flags) })

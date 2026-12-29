@@ -65,7 +65,8 @@ class KomgaApi(
                 track.apply {
                     cover_url = "$url/thumbnail"
                     tracking_url = url
-                    total_chapters = progress.maxNumberSort.toLong()
+                    // P19-109: ceil, so a series ending at 10.5 is not "complete" at 10.
+                    total_chapters = kotlin.math.ceil(progress.maxNumberSort).toLong()
                     status = when (progress.booksCount) {
                         progress.booksUnreadCount -> Komga.UNREAD
                         progress.booksReadCount -> Komga.COMPLETED

@@ -115,11 +115,13 @@ abstract class BaseTracker(
         trackPreferences.setCredentials(this, username, password)
     }
 
-    override suspend fun register(item: Track, mangaId: Long) {
+    override suspend fun register(item: Track, mangaId: Long): Boolean {
         item.manga_id = mangaId
-        try {
+        return try {
             addTracks.bind(this, item, mangaId)
+            true
         } catch (e: Throwable) {
+            if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e) { "Failed to register track id=$id" }
             withContext(Dispatchers.Main) {
                 // IDN-02: localized tracker error, never raw/empty/null.
@@ -132,7 +134,25 @@ abstract class BaseTracker(
                     ),
                 )
             }
+            false
         }
+    }
+
+    /**
+     * P19-101: a completed series that gains new chapters must drop back to
+     * reading when the user reads one of them below the new total, instead of
+     * pushing COMPLETED with a stale finish date.
+     */
+    protected fun reopenCompletedIfNewChapters(track: Track, didReadChapter: Boolean) {
+        reopenCompletedIfNewChapters(track, didReadChapter, getCompletionStatus(), getReadingStatus())
+    }
+
+    /**
+     * P19-110: stamp the start date on the first progress (prologue 0.5
+     * included), but never overwrite a start date that already exists.
+     */
+    protected fun stampStartDateIfUnset(track: Track) {
+        stampStartDateIfUnset(track, System.currentTimeMillis())
     }
 
     override suspend fun setRemoteStatus(track: Track, status: Long) {
@@ -222,4 +242,29 @@ abstract class BaseTracker(
 sealed interface RefreshResult {
     data object Success : RefreshResult
     data class Error(val msg: String) : RefreshResult
+}
+
+
+/** Pure seam for P19-101, unit-testable without Android. */
+internal fun reopenCompletedIfNewChapters(
+    track: Track,
+    didReadChapter: Boolean,
+    completionStatus: Long,
+    readingStatus: Long,
+) {
+    if (didReadChapter &&
+        track.status == completionStatus &&
+        track.total_chapters > 0 &&
+        track.last_chapter_read < track.total_chapters.toDouble()
+    ) {
+        track.status = readingStatus
+        track.finished_reading_date = 0L
+    }
+}
+
+/** Pure seam for P19-110, unit-testable without Android. */
+internal fun stampStartDateIfUnset(track: Track, nowMillis: Long) {
+    if (track.started_reading_date == 0L && track.last_chapter_read > 0.0) {
+        track.started_reading_date = nowMillis
+    }
 }

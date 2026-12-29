@@ -45,7 +45,7 @@ SELECT
     userTitle, userThumbnailUrl
     -- SY <--
 FROM updatesView
-WHERE dateUpload > :after
+WHERE (dateUpload IS NULL OR dateUpload > :after)
 AND (:read IS NULL OR read = :read)
 -- Started means some progress but not finished, Read means finished chapter, thus:
 AND (
@@ -95,7 +95,7 @@ SELECT
     -- SY <--
 FROM updatesView
 WHERE read = 1
-AND dateUpload > :after
+AND (dateUpload IS NULL OR dateUpload > :after)
 ORDER BY dateFetch DESC
 LIMIT :limit;
 
@@ -109,6 +109,6 @@ SELECT
     -- SY <--
 FROM updatesView
 WHERE read = 0
-AND dateUpload > :after
+AND (dateUpload IS NULL OR dateUpload > :after)
 ORDER BY dateFetch DESC
 LIMIT :limit;

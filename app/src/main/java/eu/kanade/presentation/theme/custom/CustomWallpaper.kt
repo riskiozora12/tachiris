@@ -109,7 +109,8 @@ private fun loadPhoto(context: Context): ImageBitmap? = runCatching {
 
 @Composable
 fun ProceduralWallpaper(theme: CustomTheme, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
+    // P18-T03: blur_dp from the catalog is actually applied.
+    Canvas(modifier = modifier.then(if (theme.blurDp > 0) Modifier.blurIfSupported(theme.blurDp / 4) else Modifier)) {
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas

@@ -154,6 +154,7 @@ class Anilist(
     }
 
     override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+        reopenCompletedIfNewChapters(track, didReadChapter)
         // If user was using API v1 fetch library_id
         if (track.library_id == null || track.library_id!! == 0L) {
             val libManga = api.findLibManga(track, getUsername().toInt())
@@ -168,9 +169,7 @@ class Anilist(
                     track.finished_reading_date = System.currentTimeMillis()
                 } else if (track.status != REREADING) {
                     track.status = READING
-                    if (track.last_chapter_read == 1.0) {
-                        track.started_reading_date = System.currentTimeMillis()
-                    }
+                    stampStartDateIfUnset(track)
                 }
             }
         }

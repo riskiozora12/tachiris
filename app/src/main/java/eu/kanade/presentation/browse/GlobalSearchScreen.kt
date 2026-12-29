@@ -160,16 +160,19 @@ fun GlobalSearchScreen(
                 }
             }
         } else {
-            // SY <--
-            GlobalSearchContent(
-                items = state.filteredItems,
-                contentPadding = paddingValues,
-                getManga = getManga,
-                onClickSource = onClickSource,
-                onClickItem = onClickItem,
-                onLongClickItem = onLongClickItem,
-            )
-            // SY -->
+        // SY <--
+        // P18-GS03: new search/filter starts at the top.
+        androidx.compose.runtime.key(state.searchQuery, state.sourceFilter, state.categoryFilter) {
+        GlobalSearchContent(
+            items = state.filteredItems,
+            contentPadding = paddingValues,
+            getManga = getManga,
+            onClickSource = onClickSource,
+            onClickItem = onClickItem,
+            onLongClickItem = onLongClickItem,
+        )
+        }
+        // SY -->
         }
         // SY <--
     }

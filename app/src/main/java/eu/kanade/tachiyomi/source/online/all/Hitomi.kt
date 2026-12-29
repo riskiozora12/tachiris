@@ -240,7 +240,11 @@ class Hitomi(
             return null
         }
 
-        return "https://hitomi.la/manga/${uri.pathSegments[1].substringBefore('.')}.html"
+        // P19-302: re-encode the decoded segment so %2F/%3F/%23 stay inert.
+        val segment = uri.pathSegments.getOrNull(1)?.substringBefore('.')
+            ?.takeIf { it.isNotEmpty() && it != "." && it != ".." }
+            ?: return null
+        return "https://hitomi.la/manga/${Uri.encode(segment)}.html"
     }
 
     override suspend fun getPagePreviewList(manga: SManga, chapters: List<SChapter>, page: Int): PagePreviewPage {

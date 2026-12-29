@@ -35,13 +35,13 @@ ORDER BY feed_order;
 insertReturningId:
 INSERT INTO feed_saved_search(source, saved_search, global, feed_order)
 VALUES (:source, :savedSearch, :global,
-    (SELECT COALESCE(MAX(feed_order), 0) + 1 FROM feed_saved_search WHERE global = :global AND source = :source))
+    (SELECT COALESCE(MAX(feed_order), 0) + 1 FROM feed_saved_search WHERE global = :global AND (:global = 1 OR source = :source)))
 RETURNING _id;
 
 insert:
 INSERT INTO feed_saved_search(source, saved_search, global, feed_order)
 VALUES (:source, :savedSearch, :global,
-    (SELECT COALESCE(MAX(feed_order), 0) + 1 FROM feed_saved_search WHERE global = :global AND source = :source));
+    (SELECT COALESCE(MAX(feed_order), 0) + 1 FROM feed_saved_search WHERE global = :global AND (:global = 1 OR source = :source)));
 
 deleteById:
 DELETE FROM feed_saved_search

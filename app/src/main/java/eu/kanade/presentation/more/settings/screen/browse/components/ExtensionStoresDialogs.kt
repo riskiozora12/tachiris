@@ -19,7 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -145,6 +147,11 @@ fun ExtensionStoreConfirmDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(text = stringResource(MR.strings.extensionStoresScreen_addStoreDeeplink_bodyText))
+                // P19-303: the real host, prominent and separate, so a long
+                // path/subdomain cannot push it out of sight.
+                storeIndexUrl.toHttpUrlOrNull()?.host?.let { host ->
+                    Text(text = host, fontWeight = FontWeight.Bold)
+                }
                 OutlinedTextField(
                     modifier = Modifier.fillMaxWidth(),
                     state = state,
@@ -167,7 +174,7 @@ fun ExtensionStoreConfirmDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onCreate, enabled = !storeAlreadyExists && !processing) {
+            TextButton(onClick = onCreate, enabled = !storeAlreadyExists && !processing && errorMessage == null) {
                 Text(
                     text = stringResource(
                         resource = if (processing) {

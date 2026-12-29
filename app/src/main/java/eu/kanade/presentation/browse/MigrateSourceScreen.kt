@@ -117,11 +117,11 @@ private fun MigrateSourceList(
                     when (sortingMode) {
                         SetMigrateSorting.Mode.ALPHABETICAL -> Icon(
                             MaterialSymbols.Rounded.SortByAlpha,
-                            contentDescription = stringResource(MR.strings.action_sort_alpha),
+                            contentDescription = stringResource(MR.strings.action_sort_alpha) + " (current, tap to change)",
                         )
                         SetMigrateSorting.Mode.TOTAL -> Icon(
                             MaterialSymbols.Rounded.Numbers,
-                            contentDescription = stringResource(MR.strings.action_sort_count),
+                            contentDescription = stringResource(MR.strings.action_sort_count) + " (current, tap to change)",
                         )
                     }
                 }
@@ -129,11 +129,11 @@ private fun MigrateSourceList(
                     when (sortingDirection) {
                         SetMigrateSorting.Direction.ASCENDING -> Icon(
                             MaterialSymbols.Rounded.ArrowUpward,
-                            contentDescription = stringResource(MR.strings.action_asc),
+                            contentDescription = stringResource(MR.strings.action_asc) + " (current, tap to change)",
                         )
                         SetMigrateSorting.Direction.DESCENDING -> Icon(
                             MaterialSymbols.Rounded.ArrowDownward,
-                            contentDescription = stringResource(MR.strings.action_desc),
+                            contentDescription = stringResource(MR.strings.action_desc) + " (current, tap to change)",
                         )
                     }
                 }

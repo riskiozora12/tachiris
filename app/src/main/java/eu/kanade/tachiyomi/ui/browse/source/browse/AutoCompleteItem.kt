@@ -76,7 +76,11 @@ fun AutoCompleteItem(
             },
             onSubmit = { tag ->
                 val tagNoPrefix = validPrefixes.find { tag.startsWith(it) }?.let { tag.removePrefix(it).trim() } ?: tag.trim()
-                if (tagNoPrefix.isNotEmpty() && tagNoPrefix !in skipAutoFillTags &&
+                // P18-GS09: enforce the documented tag limit (EH: 8).
+                val limit = hint?.let { Regex("limit of (\d+)").find(it)?.groupValues?.get(1)?.toIntOrNull() }
+                if (limit != null && state.size >= limit) {
+                    false
+                } else if (tagNoPrefix.isNotEmpty() && tagNoPrefix !in skipAutoFillTags &&
                     state.none { it.equals(tag, ignoreCase = true) }
                 ) {
                     onChange(state + tag)
@@ -174,7 +178,13 @@ fun AutoCompleteTextField(
             colors = ExposedDropdownMenuDefaults.textFieldColors(),
         )
 
-        val filteredValues by produceState(emptyList(), value) {
+        // P18-GS09: key on text only (not cursor), scan only past 2 chars.
+        val filteredValues by produceState(emptyList(), value.text) {
+            if (value.text.length <= 2) {
+                this@produceState.value = emptyList()
+                return@produceState
+            }
+            kotlinx.coroutines.delay(120)
             withContext(Dispatchers.Default) {
                 val (filter, prefix) = onValueFilter(value.text)
                 this@produceState.value = values.asSequence()

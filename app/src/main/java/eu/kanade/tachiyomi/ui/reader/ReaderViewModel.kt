@@ -571,10 +571,14 @@ class ReaderViewModel(
      * Called when the user changed to the given [chapter] when changing pages from the viewer.
      * It's used only to set this chapter as active.
      */
+    private var loadNewChapterJob: kotlinx.coroutines.Job? = null
+
     private fun loadNewChapter(chapter: ReaderChapter) {
         val loader = loader ?: return
 
-        viewModelScope.launch(Dispatchers.IO) {
+        // D18-1 (statistik): serialize rapid chapter switches.
+        loadNewChapterJob?.cancel()
+        loadNewChapterJob = viewModelScope.launch(Dispatchers.IO) {
             logcat { "Loading ${chapter.chapter.url}" }
 
             updateHistory()
@@ -655,7 +659,7 @@ class ReaderViewModel(
      * Whether online chapters may load past the pages near the one being read.
      */
     private fun canLoadAhead(): Boolean =
-        !readerPreferences.loadAheadOnlyOverWifi.get() || context.activeNetworkState().isWifi
+        !readerPreferences.loadAheadOnlyOverWifi.get() || context.activeNetworkState().isUnmetered
 
     /**
      * Called when the viewers decide it's a good time to preload a [chapter] and improve the UX so
@@ -934,13 +938,6 @@ class ReaderViewModel(
             progressWrites.withLock {
                 if (onComplete) {
                     updateChapterProgressOnComplete(readerChapter)
-
-                    // SY -->
-                    // Check if syncing is enabled for chapter read:
-                    if (syncPreferences.isSyncEnabled() && syncPreferences.getSyncTriggerOptions().syncOnChapterRead) {
-                        SyncDataJob.startNow(context)
-                    }
-                    // SY <--
                 }
 
                 val chapter = readerChapter.chapter
@@ -950,6 +947,17 @@ class ReaderViewModel(
                         lastPageRead = chapter.lastPageRead
                     },
                 )
+
+                // SY -->
+                // P18-103: sync only after the progress write landed, or the
+                // worker can snapshot the old read/lastPageRead values.
+                if (onComplete &&
+                    syncPreferences.isSyncEnabled() &&
+                    syncPreferences.getSyncTriggerOptions().syncOnChapterRead
+                ) {
+                    SyncDataJob.startNow(context)
+                }
+                // SY <--
             }
         }
     }

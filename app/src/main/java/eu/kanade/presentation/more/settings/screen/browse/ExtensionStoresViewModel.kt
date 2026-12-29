@@ -27,6 +27,7 @@ import mihon.domain.extension.interactor.GetExtensionStores
 import mihon.domain.extension.interactor.RemoveExtensionStore
 import mihon.domain.extension.interactor.UpdateExtensionStores
 import mihon.domain.extension.model.ExtensionStore
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import kotlin.time.Duration.Companion.seconds
 
 @Inject
@@ -141,8 +142,21 @@ class ExtensionStoresViewModel(
 
     fun addFromDeeplink(storeIndexUrl: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val alreadyExists = getExtensionStores.get().any { it.indexUrl == storeIndexUrl }
-            dialog.update { ExtensionStoreDialog.Confirm(url = storeIndexUrl, alreadyExists = alreadyExists) }
+            // P19-303: show/fetch only the normalized URL, and reject
+            // userinfo/control/bidi tricks that disguise the real host.
+            val normalized = normalizeStoreDeeplinkUrl(storeIndexUrl)
+            if (normalized == null) {
+                dialog.update {
+                    ExtensionStoreDialog.Confirm(
+                        url = storeIndexUrl,
+                        alreadyExists = false,
+                        errorMessage = "Invalid or unsafe store URL",
+                    )
+                }
+                return@launch
+            }
+            val alreadyExists = getExtensionStores.get().any { it.indexUrl == normalized }
+            dialog.update { ExtensionStoreDialog.Confirm(url = normalized, alreadyExists = alreadyExists) }
         }
     }
 
@@ -184,4 +198,22 @@ sealed class ExtensionStoreScreenState {
         val isEmpty: Boolean
             get() = stores.isEmpty()
     }
+}
+
+
+/**
+ * P19-303: returns the canonical form of a deeplink store URL, or null when
+ * it carries userinfo, control/bidi characters, or is not http(s). The
+ * dialog displays this exact string, so what the user confirms is what
+ * will be fetched.
+ */
+internal fun normalizeStoreDeeplinkUrl(raw: String): String? {
+    if (raw.any { it.isISOControl() || it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069' }) {
+        return null
+    }
+    val url = raw.trim().toHttpUrlOrNull() ?: return null
+    if (url.scheme != "https" && url.scheme != "http") return null
+    if (url.username.isNotEmpty() || url.password.isNotEmpty()) return null
+    if (url.host.isEmpty()) return null
+    return url.toString()
 }

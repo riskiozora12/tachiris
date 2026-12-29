@@ -57,6 +57,28 @@ class NotificationReceiver : BroadcastReceiver() {
     private lateinit var scope: CoroutineScope
 
     override fun onReceive(context: Context, intent: Intent) {
+        // P18-803: cheap actions never build DownloadManager/SourceManager.
+        when (intent.action) {
+            ACTION_DISMISS_NOTIFICATION -> {
+                dismissNotification(context, intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1))
+                return
+            }
+            ACTION_SHARE_IMAGE -> {
+                shareImage(context, intent.getStringExtra(EXTRA_URI)!!.toUri())
+                return
+            }
+            ACTION_SHARE_BACKUP -> {
+                shareFile(
+                    context,
+                    intent.getParcelableExtraCompat(EXTRA_URI)!!,
+                    "application/x-protobuf+gzip",
+                )
+                return
+            }
+            ACTION_CANCEL_RESTORE -> { cancelRestore(context); return }
+            ACTION_CANCEL_SYNC -> { cancelSync(context); return }
+            ACTION_CANCEL_LIBRARY_UPDATE -> { cancelLibraryUpdate(context); return }
+        }
         context.appGraph.inject(this)
 
         when (intent.action) {

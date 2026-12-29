@@ -3,6 +3,7 @@ package eu.kanade.domain.track.interactor
 import android.content.Context
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.track.model.toDbTrack
+import mihon.core.common.extensions.toInstantOrNull
 import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.domain.track.service.DelayedTrackingUpdateWorker
 import eu.kanade.domain.track.store.DelayedTrackingStore

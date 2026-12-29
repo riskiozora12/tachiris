@@ -200,7 +200,10 @@ class NHentai(
             return null
         }
 
-        return "$baseUrl/g/${uri.pathSegments[1]}/"
+        // P19-302: decoded segments can smuggle '/'/'?'/'#'; gallery ids are numeric.
+        val id = uri.pathSegments.getOrNull(1)?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
+            ?: return null
+        return "$baseUrl/g/$id/"
     }
 
     override suspend fun getPagePreviewList(manga: SManga, chapters: List<SChapter>, page: Int): PagePreviewPage {

@@ -82,10 +82,16 @@ class CategoryRepositoryImpl(
             val nameCandidates = local.filter { it.uid !in incomingUids }
             val syncedIds = mutableSetOf<Long>()
             var nextOrder = 0L
-            categories.sortedBy { it.order }.forEach { category ->
+            // P19-406: duplicate uids in a corrupt payload must not reuse
+            // (and overwrite) the same local row; keep the first.
+            val seenUids = mutableSetOf<Long>()
+            categories.sortedBy { it.order }
+                .filter { it.uid == 0L || seenUids.add(it.uid) }
+                .forEach { category ->
                 val order = max(category.order, nextOrder)
                 nextOrder = order + 1
-                val match = localByUid[category.uid].takeIf { category.uid != 0L }
+                val match = localByUid[category.uid]
+                    .takeIf { category.uid != 0L && it.id !in syncedIds }
                     ?: nameCandidates.firstOrNull { it.name == category.name && it.id !in syncedIds }
                 if (match != null) {
                     syncedIds += match.id

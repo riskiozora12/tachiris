@@ -594,6 +594,12 @@ class MangaViewModel(
 
             if (manualFetch) {
                 downloadNewChapters(update.newChapters)
+                // D18-3 (statistik): manual refresh counts toward unseen badge.
+                if (manga.favorite && update.newChapters.isNotEmpty()) {
+                    synchronized(libraryPreferences.newUpdatesCount) {
+                        libraryPreferences.newUpdatesCount.getAndSet { it + update.newChapters.size }
+                    }
+                }
             }
             // SY -->
             if (updateChapters) {

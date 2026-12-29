@@ -57,9 +57,7 @@ private fun MissingChaptersWarning(count: Int) {
 
     Text(
         text = pluralStringResource(MR.plurals.missing_chapters, count = count, count),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.error.copy(alpha = SECONDARY_ALPHA),
+        color = MaterialTheme.colorScheme.error,
     )
 }

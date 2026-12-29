@@ -1,5 +1,7 @@
 package eu.kanade.presentation.browse
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -160,7 +162,7 @@ private fun SourcesFilterItem(
     modifier: Modifier = Modifier,
 ) {
     BaseSourceItem(
-        modifier = modifier,
+        modifier = modifier.toggleable(value = enabled, role = Role.Checkbox) { onClickItem(source) },
         source = source,
         showLanguageInContent = false,
         onClickItem = { onClickItem(source) },

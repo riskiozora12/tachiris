@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.main
 
+import tachiyomi.presentation.widget.WidgetManager
 import android.animation.ValueAnimator
 import android.app.SearchManager
 import android.app.assist.AssistContent
@@ -27,7 +28,10 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -172,6 +176,8 @@ class MainActivity : BaseActivity() {
 
     @Inject private lateinit var preferences: BasePreferences
 
+    @Inject private lateinit var widgetManager: WidgetManager
+
     // Item 3/S3: injected as Lazy — resolving DownloadCache chains into SourceManager and then
     // ExtensionManager, all of which used to be constructed synchronously in graph.inject before
     // super.onCreate and competed with the first paint. First access happens off the main thread
@@ -221,12 +227,6 @@ class MainActivity : BaseActivity() {
 
     private var navigator: Navigator? = null
 
-    // SY -->
-
-    /** Intent action deferred until the app lock is satisfied (I4-01). */
-    private var pendingLockedIntent: Intent? = null
-    // SY <--
-
     private val assistContentManager = AssistContentManager()
 
     init {
@@ -268,19 +268,34 @@ class MainActivity : BaseActivity() {
     }
     // SY <--
 
+    override fun onResume() {
+        super.onResume()
+        val pending = pendingLockedIntent
+        val pendingNavigator = pendingLockedNavigator
+        val pendingBus = pendingLockedResultEventBus
+        if (pending != null && pendingNavigator != null && pendingBus != null &&
+            !SecureActivityDelegate.isUnlockPending(this)
+        ) {
+            pendingLockedIntent = null
+            pendingLockedNavigator = null
+            pendingLockedResultEventBus = null
+            handleIntentAction(pending, pendingNavigator, pendingBus)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         graph.inject(this)
+        widgetManager.init(lifecycleScope)
         val isLaunch = savedInstanceState == null
 
         // SY -->
         // Item 3/S3: the three heavy singletons above are Lazy now. Resolve them off the main
         // thread so their construction never competes with the first paint; any first UI access
         // simply joins the running or finished resolution (Metro double-checks singletons).
-        lifecycleScope.launch(Dispatchers.Default) {
-            downloadCache.value
-            chapterCache.value
-            extensionManager.value
-        }
+        // D18-1 (cold-start): warm up in parallel, not sequentially.
+        lifecycleScope.launch(Dispatchers.Default) { downloadCache.value }
+        lifecycleScope.launch(Dispatchers.Default) { chapterCache.value }
+        lifecycleScope.launch(Dispatchers.Default) { extensionManager.value }
         // SY <--
 
         // Prevent splash screen showing up on configuration changes
@@ -304,8 +319,32 @@ class MainActivity : BaseActivity() {
 
         // Do not let the launcher create a new activity http://stackoverflow.com/questions/16283079
         if (!isTaskRoot) {
-            finish()
-            return
+            // P19-304: a VIEW deeplink (backup file / add-repo) arriving on
+            // top of e.g. the reader used to be silently finished here.
+            // Forward it to the existing MainActivity with CLEAR_TOP; if
+            // there is none in the task, the relaunched instance carries a
+            // marker and handles the intent itself instead of looping.
+            val isDeeplink = intent.action != Intent.ACTION_MAIN &&
+                (intent.data != null || intent.getIntExtra("notificationId", -1) > -1)
+            if (isDeeplink && !intent.getBooleanExtra(EXTRA_RELAUNCHED_NON_ROOT, false)) {
+                startActivity(
+                    Intent(intent)
+                        .setClass(this, MainActivity::class.java)
+                        .addFlags(
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                        )
+                        .putExtra(EXTRA_RELAUNCHED_NON_ROOT, true),
+                )
+                finish()
+                return
+            }
+            if (!isDeeplink) {
+                finish()
+                return
+            }
+            // Relaunched deeplink with no MainActivity below: fall through
+            // and handle it in this instance.
         }
 
         // SY -->
@@ -540,6 +579,23 @@ class MainActivity : BaseActivity() {
                 // SY <--
             }
 
+            // P19-503: migration failure must be visible in-app, not only
+            // via a notification the user may have declined.
+            val migrationFailed by Migrator.migrationFailed.collectAsState()
+            var migrationFailedDismissed by remember { mutableStateOf(false) }
+            if (migrationFailed && !migrationFailedDismissed) {
+                AlertDialog(
+                    onDismissRequest = { migrationFailedDismissed = true },
+                    title = { Text(text = stringResource(MR.strings.migration_failed_title)) },
+                    text = { Text(text = stringResource(MR.strings.migration_failed_body)) },
+                    confirmButton = {
+                        TextButton(onClick = { migrationFailedDismissed = true }) {
+                            Text(text = stringResource(MR.strings.action_ok))
+                        }
+                    },
+                )
+            }
+
             // SY -->
             ConfigureExhDialog(run = runExhConfigureDialog, onRunning = { runExhConfigureDialog = false })
             // SY <--
@@ -728,22 +784,15 @@ class MainActivity : BaseActivity() {
         navigator: Navigator,
         resultEventBus: ResultEventBus,
     ): Boolean {
-        // SY -->
-        // No intent side effects (network resolve, DB insert, backup
-        // parse, search fan-out) before the app lock is satisfied: stash
-        // the intent and replay it once unlocked (I4-01).
-        val securityPreferences = graph.securityPreferences
-        val lockPending = (
-            securityPreferences.useAuthenticator.get() ||
-                securityPreferences.pinLockHash.get().isNotEmpty()
-            ) &&
-            SecureActivityDelegate.requireUnlock
-        if (shouldDeferIntentUntilUnlock(intent.action, lockPending)) {
+        // P19-203: while locked, queue actionable intents instead of
+        // dismissing notifications / navigating behind the lock screen.
+        if (SecureActivityDelegate.isUnlockPending(this) && intent.isActionableIntent()) {
             pendingLockedIntent = Intent(intent)
-            ready = true
+            pendingLockedNavigator = navigator
+            pendingLockedResultEventBus = resultEventBus
             return true
         }
-        // SY <--
+
         val notificationId = intent.getIntExtra("notificationId", -1)
         if (notificationId > -1) {
             NotificationReceiver.dismissNotification(
@@ -829,6 +878,25 @@ class MainActivity : BaseActivity() {
         return true
     }
 
+    private fun Intent.isActionableIntent(): Boolean {
+        if (getIntExtra("notificationId", -1) > -1) return true
+        return action in setOf(
+            Constants.SHORTCUT_LIBRARY,
+            Constants.SHORTCUT_MANGA,
+            Constants.SHORTCUT_UPDATES,
+            Constants.SHORTCUT_HISTORY,
+            Constants.SHORTCUT_SOURCES,
+            Constants.SHORTCUT_EXTENSIONS,
+            Constants.SHORTCUT_DOWNLOADS,
+            Intent.ACTION_APPLICATION_PREFERENCES,
+            Intent.ACTION_SEARCH,
+            Intent.ACTION_SEND,
+            Intent.ACTION_VIEW,
+            "com.google.android.gms.actions.SEARCH_ACTION",
+            INTENT_SEARCH,
+        )
+    }
+
     private fun Intent.isAddExtensionStoreIntent(): Boolean {
         return (scheme == "tachiyomi" && data?.host == "add-repo") ||
             (scheme == "mihon" && data?.host == "extension-store")
@@ -908,6 +976,7 @@ class MainActivity : BaseActivity() {
 
     companion object {
         const val INTENT_SEARCH = "eu.kanade.tachiyomi.SEARCH"
+        private const val EXTRA_RELAUNCHED_NON_ROOT = "relaunched_non_root"
         const val INTENT_SEARCH_QUERY = "query"
         const val INTENT_SEARCH_FILTER = "filter"
 

@@ -134,11 +134,11 @@ class DownloadManager(
      * that joined it are kept at the end.
      */
     suspend fun reorderQueue(downloads: List<Download>) {
-        downloader.updateQueue { queue ->
+        downloader.updateQueue(transform = { queue ->
             val queueById = queue.associateBy { it.chapter.id }
             val orderedIds = downloads.mapTo(HashSet()) { it.chapter.id }
             downloads.mapNotNull { queueById[it.chapter.id] } + queue.filter { it.chapter.id !in orderedIds }
-        }
+        })
     }
 
     /**
@@ -265,6 +265,9 @@ class DownloadManager(
         return cache.getTotalDownloadCount()
     }
 
+    /** D18-6: emits when the download cache changes. */
+    val downloadChanges get() = cache.changes
+
     /**
      * Returns the amount of downloaded chapters for a manga.
      *
@@ -369,8 +372,8 @@ class DownloadManager(
         var cleaned = 0
 
         if (removeNonFavorite && !manga.favorite) {
-            val mangaFolder = provider.getMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url)
-                .getOrNull()
+            // P19-807: look up, never create, on cleanup paths.
+            val mangaFolder = provider.findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url)
             if (mangaFolder != null) {
                 cleaned += 1 + mangaFolder.listFiles().orEmpty().size
                 mangaFolder.delete()
@@ -400,7 +403,7 @@ class DownloadManager(
         }
 
         if (cache.getDownloadCount(manga) == 0) {
-            val mangaFolder = provider.getMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url).getOrNull()
+            val mangaFolder = provider.findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url) // P19-807
             // Only an empty folder may be removed here. A non-empty folder while the cache
             // reports zero downloads is a cache/disk mismatch: deleting it would destroy
             // chapter files the cache simply failed to count.
@@ -486,7 +489,7 @@ class DownloadManager(
             if (!oldFolder.renameTo(tempName)) {
                 logcat(LogPriority.ERROR) { "Failed to rename manga download folder: ${oldFolder.name}" }
                 if (queuedForManga.isNotEmpty()) {
-                    downloader.updateQueue { queue -> queue + queuedForManga }
+                    downloader.updateQueue(transform = { queue -> queue + queuedForManga })
                 }
                 return@withContext
             }
@@ -498,10 +501,10 @@ class DownloadManager(
             logcat(LogPriority.ERROR) { "Failed to rename manga download folder: ${oldFolder.name}" }
         }
         if (queuedForManga.isNotEmpty()) {
-            downloader.updateQueue { queue ->
+            downloader.updateQueue(transform = { queue ->
                 val queuedIds = queue.mapTo(HashSet()) { it.chapter.id }
                 queue + queuedForManga.filter { it.chapter.id !in queuedIds }
-            }
+            })
         }
     }
 
@@ -516,12 +519,14 @@ class DownloadManager(
     suspend fun renameChapter(source: Source, manga: Manga, oldChapter: Chapter, newChapter: Chapter) =
         withContext(Dispatchers.IO) {
             val oldNames = provider.getValidChapterDirNames(oldChapter.name, oldChapter.scanlator, oldChapter.url)
-            val mangaDir = provider.getMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url).getOrElse { e ->
-                logcat(LogPriority.ERROR, e) {
-                    "Manga download folder doesn't exist. Skipping renaming after source sync"
+            // P19-807: rename only looks up; it must not create folders.
+            val mangaDir = provider.findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url)
+                ?: run {
+                    logcat(LogPriority.ERROR) {
+                        "Manga download folder doesn't exist. Skipping renaming after source sync"
+                    }
+                    return@withContext
                 }
-                return@withContext
-            }
 
             // Assume there's only 1 version of the chapter name formats present
             val oldDownload = oldNames.asSequence()

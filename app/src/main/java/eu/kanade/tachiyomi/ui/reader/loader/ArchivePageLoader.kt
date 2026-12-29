@@ -48,8 +48,9 @@ internal class ArchivePageLoader(
                     ImageUtil.isImage(it.name) { reader.getInputStream(it.name)!! }
             }
                     .sortedWith { f1, f2 -> f1.name.compareToCaseInsensitiveNaturalOrder(f2.name) }
-                    .forEach { entry ->
-                        File(tmpDir, entry.name.substringAfterLast("/"))
+                    .forEachIndexed { index, entry ->
+                        // RC18-11: index prefix keeps full-path order after flattening.
+                        File(tmpDir, "%06d_%s".format(index, entry.name.substringAfterLast("/")))
                             .also { it.createNewFile() }
                             .outputStream()
                             .use { output ->

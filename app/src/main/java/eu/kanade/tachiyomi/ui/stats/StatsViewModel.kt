@@ -16,6 +16,8 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOn
@@ -62,7 +64,9 @@ class StatsViewModel(
 
     init {
         // SY -->
-        _allRead.onEach { allRead ->
+        // D18-6: refresh when download cache becomes ready/changes.
+        combine(_allRead, downloadManager.downloadChanges.onStart { emit(Unit) }) { allRead, _ -> allRead }
+            .onEach { allRead ->
             state.update { StatsScreenState.Loading }
             val libraryManga = getLibraryManga.await() + if (allRead) {
                 getReadMangaNotInLibraryView.await()
@@ -81,6 +85,7 @@ class StatsViewModel(
             val overviewStatData = StatsData.Overview(
                 libraryMangaCount = distinctLibraryManga.size,
                 completedMangaCount = distinctLibraryManga.count {
+                    // D18-5: 0-chapter entries are not completed.
                     it.manga.status == MangaStatus.Completed && it.totalChapters > 0 && it.unreadCount == 0L
                 },
                 totalReadDuration = getTotalReadDuration.await(),
@@ -88,7 +93,8 @@ class StatsViewModel(
 
             val titlesStatData = StatsData.Titles(
                 globalUpdateItemCount = getGlobalUpdateItemCount(libraryManga),
-                startedMangaCount = distinctLibraryManga.count { it.hasStarted || (it.manga.status == MangaStatus.Completed && it.totalChapters > 0) },
+                // D18-5: history counts as started; 0-chapter entries are not completed.
+                startedMangaCount = distinctLibraryManga.count { it.hasStarted || it.lastRead != null || (it.manga.status == MangaStatus.Completed && it.totalChapters > 0) },
                 localMangaCount = distinctLibraryManga.count { it.manga.isLocal() },
             )
 

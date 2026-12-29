@@ -81,10 +81,12 @@ class DownloadStream {
 
     inner class Reader : InputStream() {
         private var position = 0
+        private var closed = false
 
         /** All read; throws if the download failed. */
         val ended: Boolean
             get() = synchronized(lock) {
+                if (closed) return@synchronized true
                 checkError()
                 done && position >= size
             }
@@ -95,7 +97,10 @@ class DownloadStream {
         }
 
         override fun read(b: ByteArray, off: Int, len: Int): Int {
+            // D-RC18-3: InputStream contract bounds.
+            if (off < 0 || len < 0 || len > b.size - off) throw IndexOutOfBoundsException()
             synchronized(lock) {
+                if (closed) return -1
                 if (len == 0) return 0
                 while (position >= size && !done && error == null) lock.wait()
                 checkError()
@@ -122,7 +127,10 @@ class DownloadStream {
         }
 
         override fun close() {
-            synchronized(lock) { drop("No longer read") }
+            synchronized(lock) {
+                closed = true
+                drop("No longer read")
+            }
         }
 
         private fun checkError() {

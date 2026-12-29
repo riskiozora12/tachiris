@@ -203,6 +203,10 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
                 )
             }
 
+            pendingGenre?.let { genre ->
+                pendingGenre = null
+                searchGenre(genre)
+            }
             // SY -->
             val savedSearchFilters = savedSearch
             val jsonFilters = filtersJson
@@ -318,9 +322,15 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
         }
     }
 
+    private var pendingGenre: String? = null
+
     fun searchGenre(genreName: String) {
         userInteracted = true
-        val defaultFilters = source?.getFilterList() ?: return
+        // D18-GS06: queue until the source loads instead of dropping.
+        val defaultFilters = source?.getFilterList() ?: run {
+            pendingGenre = genreName
+            return
+        }
         var genreExists = false
 
         fun apply(filter: SourceModelFilter<*>): Boolean {
@@ -479,8 +489,25 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
         setDialog(Dialog.Filter)
     }
 
+    private var returnToFilter = false
+
     fun setDialog(dialog: Dialog?) {
+        // P18-GS05: saved-search dialogs opened from the filter sheet
+        // return to it on dismiss instead of closing everything.
+        if (state.value.dialog is Dialog.Filter && dialog != null && dialog !is Dialog.Filter) {
+            returnToFilter = true
+        }
+        if (dialog is Dialog.Filter) returnToFilter = false
         state.update { it.copy(dialog = dialog) }
+    }
+
+    fun dismissDialog() {
+        if (returnToFilter && state.value.dialog !is Dialog.Filter) {
+            returnToFilter = false
+            state.update { it.copy(dialog = Dialog.Filter) }
+        } else {
+            state.update { it.copy(dialog = null) }
+        }
     }
 
     fun showMigrateDialog(currentMangaId: Long, target: Manga) {

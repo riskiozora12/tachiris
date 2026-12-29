@@ -109,7 +109,7 @@ private abstract class ProxyDataSaver(preferences: SourcePreferences) : DataSave
 }
 
 private class BandwidthHeroDataSaver(preferences: SourcePreferences) : ProxyDataSaver(preferences) {
-    private val server = preferences.dataSaverServer.get().trimEnd('/')
+    private val server = normalizeDataSaverServer(preferences.dataSaverServer.get())
     override val serverHost = server
 
     private val quality = preferences.dataSaverImageQuality.get()
@@ -177,7 +177,7 @@ private class WsrvNlDataSaver(preferences: SourcePreferences) : ProxyDataSaver(p
 }
 
 private class ImagorDataSaver(preferences: SourcePreferences) : ProxyDataSaver(preferences) {
-    private val server = preferences.dataSaverImagorServer.get().trimEnd('/')
+    private val server = normalizeDataSaverServer(preferences.dataSaverImagorServer.get())
     override val serverHost = server
 
     private val format = if (preferences.dataSaverImageFormatJpeg.get()) "jpeg" else "webp"
@@ -203,3 +203,14 @@ private class ImagorDataSaver(preferences: SourcePreferences) : ProxyDataSaver(p
 // literal, so they are percent-encoded instead.
 private fun encodeUrl(imageUrl: String): String =
     URLEncoder.encode(imageUrl, "UTF-8").replace("+", "%20")
+
+/** RC18-09: trim pasted whitespace; a server without http(s) scheme or with
+ * spaces/query is invalid and compress() falls back to the original URL. */
+internal fun normalizeDataSaverServer(raw: String): String {
+    val trimmed = raw.trim().trimEnd('/')
+    if (trimmed.isEmpty()) return ""
+    val uri = runCatching { URI(trimmed) }.getOrNull() ?: return ""
+    if (uri.scheme != "http" && uri.scheme != "https") return ""
+    if (uri.host.isNullOrBlank() || trimmed.any { it.isWhitespace() }) return ""
+    return trimmed
+}

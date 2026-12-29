@@ -73,8 +73,9 @@ class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngin
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                // One failing query variant must not lose the others.
+            } catch (_: Throwable) {
+                // P19-601: one failing variant (Error included) must not
+                // lose the others or crash the migration search.
                 continue
             }
             for (result in results) {

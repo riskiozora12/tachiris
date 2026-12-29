@@ -6,10 +6,20 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 object Migrator {
 
     private var result: Deferred<Boolean>? = null
+
+    val isInitialized: Boolean
+        get() = result != null
+
+    // P19-503: in-app signal for a failed update migration; a notification
+    // alone is invisible when POST_NOTIFICATIONS was declined.
+    private val _migrationFailed = MutableStateFlow(false)
+    val migrationFailed: StateFlow<Boolean> = _migrationFailed
     val scope = CoroutineScope(Dispatchers.IO + Job())
 
     fun initialize(
@@ -43,7 +53,8 @@ object Migrator {
         result = scope.async {
             beforeMigrations?.invoke()
             val migrated = strategy(migrations).await()
-            if (!migrated && old in 1..new) {
+            if (!migrated && old in 1 until new) {
+                _migrationFailed.value = true
                 onMigrationFailure?.invoke()
             }
             migrated

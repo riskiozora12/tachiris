@@ -26,13 +26,23 @@ object WebViewUtil {
     // SY -->
 
     /** Major version of the installed WebView engine, or null when it cannot be read. */
+    @Volatile
+    private var cachedChromeVersion: Int? = null
+    @Volatile
+    private var chromeVersionRead = false
+
     fun webViewChromeVersion(): Int? {
-        return try {
+        // D18-4 (cold-start): cache the IPC result per process.
+        if (chromeVersionRead) return cachedChromeVersion
+        val version = try {
             WebView.getCurrentWebViewPackage()?.versionName?.substringBefore('.')?.toIntOrNull()
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
             null
         }
+        cachedChromeVersion = version
+        chromeVersionRead = true
+        return version
     }
 
     fun getDefaultUserAgent(): String = userAgentForChromeVersion(webViewChromeVersion())

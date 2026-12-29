@@ -1,5 +1,7 @@
 package eu.kanade.presentation.download
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.ScrollScope
@@ -341,6 +343,9 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
                     progress?.let {
                         Text(
                             text = "${it.downloadedPages}/${it.pageCount}",
+                            modifier = Modifier.semantics {
+                                contentDescription = "${it.downloadedPages} of ${it.pageCount} pages downloaded"
+                            },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                         )

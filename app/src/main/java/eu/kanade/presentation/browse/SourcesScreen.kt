@@ -1,5 +1,7 @@
 package eu.kanade.presentation.browse
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -398,11 +400,11 @@ private fun SourceSelectionBar(
                     )
                 }
             }
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             ) {
-                TextButton(onClick = onTogglePin, modifier = Modifier.weight(1f)) {
+                TextButton(onClick = onTogglePin) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Keep,
                         contentDescription = null,
@@ -419,7 +421,7 @@ private fun SourceSelectionBar(
                         maxLines = 1,
                     )
                 }
-                TextButton(onClick = onCategories, modifier = Modifier.weight(1f)) {
+                TextButton(onClick = onCategories) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Folder,
                         contentDescription = null,
@@ -430,7 +432,7 @@ private fun SourceSelectionBar(
                         maxLines = 1,
                     )
                 }
-                TextButton(onClick = onHide, modifier = Modifier.weight(1f)) {
+                TextButton(onClick = onHide) {
                     Text(
                         text = stringResource(SYMR.strings.source_hide_selected),
                         maxLines = 1,

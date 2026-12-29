@@ -1127,8 +1127,18 @@ class EHentai(
     override suspend fun mapUrlToMangaUrl(uri: Uri): String? {
         return when (uri.pathSegments.firstOrNull()) {
             "g" -> {
-                // Is already gallery page, do nothing
-                uri.toString()
+                // P19-302: rebuild the canonical gallery URL from validated
+                // segments instead of trusting the raw (decoded) URI, which
+                // can smuggle extra path/query/fragment structure.
+                val galleryId = uri.pathSegments.getOrNull(1)
+                    ?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
+                val token = uri.pathSegments.getOrNull(2)
+                    ?.takeIf { it.isNotEmpty() && it.all { c -> c.isLetterOrDigit() } }
+                if (galleryId != null && token != null) {
+                    "https://${uri.host}/g/$galleryId/$token/"
+                } else {
+                    null
+                }
             }
             "s" -> {
                 // Is page, fetch gallery token and use that

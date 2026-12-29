@@ -131,7 +131,7 @@ fun BrowseSourceScreen(
         val httpSource = source as? HttpSource ?: return@f
         navigator.push(
             WebViewRoute(
-                url = httpSource.getHomeUrl(),
+                url = runCatching { httpSource.getHomeUrl() }.getOrDefault(""), // P19-604
                 initialTitle = httpSource.name,
                 sourceId = httpSource.id,
             ),
@@ -139,7 +139,7 @@ fun BrowseSourceScreen(
     }
 
     LaunchedEffect(source) {
-        setAssistUrl((source as? HttpSource)?.getHomeUrl())
+        setAssistUrl(runCatching { (source as? HttpSource)?.getHomeUrl() }.getOrNull()) // P19-604
     }
 
     Scaffold(
@@ -268,7 +268,7 @@ fun BrowseSourceScreen(
         )
     }
 
-    val onDismissRequest = { viewModel.setDialog(null) }
+    val onDismissRequest = { viewModel.dismissDialog() }
     when (val dialog = state.dialog) {
         is BrowseSourceViewModel.Dialog.Filter -> {
             // SY -->
@@ -278,7 +278,8 @@ fun BrowseSourceScreen(
                 onDismissRequest = onDismissRequest,
                 filters = state.filters,
                 onReset = viewModel::resetFilters,
-                onFilter = { viewModel.search(filters = state.filters) },
+                // P18-GS02: apply uses the typed toolbar query, like save does.
+                onFilter = { viewModel.search(query = state.toolbarQuery, filters = state.filters) },
                 onUpdate = viewModel::setFilters,
                 // SY -->
                 startExpanded = viewModel.startExpanded,

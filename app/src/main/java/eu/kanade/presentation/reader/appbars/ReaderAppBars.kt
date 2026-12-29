@@ -82,6 +82,8 @@ fun ReaderAppBars(
     showAutoScrollControls: Boolean,
     onAutoScrollFaster: () -> Unit,
     onStartAutoScroll: () -> Unit,
+    isAutoScrolling: Boolean = false,
+    onStopAutoScroll: () -> Unit = onStartAutoScroll,
     onAutoScrollSlower: () -> Unit,
 
     readingMode: ReadingMode,
@@ -222,6 +224,10 @@ fun ReaderAppBars(
                             AutoScrollControls(
                                 onFaster = onAutoScrollFaster,
                                 onStart = onStartAutoScroll,
+                        isRunning = isAutoScrolling,
+                        onStop = onStopAutoScroll,
+                                isRunning = isAutoScrolling,
+                                onStop = onStopAutoScroll,
                                 onSlower = onAutoScrollSlower,
                                 modifier = Modifier.padding(bottom = if (isTabletUi()) 24.dp else 8.dp),
                             )
@@ -243,6 +249,8 @@ fun ReaderAppBars(
                     AutoScrollControls(
                         onFaster = onAutoScrollFaster,
                         onStart = onStartAutoScroll,
+                        isRunning = isAutoScrolling,
+                        onStop = onStopAutoScroll,
                         onSlower = onAutoScrollSlower,
                         modifier = Modifier
                             .align(AbsoluteAlignment.Right)

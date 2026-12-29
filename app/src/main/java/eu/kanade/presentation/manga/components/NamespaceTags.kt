@@ -141,7 +141,8 @@ fun TagsChip(
     border: ChipBorder? = SuggestionChipDefaults.suggestionChipBorder(),
     borderM3: BorderStroke? = SuggestionChipDefaultsM3.suggestionChipBorder(enabled = true),
 ) {
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+    // P18-05: keep the 48dp minimum interactive size.
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 48.dp) {
         if (onClick != null) {
             SuggestionChip(
                 modifier = modifier,

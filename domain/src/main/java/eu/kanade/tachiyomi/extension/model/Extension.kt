@@ -69,6 +69,9 @@ sealed interface Extension {
             val lang: String,
             val name: String,
             val baseUrl: String,
+            // P19-606: store-provided mirrors/message, previously dropped.
+            val mirrorUrls: List<String> = emptyList(),
+            val message: String? = null,
         ) {
             fun toStubSource(): StubSource {
                 return StubSource(

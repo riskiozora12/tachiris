@@ -211,8 +211,12 @@
     <string name="sync_in_progress">Sync is already in progress</string>
     <string name="pref_sync_host">Host</string>
     <string name="pref_sync_host_summ">Enter the host address for synchronizing your library</string>
+    <string name="pref_sync_host_http_warning">Warning: http sends your API key and library unencrypted. Use https unless this is a trusted local network.</string>
     <string name="pref_sync_api_key">API key</string>
     <string name="pref_sync_api_key_summ">Enter the API key to synchronize your library</string>
+    <string name="pref_sync_api_key_qr_confirm_title">Replace API key?</string>
+    <string name="pref_sync_api_key_qr_confirm_body">Scanned key: %1\$s (%2\$d characters). This replaces the current sync API key.</string>
+    <string name="pref_sync_api_key_qr_invalid">That QR code does not look like an API key.</string>
     <string name="pref_sync_use_extra_headers">Use extra headers</string>
     <string name="pref_sync_extra_headers">Extra headers</string>
     <string name="pref_sync_extra_headers_summ">Enter proxy headers as \"Name: value\", separated by commas. Values can\'t contain commas</string>

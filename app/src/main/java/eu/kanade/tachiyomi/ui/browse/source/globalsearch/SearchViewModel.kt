@@ -25,6 +25,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import mihon.domain.manga.model.toDomainManga
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.domain.manga.interactor.GetManga
@@ -111,8 +112,18 @@ abstract class SearchViewModel(
                     hasPinnedSources = pinnedSources.isNotEmpty(),
                 ),
                 recentSearches = preferences.recentGlobalSearches.get()
-                    .split("\n").filter { q -> q.isNotBlank() },
+                    .split("
+").filter { q -> q.isNotBlank() },
             )
+        }
+        // P18-GS01: follow the preference so other instances' clear/add wins.
+        viewModelScope.launch {
+            preferences.recentGlobalSearches.changes().collectLatest { stored ->
+                state.update {
+                    it.copy(recentSearches = stored.split("
+").filter { q -> q.isNotBlank() })
+                }
+            }
         }
         viewModelScope.launch {
             sourceCategoryRepository.getCategoriesAsFlow().collectLatest { categories ->
@@ -185,7 +196,8 @@ abstract class SearchViewModel(
         }
         // SY <--
         state.update { it.copy(sourceFilter = filter) }
-        search()
+        // P18-GS04: chips only re-run a submitted query.
+        if (lastQuery != null && state.value.searchQuery == lastQuery) search()
     }
 
     // SY -->
@@ -228,7 +240,7 @@ abstract class SearchViewModel(
                 sourceFilter = if (categoryId != null) SourceFilter.All else it.sourceFilter,
             )
         }
-        search()
+        if (lastQuery != null && state.value.searchQuery == lastQuery) search()
     }
     // SY <--
 
@@ -250,8 +262,10 @@ abstract class SearchViewModel(
         preferences.globalSearchFilterState.toggle()
     }
 
-    fun search() {
-        val query = state.value.searchQuery
+    fun search(submittedQuery: String? = null) {
+        // D18-GS01: explicit query wins over async state.
+        if (submittedQuery != null) updateSearchQuery(submittedQuery)
+        val query = submittedQuery ?: state.value.searchQuery
         val sourceFilter = state.value.sourceFilter
         // SY -->
         val categoryFilter = state.value.categoryFilter
@@ -268,10 +282,15 @@ abstract class SearchViewModel(
         // SY -->
         // Incognito searches leave no recent-search trace.
         if (!basePreferences.incognitoMode.get()) {
-            val recent = (listOf(query.trim()) + state.value.recentSearches)
+            // P18-GS01: read-modify-write from the preference, not a snapshot.
+            val storedRecent = preferences.recentGlobalSearches.get()
+                .split("
+").filter { it.isNotBlank() }
+            val recent = (listOf(query.trim()) + storedRecent)
                 .distinctBy { it.lowercase() }
                 .take(20)
-            preferences.recentGlobalSearches.set(recent.joinToString("\n"))
+            preferences.recentGlobalSearches.set(recent.joinToString("
+"))
             state.update { it.copy(recentSearches = recent) }
         }
         // SY <--
@@ -352,6 +371,8 @@ abstract class SearchViewModel(
             }
             // SY <--
             try {
+                // D18-GS04: overall deadline; unfinished rows stay Loading->Error via cancel.
+                withTimeoutOrNull(180_000) {
                 sources.map { source ->
                     async {
                         if (state.value.items[source] !is SearchItemResult.Loading) {
@@ -376,7 +397,27 @@ abstract class SearchViewModel(
                                 .take(MAX_RESULTS_PER_SOURCE)
                                 .map { it.toDomainManga(source.id) }
                                 .distinctBy { it.url }
-                                .let { networkToLocalManga(it) }
+                            // P18-GS08: one poison entry must not kill the row.
+                            val titles = try {
+                                networkToLocalManga(domainTitles)
+                            } catch (e: Exception) {
+                                if (e is CancellationException) throw e
+                                domainTitles.mapNotNull { manga ->
+                                    try {
+                                        networkToLocalManga(listOf(manga)).firstOrNull()
+                                    } catch (e2: Exception) {
+                                        if (e2 is CancellationException) throw e2
+                                        null
+                                    }
+                                }
+                            }.let { inserted ->
+                                // D18-GS02: honour hide-in-library in GS too.
+                                if (preferences.hideInLibraryItems.get()) {
+                                    inserted.filterNot { it.favorite }
+                                } else {
+                                    inserted
+                                }
+                            }
 
                             if (isActive && searchGeneration.isCurrent(generation)) {
                                 results.trySend(source to SearchItemResult.Success(titles))
@@ -402,6 +443,7 @@ abstract class SearchViewModel(
                     }
                 }
                     .awaitAll()
+                }
             } finally {
                 // SY -->
                 flushJob.cancel()
@@ -419,12 +461,12 @@ abstract class SearchViewModel(
                 // SY <--
             }
         }
-        searchJob = job
         // SY -->
-        job.invokeOnCompletion {
+        val launchedJob = searchJob
+        launchedJob?.invokeOnCompletion {
             // Only the current job clears the flag; a superseded search
             // must not hide the empty state of its replacement.
-            if (searchJob === job) {
+            if (searchJob === launchedJob) {
                 state.update { it.copy(isSearching = false) }
             }
         }

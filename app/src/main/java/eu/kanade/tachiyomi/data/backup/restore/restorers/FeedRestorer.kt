@@ -22,6 +22,8 @@ class FeedRestorer(
         val skipped = mutableListOf<BackupFeed>()
 
         backupFeeds
+            // P19-407: dedup duplicates inside one backup as well.
+            .distinctBy { Triple(it.source, it.global, it.savedSearchName) }
             .filter { backupFeed ->
                 currentFeeds.none {
                     backupFeed.source == it.source &&

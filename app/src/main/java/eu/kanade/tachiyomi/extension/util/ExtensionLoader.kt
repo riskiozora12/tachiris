@@ -441,7 +441,22 @@ internal object ExtensionLoader {
                     when (val obj = Class.forName(it, false, classLoader).getDeclaredConstructor().newInstance()) {
                         is Source -> listOf(obj)
                         is SourceFactory -> obj.createSources()
-                        else -> throw Exception("Unknown source class type: ${obj.javaClass}")
+                        else -> {
+                            // P19-605: name the real cause when the object
+                            // implements a same-named Source from another
+                            // classloader (bundled host API copy).
+                            val shadowed = generateSequence(obj.javaClass as Class<*>?) { it.superclass }
+                                .flatMap { it.interfaces.asSequence() }
+                                .any { it.name == Source::class.java.name && it !== Source::class.java }
+                            throw Exception(
+                                if (shadowed) {
+                                    "Extension bundles its own copy of the host source API " +
+                                        "(${obj.javaClass}); it cannot be loaded"
+                                } else {
+                                    "Unknown source class type: ${obj.javaClass}"
+                                },
+                            )
+                        }
                     }
                 } catch (e: Throwable) {
                     logcat(LogPriority.ERROR, e) { "Extension load error: $extName ($it)" }
@@ -451,6 +466,16 @@ internal object ExtensionLoader {
                     )
                 }
             }
+
+        // P19-607: zero sources is a failed extension, not a Loaded one
+        // that silently provides nothing.
+        if (sources.isEmpty()) {
+            logcat(LogPriority.WARN) { "Extension $extName ($pkgName) produced no sources" }
+            return notLoaded(
+                Extension.NotLoaded.Reason.Failed("Extension produced no sources", ""),
+                libVersion,
+            )
+        }
 
         val langs = sources.map { it.legacyLang }.toSet()
         val lang = when (langs.size) {

@@ -17,8 +17,13 @@ class UncaughtExceptionInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         return try {
             chain.proceed(chain.request())
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // P19-602: extension interceptor Errors (linkage, recursion)
+            // become a non-fatal IOException like any other failure, except
+            // truly fatal JVM errors.
             if (e is IOException) {
+                throw e
+            } else if (e is VirtualMachineError && e !is StackOverflowError) {
                 throw e
             } else {
                 throw IOException(e)

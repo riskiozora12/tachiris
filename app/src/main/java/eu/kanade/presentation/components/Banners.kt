@@ -1,5 +1,8 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -48,6 +51,23 @@ fun WarningBanner(
 ) {
     Text(
         text = stringResource(textRes),
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.error)
+            .padding(16.dp),
+        color = MaterialTheme.colorScheme.onError,
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
+fun WarningBanner(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.error)
@@ -132,6 +152,7 @@ private fun DownloadedOnlyModeBanner(modifier: Modifier = Modifier) {
             .background(DownloadedOnlyBannerBackgroundColor)
             .fillMaxWidth()
             .padding(4.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite }
             .then(modifier),
         color = MaterialTheme.colorScheme.onTertiary,
         textAlign = TextAlign.Center,
@@ -147,6 +168,7 @@ private fun IncognitoModeBanner(modifier: Modifier = Modifier) {
             .background(IncognitoModeBannerBackgroundColor)
             .fillMaxWidth()
             .padding(4.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite }
             .then(modifier),
         color = MaterialTheme.colorScheme.onPrimary,
         textAlign = TextAlign.Center,

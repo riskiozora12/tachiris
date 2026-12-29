@@ -81,7 +81,9 @@ class ImageDecoder(
         var coverStream: BufferedInputStream? = null
         if (resources.source().peek().use { cbzCrypto.detectCoverImageArchive(it.inputStream()) }) {
             if (resources.source().peek().use { ImageUtil.findImageType(it.inputStream()) == null }) {
-                coverStream = UniFile.fromFile(resources.file().toFile())
+                // D-RC18-4: network sources are not file-backed; fall through.
+                coverStream = runCatching { resources.file().toFile() }.getOrNull()
+                    ?.let { UniFile.fromFile(it) }
                     ?.archiveReader(context = options.context, cbzCrypto::getDecryptedPasswordCbz)
                     ?.getCoverStream()
             }
@@ -242,8 +244,10 @@ class ImageDecoder(
         if (handle == 0L) return null
         try {
             val info = TachirisRsNative.n_stripInfo(handle) ?: return null
-            if (info.size < 2 || info[0] <= 0) return null
+            // RC18-10: never trust native counts without bounds.
+            if (info.size < 2 || info[0] <= 0 || info[0] > 4096 || info[1] <= 0) return null
             val count = info[0]
+            if (info.size < 2 + count) return null
             val width = info[1]
             val strips = ArrayList<Bitmap>(count)
             fun fail(): List<Bitmap>? {
@@ -252,6 +256,7 @@ class ImageDecoder(
             }
             for (i in 0 until count) {
                 val height = info[2 + i]
+                if (height <= 0 || width.toLong() * height > Int.MAX_VALUE) return fail()
                 val pixels = RustNative.bridge { slot ->
                     TachirisRsNative.n_nextStrip(handle, slot)
                 } ?: return fail()

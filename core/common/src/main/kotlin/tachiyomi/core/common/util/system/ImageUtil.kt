@@ -88,9 +88,14 @@ object ImageUtil {
         return try {
             val type = findImageType(source.peek().inputStream()) ?: return false
             when (type) {
-                ImageType.GIF -> true
+                ImageType.GIF -> {
+                    // RC18-08: single-frame GIF is a still image.
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                        true
+                    } else {
+                        ImageDecoder.open(source.peek().inputStream()).use { dec -> dec.pages > 1 }
+                    }
                 ImageType.PNG -> {
-                    // APNG carries an acTL chunk before the first IDAT.
                     val head = source.peek().use { it.readByteArray(64 * 1024) }
                     val text = String(head, Charsets.ISO_8859_1)
                     val actl = text.indexOf("acTL")
@@ -221,12 +226,15 @@ object ImageUtil {
         val height = imageBitmap.height
         val width = imageBitmap.width
 
-        val singlePage = Rect(0, 0, /* SY --> */width / 2 + sidePadding/* SY <-- */, height)
+        // RC18-07: keep the middle column of odd widths; sidePadding is
+        // empty margin (offset), not a horizontal stretch.
+        val halfWidth = (width + 1) / 2
+        val singlePage = Rect(sidePadding, 0, sidePadding + halfWidth, height)
 
-        val half = createBitmap(/* SY --> */width / 2 + sidePadding/* SY <-- */, height)
+        val half = createBitmap(halfWidth + sidePadding, height)
         val part = when (side) {
-            Side.RIGHT -> Rect(width - width / 2, 0, width, height)
-            Side.LEFT -> Rect(0, 0, width / 2, height)
+            Side.RIGHT -> Rect(width / 2, 0, width, height)
+            Side.LEFT -> Rect(0, 0, halfWidth, height)
         }
         half.applyCanvas {
             drawBitmap(imageBitmap, part, singlePage, null)
@@ -286,22 +294,17 @@ object ImageUtil {
         val height = imageBitmap.height
         val width = imageBitmap.width
 
-        val result = createBitmap(width / 2, height * 2)
+        // RC18-07: odd widths keep the middle column.
+        val halfWidth = (width + 1) / 2
+        val result = createBitmap(halfWidth, height * 2)
         result.applyCanvas {
-            // right -> upper
-            val rightPart = when (upperSide) {
-                Side.RIGHT -> Rect(width - width / 2, 0, width, height)
-                Side.LEFT -> Rect(0, 0, width / 2, height)
-            }
-            val upperPart = Rect(0, 0, width / 2, height)
-            drawBitmap(imageBitmap, rightPart, upperPart, null)
-            // left -> bottom
-            val leftPart = when (upperSide) {
-                Side.LEFT -> Rect(width - width / 2, 0, width, height)
-                Side.RIGHT -> Rect(0, 0, width / 2, height)
-            }
-            val bottomPart = Rect(0, height, width / 2, height * 2)
-            drawBitmap(imageBitmap, leftPart, bottomPart, null)
+            val rightPart = Rect(width / 2, 0, width, height)
+            val leftPart = Rect(0, 0, halfWidth, height)
+            val upper = if (upperSide == Side.RIGHT) rightPart else leftPart
+            val lower = if (upperSide == Side.RIGHT) leftPart else rightPart
+            drawBitmap(imageBitmap, upper, Rect(0, 0, halfWidth, height), null)
+            val bottomPart = Rect(0, height, halfWidth, height * 2)
+            drawBitmap(imageBitmap, lower, bottomPart, null)
         }
 
         val output = Buffer()

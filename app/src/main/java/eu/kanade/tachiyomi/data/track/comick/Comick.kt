@@ -57,11 +57,10 @@ class Comick(
         track: Track,
         didReadChapter: Boolean,
     ): Track {
+        reopenCompletedIfNewChapters(track, didReadChapter)
         if (track.status != COMPLETED && track.status != READING && didReadChapter) {
             track.status = READING
-            if (track.last_chapter_read == 1.0) {
-                track.started_reading_date = Clock.System.now().toEpochMilliseconds()
-            }
+            stampStartDateIfUnset(track)
         }
 
         return api.updateLibManga(track)

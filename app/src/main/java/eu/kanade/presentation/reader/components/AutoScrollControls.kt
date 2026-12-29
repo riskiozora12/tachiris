@@ -16,6 +16,7 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Add
 import mihon.icons.materialsymbols.rounded.Remove
+import mihon.icons.materialsymbols.roundedfilled.Pause
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
@@ -30,6 +31,8 @@ fun AutoScrollControls(
     onStart: () -> Unit,
     onSlower: () -> Unit,
     modifier: Modifier = Modifier,
+    isRunning: Boolean = false,
+    onStop: () -> Unit = onStart,
 ) {
     // Match with the chapter navigator
     val horizontalPadding = if (isTabletUi()) 24.dp else 8.dp
@@ -45,10 +48,16 @@ fun AutoScrollControls(
                 contentDescription = stringResource(MR.strings.action_auto_scroll_faster),
             )
         }
-        FilledIconButton(onClick = onStart, colors = buttonColor) {
+        FilledIconButton(onClick = if (isRunning) onStop else onStart, colors = buttonColor) {
             Icon(
-                imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
-                contentDescription = stringResource(MR.strings.action_start_auto_scroll),
+                imageVector = if (isRunning) {
+                    MaterialSymbols.RoundedFilled.Pause
+                } else {
+                    MaterialSymbols.RoundedFilled.PlayArrow
+                },
+                contentDescription = stringResource(
+                    if (isRunning) MR.strings.action_stop_auto_scroll else MR.strings.action_start_auto_scroll,
+                ),
             )
         }
         FilledIconButton(onClick = onSlower, colors = buttonColor) {

@@ -16,7 +16,7 @@ fun DelegateLastClassLoaderCompat(
     // ART recognizes the built-in loader and maps app images compiled for this app's class loader chain, and before
     // Android 17 a damaged one crashes every launch until the app is updated. ART doesn't recognize the backport.
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
-        DelegateLastClassLoader(dexPath, librarySearchPath, parent)
+        HostApiFirstDelegateLastClassLoader(dexPath, librarySearchPath, parent)
     } else {
         DelegateLastPathClassLoader(dexPath, librarySearchPath, parent)
     }
@@ -36,6 +36,14 @@ private class DelegateLastPathClassLoader(
 
     override fun loadClass(name: String?, resolve: Boolean): Class<*> {
         findLoadedClass(name)?.let { return it }
+
+        // P19-605: host API packages must keep host identity; an extension
+        // bundling its own copy would otherwise shadow them.
+        if (name != null && HOST_API_PACKAGES.any { name.startsWith(it) }) {
+            try {
+                return parent.loadClass(name)
+            } catch (_: ClassNotFoundException) {}
+        }
 
         if (bootClassLoader != null) {
             try {
@@ -69,5 +77,29 @@ private class DelegateLastPathClassLoader(
             parent?.getResources(name)?.let { addAll(it.toList()) }
         }
         return Collections.enumeration(resources)
+    }
+}
+
+
+/** Packages whose class identity must match the host (P19-605). */
+private val HOST_API_PACKAGES = listOf(
+    "eu.kanade.tachiyomi.source.",
+    "exh.source.",
+    "tachiyomi.source.",
+)
+
+private class HostApiFirstDelegateLastClassLoader(
+    dexPath: String,
+    librarySearchPath: String?,
+    parent: ClassLoader,
+) : DelegateLastClassLoader(dexPath, librarySearchPath, parent) {
+
+    override fun loadClass(name: String?, resolve: Boolean): Class<*> {
+        if (name != null && HOST_API_PACKAGES.any { name.startsWith(it) }) {
+            try {
+                return parent.loadClass(name)
+            } catch (_: ClassNotFoundException) {}
+        }
+        return super.loadClass(name, resolve)
     }
 }

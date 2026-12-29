@@ -42,7 +42,9 @@ fun Call.asObservable(): Observable<Response> {
                     } else {
                         response.close()
                     }
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
+                    // P19-602: Errors reach the subscriber too.
+                    if (e is VirtualMachineError && e !is StackOverflowError) throw e
                     if (!subscriber.isUnsubscribed) {
                         subscriber.onError(e)
                     }

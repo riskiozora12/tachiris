@@ -133,6 +133,19 @@ interface SecureActivityDelegate {
         fun unlock() {
             requireUnlock = false
         }
+
+        /**
+         * P19-203: true when an unlock screen will actually be shown, so
+         * callers can defer intent handling (notification dismiss +
+         * navigation) until after unlock instead of acting behind the lock.
+         */
+        fun isUnlockPending(context: Context): Boolean {
+            if (!requireUnlock) return false
+            val preferences = context.appGraph.securityPreferences
+            val pinSet = preferences.pinLockHash.get().isNotEmpty()
+            return pinSet ||
+                (preferences.useAuthenticator.get() && context.isAuthenticationSupported())
+        }
     }
 }
 

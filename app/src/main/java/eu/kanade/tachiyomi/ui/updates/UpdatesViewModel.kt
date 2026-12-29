@@ -63,6 +63,7 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.applyFilter
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.source.local.LocalSource
 import tachiyomi.domain.updates.interactor.GetUpdates
 import tachiyomi.domain.updates.model.UpdatesWithRelations
 import tachiyomi.domain.updates.service.UpdatesPreferences
@@ -263,7 +264,8 @@ class UpdatesViewModel(
                 )
                 val downloadState = when {
                     activeDownload != null -> activeDownload.status
-                    downloaded -> Download.State.DOWNLOADED
+                    // S18-04: local chapters are on-device, like Library.
+                    downloaded || update.sourceId == LocalSource.ID -> Download.State.DOWNLOADED
                     else -> Download.State.NOT_DOWNLOADED
                 }
                 UpdatesItem(

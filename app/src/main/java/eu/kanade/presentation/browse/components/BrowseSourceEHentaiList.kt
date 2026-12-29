@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
@@ -123,7 +124,7 @@ fun BrowseSourceEHentaiListItem(
 
     Row(
         modifier = Modifier
-            .height(156.dp)
+            .heightIn(min = 156.dp)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,

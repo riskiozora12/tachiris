@@ -160,7 +160,7 @@ class LibraryUpdateNotifier(
      * @param failed Number of entries that failed to update.
      * @param uri Uri for error log file containing all titles that failed.
      */
-    fun showUpdateErrorNotification(failed: Int, uri: Uri) {
+    fun showUpdateErrorNotification(failed: Int, uri: Uri?) {
         if (failed == 0) {
             return
         }
@@ -173,7 +173,9 @@ class LibraryUpdateNotifier(
             setContentText(context.stringResource(MR.strings.action_show_errors))
             setSmallIcon(R.drawable.ic_mihon)
 
-            setContentIntent(NotificationReceiver.openErrorLogPendingActivity(context, uri))
+            if (uri != null) {
+                setContentIntent(NotificationReceiver.openErrorLogPendingActivity(context, uri))
+            }
         }
     }
 
@@ -186,6 +188,8 @@ class LibraryUpdateNotifier(
         // Summary must describe the whole group, not only the latest batch.
         accumulatedUpdateTitles += updates.map { it.first.title }
         val allTitles = accumulatedUpdateTitles.toList()
+        accumulatedUpdateMangaIds += updates.map { it.first.id }
+        val batchTag = System.currentTimeMillis().toString()
         // Parent group notification
         context.notify(
             Notifications.ID_NEW_CHAPTERS,
@@ -230,6 +234,7 @@ class LibraryUpdateNotifier(
                 updates.map { (manga, chapters) ->
                     NotificationManagerCompat.NotificationWithIdAndTag(
                         manga.id.hashCode(),
+                        "new-chapters-${manga.id}-$batchTag",
                         createNewChaptersNotification(manga, chapters),
                     )
                 },
@@ -395,6 +400,9 @@ class LibraryUpdateNotifier(
 
     companion object {
         const val HELP_WARNING_URL = "https://github.com/riskiozora12/tachiris"
+    }
+    companion object {
+        private val accumulatedUpdateMangaIds = mutableSetOf<Long>()
     }
 }
 

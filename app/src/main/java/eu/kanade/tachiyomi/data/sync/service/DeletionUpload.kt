@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.data.sync.TOMBSTONE_MANGA
 import eu.kanade.tachiyomi.data.sync.chapterTombstoneKey
 import eu.kanade.tachiyomi.data.sync.epochMillisToSeconds
 import eu.kanade.tachiyomi.data.sync.mangaTombstoneKey
+import eu.kanade.tachiyomi.data.sync.parseChapterTombstoneKey
 import eu.kanade.tachiyomi.data.sync.sourceCategoryItemKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
@@ -19,6 +20,7 @@ import logcat.LogPriority
 import logcat.logcat
 import tachiyomi.domain.history.model.PendingHistoryDeletion
 import tachiyomi.domain.history.repository.HistoryRepository
+import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.manga.repository.MangaRepository
 import kotlin.time.Clock
 
@@ -33,6 +35,7 @@ internal class DeletionUpload(
     private val mangaRepository: MangaRepository,
     private val historyRepository: HistoryRepository,
     private val server: SyncServer,
+    private val chapterRepository: ChapterRepository? = null,
     private val nowSeconds: () -> Long = { Clock.System.now().epochSeconds },
 ) {
 
@@ -41,7 +44,7 @@ internal class DeletionUpload(
             logcat(LogPriority.DEBUG) { "SyncYomi v2 deletions not sent: the sync server changed" }
             return
         }
-        val chapters = syncPreferences.pendingDeletedChapterKeys.get()
+        val chapters = pendingChaptersStillGone()
         val manga = pendingMangaStillGone()
         val history = historyRepository.getPendingHistoryDeletions()
         val sourceCategories = pendingSourceCategories(sourceCategoriesAsItems)
@@ -78,6 +81,20 @@ internal class DeletionUpload(
         if (!isStillOnServer()) return
         syncPreferences.forgetDeletedChapters(chapters)
         logcat(LogPriority.DEBUG) { "SyncYomi v2 legacy chapter deletions applied: ${chapters.size} keys" }
+    }
+
+    /** P18-102: a chapter that came back (restore, another device) must not be tombstoned. */
+    private suspend fun pendingChaptersStillGone(): Set<String> {
+        val pending = syncPreferences.pendingDeletedChapterKeys.get()
+        val repository = chapterRepository ?: return pending
+        val (back, gone) = pending.partition { key ->
+            val parsed = parseChapterTombstoneKey(key) ?: return@partition false
+            val manga = mangaRepository.getMangaByUrlAndSourceId(parsed.manga.url, parsed.manga.sourceId)
+                ?: return@partition false
+            repository.getChapterByUrlAndMangaId(parsed.chapterUrl, manga.id) != null
+        }
+        if (back.isNotEmpty()) syncPreferences.forgetDeletedChapters(back.toSet())
+        return gone.toSet()
     }
 
     private suspend fun pendingMangaStillGone(): List<PendingMangaDeletion> {

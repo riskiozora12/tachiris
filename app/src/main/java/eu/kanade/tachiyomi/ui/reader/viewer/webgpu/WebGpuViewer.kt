@@ -1447,6 +1447,12 @@ open class WebGpuViewer(
                     continue
                 }
                 if (!f.partial) return f
+                // RC18-06: preview died (error page/HDR): stop holding the
+                // single stream thread; whole-file decode takes over.
+                if (streaming && onPartial != null && !previewing) {
+                    f.close()
+                    return null
+                }
                 // A partial views the decoder's canvas, valid only until the next step.
                 f.use { if (onPartial != null && previewing) onPartial(it) }
                 feed()
@@ -1519,12 +1525,15 @@ open class WebGpuViewer(
                     secondFrame = try {
                         nextWhole() ?: return
                     } catch (e: ImageDecoder.DecodeException) {
-                        logcat(LogPriority.DEBUG) { "Treating as a still: ${e.message}" }
+                        // RC18-06: hasNext said animated; a corrupt frame 2
+                        // must not reclassify it as a still forever. The
+                        // animate loop will try the following frames.
+                        logcat(LogPriority.DEBUG) { "Frame 2 failed, staying animated: ${e.message}" }
                         null
                     }
                 }
             }
-            val animated = if (streaming) secondFrame != null else dec.hasNext
+            val animated = if (streaming) secondFrame != null || dec.hasNext else dec.hasNext
             // Image filters draw only base levels. Pages already made keep what they have.
             val mipMaps = !animated && viewerState.imageFilters.isEmpty()
 

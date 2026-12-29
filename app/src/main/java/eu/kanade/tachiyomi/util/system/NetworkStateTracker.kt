@@ -7,6 +7,8 @@ data class NetworkState(
     val isConnected: Boolean,
     val isValidated: Boolean,
     val isWifi: Boolean,
+    // RC18-12: unmetered (wifi/ethernet) vs metered hotspot.
+    val isUnmetered: Boolean = isWifi,
 ) {
     val isOnline = isConnected && isValidated
 }
@@ -18,5 +20,6 @@ fun Context.activeNetworkState(): NetworkState {
         isConnected = connectivityManager.activeNetworkInfo?.isConnected ?: false,
         isValidated = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ?: false,
         isWifi = wifiManager.isWifiEnabled && capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ?: false,
+        isUnmetered = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ?: false,
     )
 }

@@ -107,10 +107,16 @@ class KavitaApi(
             var volumeNumber = 0L
             var maxChapterNumber = 0L
             for (volume in listVolumeDto) {
-                if (volume.chapters.maxOf { it.number!!.toFloat() } == 0f) {
+                // P19-108: empty volumes / null or non-numeric chapter
+                // numbers must not crash the whole refresh.
+                val maxInVolume = volume.chapters
+                    .mapNotNull { it.number?.replace(",", ".")?.toFloatOrNull() }
+                    .maxOrNull()
+                    ?: continue
+                if (maxInVolume == 0f) {
                     volumeNumber++
-                } else if (maxChapterNumber < volume.chapters.maxOf { it.number!!.toFloat() }) {
-                    maxChapterNumber = volume.chapters.maxOf { it.number!!.toFloat().toLong() }
+                } else if (maxChapterNumber < maxInVolume) {
+                    maxChapterNumber = maxInVolume.toLong()
                 }
             }
 
@@ -128,11 +134,16 @@ class KavitaApi(
             with(json) {
                 authClient.newCall(GET(requestUrl)).execute().use {
                     if (it.code == 200) {
-                        return it.parseAs<ChapterDto>().number!!.replace(",", ".").toDouble()
+                        return it.parseAs<ChapterDto>().number
+                            ?.replace(",", ".")?.toDoubleOrNull()
+                            ?: throw IOException("Kavita latest-chapter returned no chapter number")
                     }
                     if (it.code == 204) {
                         return 0.0
                     }
+                    // P19-103: an error response is not progress 0; throwing
+                    // keeps the stored progress instead of overwriting it.
+                    throw IOException("Kavita latest-chapter failed with HTTP ${it.code}")
                 }
             }
         } catch (e: Exception) {

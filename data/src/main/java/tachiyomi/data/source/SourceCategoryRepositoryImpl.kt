@@ -65,6 +65,9 @@ class SourceCategoryRepositoryImpl(
     }
 
     override suspend fun setAssignments(sourceId: Long, categoryIds: Set<Long>) {
+        // BK18-02: skip identical assignments (version inflation).
+        val current = getAssignments()[sourceId].orEmpty()
+        if (current == categoryIds) return
         database.transaction {
             database.source_categoryQueries.deleteAssignmentsBySourceId(sourceId)
             categoryIds.forEach { categoryId ->
@@ -77,6 +80,8 @@ class SourceCategoryRepositoryImpl(
         database.transaction {
             val current = database.source_categoryQueries.getCategories(::mapSourceCategory).awaitAsList().map { it.id }
             val ids = orderedIds.filter { it in current } + current.filterNot { it in orderedIds }
+            // BK18-02: already in this order; rewriting inflates versions.
+            if (ids == current) return@transaction
             ids.forEachIndexed { index, categoryId ->
                 database.source_categoryQueries.updateOrder(order = -index - 2L, id = categoryId)
             }
@@ -92,14 +97,18 @@ class SourceCategoryRepositoryImpl(
             local.forEachIndexed { index, category ->
                 database.source_categoryQueries.updateOrderWhileSyncing(order = PARKED_ORDER_START - index, id = category.id)
             }
+            // P19-406: see CategoryRepositoryImpl; duplicate uids keep first.
+            val seenUids = mutableSetOf<Long>()
             val sorted = categories.sortedBy { it.order }
+                .filter { it.uid == 0L || seenUids.add(it.uid) }
             val incomingUids = sorted.map { it.uid }.filter { it != 0L }.toSet()
             val localByUid = local.associateBy { it.uid }
             // name is UNIQUE COLLATE NOCASE, so match it case-insensitively to avoid duplicate inserts
             val localByName = local.filter { it.uid !in incomingUids }.associateBy { it.name.lowercase() }
             val takenIds = mutableSetOf<Long>()
             val matches = sorted.map { category ->
-                val match = localByUid[category.uid].takeIf { category.uid != 0L }
+                val match = localByUid[category.uid]
+                    .takeIf { category.uid != 0L && it.id !in takenIds }
                     ?: localByName[category.name.lowercase()]?.takeIf { it.id !in takenIds }
                 match?.also { takenIds += it.id }
             }

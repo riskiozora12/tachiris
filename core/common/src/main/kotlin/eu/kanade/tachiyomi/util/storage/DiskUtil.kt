@@ -149,11 +149,42 @@ object DiskUtil {
         val sb = StringBuilder(name.length)
         name.forEach { c ->
             if (disallowNonAscii && c >= 0x80.toChar()) {
+                // P19-805: marked hex segment; bare hex collided with a
+                // literal ASCII title ("é" and "c3a9" shared a folder).
+                // '_' itself is escaped below so the encoding is unambiguous.
+                sb.append("_x")
                 sb.append(
                     c.toString().toByteArray(Charsets.UTF_8).toHexString(
                         HexFormat {
                             upperCase = false
                         },
+                    ),
+                )
+                sb.append('_')
+            } else if (disallowNonAscii && c == '_') {
+                sb.append("__")
+            } else if (isValidFatFilenameChar(c)) {
+                sb.append(c)
+            } else {
+                sb.append('_')
+            }
+        }
+        return truncateToLength(sb.toString(), maxBytes)
+    }
+
+    /**
+     * The pre-P19-805 bare-hex form, only for finding folders created by
+     * older versions when disallowNonAscii was on.
+     */
+    fun buildValidFilenameLegacyHex(origName: String, maxBytes: Int = MAX_FILE_NAME_BYTES): String {
+        val name = origName.trim('.', ' ')
+        if (name.isEmpty()) return "(invalid)"
+        val sb = StringBuilder(name.length)
+        name.forEach { c ->
+            if (c >= 0x80.toChar()) {
+                sb.append(
+                    c.toString().toByteArray(Charsets.UTF_8).toHexString(
+                        HexFormat { upperCase = false },
                     ),
                 )
             } else if (isValidFatFilenameChar(c)) {

@@ -63,6 +63,7 @@ class Kavita(
     override fun displayScore(track: DomainTrack): String = ""
 
     override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+        reopenCompletedIfNewChapters(track, didReadChapter)
         if (track.status != COMPLETED) {
             if (didReadChapter) {
                 if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
@@ -114,7 +115,13 @@ class Kavita(
         }
 
     override fun isTrackFrom(track: DomainTrack, manga: Manga, source: Source?): Boolean =
-        track.remoteUrl == manga.url && source?.let { accept(it) } == true
+        track.trackerId == id && track.remoteUrl == manga.url && source?.let { accept(it) } == true
+
+    override fun logout() {
+        // P19-102: do not keep cached JWTs around after logout.
+        authentications = null
+        super.logout()
+    }
 
     override fun migrateTrack(track: DomainTrack, manga: Manga, newSource: Source): DomainTrack? =
         if (accept(newSource)) {

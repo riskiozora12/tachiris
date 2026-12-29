@@ -93,7 +93,7 @@ class SyncManager(
      * This function retrieves local data (favorites, manga, extensions, and categories)
      * from the database using the BackupManager, then synchronizes the data with a sync service.
      */
-    suspend fun syncData(): SyncOutcome {
+    suspend fun syncData(manual: Boolean = true): SyncOutcome {
         // Epoch seconds. Everything modified before this instant is in this upload; the next delta starts here.
         val syncStart = Clock.System.now().epochSeconds
 
@@ -113,6 +113,7 @@ class SyncManager(
                     protoBuf,
                     mangaRepository,
                     historyRepository,
+                    chapterRepository,
                 )
             }
 
@@ -304,7 +305,7 @@ class SyncManager(
         }
 
         when (outcome) {
-            ApplyOutcome.NOTHING_TO_APPLY -> finishWithSuccess(syncStart, "Sync completed successfully")
+            ApplyOutcome.NOTHING_TO_APPLY -> finishWithSuccess(syncStart, "Sync completed successfully", notify = manual)
 
             ApplyOutcome.APPLIED -> {
                 // update the sync timestamp
@@ -503,7 +504,7 @@ class SyncManager(
 
     private suspend fun localSettings(sourceIds: Set<Long>, options: BackupOptions, forServerMerge: Boolean): SettingsItems {
         val settings = SettingsItems(
-            sources = backupCreator.backupSources(sourceIds),
+            sources = backupCreator.backupAllSources(sourceIds),
             preferences = backupCreator.backupAppPreferences(options),
             sourcePreferences = backupCreator.backupSourcePreferences(options),
             extensionStores = backupCreator.backupExtensionStores(options),
@@ -563,11 +564,12 @@ class SyncManager(
         syncPreferences.forgetDeletedSourceCategories(plan.cancelDeletions.map { it.toString() })
     }
 
-    private fun finishWithSuccess(syncStart: Long, message: String) {
+    private fun finishWithSuccess(syncStart: Long, message: String, notify: Boolean = true) {
         syncPreferences.lastSyncTimestamp.set(Date().time)
         // everything modified before this instant reached the server; the next delta starts here
         syncPreferences.lastPushedAt.set(syncStart)
-        notifier.showSyncSuccess(message)
+        // P18-106: automatic syncs with nothing to apply stay silent.
+        if (notify) notifier.showSyncSuccess(message)
     }
 
     private fun Backup.hasNothingToRestore() = backupManga.isEmpty() &&
@@ -628,6 +630,8 @@ class SyncManager(
                 .associate { it.trackerId to Triple(it.lastChapterRead, it.status, it.score) },
             // SY <--
         )
+    }
+
     private suspend fun localStatesOf(mangas: List<Manga>): Map<Long, LocalMangaState> {
         val result = mutableMapOf<Long, LocalMangaState>()
         mangas.chunked(100).forEach { chunk ->

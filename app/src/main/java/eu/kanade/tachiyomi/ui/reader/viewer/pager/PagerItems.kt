@@ -115,6 +115,8 @@ class PagerItems(
         if (currentPage !is ReaderPage) return false
 
         val currentIndex = /* SY --> */joinedItems.indexOfFirst { it.first == currentPage } /* SY <-- */
+        // D-RC18-2: stale holder after setChapters; never insert at 0.
+        if (currentIndex < 0) return false
 
         // Put aside pages of an adjacent chapter until it becomes the current one, so they are not lost on the change
         if (currentPage.chapter.chapter.id != currentChapter?.chapter?.id) {
@@ -133,7 +135,7 @@ class PagerItems(
         }
 
         // Same here it will enter a endless cycle of insert pages
-        if (/* SY --> */joinedItems[placeAtIndex].first is InsertPage/* SY <-- */) {
+        if (placeAtIndex in joinedItems.indices && /* SY --> */joinedItems[placeAtIndex].first is InsertPage/* SY <-- */) {
             return false
         }
 

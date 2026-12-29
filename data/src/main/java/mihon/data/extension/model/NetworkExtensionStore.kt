@@ -120,6 +120,8 @@ fun ExtensionList.toAvailableExtensions(store: ExtensionStore): List<TachiyomiEx
                     name = source.name,
                     lang = legacyLangOf(source.language),
                     baseUrl = source.homeUrl,
+                    mirrorUrls = source.mirrorUrls,
+                    message = source.message,
                 )
             },
             store = store,

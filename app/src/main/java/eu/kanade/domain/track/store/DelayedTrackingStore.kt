@@ -17,29 +17,50 @@ class DelayedTrackingStore(context: Context) {
      */
     private val preferences by lazy { context.getSharedPreferences("tracking_queue", Context.MODE_PRIVATE) }
 
+    // P19-106: add/remove must be atomic, otherwise concurrent chapter
+    // updates can leave a smaller chapter queued over a larger one.
+    private val lock = Any()
+
     fun add(trackId: Long, lastChapterRead: Double) {
-        val previousLastChapterRead = preferences.getFloat(trackId.toString(), 0f)
-        if (lastChapterRead > previousLastChapterRead) {
-            logcat(LogPriority.DEBUG) { "Queuing track item: $trackId, last chapter read: $lastChapterRead" }
-            preferences.edit {
-                putFloat(trackId.toString(), lastChapterRead.toFloat())
+        synchronized(lock) {
+            val previousLastChapterRead = preferences.getFloat(trackId.toString(), 0f)
+            if (lastChapterRead > previousLastChapterRead) {
+                logcat(LogPriority.DEBUG) { "Queuing track item: $trackId, last chapter read: $lastChapterRead" }
+                preferences.edit {
+                    putFloat(trackId.toString(), lastChapterRead.toFloat())
+                }
             }
         }
     }
 
     fun remove(trackId: Long) {
-        preferences.edit {
-            remove(trackId.toString())
+        synchronized(lock) {
+            preferences.edit {
+                remove(trackId.toString())
+            }
         }
     }
 
     fun getItems(): List<DelayedTrackingItem> {
-        return preferences.all.mapNotNull {
-            DelayedTrackingItem(
-                trackId = it.key.toLong(),
-                lastChapterRead = it.value.toString().toFloat(),
-            )
+        // D19-2: one corrupt/foreign entry must not poison the whole queue.
+        val corruptKeys = mutableListOf<String>()
+        val items = preferences.all.mapNotNull { entry ->
+            val trackId = entry.key.toLongOrNull()
+            val lastChapterRead = (entry.value as? Number)?.toFloat()
+                ?: entry.value?.toString()?.toFloatOrNull()
+            if (trackId == null || lastChapterRead == null) {
+                corruptKeys += entry.key
+                null
+            } else {
+                DelayedTrackingItem(trackId = trackId, lastChapterRead = lastChapterRead)
+            }
         }
+        if (corruptKeys.isNotEmpty()) {
+            synchronized(lock) {
+                preferences.edit { corruptKeys.forEach { remove(it) } }
+            }
+        }
+        return items
     }
 
     data class DelayedTrackingItem(

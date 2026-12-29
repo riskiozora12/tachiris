@@ -57,6 +57,9 @@ object RustNative {
                 out
             }
         } catch (t: Throwable) {
+            // RC18-05: OOM/stack overflow must not fall back to a bigger
+            // Kotlin decode in an already exhausted heap.
+            if (t is OutOfMemoryError || t is StackOverflowError) throw t
             disableOnLinkageFailure(t)
             null
         }

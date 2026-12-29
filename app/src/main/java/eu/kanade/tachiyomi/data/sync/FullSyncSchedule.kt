@@ -20,4 +20,6 @@ internal fun fullSyncDue(
         fullRequested ||
         !settingsRecorded ||
         lastFullSyncMillis == 0L ||
+        // P18-104: a future timestamp (clock was ahead) is stale, not fresh.
+        Instant.fromEpochMilliseconds(lastFullSyncMillis) > now ||
         now - Instant.fromEpochMilliseconds(lastFullSyncMillis) > FULL_SYNC_INTERVAL

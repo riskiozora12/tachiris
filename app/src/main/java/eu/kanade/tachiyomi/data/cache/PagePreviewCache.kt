@@ -109,8 +109,17 @@ class PagePreviewCache(
      */
     suspend fun clear(): Int = pageLists.clear() + images.clear()
 
+    suspend fun removeImage(cacheKey: String) {
+        images.remove(cacheKey)
+    }
+
     private fun getKey(manga: Manga, chapterIds: List<Long>, page: Int): String {
-        return "${manga.id}_${chapterIds.joinToString(separator = "-")}_$page"
+        // RC18-04: compact digest instead of the whole chapter id list.
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(chapterIds.joinToString(separator = "-").toByteArray())
+            .joinToString("") { "%02x".format(it) }
+            .take(24)
+        return "${manga.id}_${chapterIds.size}_${digest}_$page"
     }
 
     companion object {

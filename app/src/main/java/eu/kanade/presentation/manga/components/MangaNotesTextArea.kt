@@ -2,6 +2,8 @@ package eu.kanade.presentation.manga.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -131,6 +133,7 @@ fun MangaNotesTextArea(
                         onClick = { richTextState.toggleSpanStyle(SpanStyle(fontWeight = FontWeight.Bold)) },
                         isSelected = richTextState.currentSpanStyle.fontWeight == FontWeight.Bold,
                         icon = MaterialSymbols.Rounded.FormatBold,
+                        label = stringResource(MR.strings.format_bold),
                     )
                 }
                 item {
@@ -138,6 +141,7 @@ fun MangaNotesTextArea(
                         onClick = { richTextState.toggleSpanStyle(SpanStyle(fontStyle = FontStyle.Italic)) },
                         isSelected = richTextState.currentSpanStyle.fontStyle == FontStyle.Italic,
                         icon = MaterialSymbols.Rounded.FormatItalic,
+                        label = stringResource(MR.strings.format_italic),
                     )
                 }
                 item {
@@ -149,6 +153,7 @@ fun MangaNotesTextArea(
                             ?.contains(TextDecoration.Underline)
                             ?: false,
                         icon = MaterialSymbols.Rounded.FormatUnderlined,
+                        label = stringResource(MR.strings.format_underline),
                     )
                 }
                 item {
@@ -163,6 +168,7 @@ fun MangaNotesTextArea(
                         onClick = { richTextState.toggleUnorderedList() },
                         isSelected = richTextState.isUnorderedList,
                         icon = MaterialSymbols.AutoMirroredRounded.FormatListBulleted,
+                        label = stringResource(MR.strings.format_bulleted_list),
                     )
                 }
                 item {
@@ -170,6 +176,7 @@ fun MangaNotesTextArea(
                         onClick = { richTextState.toggleOrderedList() },
                         isSelected = richTextState.isOrderedList,
                         icon = MaterialSymbols.Rounded.FormatListNumbered,
+                        label = stringResource(MR.strings.format_numbered_list),
                     )
                 }
             }
@@ -192,20 +199,22 @@ fun MangaNotesTextAreaButton(
     icon: ImageVector,
     isSelected: Boolean,
     modifier: Modifier = Modifier,
+    label: String = icon.name,
 ) {
     Box(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .clip(MaterialTheme.shapes.small)
-            .clickable(
-                onClick = onClick,
-                enabled = true,
-                role = Role.Button,
+            .toggleable(
+                value = isSelected,
+                role = Role.Checkbox,
+                onValueChange = { onClick() },
             ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = icon.name,
+            contentDescription = label,
             tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .background(color = if (isSelected) MaterialTheme.colorScheme.onBackground else Color.Transparent)

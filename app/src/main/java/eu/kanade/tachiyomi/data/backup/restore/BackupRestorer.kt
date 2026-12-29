@@ -28,7 +28,7 @@ import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import exh.source.MERGED_SOURCE_ID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.Flow
@@ -203,7 +203,8 @@ class BackupRestorer(
             restoreAmount += 1
         }
 
-        kotlinx.coroutines.supervisorScope {
+        // BK18-04: one section failing must not cancel the rest.
+        supervisorScope {
             val restoreCategoriesJob = if (options.categories) {
                 restoreCategories(backup.backupCategories)
             } else {
@@ -261,7 +262,17 @@ class BackupRestorer(
             }
     }
 
-    private fun CoroutineScope.restoreCategories(backupCategories: List<BackupCategory>) = launch {
+    private fun CoroutineScope.launchSection(block: suspend CoroutineScope.() -> Unit) = launch {
+        try {
+            block()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            errors.add(Date() to "Restore section failed: ${e.message}")
+            logcat(LogPriority.ERROR, e) { "Restore section failed" }
+        }
+    }
+
+    private fun CoroutineScope.restoreCategories(backupCategories: List<BackupCategory>) = launchSection {
         ensureActive()
         categoriesRestorer(backupCategories)
 
@@ -278,7 +289,7 @@ class BackupRestorer(
     private fun CoroutineScope.restoreSavedSearches(
         backupSavedSearches: List<BackupSavedSearch>,
         backupFeeds: List<BackupFeed>,
-    ) = launch {
+    ) = launchSection {
         ensureActive()
         savedSearchRestorer.restoreSavedSearches(backupSavedSearches)
         feedRestorer.restoreFeeds(backupFeeds).forEach {
@@ -296,7 +307,7 @@ class BackupRestorer(
     // SY <--
 
     // SY -->
-    private fun CoroutineScope.restoreSourceCategories(backupSourceCategories: List<BackupSourceCategory>) = launch {
+    private fun CoroutineScope.restoreSourceCategories(backupSourceCategories: List<BackupSourceCategory>) = launchSection {
         ensureActive()
         sourceCategoriesRestorer(backupSourceCategories)
 
@@ -316,7 +327,8 @@ class BackupRestorer(
         categoriesRestoreJob: Job?,
         /* SY --> */
         password: CharArray? = null, /* SY <-- */
-    ) = launch {
+        options: RestoreOptions = RestoreOptions(),
+    ) = launchSection {
         categoriesRestoreJob?.join()
 
         // SY -->
@@ -375,12 +387,13 @@ class BackupRestorer(
         preferences: List<BackupPreference>,
         categories: List<BackupCategory>?,
         categoriesRestoreJob: Job?,
-    ) = launch {
+    ) = launchSection {
         ensureActive()
         categoriesRestoreJob?.join()
         preferenceRestorer.restoreApp(
             preferences,
             categories,
+            isSync = isSync,
         )
 
         val progress = restoreProgress.incrementAndFetch()
@@ -392,7 +405,7 @@ class BackupRestorer(
         )
     }
 
-    private fun CoroutineScope.restoreSourcePreferences(preferences: List<BackupSourcePreferences>) = launch {
+    private fun CoroutineScope.restoreSourcePreferences(preferences: List<BackupSourcePreferences>) = launchSection {
         ensureActive()
         preferenceRestorer.restoreSource(preferences)
 
@@ -407,7 +420,7 @@ class BackupRestorer(
 
     private fun CoroutineScope.restoreExtensionStores(
         backupExtensionStores: List<BackupExtensionStore>,
-    ) = launch {
+    ) = launchSection {
         backupExtensionStores
             .chunked(100)
             .forEach { chunk ->

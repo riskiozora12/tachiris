@@ -135,12 +135,15 @@ data class CustomTheme(
             "Kota" -> 4
             else -> 14
         }
+        // P18-T04: per-theme radius offset from the seed, so themes in one
+        // category do not share identical shapes. D-P18-2: cap extraLarge.
+        val varied = (radius + ((seed % 5).toInt() - 2) * 2).coerceAtLeast(2)
         return Shapes(
-            extraSmall = RoundedCornerShape((radius / 3).dp),
-            small = RoundedCornerShape((radius / 2).dp),
-            medium = RoundedCornerShape(radius.dp),
-            large = RoundedCornerShape((radius + 6).dp),
-            extraLarge = RoundedCornerShape((radius + 14).dp),
+            extraSmall = RoundedCornerShape((varied / 3).dp),
+            small = RoundedCornerShape((varied / 2).dp),
+            medium = RoundedCornerShape(varied.dp),
+            large = RoundedCornerShape((varied + 6).dp),
+            extraLarge = RoundedCornerShape(minOf(varied + 14, 32).dp),
         )
     }
 
@@ -155,16 +158,30 @@ data class CustomTheme(
             "Galaxy", "Kota", "Charcoal", "Gunung" -> FontFamily.Monospace
             else -> FontFamily.SansSerif
         }
+        // P18-T04: body family also varies per theme (seed), not only headline.
+        val bodyFamily = when ((seed % 3).toInt()) {
+            0 -> FontFamily.SansSerif
+            1 -> FontFamily.Serif
+            else -> FontFamily.Default
+        }
         val base = Typography()
         fun TextStyle.headline() = copy(fontFamily = headlineFamily)
+        fun TextStyle.body() = copy(fontFamily = bodyFamily)
         return base.copy(
+            bodyLarge = base.bodyLarge.body(),
+            bodyMedium = base.bodyMedium.body(),
+            bodySmall = base.bodySmall.body(),
+            labelLarge = base.labelLarge.body(),
+            labelMedium = base.labelMedium.body(),
+            labelSmall = base.labelSmall.body(),
             displayLarge = base.displayLarge.headline(),
             displayMedium = base.displayMedium.headline(),
             displaySmall = base.displaySmall.headline(),
             headlineLarge = base.headlineLarge.headline(),
             headlineMedium = base.headlineMedium.headline(),
             headlineSmall = base.headlineSmall.headline(),
-            titleLarge = base.titleLarge.headline(),
+            // D-P18-3: monospace titles widen PIN/top bars; keep titleLarge sans.
+            titleLarge = base.titleLarge.copy(fontFamily = FontFamily.SansSerif),
             titleMedium = base.titleMedium.headline(),
             titleSmall = base.titleSmall.headline(),
         )

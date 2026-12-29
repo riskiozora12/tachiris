@@ -125,7 +125,16 @@ internal fun settledSettings(
     answerIsFull: Boolean,
 ): SettingsRecord {
     val held = answered.mapNotNull { (id, fingerprint) ->
-        val restored = if (before[id] == fingerprint) fingerprint else after[id]
+        // P18-101: if the restore left the local value untouched and it
+        // still differs from the answer, the preference was skipped (type
+        // mismatch, unmapped category, failure). Recording it as settled
+        // would lock the divergence in forever; leave it unsettled so the
+        // local value is uploaded and the devices converge.
+        val restored = when {
+            before[id] == fingerprint -> fingerprint
+            after[id] == before[id] -> null
+            else -> after[id]
+        }
         restored?.let { id to it }
     }
     val settled = stored.fingerprintsFor(covers).orEmpty() + sent + held

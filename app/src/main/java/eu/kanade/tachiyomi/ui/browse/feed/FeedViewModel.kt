@@ -312,7 +312,9 @@ open class FeedViewModel(
                         } else {
                             emptyList()
                         }
-                    } catch (e: Exception) {
+                    } catch (e: Throwable) {
+                        // P19-601: extension Errors (linkage etc.) must not crash the feed.
+                        if (e is kotlinx.coroutines.CancellationException) throw e
                         emptyList()
                     }
 
@@ -335,7 +337,10 @@ open class FeedViewModel(
     private val filterSerializer = FilterSerializer()
 
     private fun getFilterList(savedSearch: SavedSearch, source: Source): FilterList {
-        val filters = savedSearch.filtersJson ?: return FilterList()
+        // P19-603: no/invalid saved filters means the source's own defaults,
+        // never an empty FilterList the extension may index into.
+        val filters = savedSearch.filtersJson
+            ?: return runCatching { source.getFilterList() }.getOrElse { FilterList() }
         return runCatching {
             val originalFilters = source.getFilterList()
             filterSerializer.deserialize(
@@ -343,7 +348,9 @@ open class FeedViewModel(
                 json = Json.decodeFromString(filters),
             )
             originalFilters
-        }.getOrElse { FilterList() }
+        }.getOrElse {
+            runCatching { source.getFilterList() }.getOrElse { FilterList() }
+        }
     }
 
     @Composable

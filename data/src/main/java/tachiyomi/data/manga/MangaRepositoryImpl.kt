@@ -224,6 +224,9 @@ class MangaRepositoryImpl(
     // SY <--
 
     override suspend fun setMangaCategories(mangaId: Long, categoryIds: List<Long>) {
+        // BK18-02: identical assignment must not inflate sync version.
+        val current = database.manga_categoryQueries.getCategoryIdsByMangaId(mangaId).awaitAsList()
+        if (current.toSet() == categoryIds.toSet()) return
         database.transaction {
             // Diff instead of delete-all/reinsert: unchanged assignments keep
             // their rows and don't fire version-bump triggers.

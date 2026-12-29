@@ -121,7 +121,7 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
         Text(
             text = stringResource(SYMR.strings.theme_gallery_summary),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = theme.textSecondary,
         )
 
         Row(
@@ -308,6 +308,7 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                                         .align(Alignment.Center)
                                         .size(22.dp),
                                     strokeWidth = 2.dp,
+                                    color = theme.primary,
                                 )
                             }
                         }
@@ -326,30 +327,30 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                                             MaterialSymbols.Rounded.Check,
                                             contentDescription = null,
                                             modifier = Modifier.size(14.dp),
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = theme.primary,
                                         )
                                         Text(
                                             text = stringResource(SYMR.strings.theme_active),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary,
+                                            color = theme.primary,
                                         )
                                     }
                                     isDownloaded -> Text(
                                         text = stringResource(SYMR.strings.theme_downloaded),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = theme.textSecondary,
                                     )
                                     else -> {
                                         Icon(
                                             MaterialSymbols.Rounded.Download,
                                             contentDescription = null,
                                             modifier = Modifier.size(14.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            tint = theme.textSecondary,
                                         )
                                         Text(
                                             text = stringResource(SYMR.strings.theme_apply),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = theme.textSecondary,
                                         )
                                     }
                                 }
@@ -399,7 +400,7 @@ fun CustomWallpaperPhotoWidget(uiPreferences: UiPreferences) {
                 Text(
                     text = stringResource(SYMR.strings.wallpaper_photo_summary),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = theme.textSecondary,
                 )
             }
             Switch(

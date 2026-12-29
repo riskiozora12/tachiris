@@ -297,23 +297,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             .onEach { enabled ->
                 if (enabled) {
                     disableIncognitoReceiver.register()
-                    notify(
-                        Notifications.ID_INCOGNITO_MODE,
-                        Notifications.CHANNEL_INCOGNITO_MODE,
-                    ) {
-                        setContentTitle(stringResource(MR.strings.pref_incognito_mode))
-                        setContentText(stringResource(MR.strings.notification_incognito_text))
-                        setSmallIcon(MaterialSymbolsR.drawable.rounded_eyeglasses_2)
-                        setOngoing(true)
-
-                        val pendingIntent = PendingIntent.getBroadcast(
-                            this@App,
-                            0,
-                            Intent(ACTION_DISABLE_INCOGNITO_MODE).setPackage(BuildConfig.APPLICATION_ID),
-                            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
-                        )
-                        setContentIntent(pendingIntent)
-                    }
+                    showIncognitoNotification()
                 } else {
                     disableIncognitoReceiver.unregister()
                     cancelNotification(Notifications.ID_INCOGNITO_MODE)
@@ -333,8 +317,8 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
         setAppCompatDelegateThemeMode(uiPreferences.themeMode.get())
 
-        // Updates widget update
-        widgetManager.init(scope)
+        // P18-802: widget init deferred to MainActivity (UI process only);
+        // background worker/widget processes skip it.
 
         // SY -->
         /*if (!LogcatLogger.isInstalled && networkPreferences.verboseLogging().get()) {
@@ -439,7 +423,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             // schema migration; the raw pre-migration copy is taken in
             // snapshotPreUpdateDatabase before the graph is injected.
             beforeMigrations = if (oldVersion in 1 until BuildConfig.VERSION_CODE) {
-                { createPreUpdateBackup() }
+                { createPreUpdateBackup(oldVersion) }
             } else {
                 null
             },
@@ -452,7 +436,16 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     }
 
     // SY -->
-    private suspend fun createPreUpdateBackup() {
+    private suspend fun createPreUpdateBackup(oldVersion: Int) {
+        // P19-502: once per (old,new) pair. Repeating it on every launch
+        // while a migration keeps failing eventually prunes the original
+        // pre-update snapshot out of the automatic backups.
+        val marker = preferenceStore.getString(
+            Preference.appStateKey("pre_update_backup_for"),
+            "",
+        )
+        val pair = "$oldVersion->${BuildConfig.VERSION_CODE}"
+        if (marker.get() == pair) return
         if (preUpdateSnapshotFailed) {
             backupNotifier.value.showBackupError("Pre-update database snapshot failed")
         }
@@ -468,8 +461,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         try {
             backupCreatorFactory.create(isAutoBackup = true)
                 .backup(dir, BackupOptions(), snapshotPassword)
+            marker.set(pair)
             logcat { "Pre-update backup created" }
         } catch (e: EmptyBackupException) {
+            marker.set(pair)
             logcat { "Pre-update backup skipped: library is empty" }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Pre-update backup failed" }
@@ -699,11 +694,49 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     }
     // SY <--
 
+    private fun showIncognitoNotification() {
+        notify(
+            Notifications.ID_INCOGNITO_MODE,
+            Notifications.CHANNEL_INCOGNITO_MODE,
+        ) {
+            setContentTitle(stringResource(MR.strings.pref_incognito_mode))
+            setContentText(stringResource(MR.strings.notification_incognito_text))
+            setSmallIcon(MaterialSymbolsR.drawable.rounded_eyeglasses_2)
+            setOngoing(true)
+
+            val pendingIntent = PendingIntent.getBroadcast(
+                this@App,
+                0,
+                Intent(ACTION_DISABLE_INCOGNITO_MODE).setPackage(BuildConfig.APPLICATION_ID),
+                PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            setContentIntent(pendingIntent)
+            // P19-202: since Android 14 an ongoing non-FGS notification can
+            // be swiped away; repost it while incognito is still on so the
+            // reminder does not silently disappear.
+            setDeleteIntent(
+                PendingIntent.getBroadcast(
+                    this@App,
+                    1,
+                    Intent(ACTION_REPOST_INCOGNITO_MODE).setPackage(BuildConfig.APPLICATION_ID),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+        }
+    }
+
     private inner class DisableIncognitoReceiver : BroadcastReceiver() {
         private var registered = false
 
         override fun onReceive(context: Context, intent: Intent) {
-            basePreferences.incognitoMode.set(false)
+            when (intent.action) {
+                ACTION_DISABLE_INCOGNITO_MODE -> basePreferences.incognitoMode.set(false)
+                ACTION_REPOST_INCOGNITO_MODE -> {
+                    if (basePreferences.incognitoMode.get()) {
+                        showIncognitoNotification()
+                    }
+                }
+            }
         }
 
         fun register() {
@@ -711,7 +744,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                 ContextCompat.registerReceiver(
                     this@App,
                     this,
-                    IntentFilter(ACTION_DISABLE_INCOGNITO_MODE),
+                    IntentFilter().apply {
+                        addAction(ACTION_DISABLE_INCOGNITO_MODE)
+                        addAction(ACTION_REPOST_INCOGNITO_MODE)
+                    },
                     ContextCompat.RECEIVER_NOT_EXPORTED,
                 )
                 registered = true
@@ -728,6 +764,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 }
 
 private const val ACTION_DISABLE_INCOGNITO_MODE = "tachi.action.DISABLE_INCOGNITO_MODE"
+private const val ACTION_REPOST_INCOGNITO_MODE = "tachi.action.REPOST_INCOGNITO_MODE"
 
 // Item 3/S1: the manifest hosts CrashActivity in this secondary process.
 private const val CRASH_PROCESS_SUFFIX = ":error_handler"

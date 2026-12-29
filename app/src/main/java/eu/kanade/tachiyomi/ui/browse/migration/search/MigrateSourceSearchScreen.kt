@@ -113,7 +113,7 @@ fun MigrateSourceSearchScreen(
                 val httpSource = source as? HttpSource ?: return@BrowseSourceContent
                 navigator.push(
                     WebViewRoute(
-                        url = httpSource.getHomeUrl(),
+                        url = runCatching { httpSource.getHomeUrl() }.getOrDefault(""), // P19-604
                         initialTitle = httpSource.name,
                         sourceId = httpSource.id,
                     ),

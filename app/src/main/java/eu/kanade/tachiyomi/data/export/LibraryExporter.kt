@@ -25,7 +25,8 @@ object LibraryExporter {
         withContext(Dispatchers.IO) {
             context.contentResolver.openOutputStream(uri)?.use { outputStream ->
                 val csvData = generateCsvData(favorites, options)
-                outputStream.write(csvData.toByteArray())
+                outputStream.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()))
+                outputStream.write(csvData.toByteArray(Charsets.UTF_8))
             }
             onExportComplete()
         }
@@ -51,14 +52,16 @@ object LibraryExporter {
                         add(
                             listOf(
                                 entry.userTitle ?: entry.ogTitle,
-                                entry.chapterNumber.toString(),
+                                // S18-02: no -1.0/NaN sentinel, keep ms precision.
+                                entry.chapterNumber.takeIf { it > -1 && !it.isNaN() }?.toString() ?: "",
                                 entry.readAt?.toString() ?: "",
-                                (entry.readDuration / 1000).toString(),
+                                (entry.readDuration / 1000.0).toString(),
                             ),
                         )
                     }
                 }
-                outputStream.write(rowsToCsv(rows).toByteArray())
+                outputStream.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()))
+                outputStream.write(rowsToCsv(rows).toByteArray(Charsets.UTF_8))
             }
             onExportComplete()
         }
@@ -91,8 +94,9 @@ object LibraryExporter {
     private fun rowsToCsv(rows: List<List<String?>>): String {
         return rows.joinToString("\r\n") { columns ->
             columns.joinToString(",") columns@{ column ->
-                if (column.isNullOrBlank()) return@columns ""
-                if (escapeRequired.any { column.contains(it) }) {
+                if (column == null) return@columns ""
+                // S18-02: whitespace-only cells are data; quote them.
+                if (column.isBlank() || escapeRequired.any { column.contains(it) }) {
                     column.replace("\"", "\"\"").let { "\"$it\"" }
                 } else {
                     column

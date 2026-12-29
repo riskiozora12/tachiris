@@ -70,7 +70,12 @@ class OAuth(
         SourceAuth(3),
     ),
 ) {
-    fun getToken(apiUrl: String): String? = authentications.find { it.apiUrl == apiUrl }?.jwtToken
+    fun getToken(apiUrl: String): String? =
+        authentications.find { it.apiUrl == apiUrl }?.jwtToken?.takeIf { it.isNotEmpty() }
+
+    fun clearToken(apiUrl: String) {
+        authentications.filter { it.apiUrl == apiUrl }.forEach { it.jwtToken = "" }
+    }
 }
 
 data class SourceAuth(

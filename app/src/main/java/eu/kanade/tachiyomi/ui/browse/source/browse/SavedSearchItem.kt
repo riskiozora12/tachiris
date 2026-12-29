@@ -1,5 +1,8 @@
 package eu.kanade.tachiyomi.ui.browse.source.browse
 
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -89,6 +92,8 @@ fun SavedSearchItem(
             var dragTranslation by remember { mutableStateOf(Offset.Zero) }
             var dragStartBounds by remember { mutableStateOf(Rect.Zero) }
 
+            val moveLeftLabel = stringResource(MR.strings.action_move_left)
+            val moveRightLabel = stringResource(MR.strings.action_move_right)
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -108,6 +113,30 @@ fun SavedSearchItem(
                             )
                         },
                         modifier = Modifier
+                            .semantics {
+                                customActions = listOf(
+                                    CustomAccessibilityAction(moveLeftLabel) {
+                                        if (index > 0) {
+                                            val item = searchesState.removeAt(index)
+                                            searchesState.add(index - 1, item)
+                                            onReorder(searchesState.map { it.id })
+                                            true
+                                        } else {
+                                            false
+                                        }
+                                    },
+                                    CustomAccessibilityAction(moveRightLabel) {
+                                        if (index < searchesState.lastIndex) {
+                                            val item = searchesState.removeAt(index)
+                                            searchesState.add(index + 1, item)
+                                            onReorder(searchesState.map { it.id })
+                                            true
+                                        } else {
+                                            false
+                                        }
+                                    },
+                                )
+                            }
                             .onGloballyPositioned { coordinates ->
                                 chipBounds[index] = coordinates.boundsInRoot()
                             }

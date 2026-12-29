@@ -77,6 +77,7 @@ class MyAnimeList(
     }
 
     override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+        reopenCompletedIfNewChapters(track, didReadChapter)
         if (track.status != COMPLETED) {
             if (didReadChapter) {
                 if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
@@ -84,9 +85,7 @@ class MyAnimeList(
                     track.finished_reading_date = System.currentTimeMillis()
                 } else if (track.status != REREADING) {
                     track.status = READING
-                    if (track.last_chapter_read == 1.0) {
-                        track.started_reading_date = System.currentTimeMillis()
-                    }
+                    stampStartDateIfUnset(track)
                 }
             }
         }

@@ -1,6 +1,8 @@
 package eu.kanade.presentation.manga.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -66,11 +68,14 @@ fun ScanlatorFilterDialog(
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
-                                    .clickable {
-                                        if (isExcluded) {
-                                            mutableExcludedScanlators.remove(scanlator)
-                                        } else {
+                                    .toggleable(
+                                        value = isExcluded,
+                                        role = Role.Checkbox,
+                                    ) { excluded ->
+                                        if (excluded) {
                                             mutableExcludedScanlators.add(scanlator)
+                                        } else {
+                                            mutableExcludedScanlators.remove(scanlator)
                                         }
                                     }
                                     .minimumInteractiveComponentSize()

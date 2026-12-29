@@ -25,6 +25,7 @@ import logcat.LogPriority
 import logcat.logcat
 import org.apache.http.HttpStatus
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.i18n.MR
@@ -42,6 +43,7 @@ class SyncYomiSyncService(
     private val protoBuf: ProtoBuf,
     private val mangaRepository: MangaRepository,
     private val historyRepository: HistoryRepository,
+    private val chapterRepository: ChapterRepository? = null,
 ) : SyncService(context, json, syncPreferences) {
 
     private val server = syncPreferences.syncServer()
@@ -62,7 +64,7 @@ class SyncYomiSyncService(
     }
 
     private val deletionUpload by lazy {
-        DeletionUpload(api, syncPreferences, mangaRepository, historyRepository, server)
+        DeletionUpload(api, syncPreferences, mangaRepository, historyRepository, server, chapterRepository = chapterRepository)
     }
 
     private val categoryDeletions = MergeCategoryDeletions(syncPreferences, server)

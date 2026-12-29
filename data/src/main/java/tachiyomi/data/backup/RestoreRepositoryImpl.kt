@@ -579,7 +579,8 @@ class RestoreRepositoryImpl(
                 .filter { it.mangaId !in keptMangaIds }
                 .forEach { mangaMergeRepository.deleteById(it.id) }
         }
-        entries.forEach { entry ->
+        // P19-407: dedup within the backup itself.
+        entries.distinctBy { it.mangaId }.filter { it.mangaId != mergeMangaId }.forEach { entry ->
             val existing = dbMergedEntries.firstOrNull { it.mangaId == entry.mangaId }
             if (existing == null) {
                 mangaMergeRepository.insert(entry)

@@ -65,8 +65,20 @@ class ExtensionDetailsViewModel(
             combine(
                 subscribeToSources(extension),
                 preferences.incognitoExtensions.changes().map { pkgName in it }.distinctUntilChanged(),
-            ) { sources, isIncognito ->
-                State.Success(extension = extension, isIncognito = isIncognito, sources = sources)
+                // P19-606: per-source messages from the store listing.
+                extensionManager.availableExtensionsFlow.map { listings ->
+                    listings.firstOrNull { it.pkgName == pkgName }
+                        ?.sources
+                        ?.mapNotNull { it.message?.takeIf { msg -> msg.isNotBlank() } }
+                        .orEmpty()
+                }.distinctUntilChanged(),
+            ) { sources, isIncognito, sourceMessages ->
+                State.Success(
+                    extension = extension,
+                    isIncognito = isIncognito,
+                    sources = sources,
+                    sourceMessages = sourceMessages,
+                )
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State.Loading)
@@ -96,9 +108,22 @@ class ExtensionDetailsViewModel(
     fun clearCookies() {
         val extension = successState?.extension ?: return
 
-        val urls = extension.sources
+        // P19-606: also clear cookies for store-listed mirror URLs.
+        val mirrorUrls = extensionManager.availableExtensionsFlow.value
+            .firstOrNull { it.pkgName == extension.pkgName }
+            ?.sources
+            ?.flatMap { it.mirrorUrls }
+            .orEmpty()
+        val urls = (extension.sources
             .filterIsInstance<HttpSource>()
-            .flatMap { listOf(it.baseUrl, it.getHomeUrl()) }
+            // P19-604: a throwing getHomeUrl/baseUrl skips that source only.
+            .flatMap {
+                listOfNotNull(
+                    runCatching { it.baseUrl }.getOrNull(),
+                    runCatching { it.getHomeUrl() }.getOrNull(),
+                )
+            }
+            .filter { it.isNotEmpty() } + mirrorUrls)
             .filter { it.isNotEmpty() }
             .flatMap { url ->
                 // Session cookies often live on auth/api subdomains.
@@ -159,6 +184,7 @@ class ExtensionDetailsViewModel(
             val extension: Extension.Loaded,
             val isIncognito: Boolean,
             val sources: List<ExtensionSourceItem>,
+            val sourceMessages: List<String> = emptyList(),
         ) : State
     }
 }

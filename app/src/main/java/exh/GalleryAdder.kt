@@ -37,7 +37,7 @@ class GalleryAdder(
 
     private val filters: Pair<Set<String>, Set<Long>>
         get() = sourcePreferences.run {
-            enabledLanguages.get() to disabledSources.get().map { it.toLong() }.toSet()
+            enabledLanguages.get() to disabledSources.get().mapNotNull { it.toLongOrNull() }.toSet() // P19-305
         }
 
     private val Pair<Set<String>, Set<Long>>.enabledLangs

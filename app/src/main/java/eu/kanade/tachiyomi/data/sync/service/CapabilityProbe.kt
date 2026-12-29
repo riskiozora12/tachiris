@@ -52,6 +52,7 @@ internal class CapabilityProbe(
 
     private fun isStale(): Boolean {
         val probedAt = Instant.fromEpochMilliseconds(syncPreferences.v2ProbedAtMillis.get())
-        return now() - probedAt > PROBE_MAX_AGE
+        // P18-104: future probe time = stale.
+        return probedAt > now() || now() - probedAt > PROBE_MAX_AGE
     }
 }

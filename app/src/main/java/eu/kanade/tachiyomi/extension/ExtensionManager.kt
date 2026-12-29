@@ -30,6 +30,9 @@ import exh.source.MERGED_SOURCE_ID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import mihon.core.migration.Migrator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -130,6 +133,14 @@ class ExtensionManager(
     init {
         // SY -->
         scope.launch(Dispatchers.IO) {
+            // P19-501: seeding/applyOwnStoreDefault must not race the
+            // preference migrations (v60/v67 can insert legacy store entries
+            // after applyOwn read the list, reviving a store the one-shot
+            // default meant to keep off).
+            withTimeoutOrNull(60_000) {
+                while (!Migrator.isInitialized) delay(50)
+                Migrator.await()
+            }
             seedBuiltInStores()
             applyOwnStoreDefault()
         }
@@ -342,7 +353,10 @@ class ExtensionManager(
         preferences.lastExtensionUpdateCheck.set(now)
 
         initialized.await()
-        setAvailableExtensions(result.extensions, result.failedStores)
+        // P18-805: catalog scan off the main thread.
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            setAvailableExtensions(result.extensions, result.failedStores)
+        }
         // SY <--
 
         val names = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
@@ -870,9 +884,12 @@ class ExtensionManager(
     private fun refreshStatuses() {
         val available = availableExtensionListFlow.value
         if (available.isNotEmpty()) {
+            // P18-805: index the catalog once instead of scanning it per extension.
+            val byPkg = available.groupBy { it.pkgName }
             loadedExtensionMapFlow.update { current ->
                 current.mapValues { (_, extension) ->
-                    val listing = extension.findListing(available)
+                    val candidates = byPkg[extension.pkgName].orEmpty()
+                    val listing = extension.findListing(candidates)
                     extension.copy(
                         hasUpdate = extension.findUpdate(available) != null,
                         // SY -->
@@ -895,9 +912,10 @@ class ExtensionManager(
             }
             notLoadedExtensionMapFlow.update { current ->
                 current.mapValues { (_, extension) ->
+                    val candidates = byPkg[extension.pkgName].orEmpty()
                     extension.copy(
-                        hasUpdate = extension.findUpdate(available) != null,
-                        store = if (stores.isEmpty()) extension.store else extension.pickStore(),
+                        hasUpdate = extension.findUpdate(candidates) != null,
+                        store = if (stores.isEmpty()) extension.store else extension.pickStore(candidates),
                     )
                 }
             }
@@ -909,21 +927,26 @@ class ExtensionManager(
      * Several stores can share a signing key, so one that lists the extension names where it comes from better
      * than whichever of them was added first.
      */
-    private fun Extension.Installed.pickStore(): ExtensionStore? {
+    private fun Extension.Installed.pickStore(
+        candidates: List<Extension.Available> = availableExtensionListFlow.value.filter { it.pkgName == pkgName },
+    ): ExtensionStore? {
         val signingStores = stores.filter { it.signingKey in signatures }
-        val listedBy = availableExtensionListFlow.value
-            .filter { it.pkgName == pkgName }
-            .mapTo(HashSet()) { it.store.indexUrl }
+        val listedBy = candidates.mapTo(HashSet()) { it.store.indexUrl }
         return signingStores.firstOrNull { it.indexUrl in listedBy } ?: signingStores.firstOrNull()
     }
 
     private fun assignStores(stores: List<ExtensionStore>) {
         this.stores = stores
+        val byPkg = availableExtensionListFlow.value.groupBy { it.pkgName }
         loadedExtensionMapFlow.update { extensions ->
-            extensions.mapValues { (_, extension) -> extension.copy(store = extension.pickStore()) }
+            extensions.mapValues { (_, extension) ->
+                extension.copy(store = extension.pickStore(byPkg[extension.pkgName].orEmpty()))
+            }
         }
         notLoadedExtensionMapFlow.update { extensions ->
-            extensions.mapValues { (_, extension) -> extension.copy(store = extension.pickStore()) }
+            extensions.mapValues { (_, extension) ->
+                extension.copy(store = extension.pickStore(byPkg[extension.pkgName].orEmpty()))
+            }
         }
     }
 

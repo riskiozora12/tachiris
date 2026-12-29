@@ -123,9 +123,14 @@ class EightMuses(
 
     override suspend fun mapUrlToMangaUrl(uri: Uri): String {
         var path = uri.pathSegments.drop(2)
-        if (uri.pathSegments[1].lowercase() == "picture") {
+        if (uri.pathSegments.getOrNull(1)?.lowercase() == "picture") {
             path = path.dropLast(1)
         }
-        return "/comics/album/${path.joinToString("/")}"
+        // P19-302: re-encode each decoded segment and drop dot segments so
+        // %2F cannot create new path structure.
+        val safePath = path
+            .filter { it.isNotEmpty() && it != "." && it != ".." }
+            .joinToString("/") { Uri.encode(it) }
+        return "/comics/album/$safePath"
     }
 }

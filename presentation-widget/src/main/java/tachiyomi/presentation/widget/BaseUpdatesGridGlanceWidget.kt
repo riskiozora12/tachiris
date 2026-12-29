@@ -23,7 +23,6 @@ import androidx.glance.unit.ColorProvider
 import coil3.annotation.ExperimentalCoilApi
 import coil3.asDrawable
 import coil3.imageLoader
-import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.transformations
 import coil3.size.Precision
@@ -34,6 +33,11 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.util.system.dpToPx
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
@@ -96,7 +100,7 @@ abstract class BaseUpdatesGridGlanceWidget : GlanceAppWidget() {
                 return@provideContent
             }
 
-            val flow = remember {
+            val flow = remember(BaseUpdatesGridGlanceWidget.DateLimit.toEpochMilliseconds() / 86_400_000L) {
                 getUpdates
                     .subscribe(false, DateLimit)
                     .map { rawData ->
@@ -125,41 +129,62 @@ abstract class BaseUpdatesGridGlanceWidget : GlanceAppWidget() {
         val heightPx = CoverHeight.value.toInt().dpToPx
         val roundPx = context.resources.getDimension(R.dimen.appwidget_inner_radius)
         return withContext(Dispatchers.Default) {
-            this@prepareData
-                .distinctBy { it.mangaId }
-                .take(rowCount * columnCount)
-                .map { updatesView ->
-                    val request = ImageRequest.Builder(context)
-                        .data(
-                            MangaCover(
-                                mangaId = updatesView.mangaId,
-                                sourceId = updatesView.sourceId,
-                                isMangaFavorite = true,
-                                // SY -->
-                                ogUrl = updatesView.coverData.url,
-                                // SY <--
-                                lastModified = updatesView.coverData.lastModified,
-                            ),
-                        )
-                        .memoryCachePolicy(CachePolicy.DISABLED)
-                        .precision(Precision.EXACT)
-                        .size(widthPx, heightPx)
-                        .scale(Scale.FILL)
-                        .let {
-                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                                it.transformations(RoundedCornersTransformation(roundPx))
-                            } else {
-                                it // Handled by system
+            // P19-204: load covers in parallel (bounded) so one slow cover
+            // does not hold up the whole grid, and allow the memory cache
+            // instead of re-decoding every cover on each update.
+            val semaphore = Semaphore(4)
+            coroutineScope {
+                this@prepareData
+                    .distinctBy { it.mangaId }
+                    .take(rowCount * columnCount)
+                    .map { updatesView ->
+                        async {
+                            semaphore.withPermit {
+                                loadCover(context, updatesView, widthPx, heightPx, roundPx)
                             }
                         }
-                        .build()
-                    val bitmap = context.imageLoader.execute(request)
-                        .image
-                        ?.asDrawable(context.resources)
-                        ?.toBitmap()
-                    Pair(updatesView.mangaId, bitmap)
-                }
+                    }
+                    .awaitAll()
+            }
         }
+    }
+
+    @OptIn(ExperimentalCoilApi::class)
+    private suspend fun loadCover(
+        context: Context,
+        updatesView: UpdatesWithRelations,
+        widthPx: Int,
+        heightPx: Int,
+        roundPx: Float,
+    ): Pair<Long, Bitmap?> {
+        val request = ImageRequest.Builder(context)
+            .data(
+                MangaCover(
+                    mangaId = updatesView.mangaId,
+                    sourceId = updatesView.sourceId,
+                    isMangaFavorite = true,
+                    // SY -->
+                    ogUrl = updatesView.coverData.url,
+                    // SY <--
+                    lastModified = updatesView.coverData.lastModified,
+                ),
+            )
+            .precision(Precision.EXACT)
+            .size(widthPx, heightPx)
+            .scale(Scale.FILL)
+            .let {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                    it.transformations(RoundedCornersTransformation(roundPx))
+                } else {
+                    it // Handled by system
+                }
+            }
+            .build()
+        val bitmap = context.imageLoader.execute(request)
+            .image
+            ?.asDrawable(context.resources)
+            ?.toBitmap()
+        return Pair(updatesView.mangaId, bitmap)
     }
 
     companion object {

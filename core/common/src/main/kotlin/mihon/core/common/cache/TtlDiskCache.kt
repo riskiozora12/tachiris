@@ -182,7 +182,6 @@ class TtlDiskCache(
 
     private fun load() {
         if (loaded) return
-        loaded = true
 
         // Left by a save that never finished
         indexFile.parentFile
@@ -195,6 +194,8 @@ class TtlDiskCache(
             .orEmpty()
             .mapNotNull { file ->
                 when {
+                    // D-RC18-1: foreign dirs/files are not cache entries.
+                    !file.isFile -> null
                     // Left by a write that never finished
                     TEMP_INFIX in file.name -> null.also { file.delete() }
                     // Written after the index was last saved
@@ -211,6 +212,7 @@ class TtlDiskCache(
 
         if (unindexed || entries.size != indexed.size) changed()
         removeExpired()
+        loaded = true
     }
 
     /**

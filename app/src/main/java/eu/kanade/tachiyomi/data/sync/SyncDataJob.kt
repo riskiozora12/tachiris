@@ -116,11 +116,12 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
                 return if (runAttemptCount >= 5) Result.success() else Result.retry()
             }
         }
+        graph.inject(this)
 
         setForegroundSafely()
 
         return try {
-            val outcome = SyncManager(context, mangaRepository, chapterRepository, historyRepository, categoryRepository, syncRepository, syncPreferences, json, protoBuf, getCategories, backupCreatorFactory, notifier, mangaRestorerFactory, sourceCategoryRepository, pendingTombstones, chapterActions, trackRepository).syncData()
+            val outcome = SyncManager(context, mangaRepository, chapterRepository, historyRepository, categoryRepository, syncRepository, syncPreferences, json, protoBuf, getCategories, backupCreatorFactory, notifier, mangaRestorerFactory, sourceCategoryRepository, pendingTombstones, chapterActions, trackRepository).syncData(manual = !automatic)
             resultOf(outcome, automatic)
         } catch (e: OutOfMemoryError) {
             logcat(LogPriority.ERROR, e)

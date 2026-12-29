@@ -57,6 +57,7 @@ class Suwayomi(
     override fun displayScore(track: DomainTrack): String = ""
 
     override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+        reopenCompletedIfNewChapters(track, didReadChapter)
         if (track.status != COMPLETED) {
             if (didReadChapter) {
                 if (track.last_chapter_read.toLong() == track.total_chapters && track.total_chapters > 0) {
@@ -104,7 +105,7 @@ class Suwayomi(
     }
 
     override fun isTrackFrom(track: DomainTrack, manga: DomainManga, source: Source?): Boolean {
-        return track.remoteUrl == manga.url && source?.let { accept(it) } == true
+        return track.trackerId == id && track.remoteUrl == manga.url && source?.let { accept(it) } == true
     }
 
     override fun migrateTrack(track: DomainTrack, manga: DomainManga, newSource: Source): DomainTrack? {

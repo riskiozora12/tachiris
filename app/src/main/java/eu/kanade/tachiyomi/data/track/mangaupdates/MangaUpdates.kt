@@ -80,6 +80,7 @@ class MangaUpdates(
     override fun displayScore(track: DomainTrack): String = /* SY --> */ if (track.score == 0.0) "-" else track.score.toString() /* SY <-- */
 
     override suspend fun update(track: Track, didReadChapter: Boolean): Track {
+        reopenCompletedIfNewChapters(track, didReadChapter)
         if (track.status != COMPLETE_LIST && didReadChapter) {
             track.status = READING_LIST
         }
