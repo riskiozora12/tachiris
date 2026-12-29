@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.util.system.hasMiuiPackageInstaller
 import eu.kanade.tachiyomi.util.system.toast
 import logcat.LogPriority
+import tachiyomi.i18n.MR
 import mihon.app.di.appGraph
 import tachiyomi.core.common.util.system.logcat
 import kotlin.time.Duration.Companion.seconds
@@ -46,7 +47,9 @@ class ExtensionInstallActivity : Activity() {
         } catch (error: Exception) {
             // Either install package can't be found (probably bots) or there's a security exception
             // with the download manager. Nothing we can workaround.
-            toast(error.message)
+            // IDN-02: localized toast, raw detail only in the log.
+            logcat(LogPriority.ERROR, error)
+            toast(MR.strings.unknown_error)
         }
     }
 

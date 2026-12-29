@@ -13,6 +13,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.i18n.MR
 import tachiyomi.core.common.util.system.logcat
 
 class TrackLoginActivity : BaseOAuthLoginActivity() {
@@ -89,8 +91,18 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
             try {
                 trackerManager.comick.login(code)
             } catch (e: ComickMissingScopesException) {
+                logcat(LogPriority.ERROR, e)
                 withContext(Dispatchers.Main) {
-                    this@TrackLoginActivity.toast(e.message, Toast.LENGTH_LONG)
+                    // IDN-02: localized tracker error, never raw/empty/null.
+                    this@TrackLoginActivity.toast(
+                        stringResource(
+                            MR.strings.track_error,
+                            "Comick",
+                            e.message?.takeIf { it.isNotBlank() }
+                                ?: stringResource(MR.strings.unknown_error),
+                        ),
+                        Toast.LENGTH_LONG,
+                    )
                 }
                 return
             }

@@ -363,7 +363,7 @@
     <string name="tapping_inverted_both">Keduanya</string>
     <string name="tapping_inverted_vertical">Tegak</string>
     <string name="tapping_inverted_horizontal">Mendatar</string>
-    <string name="tapping_inverted_none">Tidak</string>
+    <string name="tapping_inverted_none">Tidak ada</string>
     <string name="pref_read_with_tapping_inverted">Balikkan zona ketuk</string>
     <string name="unknown_author">Penulis tidak diketahui</string>
     <string name="whats_new">Apa yang baru</string>
@@ -560,7 +560,7 @@
     <string name="theme_lavender">Bunga Lavender</string>
     <string name="description_placeholder">Tidak ada deskripsi</string>
     <string name="delete_category_confirmation">Apakah anda ingin menghapus kategori \"%s\"?</string>
-    <string name="internal_error">InternalError: Periksa log kerusakan untuk informasi lebih lanjut</string>
+    <string name="internal_error">Kesalahan internal: periksa log kerusakan untuk informasi lebih lanjut</string>
     <string name="delete_category">Hapus kategori</string>
     <string name="pref_user_agent_string">String agen pengguna default</string>
     <string name="pref_reset_user_agent_string">Setel ulang string agen pengguna default</string>
@@ -629,9 +629,9 @@
     <string name="information_no_manga_category">Kategori ini kosong</string>
     <string name="enhanced_services_not_installed">Tersedia tetapi sumber tidak terpasang: %s</string>
     <string name="pref_skip_dupe_chapters">Melewati bab terduplikasi</string>
-    <string name="track_error">%1$s eror: %2$s</string>
+    <string name="track_error">%1$s gagal: %2$s</string>
     <string name="information_required_plain">*dibutuhkan</string>
-    <string name="pref_hide_in_library_items">Semua catatan tersembunyi sudah ada di pustaka</string>
+    <string name="pref_hide_in_library_items">Sembunyikan entri yang sudah ada di pustaka</string>
     <string name="action_copy_to_clipboard">Salin ke papan klip</string>
     <string name="action_update_category">Perbarui kategori</string>
     <string name="overlay_header">Lapisan awal</string>
@@ -903,7 +903,7 @@
     <string name="cutout_mode_avoid">Hindari</string>
     <string name="cutout_mode_shift">Geser</string>
     <string name="pref_dual_page_view">Tampilan halaman ganda</string>
-    <string name="dual_page_view_never">Jangan pernah</string>
+    <string name="dual_page_view_never">Tidak pernah</string>
     <string name="dual_page_view_always">Selalu</string>
     <string name="dual_page_view_wide">Saat lebar</string>
     <string name="pref_continuous_minwidth">Lebar minimum</string>

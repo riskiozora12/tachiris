@@ -1346,7 +1346,15 @@ class ReaderActivity : BaseActivity() {
     private fun setInitialChapterError(error: Throwable) {
         logcat(LogPriority.ERROR, error)
         finish()
-        toast(error.message)
+        // IDN-02: never a raw/empty toast; localized prefix, detail kept.
+        val detail = error.message?.takeIf { it.isNotBlank() }
+        toast(
+            if (detail != null) {
+                stringResource(MR.strings.transition_pages_error, detail)
+            } else {
+                stringResource(MR.strings.unknown_error)
+            },
+        )
     }
 
     /**

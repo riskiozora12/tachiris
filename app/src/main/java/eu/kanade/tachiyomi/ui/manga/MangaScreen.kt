@@ -597,7 +597,14 @@ private fun mergeWithAnother(
         } catch (e: Exception) {
             if (e is CancellationException) throw e
 
-            context.toast(context.stringResource(SYMR.strings.failed_merge, e.message.orEmpty()))
+            context.toast(
+                context.stringResource(
+                    SYMR.strings.failed_merge,
+                    // IDN-02: never end the toast with an empty detail.
+                    e.message?.takeIf { it.isNotBlank() }
+                        ?: context.stringResource(MR.strings.unknown_error),
+                ),
+            )
         }
     }
 }

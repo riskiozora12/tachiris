@@ -210,7 +210,12 @@ fun LibraryTab() {
                                 is LibraryViewModel.LibraryMergeResult.Error -> {
                                     withContext(Dispatchers.Main) {
                                         context.toast(
-                                            context.stringResource(SYMR.strings.failed_merge, result.message),
+                                            context.stringResource(
+                                                SYMR.strings.failed_merge,
+                                                // IDN-02: never an empty detail.
+                                                result.message.takeIf { it.isNotBlank() }
+                                                    ?: context.stringResource(MR.strings.unknown_error),
+                                            ),
                                         )
                                     }
                                 }

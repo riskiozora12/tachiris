@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.i18n.MR
 import okhttp3.OkHttpClient
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.track.interactor.UpsertTrack
@@ -87,7 +89,12 @@ abstract class BaseTracker(
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e) { "Failed to update user config id=$id" }
-            refreshResultFlow.emit(RefreshResult.Error(e.message ?: "Failed with unknown error"))
+            refreshResultFlow.emit(
+                RefreshResult.Error(
+                    e.message?.takeIf { it.isNotBlank() }
+                        ?: context.stringResource(MR.strings.unknown_error),
+                ),
+            )
         } finally {
             isRefreshingFlow.value = false
         }
@@ -113,8 +120,17 @@ abstract class BaseTracker(
         try {
             addTracks.bind(this, item, mangaId)
         } catch (e: Throwable) {
+            logcat(LogPriority.ERROR, e) { "Failed to register track id=$id" }
             withContext(Dispatchers.Main) {
-                context.toast(e.message)
+                // IDN-02: localized tracker error, never raw/empty/null.
+                context.toast(
+                    context.stringResource(
+                        MR.strings.track_error,
+                        name,
+                        e.message?.takeIf { it.isNotBlank() }
+                            ?: context.stringResource(MR.strings.unknown_error),
+                    ),
+                )
             }
         }
     }
@@ -189,7 +205,15 @@ abstract class BaseTracker(
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to update remote track data id=$id" }
             withContext(Dispatchers.Main) {
-                context.toast(e.message)
+                // IDN-02: localized tracker error, never raw/empty/null.
+                context.toast(
+                    context.stringResource(
+                        MR.strings.track_error,
+                        name,
+                        e.message?.takeIf { it.isNotBlank() }
+                            ?: context.stringResource(MR.strings.unknown_error),
+                    ),
+                )
             }
         }
     }

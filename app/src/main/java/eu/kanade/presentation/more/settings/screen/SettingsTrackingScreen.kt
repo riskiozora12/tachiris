@@ -63,6 +63,7 @@ import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.roundedfilled.Visibility
 import mihon.icons.materialsymbols.roundedfilled.VisibilityOff
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.padding
@@ -326,7 +327,13 @@ data object SettingsTrackingScreen : SearchableSettings {
             true
         } catch (e: Throwable) {
             tracker.logout()
-            withContext(Dispatchers.Main) { context.toast(e.message.toString()) }
+            withContext(Dispatchers.Main) {
+                // IDN-02: e.message.toString() toasted a literal "null".
+                context.toast(
+                    e.message?.takeIf { it.isNotBlank() }
+                        ?: context.stringResource(MR.strings.unknown_error),
+                )
+            }
             false
         }
     }
