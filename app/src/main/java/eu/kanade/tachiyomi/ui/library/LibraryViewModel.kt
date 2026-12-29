@@ -1305,7 +1305,7 @@ class LibraryViewModel(
                     val itemTracks = tracks[item.libraryManga.manga.id].orEmpty()
                         .sortedBy { it.trackerId }
                     val status = itemTracks.firstNotNullOfOrNull { track ->
-                        TrackStatus.parseTrackerStatus(trackerManager, track.trackerId, track.status)
+                        TrackStatus.parseTrackerStatus(trackerManagerLazy.value, track.trackerId, track.status)
                     } ?: TrackStatus.OTHER
 
                     status.int

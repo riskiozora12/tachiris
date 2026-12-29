@@ -301,7 +301,7 @@ abstract class SearchViewModel(
         // SY <--
 
         this.lastQuery = query
-        submittedQuery = query
+        this.submittedQuery = query
         this.lastSourceFilter = sourceFilter
         // SY -->
         this.lastCategoryFilter = categoryFilter
@@ -389,7 +389,7 @@ abstract class SearchViewModel(
                             // SY <--
 
                             if (!isActive) return@async
-                            val titles = page.mangas
+                            val domainTitles = page.mangas
                                 .take(MAX_RESULTS_PER_SOURCE)
                                 .map { it.toDomainManga(source.id) }
                                 .distinctBy { it.url }

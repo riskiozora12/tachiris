@@ -157,7 +157,9 @@ import tachiyomi.domain.chapter.interactor.GetChapter
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.release.interactor.GetApplicationRelease
+import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import java.util.LinkedList
 import kotlin.time.Duration.Companion.hours
@@ -165,6 +167,11 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 class MainActivity : BaseActivity() {
+
+    // P19-203: intent received while the app lock is pending.
+    private var pendingLockedIntent: android.content.Intent? = null
+    private var pendingLockedNavigator: Navigator? = null
+    private var pendingLockedResultEventBus: ResultEventBus? = null
 
     private val graph: AppGraph by lazy { metroGraph() }
 

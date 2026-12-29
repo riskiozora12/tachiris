@@ -350,7 +350,7 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                                         Text(
                                             text = stringResource(SYMR.strings.theme_apply),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = theme.textSecondary,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }
