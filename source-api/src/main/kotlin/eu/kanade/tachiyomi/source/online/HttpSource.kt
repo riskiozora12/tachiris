@@ -276,8 +276,7 @@ abstract class HttpSource : CatalogueSource {
      * override this method.
      *
      * @param manga the manga to be updated.
-     */
-    /**
+     *
      * P22-API-04: when details and chapters are the same request (the
      * classic ParsedHttpSource shape: both GET baseUrl + manga.url), fetch
      * it once and parse both sides from that response instead of hitting
