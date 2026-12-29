@@ -11,6 +11,9 @@ import coil3.request.Options
 import eu.kanade.domain.manga.model.PagePreview
 import eu.kanade.tachiyomi.data.cache.PagePreviewCache
 import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.network.withoutCredentials
+import eu.kanade.tachiyomi.network.withoutCredentialsUnlessSameSite
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import eu.kanade.tachiyomi.source.PagePreviewSource
 import eu.kanade.tachiyomi.source.online.HttpSource
 import exh.source.getMainSource
@@ -157,7 +160,19 @@ class PagePreviewFetcher(
 
             val sourceHeaders = (source as? HttpSource)?.headers
             if (sourceHeaders != null) {
-                headers(sourceHeaders)
+                // SY -->
+                val imageUrl = page.imageUrl.toHttpUrlOrNull()
+                headers(
+                    if (imageUrl != null) {
+                        sourceHeaders.withoutCredentialsUnlessSameSite(
+                            imageUrl,
+                            (source as? HttpSource)?.baseUrl,
+                        )
+                    } else {
+                        sourceHeaders.withoutCredentials()
+                    },
+                )
+                // SY <--
             }
         }
 

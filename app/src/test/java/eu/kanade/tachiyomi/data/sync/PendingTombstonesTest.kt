@@ -105,6 +105,25 @@ class PendingTombstonesTest {
     }
 
     @Test
+    fun `dropping all forgets the old server timestamps etag and cursor`() = runTest {
+        val preferences = syncPreferences()
+        preferences.lastSyncTimestamp.set(1_700_000_000_000)
+        preferences.lastSyncEtag.set("etag-of-old-server")
+        preferences.syncCursor.set(42)
+        preferences.lastPushedAt.set(1_700_000_000)
+        preferences.lastFullSync.set(1_700_000_000_000)
+
+        pendingTombstones(preferences).dropAll()
+
+        assertEquals(0L, preferences.lastSyncTimestamp.get())
+        assertEquals("", preferences.lastSyncEtag.get())
+        assertEquals(0L, preferences.syncCursor.get())
+        assertEquals(0L, preferences.lastPushedAt.get())
+        assertEquals(0L, preferences.lastFullSync.get())
+        assertEquals(true, preferences.fullSyncRequested.get())
+    }
+
+    @Test
     fun `dropping all empties the history queue`() = runTest {
         pendingTombstones(syncPreferences()).dropAll()
 

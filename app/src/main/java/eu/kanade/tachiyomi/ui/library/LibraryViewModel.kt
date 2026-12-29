@@ -67,6 +67,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.update
@@ -640,10 +641,15 @@ class LibraryViewModel(
             getLibraryManga.subscribe(),
             getLibraryItemPreferencesFlow(),
             downloadCache.changes.pausedWhileUnsubscribed(),
-        ) { libraryManga, preferences, _ ->
+            // SY -->
+            // First render must not wait for every extension to load: start with stub
+            // names/languages from the database, then re-emit with the live sources.
+            sourceManager.sources.onStart { emit(emptyList()) },
+            // SY <--
+        ) { libraryManga, preferences, _, _ ->
             val sources = libraryManga
                 .mapTo(mutableSetOf()) { it.manga.source }
-                .associateWith { sourceManager.getOrStub(it) }
+                .associateWith { sourceManager.getOrStubCached(it) }
             // SY -->
             val mergedMangaById = if (libraryManga.any { it.manga.source == MERGED_SOURCE_ID }) {
                 getMergedManga.awaitByMergeId()

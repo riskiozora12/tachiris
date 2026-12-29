@@ -243,6 +243,26 @@ class SyncPreferences(
         fullSyncRequested.set(true)
     }
 
+    /**
+     * Forgets everything that only describes the previous server/account, so the first sync
+     * against a new one cannot infer deletions from the old one's timestamps, etag or cursor.
+     */
+    fun resetSyncStateForNewServer() {
+        lastSyncTimestamp.set(0L)
+        lastSyncEtag.set("")
+        syncCursor.set(0L)
+        lastPushedAt.set(0L)
+        lastFullSync.set(0L)
+        fullSyncRequested.set(true)
+        serverSupportsV2.set(false)
+        serverSupportsItems.set(false)
+        serverFeatures.set(emptySet())
+        serverKnownFieldKinds.set(emptySet())
+        v2ProbedAtMillis.set(0L)
+        v2ProbedHost.set("")
+        syncedMangaPartEntries.delete()
+    }
+
     suspend fun forgetAllDeletions() = tombstoneMutex.withLock {
         pendingDeletedCategoryUids.set(emptySet())
         pendingDeletedSourceCategoryUids.set(emptySet())
@@ -287,7 +307,7 @@ class SyncPreferences(
             appSettings = preferenceStore.getBoolean("appSettings", true).get(),
             extensionStores = preferenceStore.getBoolean("extensionRepoSettings", true).get(),
             sourceSettings = preferenceStore.getBoolean("sourceSettings", true).get(),
-            privateSettings = preferenceStore.getBoolean("privateSettings", true).get(),
+            privateSettings = preferenceStore.getBoolean("privateSettings", false).get(),
 
             // SY -->
             customInfo = preferenceStore.getBoolean("customInfo", true).get(),
@@ -307,7 +327,7 @@ class SyncPreferences(
         preferenceStore.getBoolean("appSettings", true).set(syncSettings.appSettings)
         preferenceStore.getBoolean("extensionRepoSettings", true).set(syncSettings.extensionStores)
         preferenceStore.getBoolean("sourceSettings", true).set(syncSettings.sourceSettings)
-        preferenceStore.getBoolean("privateSettings", true).set(syncSettings.privateSettings)
+        preferenceStore.getBoolean("privateSettings", false).set(syncSettings.privateSettings)
 
         // SY -->
         preferenceStore.getBoolean("customInfo", true).set(syncSettings.customInfo)

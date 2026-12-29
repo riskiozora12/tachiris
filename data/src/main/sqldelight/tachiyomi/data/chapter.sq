@@ -247,10 +247,9 @@ base AS MATERIALIZED (
         C.remote_content_access, C.remote_unlock_at, C.remote_note, C.remote_thumbnail,
         C.remote_stats, C.remote_has_music, C.user_read, C.user_bookmark, C.user_last_page_read,
         C.state_date_fetch, C.state_last_modified_at, C.state_version, C.state_is_syncing,
-        CASE
-            WHEN C.remote_number IS NULL OR C.remote_number IN ('', 'nan') THEN -1
-            ELSE CAST(C.remote_number AS REAL)
-        END AS chapter_number_value,
+        -- Letter sub-chapters count as tenths (19a = 19.1), as ChapterRecognition.toDouble;
+        -- a plain CAST would collapse 19a/19b/19 into one dedupe key.
+        CASE WHEN C.remote_number IS NULL OR C.remote_number IN ('', 'nan') THEN -1 WHEN C.remote_number GLOB '*[a-i]' AND C.remote_number NOT LIKE '%.%' THEN CAST(C.remote_number AS REAL) + (unicode(substr(C.remote_number, -1)) - 96) / 10.0 ELSE CAST(C.remote_number AS REAL) END AS chapter_number_value,
         R.chapter_priority
     FROM chapter C
     JOIN refs R
@@ -261,7 +260,7 @@ base AS MATERIALIZED (
         FROM chapter EC
         JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
         WHERE EC.id = C.id
-        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
+        AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = :mergeId)
     )
 )
 SELECT

@@ -68,7 +68,7 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
         try {
             beforeSync()
 
-            val remoteSData = pullSyncData()
+            val (remoteSData, remoteFile) = pullSyncData()
 
             if (remoteSData != null) {
                 // Get local unique device ID
@@ -82,21 +82,21 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
 
                 // check if the last sync was done by the same device if so overwrite the remote data with the local data
                 return if (lastSyncDeviceId == localDeviceId) {
-                    pushSyncData(syncData)
+                    pushSyncData(syncData, remoteFile)
                     SyncResult(syncData.backup, changed = false, protocolV2 = false)
                 } else {
                     // Merge the local and remote sync data
                     val mergedSyncData = mergeSyncData(syncData, remoteSData)
-                    pushSyncData(mergedSyncData)
+                    pushSyncData(mergedSyncData, remoteFile)
                     SyncResult(mergedSyncData.backup, changed = true, protocolV2 = false)
                 }
             }
 
-            pushSyncData(syncData)
+            pushSyncData(syncData, remoteFile)
             return SyncResult(syncData.backup, changed = false, protocolV2 = false)
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, "SyncService") { "Error syncing: ${e.message}" }
-            return SyncResult(null, changed = false, protocolV2 = false)
+            return SyncResult(null, changed = false, protocolV2 = false, failure = e)
         }
     }
 
@@ -104,14 +104,19 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
         googleDriveService.refreshToken()
     }
 
-    private fun pullSyncData(): SyncData? {
+    private data class RemoteSyncFile(val id: String, val revision: String)
+
+    private fun revisionOf(file: File): String =
+        file.headRevisionId ?: file.modifiedTime?.value?.toString() ?: file.version?.toString() ?: ""
+
+    private fun pullSyncData(): Pair<SyncData?, RemoteSyncFile?> {
         val drive = googleDriveService.driveService
             ?: throw Exception(context.stringResource(SYMR.strings.google_drive_not_signed_in))
 
         val fileList = getAppDataFileList(drive)
         if (fileList.isEmpty()) {
             logcat(LogPriority.INFO) { "No files found in app data" }
-            return null
+            return null to null
         }
 
         val gdriveFileId = fileList[0].id
@@ -121,8 +126,9 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
             drive.files().get(gdriveFileId).executeMediaAsInputStream().use { inputStream ->
                 val byteArray = inputStream.source().gzip().buffer().use { it.readByteArray() }
                 val backup = protoBuf.decodeFromByteArray(Backup.serializer(), byteArray)
-                val deviceId = fileList[0].appProperties["deviceId"] ?: ""
-                return SyncData(deviceId = deviceId, backup = backup)
+                val deviceId = fileList[0].appProperties?.get("deviceId") ?: ""
+                return SyncData(deviceId = deviceId, backup = backup) to
+                    RemoteSyncFile(fileList[0].id, revisionOf(fileList[0]))
             }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, throwable = e) { "Error downloading file" }
@@ -130,12 +136,20 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
         }
     }
 
-    private suspend fun pushSyncData(syncData: SyncData) {
+    private suspend fun pushSyncData(syncData: SyncData, expectedRemote: RemoteSyncFile?) {
         val drive = googleDriveService.driveService
             ?: throw Exception(context.stringResource(SYMR.strings.google_drive_not_signed_in))
 
-        val fileList = getAppDataFileList(drive)
         val backup = syncData.backup ?: return
+
+        // Drive has no write precondition, so re-check the file we pulled: if another device
+        // synced in between, overwriting it would erase its additions and the next merge would
+        // read them as deletions. Abort instead; the next sync merges the fresh remote.
+        val current = getAppDataFileList(drive).firstOrNull()
+        if (!drivePushMayProceed(expectedRemote?.id, expectedRemote?.revision, current?.id, current?.let(::revisionOf))) {
+            throw IOException("Sync data on Google Drive changed during sync; will merge again on the next sync")
+        }
+        val fileList = listOfNotNull(current)
 
         val body = BackupRequestBody(backup, protoBuf, gzip = true)
         if (body.metaBytes.isEmpty() && backup.backupManga.isEmpty()) {
@@ -192,15 +206,18 @@ class GoogleDriveSyncService(context: Context, json: Json, syncPreferences: Sync
                 .list()
                 .setSpaces("appDataFolder")
                 .setQ(query)
-                .setFields("files(id, name, createdTime, appProperties)")
+                .setOrderBy("modifiedTime desc")
+                .setFields("files(id, name, createdTime, modifiedTime, headRevisionId, version, appProperties)")
                 .execute()
                 .files
             logcat { "AppData folder file list: $fileList" }
 
             return fileList
         } catch (e: Exception) {
-            logcat(LogPriority.ERROR, throwable = e) { "Error no sync data found in appData folder" }
-            return mutableListOf()
+            // An empty list here would be read as "no remote data" and the push would blindly
+            // overwrite whatever is actually there.
+            logcat(LogPriority.ERROR, throwable = e) { "Error listing sync data in appData folder" }
+            throw IOException("Failed to list sync data on Google Drive: ${e.message}", e)
         }
     }
 
@@ -489,3 +506,14 @@ internal fun loadGoogleClientSecrets(openAsset: () -> InputStream): GoogleClient
         null
     }
 }
+
+/**
+ * Whether a Drive push may overwrite the remote file: only when it is still exactly the file
+ * (and revision) that was pulled, or still absent when the pull found nothing.
+ */
+internal fun drivePushMayProceed(
+    expectedId: String?,
+    expectedRevision: String?,
+    currentId: String?,
+    currentRevision: String?,
+): Boolean = expectedId == currentId && (expectedId == null || expectedRevision == currentRevision)

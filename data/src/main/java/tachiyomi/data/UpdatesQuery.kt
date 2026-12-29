@@ -98,7 +98,7 @@ class UpdatesQuery(
                     SELECT
                         chapter.id,
                         chapter.manga_id,
-                        (CASE WHEN chapter.remote_number IS NULL OR chapter.remote_number IN ('', 'nan') THEN -1 ELSE CAST(chapter.remote_number AS REAL) END) AS remote_chapter_number,
+                        (CASE WHEN chapter.remote_number IS NULL OR chapter.remote_number IN ('', 'nan') THEN -1 WHEN chapter.remote_number GLOB '*[a-i]' AND chapter.remote_number NOT LIKE '%.%' THEN CAST(chapter.remote_number AS REAL) + (unicode(substr(chapter.remote_number, -1)) - 96) / 10.0 ELSE CAST(chapter.remote_number AS REAL) END) AS remote_chapter_number,
                         chapter.remote_date_upload,
                         chapter.state_date_fetch,
                         chapter.user_read,
@@ -171,7 +171,7 @@ class UpdatesQuery(
                             SELECT min(ES.scanlator)
                             FROM chapter EC
                             JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
-                            JOIN excluded_scanlator ES ON ES.manga_id = EC.manga_id AND ES.scanlator = S.value
+                            JOIN excluded_scanlator ES ON ES.manga_id = manga.id AND ES.scanlator = S.value
                             WHERE EC.id = chapter.id
                             HAVING count(*) = max(1, json_array_length(EC.remote_scanlators))
                         ) AS excludedScanlator,

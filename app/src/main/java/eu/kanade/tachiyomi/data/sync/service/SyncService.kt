@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourceCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
+import eu.kanade.tachiyomi.data.sync.deletionGateSeconds
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
@@ -190,7 +191,14 @@ abstract class SyncService(
             "Starting merge. Local list size: ${localMangaListSafe.size}, Remote list size: ${remoteMangaListSafe.size}"
         }
 
-        val lastSyncTime = syncPreferences.lastSyncTimestamp.get().milliseconds.inWholeSeconds
+        // SY -->
+        // A wrong clock must not turn one-sided additions into deletions; see SyncClock.
+        val lastSyncTime = deletionGateSeconds(
+            lastSyncSeconds = syncPreferences.lastSyncTimestamp.get().milliseconds.inWholeSeconds,
+            nowSeconds = kotlin.time.Clock.System.now().epochSeconds,
+            remoteNewestModifiedSeconds = remoteMangaListSafe.maxOfOrNull { it.lastModifiedAt } ?: 0,
+        )
+        // SY <--
         val syncOptions = syncPreferences.getSyncSettings()
 
         val mergedList = (localMangaMap.keys + remoteMangaMap.keys).distinct().mapNotNull { compositeKey ->

@@ -26,6 +26,16 @@ class MangaDexAuthInterceptor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
+        // The bearer token only belongs to the MangaDex API. Covers (uploads.mangadex.org) and
+        // at-home page hosts are third parties; never send or forward credentials to them.
+        if (originalRequest.url.host != API_HOST) {
+            val stripped = originalRequest.newBuilder()
+                .removeHeader("Authorization")
+                .removeHeader("Cookie")
+                .build()
+            return chain.proceed(stripped)
+        }
+
         if (token.isNullOrEmpty()) {
             return chain.proceed(originalRequest)
         }
@@ -77,6 +87,10 @@ class MangaDexAuthInterceptor(
         token = oauth?.accessToken
         this.oauth = oauth
         MdUtil.saveOAuth(trackPreferences, mdList, oauth)
+    }
+
+    companion object {
+        private const val API_HOST = "api.mangadex.org"
     }
 
     private fun refreshToken(chain: Interceptor.Chain): MALOAuth? {

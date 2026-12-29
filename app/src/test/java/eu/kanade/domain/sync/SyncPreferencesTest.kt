@@ -131,4 +131,13 @@ class SyncPreferencesTest {
         prefs.resetSyncedItems()
         assertEquals(null, prefs.syncedSettings())
     }
+
+    @Test
+    fun `private settings are not synced until the user opts in`() {
+        val prefs = syncPreferences(syncService = 1)
+        assertEquals(false, prefs.getSyncSettings().privateSettings)
+
+        prefs.setSyncSettings(prefs.getSyncSettings().copy(privateSettings = true))
+        assertEquals(true, prefs.getSyncSettings().privateSettings)
+    }
 }

@@ -152,7 +152,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     @Inject private lateinit var widgetManager: WidgetManager
 
-    @Inject private lateinit var migrations: Set<Migration>
+    // Lazy: resolving every migration builds SourceManager/ExtensionManager/TrackerManager/DB;
+    // a normal cold start runs no migration and must not pay for that graph.
+    @Inject private lateinit var migrations: Lazy<Set<Migration>>
 
     // SY -->
     @Inject private lateinit var syncPreferences: SyncPreferences
@@ -328,21 +330,32 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         } else {
             null
         }
+        // Only an install, an upgrade, or a pre-tracking install (no applied
+        // set yet, so seeding still has to happen) runs migrations;
+        // resolving the set on every cold start would construct the whole
+        // graph it pulls in for nothing (P7-702).
+        val migrationsToRun = if (
+            oldVersion == 0 || oldVersion < BuildConfig.VERSION_CODE || appliedVersions == null
+        ) {
+            migrations.value.toList()
+        } else {
+            emptyList()
+        }
         // SY <--
         logcat {
-            "Migration from $oldVersion to ${BuildConfig.VERSION_CODE} with ${migrations.size} migration(s)"
+            "Migration from $oldVersion to ${BuildConfig.VERSION_CODE} with ${migrationsToRun.size} migration(s)"
         }
         Migrator.initialize(
             old = oldVersion,
             new = BuildConfig.VERSION_CODE,
-            migrations = migrations.toList(),
+            migrations = migrationsToRun,
             onMigrationComplete = {
                 logcat { "Updating last version to ${BuildConfig.VERSION_CODE}" }
                 preference.set(BuildConfig.VERSION_CODE)
                 // SY --> persist the applied set only on success (S1-01)
                 appliedPreference.set(
                     MigrationSelection.appliedAfter(
-                        migrations.toList(),
+                        migrationsToRun,
                         oldVersion,
                         BuildConfig.VERSION_CODE,
                         appliedVersions,

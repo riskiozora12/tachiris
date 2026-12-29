@@ -192,6 +192,14 @@ class AndroidSourceManager(
         }
     }
 
+    // SY -->
+    override fun getOrStubCached(sourceKey: Long): Source {
+        return sourcesMapFlow.value?.get(sourceKey)
+            ?: stubSourcesMap[sourceKey]
+            ?: StubSource(id = sourceKey, language = "", name = "")
+    }
+    // SY <--
+
     override suspend fun getAll(): List<Source> {
         return sourcesMap().values.toList()
     }

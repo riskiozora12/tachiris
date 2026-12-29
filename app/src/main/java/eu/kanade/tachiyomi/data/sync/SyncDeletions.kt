@@ -12,6 +12,7 @@ import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.model.MangaTombstoneKey
 import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.domain.source.repository.SourceCategoryRepository
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
@@ -87,16 +88,21 @@ private class TombstoneSection(
     val delete: suspend () -> Int,
 )
 
-internal suspend fun applyDeletions(plan: DeletionPlan, library: LocalLibrary, options: SyncSettings) {
+internal suspend fun applyDeletions(
+    plan: DeletionPlan,
+    library: LocalLibrary,
+    options: SyncSettings,
+    nowSeconds: Long = Clock.System.now().epochSeconds,
+) {
     val sections = listOf(
         TombstoneSection(TOMBSTONE_MANGA, options.libraryEntries, plan.manga.isNotEmpty()) {
-            library.deleteManga(plan.manga)
+            library.deleteManga(plan.manga, nowSeconds)
         },
         TombstoneSection(TOMBSTONE_CHAPTER, options.chapters, plan.chapters.isNotEmpty()) {
-            library.deleteChapters(plan.chapters)
+            library.deleteChapters(plan.chapters, nowSeconds)
         },
         TombstoneSection(TOMBSTONE_HISTORY, options.history, plan.history.isNotEmpty()) {
-            library.deleteHistory(plan.history)
+            library.deleteHistory(plan.history, nowSeconds)
         },
         TombstoneSection(TOMBSTONE_CATEGORY, options.categories, plan.categories.isNotEmpty()) {
             library.deleteCategories(plan.categories)
@@ -121,26 +127,31 @@ internal suspend fun applyDeletions(plan: DeletionPlan, library: LocalLibrary, o
     }
 }
 
-private suspend fun LocalLibrary.deleteManga(tombstones: List<MangaTombstone>): Int =
+private suspend fun LocalLibrary.deleteManga(tombstones: List<MangaTombstone>, nowSeconds: Long): Int =
     tombstones.count { tombstone ->
-        val actionTimeSeconds = tombstone.actionTimeSeconds ?: return@count false
+        val actionTimeSeconds = tombstone.actionTimeSeconds
+            ?.let { clampTombstoneActionTime(it, nowSeconds) } ?: return@count false
         val local = manga.getMangaByUrlAndSourceId(tombstone.manga.url, tombstone.manga.sourceId)
         if (local == null || local.lastModifiedAt.isNotOlderThan(actionTimeSeconds)) return@count false
         manga.deleteManga(local.id)
         true
     }
 
-private suspend fun LocalLibrary.deleteChapters(tombstones: List<ChapterTombstone>): Int {
+private suspend fun LocalLibrary.deleteChapters(tombstones: List<ChapterTombstone>, nowSeconds: Long): Int {
     val chapterIds = tombstones.mapNotNull { tombstone ->
-        localChapter(tombstone.chapter)?.takeUnless { it.lastModifiedAt.isNotOlderThan(tombstone.actionTimeSeconds) }?.id
+        val actionTimeSeconds = tombstone.actionTimeSeconds?.let { clampTombstoneActionTime(it, nowSeconds) }
+        localChapter(tombstone.chapter)?.takeUnless { it.lastModifiedAt.isNotOlderThan(actionTimeSeconds) }?.id
     }
     if (chapterIds.isNotEmpty()) chapters.removeChaptersWithIds(chapterIds)
     return chapterIds.size
 }
 
-private suspend fun LocalLibrary.deleteHistory(tombstones: List<ChapterTombstone>): Int {
+private suspend fun LocalLibrary.deleteHistory(tombstones: List<ChapterTombstone>, nowSeconds: Long): Int {
     val chapterIdsByActionTime = tombstones
-        .mapNotNull { tombstone -> localChapter(tombstone.chapter)?.let { it.id to tombstone.actionTimeSeconds } }
+        .mapNotNull { tombstone ->
+            val actionTimeSeconds = tombstone.actionTimeSeconds?.let { clampTombstoneActionTime(it, nowSeconds) }
+            localChapter(tombstone.chapter)?.let { it.id to actionTimeSeconds }
+        }
         .groupBy({ (_, actionTimeSeconds) -> actionTimeSeconds }, { (chapterId, _) -> chapterId })
     chapterIdsByActionTime.forEach { (actionTimeSeconds, chapterIds) ->
         history.deleteHistory(chapterIds, actionTimeSeconds)

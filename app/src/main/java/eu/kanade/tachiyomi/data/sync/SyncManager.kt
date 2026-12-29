@@ -127,13 +127,20 @@ class SyncManager(
         }
 
         // Whether to upload the whole library or only what changed since the last successful sync (SyncYomi v2).
-        val full = try {
+        var full = try {
             syncService?.needsFullSync() ?: true
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e) { "Failed to probe sync server" }
             notifier.showSyncError(e.message)
             return outcomeOf(e)
+        }
+
+        // A delta window starting in the future (clock jumped back) would skip every edit
+        // until the clock catches up; carry the whole library instead.
+        if (!full && deltaStartIsInFuture(syncPreferences.lastPushedAt.get(), syncStart)) {
+            logcat(LogPriority.WARN) { "Last pushed time is in the future; forcing a full sync" }
+            full = true
         }
 
         val itemsMode = syncPreferences.syncsItems()

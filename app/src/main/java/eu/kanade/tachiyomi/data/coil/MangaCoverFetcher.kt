@@ -14,6 +14,9 @@ import coil3.request.Options
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.network.withoutCredentials
+import eu.kanade.tachiyomi.network.withoutCredentialsUnlessSameSite
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.all.MergedSource
 import exh.source.MERGED_SOURCE_ID
@@ -199,7 +202,17 @@ class MangaCoverFetcher(
 
             val sourceHeaders = source?.headers
             if (sourceHeaders != null) {
-                headers(sourceHeaders)
+                // SY -->
+                // Covers usually live on a CDN; session credentials stay on the source's site.
+                val imageUrl = url!!.toHttpUrlOrNull()
+                headers(
+                    if (imageUrl != null) {
+                        sourceHeaders.withoutCredentialsUnlessSameSite(imageUrl, source.baseUrl)
+                    } else {
+                        sourceHeaders.withoutCredentials()
+                    },
+                )
+                // SY <--
             }
         }
 

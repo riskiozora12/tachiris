@@ -134,15 +134,23 @@ class SyncYomiSyncService(
             syncData
         }
 
-        val success = pushSyncData(finalSyncData, etag)
+        val pushCode = pushSyncData(finalSyncData, etag)
 
-        if (success) {
+        if (pushCode in 200..299) {
             reportSyncEvent(SyncEventStatus.SYNC_SUCCESS)
-        } else {
-            reportSyncEvent(SyncEventStatus.SYNC_FAILED, "Failed to push sync data")
+            return SyncResult(finalSyncData.backup, changed = remoteData != null, protocolV2 = false)
         }
 
-        return SyncResult(finalSyncData.backup, changed = remoteData != null, protocolV2 = false)
+        // A failed push (412: another device synced first, or any HTTP error) must not settle:
+        // applying the merge locally and advancing the sync state would make the next sync
+        // read the other device's additions as deleted here and erase them permanently.
+        reportSyncEvent(SyncEventStatus.SYNC_FAILED, "Failed to push sync data")
+        return SyncResult(
+            backup = null,
+            changed = false,
+            protocolV2 = false,
+            failure = SyncYomiException("Failed to push sync data", pushCode),
+        )
     }
 
     /**
@@ -251,11 +259,9 @@ class SyncYomiSyncService(
         }
     }
 
-    /**
-     * Return true if update success
-     */
-    private suspend fun pushSyncData(syncData: SyncData, eTag: String): Boolean {
-        val backup = syncData.backup ?: return true
+    /** Returns the HTTP status of the push; 200 when there was nothing to push. */
+    private suspend fun pushSyncData(syncData: SyncData, eTag: String): Int {
+        val backup = syncData.backup ?: return HttpStatus.SC_OK
 
         val body = BackupRequestBody(backup, protoBuf, gzip = true)
         if (body.metaBytes.isEmpty() && backup.backupManga.isEmpty()) {
@@ -269,15 +275,15 @@ class SyncYomiSyncService(
                 .takeIf { it?.isNotEmpty() == true } ?: throw SyncYomiException("Missing ETag")
             syncPreferences.lastSyncEtag.set(newETag)
             logcat(LogPriority.DEBUG) { "SyncYomi sync completed" }
-            return true
+            return response.code
         } else if (response.code == HttpStatus.SC_PRECONDITION_FAILED) {
             // other clients updated remote data, will try next time
             logcat(LogPriority.DEBUG) { "SyncYomi sync failed with 412" }
-            return false
+            return response.code
         } else {
             logcat(LogPriority.ERROR) { "SyncError: ${response.text()}" }
             notifier.showSyncError("Failed to upload sync data: ${response.preview()}")
-            return false
+            return response.code
         }
     }
 

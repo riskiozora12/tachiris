@@ -46,7 +46,7 @@ LIMIT 1;
 
 selectMergeReadStates:
 SELECT
-    CAST((CASE WHEN C.remote_number IS NULL OR C.remote_number IN ('', 'nan') THEN -1 ELSE CAST(C.remote_number AS REAL) END) AS REAL) AS chapter_number,
+    CAST((CASE WHEN C.remote_number IS NULL OR C.remote_number IN ('', 'nan') THEN -1 WHEN C.remote_number GLOB '*[a-i]' AND C.remote_number NOT LIKE '%.%' THEN CAST(C.remote_number AS REAL) + (unicode(substr(C.remote_number, -1)) - 96) / 10.0 ELSE CAST(C.remote_number AS REAL) END) AS REAL) AS chapter_number,
     MAX(H.read_at) AS read_at
 FROM chapter AS C
 JOIN merged_entry AS ME
@@ -55,7 +55,7 @@ LEFT JOIN history AS H
 ON H.chapter_id = C.id
 WHERE ME.merge_id = :mergeId
 AND C.user_read = 1
-AND (CASE WHEN C.remote_number IS NULL OR C.remote_number IN ('', 'nan') THEN -1 ELSE CAST(C.remote_number AS REAL) END) >= 0
+AND (CASE WHEN C.remote_number IS NULL OR C.remote_number IN ('', 'nan') THEN -1 WHEN C.remote_number GLOB '*[a-i]' AND C.remote_number NOT LIKE '%.%' THEN CAST(C.remote_number AS REAL) + (unicode(substr(C.remote_number, -1)) - 96) / 10.0 ELSE CAST(C.remote_number AS REAL) END) >= 0
 GROUP BY chapter_number;
 
 -- Carries the read time of a read duplicate over to an unread chapter of the same number.
@@ -67,7 +67,7 @@ GROUP BY chapter_number;
 inheritMergeReadStateHistory:
 WITH readnums AS MATERIALIZED (
     SELECT
-        (CASE WHEN C2.remote_number IS NULL OR C2.remote_number IN ('', 'nan') THEN -1 ELSE CAST(C2.remote_number AS REAL) END) AS chapter_number_value,
+        (CASE WHEN C2.remote_number IS NULL OR C2.remote_number IN ('', 'nan') THEN -1 WHEN C2.remote_number GLOB '*[a-i]' AND C2.remote_number NOT LIKE '%.%' THEN CAST(C2.remote_number AS REAL) + (unicode(substr(C2.remote_number, -1)) - 96) / 10.0 ELSE CAST(C2.remote_number AS REAL) END) AS chapter_number_value,
         C2.manga_id AS manga_id,
         MAX(H.read_at) AS read_at
     FROM chapter AS C2
@@ -77,7 +77,7 @@ WITH readnums AS MATERIALIZED (
     ON H.chapter_id = C2.id
     WHERE ME2.merge_id = :mergeId
     AND C2.user_read = 1
-    AND (CASE WHEN C2.remote_number IS NULL OR C2.remote_number IN ('', 'nan') THEN -1 ELSE CAST(C2.remote_number AS REAL) END) >= 0
+    AND (CASE WHEN C2.remote_number IS NULL OR C2.remote_number IN ('', 'nan') THEN -1 WHEN C2.remote_number GLOB '*[a-i]' AND C2.remote_number NOT LIKE '%.%' THEN CAST(C2.remote_number AS REAL) + (unicode(substr(C2.remote_number, -1)) - 96) / 10.0 ELSE CAST(C2.remote_number AS REAL) END) >= 0
     AND H.read_at IS NOT NULL
     GROUP BY chapter_number_value, C2.manga_id
 )
@@ -87,11 +87,11 @@ FROM chapter AS C
 JOIN merged_entry AS ME
 ON ME.manga_id = C.manga_id
 JOIN readnums AS R
-ON R.chapter_number_value = (CASE WHEN C.remote_number IS NULL OR C.remote_number IN ('', 'nan') THEN -1 ELSE CAST(C.remote_number AS REAL) END)
+ON R.chapter_number_value = (CASE WHEN C.remote_number IS NULL OR C.remote_number IN ('', 'nan') THEN -1 WHEN C.remote_number GLOB '*[a-i]' AND C.remote_number NOT LIKE '%.%' THEN CAST(C.remote_number AS REAL) + (unicode(substr(C.remote_number, -1)) - 96) / 10.0 ELSE CAST(C.remote_number AS REAL) END)
 AND R.manga_id != C.manga_id
 WHERE ME.merge_id = :mergeId
 AND C.user_read = 0
-AND (CASE WHEN C.remote_number IS NULL OR C.remote_number IN ('', 'nan') THEN -1 ELSE CAST(C.remote_number AS REAL) END) >= 0
+AND (CASE WHEN C.remote_number IS NULL OR C.remote_number IN ('', 'nan') THEN -1 WHEN C.remote_number GLOB '*[a-i]' AND C.remote_number NOT LIKE '%.%' THEN CAST(C.remote_number AS REAL) + (unicode(substr(C.remote_number, -1)) - 96) / 10.0 ELSE CAST(C.remote_number AS REAL) END) >= 0
 GROUP BY C.manga_id, C.id
 ON CONFLICT(chapter_id) DO UPDATE SET
     read_at = excluded.read_at,
@@ -102,25 +102,25 @@ ON CONFLICT(chapter_id) DO UPDATE SET
 inheritMergeReadStateMark:
 WITH readnums AS MATERIALIZED (
     SELECT
-        (CASE WHEN C2.remote_number IS NULL OR C2.remote_number IN ('', 'nan') THEN -1 ELSE CAST(C2.remote_number AS REAL) END) AS chapter_number_value,
+        (CASE WHEN C2.remote_number IS NULL OR C2.remote_number IN ('', 'nan') THEN -1 WHEN C2.remote_number GLOB '*[a-i]' AND C2.remote_number NOT LIKE '%.%' THEN CAST(C2.remote_number AS REAL) + (unicode(substr(C2.remote_number, -1)) - 96) / 10.0 ELSE CAST(C2.remote_number AS REAL) END) AS chapter_number_value,
         C2.manga_id AS manga_id
     FROM chapter AS C2
     JOIN merged_entry AS ME2
     ON ME2.manga_id = C2.manga_id
     WHERE ME2.merge_id = :mergeId
     AND C2.user_read = 1
-    AND (CASE WHEN C2.remote_number IS NULL OR C2.remote_number IN ('', 'nan') THEN -1 ELSE CAST(C2.remote_number AS REAL) END) >= 0
+    AND (CASE WHEN C2.remote_number IS NULL OR C2.remote_number IN ('', 'nan') THEN -1 WHEN C2.remote_number GLOB '*[a-i]' AND C2.remote_number NOT LIKE '%.%' THEN CAST(C2.remote_number AS REAL) + (unicode(substr(C2.remote_number, -1)) - 96) / 10.0 ELSE CAST(C2.remote_number AS REAL) END) >= 0
     GROUP BY chapter_number_value, C2.manga_id
 )
 UPDATE chapter
 SET user_read = 1
 WHERE manga_id IN (SELECT manga_id FROM merged_entry WHERE merge_id = :mergeId)
 AND user_read = 0
-AND (CASE WHEN chapter.remote_number IS NULL OR chapter.remote_number IN ('', 'nan') THEN -1 ELSE CAST(chapter.remote_number AS REAL) END) >= 0
+AND (CASE WHEN chapter.remote_number IS NULL OR chapter.remote_number IN ('', 'nan') THEN -1 WHEN chapter.remote_number GLOB '*[a-i]' AND chapter.remote_number NOT LIKE '%.%' THEN CAST(chapter.remote_number AS REAL) + (unicode(substr(chapter.remote_number, -1)) - 96) / 10.0 ELSE CAST(chapter.remote_number AS REAL) END) >= 0
 AND EXISTS (
     SELECT 1
     FROM readnums AS R
-    WHERE R.chapter_number_value = (CASE WHEN chapter.remote_number IS NULL OR chapter.remote_number IN ('', 'nan') THEN -1 ELSE CAST(chapter.remote_number AS REAL) END)
+    WHERE R.chapter_number_value = (CASE WHEN chapter.remote_number IS NULL OR chapter.remote_number IN ('', 'nan') THEN -1 WHEN chapter.remote_number GLOB '*[a-i]' AND chapter.remote_number NOT LIKE '%.%' THEN CAST(chapter.remote_number AS REAL) + (unicode(substr(chapter.remote_number, -1)) - 96) / 10.0 ELSE CAST(chapter.remote_number AS REAL) END)
     AND R.manga_id != chapter.manga_id
 );
 

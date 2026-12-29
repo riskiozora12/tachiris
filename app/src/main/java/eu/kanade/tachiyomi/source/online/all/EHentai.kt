@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.asObservableSuccess
 import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.network.awaitSuccess
+import eu.kanade.tachiyomi.network.isHostInDomains
 import eu.kanade.tachiyomi.network.newCachelessCallWithProgress
 import eu.kanade.tachiyomi.source.PagePreviewInfo
 import eu.kanade.tachiyomi.source.PagePreviewPage
@@ -904,14 +905,16 @@ class EHentai(
         network.client.newBuilder()
             .cookieJar(CookieJar.NO_COOKIES)
             .addInterceptor { chain ->
-                val newReq = chain
-                    .request()
-                    .newBuilder()
-                    .removeHeader("Cookie")
-                    .addHeader("Cookie", cookiesHeader())
-                    .build()
-
-                chain.proceed(newReq)
+                // SY -->
+                // The session cookie only goes to E-Hentai/ExHentai hosts. Image and thumbnail
+                // hosts (ehgt.org, hath nodes) are third parties and must never receive it.
+                val request = chain.request()
+                val builder = request.newBuilder().removeHeader("Cookie")
+                if (request.url.host.isHostInDomains(COOKIE_DOMAINS)) {
+                    builder.addHeader("Cookie", cookiesHeader())
+                }
+                chain.proceed(builder.build())
+                // SY <--
             }
             .addInterceptor(ThumbnailPreviewInterceptor())
             .build()
@@ -1379,6 +1382,7 @@ class EHentai(
         private const val REVERSE_PARAM = "TEH_REVERSE"
         private val PAGE_COUNT_REGEX = "[0-9]*".toRegex()
         private val RATING_REGEX = "([0-9]*)px".toRegex()
+        private val COOKIE_DOMAINS = listOf("e-hentai.org", "exhentai.org")
         private const val THUMB_DOMAIN = "ehgt.org"
         private const val BLANK_THUMB = "blank.gif"
         private const val BLANK_PREVIEW_THUMB = "https://$THUMB_DOMAIN/g/$BLANK_THUMB"

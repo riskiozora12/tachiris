@@ -100,7 +100,7 @@ class LibraryQuery(
                 SELECT
                     chapter.id,
                     chapter.manga_id,
-                    (CASE WHEN chapter.remote_number IS NULL OR chapter.remote_number IN ('', 'nan') THEN -1 ELSE CAST(chapter.remote_number AS REAL) END) AS remote_chapter_number,
+                    (CASE WHEN chapter.remote_number IS NULL OR chapter.remote_number IN ('', 'nan') THEN -1 WHEN chapter.remote_number GLOB '*[a-i]' AND chapter.remote_number NOT LIKE '%.%' THEN CAST(chapter.remote_number AS REAL) + (unicode(substr(chapter.remote_number, -1)) - 96) / 10.0 ELSE CAST(chapter.remote_number AS REAL) END) AS remote_chapter_number,
                     chapter.remote_date_upload,
                     chapter.state_date_fetch,
                     chapter.user_read,
@@ -121,7 +121,7 @@ class LibraryQuery(
                     THEN EXISTS (
                         SELECT 1
                         FROM json_each(iif(json_array_length(chapter.remote_scanlators) = 0, '[""]', chapter.remote_scanlators)) S
-                        WHERE S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = chapter.manga_id)
+                        WHERE S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = ME.merge_id)
                     )
                     ELSE 1 END
             )
@@ -202,7 +202,7 @@ class LibraryQuery(
                         THEN EXISTS (
                             SELECT 1
                             FROM json_each(iif(json_array_length(chapter.remote_scanlators) = 0, '[""]', chapter.remote_scanlators)) S
-                            WHERE S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = chapter.manga_id)
+                            WHERE S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = M.id)
                         )
                         ELSE 1 END
                 ) AS lastRead,
