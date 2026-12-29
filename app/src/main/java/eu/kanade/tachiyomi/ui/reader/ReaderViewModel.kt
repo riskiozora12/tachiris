@@ -1421,7 +1421,8 @@ class ReaderViewModel(
                         consent.await()
                     },
                     // SY <--
-                )
+                    )
+                }
                 mutableState.update {
                     it.copy(
                         ocrState = OcrState.Done(

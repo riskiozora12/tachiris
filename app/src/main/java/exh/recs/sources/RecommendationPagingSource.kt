@@ -133,15 +133,15 @@ abstract class TrackerRecommendationPagingSource(
 /** Related titles supplied by the source itself via SMangaUpdate.related. */
 class SourceRelatedPagingSource(
     manga: Manga,
-    private val source: Source,
+    private val relatedSource: Source,
     networkToLocalManga: NetworkToLocalManga,
 ) : RecommendationPagingSource(manga, null, networkToLocalManga) {
-    override val name: String get() = source.name
-    override val associatedSourceId: Long get() = source.id
+    override val name: String get() = relatedSource.name
+    override val associatedSourceId: Long get() = relatedSource.id
 
     override suspend fun requestNextPage(source: Source?, currentPage: Int): MangasPage {
         if (currentPage > 1) return MangasPage(emptyList(), false)
-        val related = this.source
+        val related = relatedSource
             .getMangaUpdate(manga.toSManga(), emptyList(), fetchDetails = false, fetchChapters = false)
             .related?.invoke().orEmpty()
         return MangasPage(related, false)

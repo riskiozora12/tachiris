@@ -400,7 +400,7 @@ fun CustomWallpaperPhotoWidget(uiPreferences: UiPreferences) {
                 Text(
                     text = stringResource(SYMR.strings.wallpaper_photo_summary),
                     style = MaterialTheme.typography.bodySmall,
-                    color = theme.textSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Switch(

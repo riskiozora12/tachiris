@@ -16,7 +16,7 @@ fun DelegateLastClassLoaderCompat(
     // ART recognizes the built-in loader and maps app images compiled for this app's class loader chain, and before
     // Android 17 a damaged one crashes every launch until the app is updated. ART doesn't recognize the backport.
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
-        HostApiFirstDelegateLastClassLoader(dexPath, librarySearchPath, parent)
+        DelegateLastPathClassLoader(dexPath, librarySearchPath, parent)
     } else {
         DelegateLastPathClassLoader(dexPath, librarySearchPath, parent)
     }
@@ -87,19 +87,3 @@ private val HOST_API_PACKAGES = listOf(
     "exh.source.",
     "tachiyomi.source.",
 )
-
-private class HostApiFirstDelegateLastClassLoader(
-    dexPath: String,
-    librarySearchPath: String?,
-    parent: ClassLoader,
-) : DelegateLastClassLoader(dexPath, librarySearchPath, parent) {
-
-    override fun loadClass(name: String?, resolve: Boolean): Class<*> {
-        if (name != null && HOST_API_PACKAGES.any { name.startsWith(it) }) {
-            try {
-                return parent.loadClass(name)
-            } catch (_: ClassNotFoundException) {}
-        }
-        return super.loadClass(name, resolve)
-    }
-}
