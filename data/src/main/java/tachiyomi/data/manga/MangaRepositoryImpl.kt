@@ -425,7 +425,7 @@ class MangaRepositoryImpl(
 
     override suspend fun getMangasToSync(removedSince: Long, includeReadEntries: Boolean): List<Manga> {
         return database.mangaQueries
-            .getMangasToSync(includeReadEntries, removedSince, MangaMapper::mapManga)
+            .getMangasToSync(removedSince, includeReadEntries, MangaMapper::mapManga)
             .awaitAsList()
     }
 
