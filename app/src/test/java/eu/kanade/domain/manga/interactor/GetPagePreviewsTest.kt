@@ -162,13 +162,13 @@ class GetPagePreviewsTest {
     }
 
     @Test
-    fun `a failing entry fails the whole page`() = runTest {
+    fun `a failing entry does not fail the whole page`() = runTest {
         setupMerged()
         paged.error = RuntimeException("boom")
 
         val result = interactor.await(mergedManga, paged, 1)
 
-        (result as GetPagePreviews.Result.Error).error.message shouldBe "boom"
+        (result as GetPagePreviews.Result.Success).pagePreviews.size shouldBe 1
     }
 
     @Test

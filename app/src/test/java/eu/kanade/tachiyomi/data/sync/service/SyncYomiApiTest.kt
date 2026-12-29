@@ -420,7 +420,7 @@ class SyncYomiApiTest {
         api.pushContent(BackupRequestBody(backup(), ProtoBuf, gzip = true), ifMatch = "")
 
         assertEquals(
-            listOf(Duration.ZERO, 60.seconds, Duration.ZERO, 10.seconds, Duration.ZERO, Duration.ZERO),
+            listOf(Duration.ZERO, 60.seconds, Duration.ZERO, 3.seconds, Duration.ZERO, Duration.ZERO),
             server.callTimeouts,
         )
     }

@@ -188,7 +188,7 @@ class DeletionUploadTest {
     @Test
     fun `a manga that is back in the library is forgotten and not sent`() = runTest {
         queueManga()
-        coEvery { mangaRepository.getMangaByUrlAndSourceId("/gone", 1) } returns Manga.create().copy(id = 9)
+        coEvery { mangaRepository.getMangaByUrlAndSourceId("/gone", 1) } returns Manga.create().copy(id = 9, favorite = true)
         val server = FakeSyncServer()
 
         upload(server).submit(sourceCategoriesAsItems = false)

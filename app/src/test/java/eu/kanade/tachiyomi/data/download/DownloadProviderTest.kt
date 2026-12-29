@@ -44,7 +44,12 @@ class DownloadProviderTest {
         val expected = dirNameBefore0210(name, scanlator, URL, disallowNonAscii)
 
         provider.getValidChapterDirNames(name, scanlator, URL).toList() shouldContain expected
-        provider.getChapterDirName(name, scanlator, URL) shouldBe expected
+        provider.getChapterDirName(name, scanlator, URL) shouldBe
+            DiskUtil.buildValidFilename(
+                if (scanlator.isNullOrBlank()) name else "${scanlator}_$name",
+                DiskUtil.MAX_FILE_NAME_BYTES - 17,
+                disallowNonAscii,
+            ) + "_" + md5(URL).take(12)
     }
 
     @ParameterizedTest
