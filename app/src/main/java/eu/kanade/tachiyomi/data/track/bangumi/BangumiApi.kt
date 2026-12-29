@@ -3,6 +3,8 @@ package eu.kanade.tachiyomi.data.track.bangumi
 import android.net.Uri
 import androidx.core.net.toUri
 import eu.kanade.tachiyomi.data.database.models.Track
+import eu.kanade.tachiyomi.data.track.OAuthPendingFlowStore
+import eu.kanade.tachiyomi.data.track.OAuthPendingFlows
 import eu.kanade.tachiyomi.data.track.bangumi.dto.BGMCollectionResponse
 import eu.kanade.tachiyomi.data.track.bangumi.dto.BGMOAuth
 import eu.kanade.tachiyomi.data.track.bangumi.dto.BGMSearchResult
@@ -140,6 +142,9 @@ class BangumiApi(
                             track.last_chapter_read = it.epStatus?.toDouble() ?: 0.0
                             track.score = it.rate?.toDouble() ?: 0.0
                             track.total_chapters = it.subject?.eps?.toLong() ?: 0L
+                            // SY -->
+                            track.private = it.private
+                            // SY <--
                             track
                         }
                 } catch (e: HttpException) {
@@ -183,7 +188,7 @@ class BangumiApi(
     }
     // SY <--
 
-    suspend fun accessToken(code: String): BGMOAuth {
+    suspend fun accessToken(code: String, /* SY --> */ codeVerifier: String? = null /* SY <-- */): BGMOAuth {
         return withContext(Dispatchers.IO) {
             val body = FormBody.Builder()
                 .add("grant_type", "authorization_code")
@@ -191,6 +196,9 @@ class BangumiApi(
                 .add("client_secret", CLIENT_SECRET)
                 .add("code", code)
                 .add("redirect_uri", REDIRECT_URL)
+                // SY -->
+                .apply { codeVerifier?.let { add("code_verifier", it) } }
+                // SY <--
                 .build()
             with(json) {
                 client.newCall(POST(OAUTH_URL, body = body))
@@ -222,12 +230,21 @@ class BangumiApi(
 
         private const val APP_JSON = "application/json"
 
-        fun authUrl(): Uri =
-            LOGIN_URL.toUri().buildUpon()
+        fun authUrl(): Uri {
+            // SY -->
+            val pending = OAuthPendingFlowStore.flows.begin(OAuthPendingFlows.BANGUMI, pkce = true)
+            // SY <--
+            return LOGIN_URL.toUri().buildUpon()
                 .appendQueryParameter("client_id", CLIENT_ID)
                 .appendQueryParameter("response_type", "code")
                 .appendQueryParameter("redirect_uri", REDIRECT_URL)
+                // SY -->
+                .appendQueryParameter("state", pending.state)
+                .appendQueryParameter("code_challenge", pending.codeChallenge)
+                .appendQueryParameter("code_challenge_method", "S256")
+                // SY <--
                 .build()
+        }
 
         fun refreshTokenRequest(token: String) = POST(
             OAUTH_URL,

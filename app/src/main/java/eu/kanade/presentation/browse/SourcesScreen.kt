@@ -117,7 +117,13 @@ fun SourcesScreen(
     when {
         state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
         state.isEmpty -> EmptyScreen(
-            /* SY --> */ MR.strings.source_empty_screen /* SY <-- */,
+            // SY -->
+            if (state.searchQuery.isNullOrBlank()) {
+                MR.strings.source_empty_screen
+            } else {
+                MR.strings.no_results_found
+            },
+            // SY <--
             modifier = Modifier.padding(contentPadding),
         )
         else -> {

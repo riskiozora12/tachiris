@@ -1,0 +1,96 @@
+-- SY -->
+-- User edits (notes, custom info, reader/chapter flags), tracking changes,
+-- category assignments and excluded scanlators now bump the manga version
+-- (and last-modified, which the sync delta filters on). Before this, those
+-- edits kept the old version, so the other device's needsRestore check saw
+-- nothing new and the edit never synced.
+DROP TRIGGER IF EXISTS update_manga_version;
+CREATE TRIGGER update_manga_version AFTER UPDATE ON manga
+BEGIN
+    UPDATE manga SET state_version = state_version + 1
+    WHERE id = new.id AND new.state_is_syncing = 0 AND (
+        new.remote_url IS NOT old.remote_url OR
+        new.remote_description IS NOT old.remote_description OR
+        new.user_favorite_at IS NOT old.user_favorite_at OR
+        new.user_notes IS NOT old.user_notes OR
+        new.user_reader_flags IS NOT old.user_reader_flags OR
+        new.user_chapter_flags IS NOT old.user_chapter_flags OR
+        new.user_title IS NOT old.user_title OR
+        new.user_author IS NOT old.user_author OR
+        new.user_artist IS NOT old.user_artist OR
+        new.user_thumbnail_url IS NOT old.user_thumbnail_url OR
+        new.user_description IS NOT old.user_description OR
+        new.user_genre IS NOT old.user_genre OR
+        new.user_status IS NOT old.user_status
+    );
+END;
+
+DROP TRIGGER IF EXISTS insert_manga_category_update_version;
+CREATE TRIGGER insert_manga_category_update_version AFTER INSERT ON manga_category
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = new.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = new.manga_id) = 0;
+END;
+
+DROP TRIGGER IF EXISTS delete_manga_category_update_version;
+CREATE TRIGGER delete_manga_category_update_version AFTER DELETE ON manga_category
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = old.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = old.manga_id) = 0;
+END;
+
+CREATE TRIGGER IF NOT EXISTS insert_manga_track_update_version AFTER INSERT ON manga_track
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = new.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = new.manga_id) = 0;
+END;
+
+CREATE TRIGGER IF NOT EXISTS update_manga_track_update_version AFTER UPDATE ON manga_track
+WHEN new.remote_id IS NOT old.remote_id OR
+     new.remote_url IS NOT old.remote_url OR
+     new.library_id IS NOT old.library_id OR
+     new.title IS NOT old.title OR
+     new.last_chapter_read IS NOT old.last_chapter_read OR
+     new.total_chapters IS NOT old.total_chapters OR
+     new.status IS NOT old.status OR
+     new.score IS NOT old.score OR
+     new.start_date IS NOT old.start_date OR
+     new.finish_date IS NOT old.finish_date OR
+     new.private IS NOT old.private
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = new.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = new.manga_id) = 0;
+END;
+
+CREATE TRIGGER IF NOT EXISTS delete_manga_track_update_version AFTER DELETE ON manga_track
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = old.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = old.manga_id) = 0;
+END;
+
+CREATE TRIGGER IF NOT EXISTS insert_excluded_scanlator_update_version AFTER INSERT ON excluded_scanlator
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = new.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = new.manga_id) = 0;
+END;
+
+CREATE TRIGGER IF NOT EXISTS delete_excluded_scanlator_update_version AFTER DELETE ON excluded_scanlator
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = old.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = old.manga_id) = 0;
+END;
+-- SY <--

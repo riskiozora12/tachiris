@@ -17,6 +17,7 @@ import tachiyomi.domain.backup.model.RestoredManga
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
+import tachiyomi.domain.track.model.Track
 import kotlin.time.Instant
 
 class RestoreRepositorySyncTest {
@@ -298,6 +299,62 @@ class RestoreRepositorySyncTest {
 
     private suspend fun lastReadAt(): Instant? =
         db.database.historyQueries.getHistoryByMangaId(localManga().id).awaitAsList().single().read_at
+
+    // SY -->
+    @Test
+    fun `a sync restore lands notes from the server`() = runTest {
+        restore(isSync = false, manga(inLibrary = true, version = 3).copy(notes = "local"))
+        restore(isSync = true, manga(inLibrary = true, version = 4).copy(notes = "from server"))
+
+        localManga().notes shouldBe "from server"
+    }
+
+    @Test
+    fun `editing notes bumps the manga version`() = runTest {
+        restore(isSync = false, manga(inLibrary = true, version = 3))
+        val before = localManga().version
+
+        mangaRepository.update(MangaUpdate(localManga().id) { notes = "edited" })
+
+        localManga().version shouldBe before + 1
+    }
+
+    @Test
+    fun `adding and updating tracking bumps the manga version`() = runTest {
+        restore(isSync = false, manga(inLibrary = true, version = 3))
+        val mangaId = localManga().id
+        val trackRepository = TrackRepositoryImpl(db.database)
+        val track = Track(
+            id = -1,
+            mangaId = mangaId,
+            trackerId = 2,
+            remoteId = 10,
+            libraryId = null,
+            title = "m",
+            lastChapterRead = 1.0,
+            totalChapters = 0,
+            status = 1,
+            score = 0.0,
+            startDate = null,
+            finishDate = null,
+            remoteUrl = "",
+            private = false,
+        )
+
+        trackRepository.upsert(track)
+        localManga().version shouldBe 4
+
+        trackRepository.upsert(track.copy(lastChapterRead = 2.0))
+        localManga().version shouldBe 5
+
+        // Rewriting the same tracking values is not an edit.
+        trackRepository.upsert(track.copy(lastChapterRead = 2.0))
+        localManga().version shouldBe 5
+
+        trackRepository.delete(mangaId, 2)
+        localManga().version shouldBe 6
+    }
+    // SY <--
 
     private suspend fun restore(isSync: Boolean, manga: Manga, vararg chapters: Chapter) {
         val entry = RestoredManga(

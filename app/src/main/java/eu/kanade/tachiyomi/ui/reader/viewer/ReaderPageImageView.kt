@@ -90,6 +90,17 @@ open class ReaderPageImageView @JvmOverloads constructor(
 
     private var stripRequest: Disposable? = null
 
+    // SY -->
+    // The animated request used to be fire-and-forget: no Disposable, no
+    // size (Coil decoded at ORIGINAL), recycle() could neither cancel it
+    // nor stop the Animatable, and a late result could land on a holder
+    // already rebound to another page (G4-02). Track it like stripRequest,
+    // with a generation counter so stale results are dropped even if the
+    // decoder ignores cancellation.
+    private var animatedRequest: Disposable? = null
+    private var animatedGeneration = 0
+    // SY <--
+
     private var config: Config? = null
 
     var onImageLoaded: (() -> Unit)? = null
@@ -227,15 +238,49 @@ open class ReaderPageImageView @JvmOverloads constructor(
     fun recycle() {
         stripRequest?.dispose()
         stripRequest = null
+        // SY --> cancel the animated decode and stop playback (G4-02)
+        animatedGeneration++
+        animatedRequest?.dispose()
+        animatedRequest = null
+        // SY <--
         pageView?.let {
             when (it) {
                 is SubsamplingScaleImageView -> it.recycle()
-                is AppCompatImageView -> it.dispose()
+                is AppCompatImageView -> {
+                    // SY --> stop the animation, not just Coil's request (G4-02)
+                    (it.drawable as? Animatable)?.stop()
+                    it.setImageDrawable(null)
+                    // SY <--
+                    it.dispose()
+                }
                 is WebtoonStripImageView -> it.recycle()
             }
             it.isVisible = false
         }
     }
+
+    // SY -->
+    /** Cleans up the outgoing page view before another kind replaces it. */
+    private fun disposePageView() {
+        animatedGeneration++
+        animatedRequest?.dispose()
+        animatedRequest = null
+        stripRequest?.dispose()
+        stripRequest = null
+        when (val old = pageView) {
+            is SubsamplingScaleImageView -> old.recycle()
+            is AppCompatImageView -> {
+                (old.drawable as? Animatable)?.stop()
+                old.setImageDrawable(null)
+                old.dispose()
+            }
+            is WebtoonStripImageView -> old.recycle()
+            else -> {}
+        }
+        removeView(pageView)
+        pageView = null
+    }
+    // SY <--
 
     /**
      * Check if the image can be panned to the left
@@ -293,7 +338,8 @@ open class ReaderPageImageView @JvmOverloads constructor(
 
     private fun prepareNonAnimatedImageView() {
         if (pageView is SubsamplingScaleImageView) return
-        removeView(pageView)
+        // SY --> dispose the old view, don't just detach it (G4-02)
+        disposePageView()
 
         pageView = SubsamplingScaleImageView(context).apply {
             setDoubleTapZoomStyle(SubsamplingScaleImageView.ZOOM_FOCUS_CENTER)
@@ -368,7 +414,8 @@ open class ReaderPageImageView @JvmOverloads constructor(
 
     private fun prepareStripImageView() {
         if (pageView is WebtoonStripImageView) return
-        removeView(pageView)
+        // SY --> dispose the old view, don't just detach it (G4-02)
+        disposePageView()
 
         pageView = WebtoonStripImageView(context)
         addView(pageView, MATCH_PARENT, WRAP_CONTENT)
@@ -417,7 +464,8 @@ open class ReaderPageImageView @JvmOverloads constructor(
 
     private fun prepareAnimatedImageView() {
         if (pageView is AppCompatImageView) return
-        removeView(pageView)
+        // SY --> dispose the old view, don't just detach it (G4-02)
+        disposePageView()
 
         pageView = if (isWebtoon) {
             AppCompatImageView(context)
@@ -463,13 +511,23 @@ open class ReaderPageImageView @JvmOverloads constructor(
             setZoomTransitionDuration(config.zoomDuration.getSystemScaledDuration())
         }
 
-        val request = ImageRequest.Builder(context)
+        // SY --> Bounded size (was ORIGINAL: a 2000x3000 GIF decoded full
+        // frame), stored Disposable, generation guard against landing on a
+        // rebound holder (G4-02). Same size resolver as the strip path.
+        animatedRequest?.dispose()
+        val generation = ++animatedGeneration
+        val targetView = this
+        animatedRequest = ImageRequest.Builder(context)
             .data(data)
             .memoryCachePolicy(CachePolicy.DISABLED)
             .diskCachePolicy(CachePolicy.DISABLED)
+            .size(ViewSizeResolver(this@ReaderPageImageView))
+            .precision(Precision.INEXACT)
             .target(
                 onSuccess = { result ->
+                    if (generation != animatedGeneration || pageView !== targetView) return@target
                     val drawable = result.asDrawable(context.resources)
+                    (targetView.drawable as? Animatable)?.stop()
                     setImageDrawable(drawable)
                     (drawable as? Animatable)?.start()
                     isVisible = true
@@ -478,12 +536,15 @@ open class ReaderPageImageView @JvmOverloads constructor(
             )
             .listener(
                 onError = { _, result ->
-                    onImageLoadError(result.throwable)
+                    if (generation == animatedGeneration && pageView === targetView) {
+                        onImageLoadError(result.throwable)
+                    }
                 },
             )
             .crossfade(false)
             .build()
-        context.imageLoader.enqueue(request)
+            .let(context.imageLoader::enqueue)
+        // SY <--
     }
 
     private fun Int.getSystemScaledDuration(): Int {

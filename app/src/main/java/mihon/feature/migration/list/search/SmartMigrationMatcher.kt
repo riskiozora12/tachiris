@@ -28,6 +28,11 @@ object SmartMigrationMatcher {
     // very likely the same series, but never treated as a certain exact match.
     private const val STRIPPED_MATCH_CAP = 0.92
 
+    // Same base title but a different season/part/volume or bracket edition
+    // ("Season 2" vs "Season 3", "(Novel)" vs "(Manhwa)") is a different
+    // entry: show it to the user, never auto-merge it.
+    private const val DISCRIMINATOR_MISMATCH_CAP = 0.80
+
     // One title fully containing the other ("Solo Leveling" inside
     // "Solo Leveling Ragnarok") is related, not identical: doubtful, not auto.
     private const val CONTAINMENT_FLOOR = 0.72
@@ -37,7 +42,10 @@ object SmartMigrationMatcher {
         "dan", "di", "ke", "dari", "yang", "untuk", "dengan",
     )
 
-    private val bracketedRegex = Regex("""[\(\[\{<][^\)\]\}>]*[\)\]\}>]""")
+    private val bracketedRegex = Regex("""[\(\[\{<]([^\)\]\}>]*)[\)\]\}>]""")
+    private val discriminatorRegex = Regex(
+        """(?i)\b(season|musim|part|bagian|volume|vol|cour)\s*(\d+)""",
+    )
     private val suffixRegex = Regex(
         """(?i)[\s\-–—:]+(season|musim|part|bagian|volume|vol|chapter|bab|episode|cour)\s*\d*\s*$""",
     )
@@ -120,17 +128,52 @@ object SmartMigrationMatcher {
         val candidateNormalized = normalizeTitle(candidateTitle)
         for (known in knownTitles) {
             val exactTitles = normalizeTitle(known) == candidateNormalized
+            val discriminatorMismatch = !exactTitles && hasDiscriminatorMismatch(known, candidateTitle)
             for ((knownForm, knownStripped) in titleForms(known)) {
                 for ((candidateForm, candidateStripped) in candidateForms) {
                     var similarity = similarity(knownForm, candidateForm)
                     if ((knownStripped || candidateStripped) && !exactTitles) {
                         similarity = minOf(similarity, STRIPPED_MATCH_CAP)
                     }
+                    if (discriminatorMismatch) {
+                        similarity = minOf(similarity, DISCRIMINATOR_MISMATCH_CAP)
+                    }
                     if (similarity > best) best = similarity
                 }
             }
         }
         return best
+    }
+
+    /**
+     * True when both titles name a season/part/volume with different numbers,
+     * or their bracketed edition markers differ. One side simply omitting the
+     * season is not a mismatch (sources often drop it).
+     */
+    private fun hasDiscriminatorMismatch(known: String, candidate: String): Boolean {
+        fun discriminators(title: String): Map<String, Int> =
+            discriminatorRegex.findAll(title).associate { match ->
+                val kind = when (match.groupValues[1].lowercase(Locale.ROOT)) {
+                    "musim" -> "season"
+                    "bagian" -> "part"
+                    "vol" -> "volume"
+                    else -> match.groupValues[1].lowercase(Locale.ROOT)
+                }
+                kind to match.groupValues[2].toInt()
+            }
+        val knownDiscriminators = discriminators(known)
+        val candidateDiscriminators = discriminators(candidate)
+        val numberMismatch = knownDiscriminators.any { (kind, number) ->
+            candidateDiscriminators[kind]?.let { it != number } == true
+        }
+        if (numberMismatch) return true
+
+        fun brackets(title: String): Set<String> =
+            bracketedRegex.findAll(title)
+                .map { normalizeTitle(it.groupValues[1]) }
+                .filter { it.isNotEmpty() }
+                .toSet()
+        return brackets(known) != brackets(candidate)
     }
 
     /** Normalized form paired with whether suffix stripping produced it. */

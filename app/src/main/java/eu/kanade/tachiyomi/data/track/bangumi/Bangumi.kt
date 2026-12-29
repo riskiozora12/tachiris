@@ -55,7 +55,7 @@ class Bangumi(
     override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
         val statusTrack = api.statusLibManga(track, getUsername())
         return if (statusTrack != null) {
-            track.copyPersonalFrom(statusTrack, copyRemotePrivate = false)
+            track.copyPersonalFrom(statusTrack) /* SY --> 5-02: keep remote private flag SY <-- */
             track.library_id = statusTrack.library_id
             track.score = statusTrack.score
             track.last_chapter_read = statusTrack.last_chapter_read
@@ -118,9 +118,12 @@ class Bangumi(
 
     override suspend fun login(username: String, password: String) = login(password)
 
-    suspend fun login(code: String) {
+    suspend fun login(code: String, /* SY --> */ codeVerifier: String? = null /* SY <-- */) {
+        // SY -->
+        val previous = restoreToken()
+        // SY <--
         try {
-            val oauth = api.accessToken(code)
+            val oauth = api.accessToken(code, /* SY --> */ codeVerifier /* SY <-- */)
             interceptor.newAuth(oauth)
             // Users can set a 'username' (not nickname) once which effectively
             // replaces the stringified ID in certain queries.
@@ -129,7 +132,9 @@ class Bangumi(
             saveDisplayUsername(currentUser.nickname?.takeIf { it.isNotBlank() } ?: currentUser.username)
             saveCredentials(currentUser.username, oauth.accessToken)
         } catch (_: Throwable) {
-            logout()
+            // SY -->
+            interceptor.newAuth(previous)
+            // SY <--
         }
     }
 

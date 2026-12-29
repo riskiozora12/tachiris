@@ -31,8 +31,10 @@ class SyncOutcomeTest {
     }
 
     @Test
-    fun `a server error is not retried again after its attempts are spent`() {
-        assertEquals(SyncOutcome.FAILED, outcomeOf(SyncYomiException("down", code = 503)))
+    fun `rate limit and server errors stay retryable for WorkManager backoff`() {
+        assertEquals(SyncOutcome.RETRYABLE, outcomeOf(SyncYomiException("slow down", code = 429)))
+        assertEquals(SyncOutcome.RETRYABLE, outcomeOf(SyncYomiException("down", code = 503)))
+        assertEquals(SyncOutcome.RETRYABLE, outcomeOf(SyncYomiException("down", code = 500)))
     }
 
     @Test

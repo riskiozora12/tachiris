@@ -88,6 +88,14 @@ fun RestoreBackupScreen(uri: String) {
                 }
             }
 
+            // SY --> Honest rollback (B6-01): restore is additive/monotonic,
+            // so the pre-restore snapshot is not a full rollback. Say so
+            // before the user commits, not after a bad restore.
+            item {
+                WarningBanner(SYMR.strings.restore_merge_warning)
+            }
+            // SY <--
+
             // SY -->
             if (state.needsPassword) {
                 item {

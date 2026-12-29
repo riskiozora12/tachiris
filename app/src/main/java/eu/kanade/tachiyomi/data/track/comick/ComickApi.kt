@@ -299,7 +299,21 @@ class ComickApi(
         }
     }
 
-    fun verifyOAuthState(state: String): Boolean = state == oauthStateParam
+    fun verifyOAuthState(state: String): Boolean {
+        // SY -->
+        // The initial value is empty: without the non-empty check a callback
+        // with state= (empty) verified when no login was in flight. One-time:
+        // a verified state cannot be replayed.
+        val expected = oauthStateParam
+        if (expected.isEmpty() || state.isEmpty()) return false
+        val matches = java.security.MessageDigest.isEqual(
+            state.toByteArray(Charsets.UTF_8),
+            expected.toByteArray(Charsets.UTF_8),
+        )
+        if (matches) oauthStateParam = ""
+        return matches
+        // SY <--
+    }
 
     companion object {
         private const val CLIENT_ID = "SGrUojDvbgqfhSCQbwfCjUPIccYMJdBH"

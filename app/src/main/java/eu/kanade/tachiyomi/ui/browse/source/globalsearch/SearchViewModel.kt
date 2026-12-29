@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
@@ -45,6 +46,7 @@ abstract class SearchViewModel(
     private val preferences: SourcePreferences,
     // SY -->
     private val sourceCategoryRepository: SourceCategoryRepository,
+    private val basePreferences: BasePreferences,
     // SY <--
 ) : ViewModel() {
 
@@ -63,6 +65,9 @@ abstract class SearchViewModel(
     private val coroutineDispatcher = Dispatchers.IO.limitedParallelism(12)
     // SY <--
     private var searchJob: Job? = null
+    // SY -->
+    private val searchGeneration = SearchGeneration()
+    // SY <--
 
     private val enabledLanguages = sourcePreferences.enabledLanguages.get()
     private val disabledSources = sourcePreferences.disabledSources.get()
@@ -207,11 +212,14 @@ abstract class SearchViewModel(
         if (query.isNullOrBlank()) return
 
         // SY -->
-        val recent = (listOf(query.trim()) + state.value.recentSearches)
-            .distinctBy { it.lowercase() }
-            .take(20)
-        preferences.recentGlobalSearches.set(recent.joinToString("\n"))
-        state.update { it.copy(recentSearches = recent) }
+        // Incognito searches leave no recent-search trace.
+        if (!basePreferences.incognitoMode.get()) {
+            val recent = (listOf(query.trim()) + state.value.recentSearches)
+                .distinctBy { it.lowercase() }
+                .take(20)
+            preferences.recentGlobalSearches.set(recent.joinToString("\n"))
+            state.update { it.copy(recentSearches = recent) }
+        }
         // SY <--
 
         val sameQuery = this.lastQuery == query
@@ -225,10 +233,19 @@ abstract class SearchViewModel(
         this.lastCategoryFilter = categoryFilter
         // SY <--
 
+        // SY -->
+        // Bump the generation before cancelling: the old job's finally flush
+        // must already be stale when it runs, or its results land in the new
+        // query's state and the new search then skips those sources.
+        val generation = searchGeneration.next()
+        // SY <--
         searchJob?.cancel()
 
         searchJob = viewModelScope.launch(Dispatchers.IO) {
             val sources = getSelectedSources()
+            // SY -->
+            if (!searchGeneration.isCurrent(generation)) return@launch
+            // SY <--
 
             // Reuse previous results if possible
             if (sameQuery) {
@@ -258,7 +275,11 @@ abstract class SearchViewModel(
                         val next = results.tryReceive().getOrNull() ?: break
                         batch[next.first] = next.second
                     }
-                    if (batch.isNotEmpty()) updateItems(batch)
+                    // SY -->
+                    if (batch.isNotEmpty() && searchGeneration.isCurrent(generation)) {
+                        updateItems(batch)
+                    }
+                    // SY <--
                 }
             }
             // SY <--
@@ -272,9 +293,11 @@ abstract class SearchViewModel(
                         try {
                             // SY -->
                             // One hung source must not hold a slot (and the
-                            // progress bar) forever.
-                            val page = withTimeout(20_000) {
-                                withContext(coroutineDispatcher) {
+                            // progress bar) forever. The timeout starts when
+                            // the search actually runs on the limited
+                            // dispatcher, not while it queues for a slot.
+                            val page = withContext(coroutineDispatcher) {
+                                withTimeout(20_000) {
                                     source.getSearchManga(1, query, source.getFilterList())
                                 }
                             }
@@ -285,7 +308,7 @@ abstract class SearchViewModel(
                                 .distinctBy { it.url }
                                 .let { networkToLocalManga(it) }
 
-                            if (isActive) {
+                            if (isActive && searchGeneration.isCurrent(generation)) {
                                 results.trySend(source to SearchItemResult.Success(titles))
                             }
                         } catch (e: CancellationException) {
@@ -295,7 +318,13 @@ abstract class SearchViewModel(
                             if (!isActive) throw e
                             results.trySend(source to SearchItemResult.Error(e))
                             // SY <--
-                        } catch (e: Exception) {
+                        } catch (e: Throwable) {
+                            // GS-F07: a broken extension can throw an Error
+                            // (NoClassDefFoundError, ExceptionInInitializerError,
+                            // AbstractMethodError...), not just Exception. That
+                            // must fail this source's row, not crash the whole
+                            // global search. Fatal VM errors still propagate.
+                            if (!isSourceSearchFailure(e)) throw e
                             if (isActive) {
                                 results.trySend(source to SearchItemResult.Error(e))
                             }
@@ -311,7 +340,11 @@ abstract class SearchViewModel(
                     val next = results.tryReceive().getOrNull() ?: break
                     batch[next.first] = next.second
                 }
-                if (batch.isNotEmpty()) updateItems(batch)
+                // SY -->
+                if (batch.isNotEmpty() && searchGeneration.isCurrent(generation)) {
+                    updateItems(batch)
+                }
+                // SY <--
                 results.close()
                 // SY <--
             }
@@ -403,3 +436,11 @@ sealed interface SearchItemResult {
         return !onlyShowHasResults || (this is Success && !this.isEmpty)
     }
 }
+
+/**
+ * Whether [throwable] from a source search is that source failing (GS-F07)
+ * rather than a fatal condition that must propagate: cancellation and VM
+ * errors (OOM, stack overflow) are not a source's fault to swallow.
+ */
+internal fun isSourceSearchFailure(throwable: Throwable): Boolean =
+    throwable !is CancellationException && throwable !is VirtualMachineError && throwable !is ThreadDeath

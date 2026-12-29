@@ -236,6 +236,7 @@
     <string name="google_drive_login_success">Logged in to Google Drive</string>
     <string name="google_drive_login_failed">Failed to log in to Google Drive: %s</string>
     <string name="google_drive_not_signed_in">Not signed in to Google Drive</string>
+    <string name="google_drive_not_available">Google Drive sync is not available in this build</string>
     <string name="pref_purge_confirmation_title">Purge confirmation</string>
     <string name="pref_purge_confirmation_message">Purging sync data will delete all your sync data from Google Drive. Are you sure you want to continue?</string>
     <string name="pref_sync_options">Create sync triggers</string>
@@ -451,7 +452,7 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="ext_hidden">Hidden</string>
     <string name="ext_show_hidden">Show hidden extensions</string>
     <string name="ext_hide_hidden">Hide hidden extensions</string>
-    <string name="ext_uninstall_selected_confirmation">Uninstall %d extensions? Android will ask you to confirm each system-installed one.</string>
+    <string name="ext_uninstall_selected_confirmation">Uninstall %d extensions? Our own store's extensions are removed silently through Shizuku when it is available; Android asks to confirm each remaining system-installed one.</string>
     <string name="ext_store_enabled">Enabled</string>
     <string name="ext_auto_update">Auto-update extensions</string>
     <string name="ext_auto_update_summary">Check enabled stores in the background and notify when extension updates are waiting. Extensions stay installed on the system; updating asks per extension, unless the Shizuku installer is chosen and ready</string>
@@ -755,6 +756,7 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="ext_uninstall_queue_waiting">Confirm in the Android prompt; the next one only appears after this finishes. If you cancelled the prompt, tap Skip.</string>
     <string name="ext_uninstall_queue_skip">Skip</string>
     <string name="ext_uninstall_queue_stop">Stop queue</string>
+    <string name="ext_uninstall_shizuku_done">Removed %d extension(s) through Shizuku: %s</string>
     <string name="app_update_check_failed">Update check failed. Check your connection and try again</string>
     <string name="updates_unmetered_only">Updates on unmetered networks only</string>
     <string name="updates_unmetered_only_summary">Background app and extension update checks, including silent extension installs, wait for Wi-Fi or another unmetered network instead of spending mobile data. Manual checks still work anytime</string>
@@ -789,7 +791,13 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="ocr_original">Original</string>
     <string name="ocr_translated">Translated</string>
     <string name="ocr_failed">OCR/translation failed: %s</string>
-    <string name="ocr_downloading_model">Downloading translation model (once)…</string>
+    <string name="ocr_downloading_model">Downloading translation model…</string>
+    <string name="ocr_model_consent_title">Download translation model?</string>
+    <string name="ocr_model_consent_message">Translating from %1$s needs a one-time model download of about 30 MB from Google, stored on this device for offline use afterwards. The page image and text stay on this device; Google ML Kit may send usage and performance metrics to Google. Download now?</string>
+    <string name="ocr_model_consent_metered">You are on a metered connection, so this download will use mobile data.</string>
+    <string name="ocr_model_download">Download</string>
+    <string name="ocr_model_declined">Translation model not downloaded, so only the recognized text is shown.</string>
+    <string name="restore_merge_warning">Restore merges into your current library: it adds and updates, it does not remove anything. A snapshot of your current library is saved to automatic backups first, but restoring that snapshot later is also a merge — titles or progress added by this restore will stay. Only clearing the app data returns to an exact earlier state.</string>
     <string name="duplicate_merge">Merge library duplicates</string>
     <string name="duplicate_merge_summary">Find the same title from different sources and merge them into one entry</string>
     <string name="duplicate_merge_empty">No duplicate titles found in your library</string>
@@ -834,5 +842,7 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="backup_wrong_password">Wrong password. Nothing was restored; your current data is unchanged.</string>
     <string name="backup_password_check">Check password</string>
     <string name="source_uninstall_selected">Uninstall</string>
-    <string name="source_uninstall_selected_confirmation">Uninstall the extensions behind %d selected sources? Android will ask you to confirm each system-installed one.</string>
+    <string name="source_uninstall_selected_confirmation">Uninstall the extensions behind %d selected sources? Only extensions whose every source is selected are removed, so unselected sources are never deleted. Our own store\'s extensions are removed silently through Shizuku when it is available; Android asks to confirm each remaining system-installed one.</string>
+    <string name="source_uninstall_skipped_partial">%d extension(s) kept: not all of their sources were selected.</string>
+    <string name="extension_store_fetch_failed">Couldn\'t reach store(s): %s. Their extensions are not shown as removed.</string>
 </resources>

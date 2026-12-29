@@ -21,7 +21,7 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil.NOMEDIA_FILE
 import eu.kanade.tachiyomi.util.storage.saveTo
 import exh.source.isEhBasedSource
 import exh.util.DataSaver
-import exh.util.DataSaver.Companion.getImage
+import exh.util.DataSaver.Companion.withImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +53,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import logcat.LogPriority
 import mihon.core.archive.ZipWriter
 import mihon.core.metro.AppCoroutineScope
@@ -73,6 +74,7 @@ import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.i18n.MR
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -179,13 +181,19 @@ class Downloader(
         }
 
         val pending = queueState.value.filter { it.status != Download.State.DOWNLOADED }
+        // SY -->
+        // A job launched with nothing pending never finishes: its queue
+        // collector suspends forever and isRunning stays true, blocking
+        // every later start.
+        if (pending.isEmpty()) return false
+        // SY <--
         pending.forEach { if (it.status != Download.State.QUEUE) it.status = Download.State.QUEUE }
 
         isPaused = false
 
         launchDownloaderJob()
 
-        return pending.isNotEmpty()
+        return true
     }
 
     private fun stopLocked(reason: String? = null) {
@@ -260,25 +268,41 @@ class Downloader(
                 val downloadJobs = ConcurrentHashMap<Download, Job>()
 
                 // A source runs several of its chapters at once, so a removed one is stopped by itself
-                launch {
+                // SY -->
+                val queueCollector = launch {
                     queueState.collect { queue ->
                         downloadJobs.keys.filter { it !in queue }.forEach { downloadJobs.remove(it)?.cancel() }
+                        // Queue emptied or finished from outside (removeFromQueue,
+                        // clearQueue): nothing will call stopIfFinished, so do it
+                        // here instead of running forever with no work.
+                        if (downloadJobs.isEmpty() && (queue.isEmpty() || areAllDownloadsFinished())) {
+                            scope.launch { stopIfFinished(owner) }
+                        }
                     }
                 }
+                // SY <--
 
-                activeDownloadsFlow.collectLatest { activeDownloads ->
-                    val activeSources = activeDownloads.map { it.source }
-                    val sourceJobsToStop = sourceJobs.filter { it.key !in activeSources }
-                    sourceJobsToStop.forEach { (source, job) ->
-                        job.cancel()
-                        sourceJobs.remove(source)
-                    }
+                try {
+                    activeDownloadsFlow.collectLatest { activeDownloads ->
+                        val activeSources = activeDownloads.map { it.source }
+                        val sourceJobsToStop = sourceJobs.filter { it.key !in activeSources }
+                        sourceJobsToStop.forEach { (source, job) ->
+                            job.cancel()
+                            sourceJobs.remove(source)
+                        }
 
-                    val sourcesToStart = activeSources.filter { it !in sourceJobs }
-                    sourcesToStart.forEach { source ->
-                        sourceJobs[source] = launchSourceJob(source, downloadJobs, owner)
+                        val sourcesToStart = activeSources.filter { it !in sourceJobs }
+                        sourcesToStart.forEach { source ->
+                            sourceJobs[source] = launchSourceJob(source, downloadJobs, owner)
+                        }
                     }
+                    // SY -->
+                } finally {
+                    // The collector above never completes on its own; without
+                    // cancelling it the supervisor (and isRunning) never ends.
+                    queueCollector.cancel()
                 }
+                // SY <--
             }
         }
     }
@@ -421,7 +445,7 @@ class Downloader(
      */
     private suspend fun downloadChapter(download: Download, slots: Semaphore, pagesStarted: CompletableDeferred<Unit>) {
         val mangaDir =
-            provider.getMangaDir(/* SY --> */ download.manga.ogTitle /* SY <-- */, download.source).getOrElse { e ->
+            provider.getMangaDir(/* SY --> */ download.manga.ogTitle /* SY <-- */, download.source, download.manga.url).getOrElse { e ->
                 download.status = Download.State.ERROR
                 notifier.onError(e.message, download.chapter.name, download.manga.title, download.manga.id)
                 return
@@ -447,36 +471,28 @@ class Downloader(
 
         // Being stopped after the download is moved into place but before it's indexed leaves a finished download
         // on disk that is still queued, and downloading it again would save a second copy next to it
-        val existingCbz = mangaDir.findFile("$chapterDirname.cbz")
-        val existingDir = mangaDir.findFile(chapterDirname)
-        if (existingCbz != null || existingDir != null) {
-            // Mere existence is not a finished download: an empty folder or a
-            // zero-byte archive left by a killed process must not report
-            // DOWNLOADED. Empty leftovers are removed and downloaded again;
-            // a non-empty folder without page images is kept and reported.
-            val cbzValid = existingCbz != null && existingCbz.length() > 0
-            val dirFiles = existingDir?.listFiles().orEmpty()
-            val dirValid = dirFiles.any { it.isFile && it.length() > 0 && ImageUtil.isImage(it.name) }
-            if (cbzValid || dirValid) {
-                mangaDir.findFile(chapterDirname + TMP_DIR_SUFFIX)?.delete()
-                cache.addChapter(chapterDirname, mangaDir, download.manga)
-                download.status = Download.State.DOWNLOADED
-                return
-            }
-            if (existingCbz != null && existingCbz.length() == 0L) existingCbz.delete()
-            if (existingDir != null && dirFiles.isEmpty()) {
-                existingDir.delete()
-            } else if (existingDir != null) {
-                download.status = Download.State.ERROR
-                notifier.onError(
-                    context.stringResource(MR.strings.page_list_empty_error),
-                    download.chapter.name,
-                    download.manga.title,
-                    download.manga.id,
-                )
-                return
-            }
+        // SY -->
+        // Mere existence is not a finished download. A chapter with a manifest
+        // is trusted only when every page matches it; a legacy chapter without
+        // one is trusted only when its page run matches the source page count.
+        // A partial/corrupt leftover is kept until a complete download replaces
+        // it, so a failed retry does not destroy what was there.
+        val existingDownloads = listOfNotNull(
+            mangaDir.findFile("$chapterDirname.cbz"),
+            mangaDir.findFile(chapterDirname),
+        ).filter { existing ->
+            val empty = (existing.isFile && existing.length() == 0L) ||
+                (existing.isDirectory && existing.listFiles().isNullOrEmpty())
+            if (empty) existing.delete()
+            !empty
         }
+        if (existingDownloads.any { provider.isValidDownloadedChapter(it, requireManifest = true) }) {
+            mangaDir.findFile(chapterDirname + TMP_DIR_SUFFIX)?.delete()
+            cache.addChapter(chapterDirname, mangaDir, download.manga)
+            download.status = Download.State.DOWNLOADED
+            return
+        }
+        // SY <--
 
         val tmpDir = mangaDir.createDirectory(chapterDirname + TMP_DIR_SUFFIX)!!
 
@@ -484,7 +500,13 @@ class Downloader(
             // If the page list already exists, start from the file
             val pageList = download.pages ?: run {
                 // Otherwise, pull page list from network and add them to download object
-                val pages = download.source.getPageList(download.chapter.toSChapter())
+                // SY -->
+                // A source that never answers must not hold the chapter (and
+                // its page slots) in DOWNLOADING forever.
+                val pages = withTimeout(PAGE_LIST_TIMEOUT) {
+                    download.source.getPageList(download.chapter.toSChapter())
+                }
+                // SY <--
 
                 if (pages.isEmpty()) {
                     throw Exception(context.stringResource(MR.strings.page_list_empty_error))
@@ -498,11 +520,27 @@ class Downloader(
             }
 
             // SY -->
+            if (existingDownloads.any {
+                    provider.isValidDownloadedChapter(it, expectedCount = pageList.size)
+                }
+            ) {
+                tmpDir.delete()
+                cache.addChapter(chapterDirname, mangaDir, download.manga)
+                download.status = Download.State.DOWNLOADED
+                return
+            }
+            // SY <--
+
+            // SY -->
             val dataSaver = if (sourcePreferences.dataSaverDownloader.get()) {
                 DataSaver(download.source, sourcePreferences)
             } else {
                 DataSaver.NoOp
             }
+            // SY <--
+
+            // SY -->
+            cleanupStaleTmpPages(tmpDir, pageList.size)
             // SY <--
 
             download.status = Download.State.DOWNLOADING
@@ -543,6 +581,13 @@ class Downloader(
                 download.chapter,
                 download.source,
             )
+
+            // SY -->
+            writeDownloadManifest(tmpDir)
+            // The complete download replaces any partial/corrupt leftover only
+            // now, so a failed attempt above left the old copy untouched.
+            existingDownloads.forEach { it.delete() }
+            // SY <--
 
             // Only rename the directory if it's downloaded
             if (downloadPreferences.saveChaptersAsCBZ.get()) {
@@ -588,15 +633,25 @@ class Downloader(
         val digitCount = (download.pages?.size ?: 0).toString().length.coerceAtLeast(3)
         val filename = "%0${digitCount}d".format(Locale.ENGLISH, pageNumber)
 
+        // SY -->
+        // The identity covers the exact representation: original and every
+        // data-saver variant of the same page are different bytes, and a page
+        // the source replaced or reordered is a different page.
+        val effectiveUrl = dataSaver.compress(page.imageUrl!!)
+        val identity = DownloadValidation.resumeIdentity(effectiveUrl)
+        // SY <--
+
         // Try to find the image file
         val imageFile = tmpDir.listFiles()?.firstOrNull {
             isDownloadedPageImage(it.name ?: return@firstOrNull false, filename)
         }?.takeIf { file ->
             // A page left by a killed process can be truncated or an HTML
-            // error body saved under an image name; only a decodable header
+            // error body saved under an image name; only a complete image
             // counts as downloaded, anything else is fetched again.
-            val valid = file.length() > 0 &&
-                runCatching { ImageUtil.findImageType { file.openInputStream() } }.getOrNull() != null
+            // SY -->
+            val valid = isCompletePageFile(file) &&
+                readPageIdentities(tmpDir)[pageNumber] == identity
+            // SY <--
             if (!valid) file.delete()
             valid
         }
@@ -605,16 +660,17 @@ class Downloader(
             // If the image is already downloaded, do nothing. Otherwise download from network
             if (imageFile == null) {
                 // SY -->
-                // The reader cache is keyed by the original URL but may hold the compressed
-                // copy from reading with data saving on. Only reuse it when this download
-                // also wants compressed images; otherwise fetch the original.
-                val cached = if (dataSaver !== DataSaver.NoOp) {
+                // The reader cache is keyed by image URL only, so it cannot
+                // prove which variant it holds; only reuse it when the
+                // downloader wants the original bytes anyway.
+                val cached = if (effectiveUrl == page.imageUrl) {
                     copyImageFromCache(page.imageUrl!!, tmpDir, filename)
                 } else {
                     null
                 }
                 val _ = cached
-                    ?: downloadImage(page, download.source, tmpDir, filename, dataSaver)
+                    ?: downloadImage(page, download.source, tmpDir, filename, /* SY --> */ dataSaver /* SY <-- */)
+                recordPageIdentity(tmpDir, pageNumber, identity)
                 // SY <--
             }
 
@@ -652,42 +708,102 @@ class Downloader(
         page.status = Page.State.DownloadImage
         page.progress = 0
         return flow {
-            val file = tmpDir.findFile("$filename.tmp")
-                ?: tmpDir.createFile("$filename.tmp")!!
+            // SY -->
+            // A partial page may only be resumed for the exact representation
+            // it was started from. Toggling data-saver, changing its quality,
+            // or a refreshed image URL (EH retry) makes the stored prefix a
+            // different image; appending to it would splice two bodies.
+            val identity = DownloadValidation.resumeIdentity(dataSaver.compress(page.imageUrl!!))
+            val metaFile = tmpDir.findFile("$filename.tmp.meta")
+            val storedIdentity = metaFile?.openInputStream()?.use {
+                it.readBytes().decodeToString().trim()
+            }
+            var file = tmpDir.findFile("$filename.tmp")
+            if (file != null &&
+                !DownloadValidation.shouldResume(storedIdentity, identity, file.length())
+            ) {
+                file.delete()
+                file = null
+            }
+            if (file == null) {
+                file = tmpDir.createFile("$filename.tmp")!!
+            }
+            (metaFile ?: tmpDir.createFile("$filename.tmp.meta")!!)
+                .openOutputStream().use { it.write(identity.toByteArray()) }
+            // SY <--
 
             try {
-                val existingLength = file.length()
-                source.getImage(page, existingLength, /* SY --> */ dataSaver /* SY <-- */).use {
-                    if (it.code == 206) {
-                        // Appending is only valid when the range starts exactly
-                        // where the partial file ends; a mismatched range would
-                        // silently corrupt the page.
-                        val rangeStart = it.header("Content-Range")
-                            ?.substringAfter("bytes ", "")
-                            ?.substringBefore('-')
-                            ?.toLongOrNull()
-                        if (rangeStart != existingLength) {
+                // SY -->
+                // One stalled attempt must not hold its page slot forever;
+                // the retry below resumes from the partial file.
+                // withImage falls back to the original when the data saver
+                // proxy fails, including a truncated body surfacing while
+                // saving (E-NEW-001); the fallback starts from an empty file
+                // and rewrites the resume identity to the original, so
+                // compressed and original bytes never mix.
+                withTimeout(PAGE_DOWNLOAD_TIMEOUT) {
+                    source.withImage(page, file.length(), dataSaver) { response, isFallback ->
+                        if (isFallback) {
                             file.delete()
-                            throw Exception("Resume range mismatch for page $filename")
+                            file = tmpDir.createFile("$filename.tmp")!!
+                            val originalIdentity =
+                                DownloadValidation.resumeIdentity(page.imageUrl!!)
+                            (tmpDir.findFile("$filename.tmp.meta")
+                                ?: tmpDir.createFile("$filename.tmp.meta")!!)
+                                .openOutputStream()
+                                .use { it.write(originalIdentity.toByteArray()) }
+                        }
+                        val existingLength = file.length()
+                        response.use {
+                            var expectedTotal: Long? = null
+                            if (it.code == 206) {
+                                // Appending is only valid when the range starts exactly
+                                // where the partial file ends; a mismatched range would
+                                // silently corrupt the page.
+                                val contentRange = it.header("Content-Range")
+                                val rangeStart = contentRange
+                                    ?.substringAfter("bytes ", "")
+                                    ?.substringBefore('-')
+                                    ?.toLongOrNull()
+                                if (rangeStart != existingLength) {
+                                    file.delete()
+                                    throw Exception("Resume range mismatch for page $filename")
+                                }
+                                expectedTotal = contentRange
+                                    ?.substringAfter('/', "")
+                                    ?.toLongOrNull()
+                            } else {
+                                // A content-encoded body decodes to a different size
+                                // than its Content-Length, so only plain bodies can
+                                // be checked against it.
+                                val encoding = it.header("Content-Encoding")
+                                expectedTotal = if (encoding.isNullOrBlank() || encoding == "identity") {
+                                    it.body.contentLength().takeIf { length -> length > 0 }
+                                } else {
+                                    null
+                                }
+                            }
+                            it.body.source().saveTo(
+                                // If the server supports partial downloads (HTTP 206),
+                                // append to the existing file.
+                                // Otherwise, start from scratch and overwrite the file.
+                                stream = file.openOutputStream(it.code == 206),
+                            )
+                            val extension = getImageExtension(it, file)
+                            val complete = (expectedTotal == null || file.length() == expectedTotal) &&
+                                isCompletePageFile(file, "$filename.$extension")
+                            if (!complete) {
+                                file.delete()
+                                throw Exception("Downloaded page is not a complete image: $filename")
+                            }
+                            if (!file.renameTo("$filename.$extension")) {
+                                throw Exception("Failed to rename downloaded page: $filename")
+                            }
+                            tmpDir.findFile("$filename.tmp.meta")?.delete()
                         }
                     }
-                    it.body.source().saveTo(
-                        // If the server supports partial downloads (HTTP 206),
-                        // append to the existing file.
-                        // Otherwise, start from scratch and overwrite the file.
-                        stream = file.openOutputStream(it.code == 206),
-                    )
-                    if (file.length() == 0L ||
-                        runCatching { ImageUtil.findImageType { file.openInputStream() } }.getOrNull() == null
-                    ) {
-                        file.delete()
-                        throw Exception("Downloaded page is not a valid image: $filename")
-                    }
-                    val extension = getImageExtension(it, file)
-                    if (!file.renameTo("$filename.$extension")) {
-                        throw Exception("Failed to rename downloaded page: $filename")
-                    }
                 }
+                // SY <--
             } catch (e: HttpException) {
                 if (e.code == 416) {
                     file.delete()
@@ -696,10 +812,15 @@ class Downloader(
             }
             emit(file)
         }
-            // Retry 3 times, waiting 2, 4 and 8 seconds between attempts.
-            .retryWhen { _, attempt ->
-                if (attempt < 3) {
-                    delay((2L shl attempt.toInt()).seconds)
+            // SY -->
+            // Bounded retry: permanent HTTP errors fail at once, a 429 waits
+            // out its Retry-After (or fails fast on a long ban) instead of
+            // hammering the host every 2/4/8 seconds.
+            .retryWhen { cause, attempt ->
+                val retryDelay = downloadRetryDelaySeconds(cause, attempt.toInt())
+                if (retryDelay != null) {
+                    delay(retryDelay.seconds)
+            // SY <--
                     // SY -->
                     if (source.isEhBasedSource()) {
                         page.imageUrl = source.getImageUrl(page)
@@ -724,6 +845,9 @@ class Downloader(
         val tmpFile = chapterCache.openImage(imageUrl)?.use { input ->
             // Delete temp file if it exists
             tmpDir.findFile("$filename.tmp")?.delete()
+            // SY -->
+            tmpDir.findFile("$filename.tmp.meta")?.delete()
+            // SY <--
             tmpDir.createFile("$filename.tmp")!!.also { tmpFile ->
                 tmpFile.openOutputStream().use { output ->
                     input.copyTo(output)
@@ -736,6 +860,12 @@ class Downloader(
                 tmpFile.delete()
                 return null
             }
+        // SY -->
+        if (!isCompletePageFile(tmpFile, "$filename.${extension.extension}")) {
+            tmpFile.delete()
+            return null
+        }
+        // SY <--
         if (!tmpFile.renameTo("$filename.${extension.extension}")) {
             tmpFile.delete()
             return null
@@ -778,11 +908,19 @@ class Downloader(
             val fileName = it.name.orEmpty()
             when {
                 fileName in listOf(COMIC_INFO_FILE, NOMEDIA_FILE) -> false
+                // SY -->
+                fileName == DownloadValidation.MANIFEST_FILE -> false
+                fileName == DownloadValidation.PAGE_IDENTITY_FILE -> false
+                fileName.endsWith(".tmp.meta") -> false
+                // SY <--
                 fileName.endsWith(".tmp") -> false
                 it.length() == 0L -> false
                 !ImageUtil.isImage(fileName) -> false
                 // Only count the first split page and not the others
                 fileName.contains("__") && !fileName.endsWith("__001.jpg") -> false
+                // SY -->
+                !isCompletePageFile(it) -> false
+                // SY <--
                 else -> true
             }
         }
@@ -800,6 +938,139 @@ class Downloader(
             fileName.startsWith("$pagePrefix.") ||
                 fileName.startsWith("${pagePrefix}__001.")
             )
+
+    // SY -->
+    private fun isCompletePageFile(file: UniFile, nameForType: String = file.name.orEmpty()): Boolean {
+        val size = file.length()
+        if (size <= 0) return false
+        val head = ByteArray(16)
+        val tail = ByteArray(16)
+        val headLength: Int
+        val tailLength: Int
+        try {
+            file.openInputStream().use { input ->
+                headLength = readFully(input, head)
+                if (runCatching { ImageUtil.findImageType { file.openInputStream() } }.getOrNull() == null) {
+                    return false
+                }
+                // Skip to the last bytes without loading the page into memory
+                var remaining = size - headLength - tail.size
+                if (remaining > 0) {
+                    val skipped = input.skip(remaining)
+                    remaining -= skipped
+                    while (remaining > 0) {
+                        val read = input.read(ByteArray(minOf(8192L, remaining).toInt()))
+                        if (read < 0) break
+                        remaining -= read
+                    }
+                }
+                tailLength = readFully(input, tail)
+            }
+        } catch (e: Exception) {
+            return false
+        }
+        if (headLength <= 0 || tailLength <= 0) return false
+        return DownloadValidation.isCompleteImage(
+            nameForType,
+            head.copyOf(headLength),
+            tail.copyOf(tailLength),
+            size,
+        )
+    }
+
+    private fun readFully(input: java.io.InputStream, buffer: ByteArray): Int {
+        var total = 0
+        while (total < buffer.size) {
+            val read = input.read(buffer, total, buffer.size - total)
+            if (read < 0) break
+            total += read
+        }
+        return total
+    }
+
+    private val pageIdentityLock = Any()
+
+    private fun readPageIdentities(tmpDir: UniFile): Map<Int, String> {
+        val file = tmpDir.findFile(DownloadValidation.PAGE_IDENTITY_FILE) ?: return emptyMap()
+        return runCatching {
+            file.openInputStream().use {
+                DownloadValidation.parsePageIdentities(it.readBytes().decodeToString())
+            }
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun recordPageIdentity(tmpDir: UniFile, pageNumber: Int, identity: String) {
+        synchronized(pageIdentityLock) {
+            val identities = readPageIdentities(tmpDir).toMutableMap()
+            identities[pageNumber] = identity
+            val maxPage = identities.keys.maxOrNull() ?: pageNumber
+            val ordered = (1..maxPage).map { identities[it].orEmpty() }
+            val file = tmpDir.findFile(DownloadValidation.PAGE_IDENTITY_FILE)
+                ?: tmpDir.createFile(DownloadValidation.PAGE_IDENTITY_FILE)!!
+            file.openOutputStream().use {
+                it.write(DownloadValidation.encodePageIdentities(ordered).toByteArray())
+            }
+        }
+    }
+
+    /**
+     * Removes leftovers that can never belong to the current page list: pages
+     * beyond its size and names from a different digit width (999 -> 1000
+     * pages renames every file). Without this the orphan files make the
+     * success count mismatch forever.
+     */
+    private fun cleanupStaleTmpPages(tmpDir: UniFile, pageCount: Int) {
+        val digitCount = pageCount.toString().length.coerceAtLeast(3)
+        tmpDir.listFiles().orEmpty().forEach { file ->
+            val name = file.name ?: return@forEach
+            if (name == DownloadValidation.MANIFEST_FILE ||
+                name == DownloadValidation.PAGE_IDENTITY_FILE ||
+                name == COMIC_INFO_FILE ||
+                name == NOMEDIA_FILE
+            ) {
+                return@forEach
+            }
+            val pageNumber = DownloadValidation.pageNumberOf(name.removeSuffix(".tmp").removeSuffix(".tmp.meta"))
+                ?: return@forEach
+            val expectedPrefix = "%0${digitCount}d".format(Locale.ENGLISH, pageNumber)
+            val matchesNaming = name.startsWith("$expectedPrefix.") ||
+                name.startsWith("${expectedPrefix}__") ||
+                name == "$expectedPrefix.tmp" ||
+                name == "$expectedPrefix.tmp.meta"
+            if (pageNumber > pageCount || !matchesNaming) {
+                file.delete()
+            }
+        }
+        // Identities for pages that no longer exist are stale too
+        synchronized(pageIdentityLock) {
+            val identities = readPageIdentities(tmpDir).filterKeys { it <= pageCount }
+            if (identities.isNotEmpty()) {
+                val ordered = (1..pageCount).map { identities[it].orEmpty() }
+                val file = tmpDir.findFile(DownloadValidation.PAGE_IDENTITY_FILE)
+                    ?: tmpDir.createFile(DownloadValidation.PAGE_IDENTITY_FILE)!!
+                file.openOutputStream().use {
+                    it.write(DownloadValidation.encodePageIdentities(ordered).toByteArray())
+                }
+            }
+        }
+    }
+
+    private fun writeDownloadManifest(tmpDir: UniFile) {
+        val pages = tmpDir.listFiles().orEmpty()
+            .filter { it.isFile && ImageUtil.isImage(it.name) }
+            .map { DownloadValidation.PageFile(it.name!!, it.length()) }
+        val manifest = tmpDir.findFile(DownloadValidation.MANIFEST_FILE)
+            ?: tmpDir.createFile(DownloadValidation.MANIFEST_FILE)!!
+        manifest.openOutputStream().use {
+            it.write(DownloadValidation.encodeManifest(pages).toByteArray())
+        }
+        // Resume bookkeeping must not end up in the finished chapter
+        tmpDir.findFile(DownloadValidation.PAGE_IDENTITY_FILE)?.delete()
+        tmpDir.listFiles().orEmpty()
+            .filter { it.name?.endsWith(".tmp.meta") == true }
+            .forEach { it.delete() }
+    }
+    // SY <--
 
     /**
      * Archive the chapter pages as a CBZ.
@@ -955,8 +1226,7 @@ class Downloader(
                 }
             }
             downloads.forEach { it.status = Download.State.QUEUE }
-            store.clear()
-            store.addAll(downloads)
+            store.replaceAll(downloads)
             downloads
         }
     }
@@ -982,6 +1252,10 @@ class Downloader(
     companion object {
         const val TMP_DIR_SUFFIX = "_tmp"
         const val WARNING_NOTIF_TIMEOUT_MS = 30_000L
+        // SY -->
+        private val PAGE_LIST_TIMEOUT = 90.seconds
+        private val PAGE_DOWNLOAD_TIMEOUT = 10.minutes
+        // SY <--
         const val CHAPTERS_PER_SOURCE_QUEUE_WARNING_THRESHOLD = 15
         private const val DOWNLOADS_QUEUED_WARNING_THRESHOLD = 30
     }
@@ -989,3 +1263,30 @@ class Downloader(
 
 // Arbitrary minimum required space to start a download: 200 MB
 private const val MIN_DISK_SPACE = 200L * 1024 * 1024
+
+// SY -->
+/**
+ * Delay before retrying a failed page download, or null to give up.
+ * Permanent HTTP errors (404/403/...) are never retried; a 429 waits out a
+ * short Retry-After and fails fast on a long one so the queue does not keep
+ * hitting a host that asked it to stop. Transient failures keep the old
+ * 2/4/8 second backoff, three retries at most.
+ */
+internal fun downloadRetryDelaySeconds(cause: Throwable, attempt: Int): Long? {
+    if (attempt >= 3 || cause is CancellationException) return null
+    val backoff = 2L shl attempt
+    if (cause is HttpException) {
+        return when {
+            cause.code == 429 -> cause.retryAfterSeconds
+                ?.takeIf { it <= MAX_INLINE_RETRY_AFTER_SECONDS }
+                ?.coerceAtLeast(backoff)
+                ?: if (cause.retryAfterSeconds == null) backoff else null
+            cause.code in 500..599 -> backoff
+            else -> null
+        }
+    }
+    return backoff
+}
+
+private const val MAX_INLINE_RETRY_AFTER_SECONDS = 60L
+// SY <--

@@ -144,7 +144,14 @@ abstract class BaseTracker(
     }
 
     override suspend fun setRemoteScore(track: Track, scoreString: String) {
-        track.score = indexToScore(getScoreList().indexOf(scoreString))
+        // SY -->
+        // A score the picker cannot represent (e.g. MangaBaka 85 on a step-10
+        // list) keeps its current value instead of indexToScore(-1).
+        val index = getScoreList().indexOf(scoreString)
+        if (index >= 0) {
+            track.score = indexToScore(index)
+        }
+        // SY <--
         updateRemote(track)
     }
 

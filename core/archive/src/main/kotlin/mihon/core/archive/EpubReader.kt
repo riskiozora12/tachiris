@@ -40,7 +40,16 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
     fun getPackageHref(): String {
         val meta = getInputStream(resolveZipPath("META-INF", "container.xml"))
         if (meta != null) {
-            val metaDoc = meta.use { Jsoup.parse(it, null, "", Parser.xmlParser()) }
+            // SY -->
+            val metaDoc = meta.use {
+                Jsoup.parse(
+                    LimitedInputStream(it, ArchiveLimits.MAX_METADATA_BYTES, "EPUB container.xml"),
+                    null,
+                    "",
+                    Parser.xmlParser(),
+                )
+            }
+            // SY <--
             val path = metaDoc.getElementsByTag("rootfile").first()?.attr("full-path")
             if (path != null) {
                 return path
@@ -53,7 +62,16 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
      * Returns the package document where all the files are listed.
      */
     fun getPackageDocument(ref: String): Document {
-        return getInputStream(ref)!!.use { Jsoup.parse(it, null, "", Parser.xmlParser()) }
+        // SY -->
+        return getInputStream(ref)!!.use {
+            Jsoup.parse(
+                LimitedInputStream(it, ArchiveLimits.MAX_METADATA_BYTES, "EPUB package document"),
+                null,
+                "",
+                Parser.xmlParser(),
+            )
+        }
+        // SY <--
     }
 
     /**
@@ -65,6 +83,11 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
             .associateBy { it.attr("id") }
 
         val spine = document.select("spine > itemref").map { it.attr("idref") }
+        // SY -->
+        if (spine.size > ArchiveLimits.MAX_ENTRIES) {
+            throw ArchiveLimitExceededException("EPUB spine has more than ${ArchiveLimits.MAX_ENTRIES} items")
+        }
+        // SY <--
         return spine.mapNotNull { pages[it] }.map { it.attr("href") }
     }
 
@@ -76,7 +99,11 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
         val basePath = getParentDirectory(packageHref)
         pages.forEach { page ->
             val entryPath = resolveZipPath(basePath, page)
-            val document = getInputStream(entryPath)!!.use { Jsoup.parse(it, null, "") }
+            // SY -->
+            val document = getInputStream(entryPath)!!.use {
+                Jsoup.parse(LimitedInputStream(it, ArchiveLimits.MAX_METADATA_BYTES, "EPUB page"), null, "")
+            }
+            // SY <--
             val imageBasePath = getParentDirectory(entryPath)
 
             document.allElements.forEach {
@@ -84,6 +111,13 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
                     "img" -> result.add(resolveZipPath(imageBasePath, it.attr("src")))
                     "image" -> result.add(resolveZipPath(imageBasePath, it.attr("xlink:href")))
                 }
+                // SY -->
+                if (result.size > ArchiveLimits.MAX_ENTRIES) {
+                    throw ArchiveLimitExceededException(
+                        "EPUB has more than ${ArchiveLimits.MAX_ENTRIES} page images",
+                    )
+                }
+                // SY <--
             }
         }
 

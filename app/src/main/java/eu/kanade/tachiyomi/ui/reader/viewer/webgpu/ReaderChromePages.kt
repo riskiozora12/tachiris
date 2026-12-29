@@ -206,6 +206,7 @@ class TransitionPage(
             chapterUrl = chapter.url,
             mangaTitle = /* SY --> */ manga.ogTitle, /* SY <-- */
             source = source,
+            mangaUrl = manga.url,
         )
     }
 }

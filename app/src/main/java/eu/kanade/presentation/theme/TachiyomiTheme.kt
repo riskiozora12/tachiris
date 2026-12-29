@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -31,6 +32,8 @@ import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
 import eu.kanade.presentation.theme.custom.CustomTheme
 import eu.kanade.presentation.theme.custom.CustomWallpaperBackground
+import eu.kanade.presentation.theme.custom.LocalThemeLayout
+import eu.kanade.presentation.theme.custom.ThemeLayoutSpec
 import mihon.app.di.appGraph
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -67,6 +70,11 @@ fun TachiyomiTheme(
         // SY <--
         content = {
             // SY -->
+            // Per-theme layout family; Default (no downloaded theme)
+            // reproduces the exact previous arrangement.
+            CompositionLocalProvider(
+                LocalThemeLayout provides (customTheme?.layoutSpec() ?: ThemeLayoutSpec.Default),
+            ) {
             if (showWallpaper) {
                 Box(Modifier.fillMaxSize()) {
                     CustomWallpaperBackground(
@@ -82,6 +90,7 @@ fun TachiyomiTheme(
                 }
             } else {
                 content()
+            }
             }
             // SY <--
         },

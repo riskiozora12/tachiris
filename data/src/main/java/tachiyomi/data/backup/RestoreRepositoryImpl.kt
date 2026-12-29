@@ -133,13 +133,50 @@ class RestoreRepositoryImpl(
             memo = JsonObject(manga.memo + dbManga.memo),
             nextUpdate = dbManga.nextUpdate ?: manga.nextUpdate,
             // SY -->
-            userTitle = manga.userTitle,
-            userAuthor = manga.userAuthor,
-            userArtist = manga.userArtist,
-            userThumbnailUrl = manga.userThumbnailUrl,
-            userDescription = manga.userDescription,
-            userGenre = manga.userGenre,
-            userStatus = manga.userStatus,
+            // Notes and flags are always in the backup; the incoming copy
+            // wins. They used to keep the local values, so a notes edit
+            // from the other device never landed even when restored.
+            notes = manga.notes,
+            viewerFlags = manga.viewerFlags,
+            chapterFlags = manga.chapterFlags,
+            // Custom info is absent when the sender does not sync it: an
+            // absent field from a not-newer copy must not wipe local custom
+            // info, while a newer copy clearing it is a real edit.
+            userTitle = if (isSync && manga.version <= dbManga.version) {
+                manga.userTitle ?: dbManga.userTitle
+            } else {
+                manga.userTitle
+            },
+            userAuthor = if (isSync && manga.version <= dbManga.version) {
+                manga.userAuthor ?: dbManga.userAuthor
+            } else {
+                manga.userAuthor
+            },
+            userArtist = if (isSync && manga.version <= dbManga.version) {
+                manga.userArtist ?: dbManga.userArtist
+            } else {
+                manga.userArtist
+            },
+            userThumbnailUrl = if (isSync && manga.version <= dbManga.version) {
+                manga.userThumbnailUrl ?: dbManga.userThumbnailUrl
+            } else {
+                manga.userThumbnailUrl
+            },
+            userDescription = if (isSync && manga.version <= dbManga.version) {
+                manga.userDescription ?: dbManga.userDescription
+            } else {
+                manga.userDescription
+            },
+            userGenre = if (isSync && manga.version <= dbManga.version) {
+                manga.userGenre ?: dbManga.userGenre
+            } else {
+                manga.userGenre
+            },
+            userStatus = if (isSync && manga.version <= dbManga.version) {
+                manga.userStatus ?: dbManga.userStatus
+            } else {
+                manga.userStatus
+            },
             version = if (isSync) manga.version else dbManga.version,
             lastModifiedAt = if (isSync) manga.lastModifiedAt else dbManga.lastModifiedAt,
             // SY <--

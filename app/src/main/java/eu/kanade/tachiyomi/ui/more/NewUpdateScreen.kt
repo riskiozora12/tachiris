@@ -15,12 +15,14 @@ fun NewUpdateScreen(
     changelogInfo: String,
     releaseLink: String,
     downloadLink: String,
+    downloadDigest: String? = null,
+    downloadSize: Long = 0,
 ) {
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val viewModel =
         assistedMetroViewModel<NewUpdateScreenModel, NewUpdateScreenModel.Factory> {
-            create(changelogInfo = changelogInfo, downloadLink = downloadLink)
+            create(changelogInfo = changelogInfo, downloadLink = downloadLink, downloadDigest = downloadDigest, downloadSize = downloadSize)
         }
 
     val state by viewModel.state.collectAsState()

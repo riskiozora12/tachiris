@@ -8,8 +8,10 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
     <!-- Storage -->
+    <!-- SY: only pre-scoped-storage devices can use this (M5) -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28"
         tools:ignore="ScopedStorage" />
 
     <!-- For background jobs -->
@@ -62,8 +64,6 @@
         android:largeHeap="true"
         android:localeConfig="@xml/locales_config"
         android:networkSecurityConfig="@xml/network_security_config"
-        android:preserveLegacyExternalStorage="true"
-        android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Tachiyomi">
@@ -336,7 +336,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="https" />
-                <data android:scheme="http" />
 
                 <data android:host="e-hentai.org" />
                 <data android:host="www.e-hentai.org" />
@@ -352,7 +351,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="https" />
-                <data android:scheme="http" />
 
                 <data android:host="exhentai.org" />
                 <data android:host="www.exhentai.org" />
@@ -367,7 +365,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="https" />
-                <data android:scheme="http" />
 
                 <data android:host="nhentai.net" />
                 <data android:host="www.nhentai.net" />
@@ -382,7 +379,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="https" />
-                <data android:scheme="http" />
 
                 <data android:host="hitomi.la" />
                 <data android:host="www.hitomi.la" />
@@ -398,7 +394,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="https" />
-                <data android:scheme="http" />
 
                 <data android:host="pururin.me" />
 

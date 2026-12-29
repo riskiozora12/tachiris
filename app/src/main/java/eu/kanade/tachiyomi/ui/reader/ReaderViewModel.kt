@@ -70,6 +70,7 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.MAX_FILE_NAME_BYTES
 import eu.kanade.tachiyomi.util.storage.cacheImageDir
 import eu.kanade.tachiyomi.util.system.activeNetworkState
+import eu.kanade.tachiyomi.util.system.isMeteredNetwork
 import exh.metadata.metadata.RaisedSearchMetadata
 import exh.metadata.metadata.raiseMetadata
 import exh.metadata.metadata.syMetadata
@@ -262,6 +263,9 @@ class ReaderViewModel(
     @Volatile
     private var pendingProgressChapter: ReaderChapter? = null
     private var pendingProgressSave: Job? = null
+    // SY -->
+    private var pendingCompletionWatch: Job? = null
+    // SY <--
 
     private var chapterToDownload: Download? = null
 
@@ -318,6 +322,7 @@ class ReaderViewModel(
                 chapterUrl = chapter.url,
                 mangaTitle = chapterManga.ogTitle,
                 sourceId = chapterManga.source,
+                mangaUrl = chapterManga.url,
             )
         }
         // SY <--
@@ -657,6 +662,7 @@ class ReaderViewModel(
                 dbChapter.url,
                 /* SY --> */ manga.ogTitle /* SY <-- */,
                 source,
+                manga.url,
             )
             if (isDownloaded) {
                 chapter.state = ReaderChapter.State.Wait
@@ -717,6 +723,11 @@ class ReaderViewModel(
     }
 
     private fun downloadNextChapters() {
+        // SY -->
+        // Incognito reading must not download ahead: the files, queue and
+        // notifications would reveal what was read privately.
+        if (incognitoMode) return
+        // SY <--
         if (downloadAheadAmount == 0) return
         val manga = manga ?: return
 
@@ -737,6 +748,7 @@ class ReaderViewModel(
                 // SY -->
                 nextChapterManga.ogTitle,
                 nextChapterManga.source,
+                nextChapterManga.url,
                 // SY <--
             )
             if (!isNextChapterDownloaded) return@launch
@@ -832,16 +844,46 @@ class ReaderViewModel(
         if (incognitoMode || page.status is Page.State.Error) return
 
         // SY -->
-        val isLastPage = readerChapter.pages?.lastIndex == pageIndex ||
-            (hasExtraPage && readerChapter.pages?.lastIndex?.minus(1) == page.index)
+        val isLastPage = ReaderCompletion.isLastPage(
+            readerChapter.pages?.lastIndex,
+            pageIndex,
+            hasExtraPage,
+        )
+        // Landing on the last page is not reading it: only a page that
+        // actually loaded completes the chapter (tracking, delete-after-read
+        // and duplicate marking all hang off this).
+        val markRead = ReaderCompletion.shouldMarkRead(
+            isLastPage,
+            page.status == Page.State.Ready,
+        )
         // SY <--
-        val read = readerChapter.chapter.read || isLastPage
+        val read = readerChapter.chapter.read || markRead
         // A page change in another chapter would replace that chapter's pending save
         if (pendingProgressChapter != readerChapter) saveChapterProgress()
         readerChapter.update { it.copy(lastPageRead = pageIndex, read = read) }
         pendingProgressSave?.cancel()
 
-        if (/* SY --> */isLastPage/* SY <-- */) {
+        // SY -->
+        pendingCompletionWatch?.cancel()
+        if (isLastPage && !markRead && !readerChapter.chapter.read) {
+            pendingCompletionWatch = viewModelScope.launch {
+                page.statusFlow.first {
+                    it == Page.State.Ready || it is Page.State.Error
+                }
+                if (page.status == Page.State.Ready &&
+                    !incognitoMode &&
+                    chapterPageChapterId == readerChapter.chapter.id &&
+                    chapterPageIndex == pageIndex
+                ) {
+                    readerChapter.update { it.copy(lastPageRead = pageIndex, read = true) }
+                    pendingProgressChapter = null
+                    writeChapterProgress(readerChapter, onComplete = true)
+                }
+            }
+        }
+        // SY <--
+
+        if (/* SY --> */markRead/* SY <-- */) {
             pendingProgressChapter = null
             writeChapterProgress(readerChapter, onComplete = true)
         } else {
@@ -1225,6 +1267,16 @@ class ReaderViewModel(
     }
 
     fun closeDialog() {
+        // SY -->
+        if (state.value.dialog == Dialog.OcrTranslate) {
+            // SY --> unblock a pending model-download consent as declined
+            ocrModelConsent?.complete(false)
+            ocrModelConsent = null
+            // SY <--
+            ocrJob?.cancel()
+            ocrJob = null
+        }
+        // SY <--
         mutableState.update { it.copy(dialog = null) }
     }
 
@@ -1233,9 +1285,34 @@ class ReaderViewModel(
         data object Idle : OcrState
         data object Running : OcrState
         data object DownloadingModel : OcrState
-        data class Done(val original: String, val translated: String) : OcrState
+
+        // SY --> waiting for the user to accept the ~30 MB model download (C5-01)
+        data class ConfirmModelDownload(val sourceLanguage: String, val metered: Boolean) : OcrState
+        // SY <--
+        data class Done(
+            val original: String,
+            val translated: String,
+            // SY --> model download declined: show original only (C5-01)
+            val modelDeclined: Boolean = false,
+            // SY <--
+        ) : OcrState
         data class Failed(val message: String) : OcrState
     }
+
+    private var ocrJob: Job? = null
+
+    // SY -->
+    private var ocrModelConsent: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
+
+    /** Answer to the OCR model-download consent dialog (C5-01). */
+    fun confirmOcrModelDownload(accepted: Boolean) {
+        ocrModelConsent?.complete(accepted)
+        ocrModelConsent = null
+        if (accepted) {
+            mutableState.update { it.copy(ocrState = OcrState.DownloadingModel) }
+        }
+    }
+    // SY <--
 
     /**
      * OCRs the long-pressed page and translates the text on-device.
@@ -1243,6 +1320,8 @@ class ReaderViewModel(
      * Japanese/Chinese/Korean raws are the expected inputs.
      */
     fun ocrTranslatePage(useExtraPage: Boolean) {
+        // Ghost touch can fire this twice; one run at a time.
+        if (ocrJob?.isActive == true) return
         val page = if (useExtraPage) {
             (state.value.dialog as? Dialog.PageActions)?.extraPage
         } else {
@@ -1251,20 +1330,35 @@ class ReaderViewModel(
         if (page.status != Page.State.Ready) return
         val languageHint = state.value.source?.lang
         mutableState.update { it.copy(dialog = Dialog.OcrTranslate, ocrState = OcrState.Running) }
-        viewModelScope.launch(Dispatchers.IO) {
+        ocrJob = viewModelScope.launch(Dispatchers.IO) {
+            var bitmap: android.graphics.Bitmap? = null
             try {
-                val bitmap = page.stream?.invoke()?.use { input ->
+                bitmap = page.stream?.invoke()?.use { input ->
                     val bytes = input.readBytes()
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                    var sample = 1
-                    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 2048) sample *= 2
-                    BitmapFactory.decodeByteArray(
-                        bytes,
-                        0,
-                        bytes.size,
-                        BitmapFactory.Options().apply { inSampleSize = sample },
-                    )
+                    // SY -->
+                    // Native decoder first: BitmapFactory cannot decode
+                    // JXL/JP2 (and AVIF/HEIF only on newer Android), so OCR
+                    // failed on pages the reader itself displays (C5-04).
+                    // Sample by width/pixels, not longest side, so tall
+                    // strips keep readable text (C5-03).
+                    try {
+                        ImageDecoder.open(java.io.ByteArrayInputStream(bytes)).use { dec ->
+                            dec.decodeToBitmap(null, OcrTranslator.ocrSampleSize(dec.width, dec.height))
+                        }
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                        BitmapFactory.decodeByteArray(
+                            bytes,
+                            0,
+                            bytes.size,
+                            BitmapFactory.Options().apply {
+                                inSampleSize = OcrTranslator.ocrSampleSize(bounds.outWidth, bounds.outHeight)
+                            },
+                        )
+                    }
+                    // SY <--
                 } ?: throw IllegalStateException("page image unavailable")
                 val result = OcrTranslator.ocrAndTranslate(
                     bitmap = bitmap,
@@ -1273,14 +1367,43 @@ class ReaderViewModel(
                     onDownloadingModel = {
                         mutableState.update { it.copy(ocrState = OcrState.DownloadingModel) }
                     },
+                    // SY --> consent before the ~30 MB download, with the
+                    // metered state disclosed in the dialog (C5-01/C5-05)
+                    confirmModelDownload = { sourceLanguage ->
+                        val consent = kotlinx.coroutines.CompletableDeferred<Boolean>()
+                        ocrModelConsent = consent
+                        mutableState.update {
+                            it.copy(
+                                ocrState = OcrState.ConfirmModelDownload(
+                                    sourceLanguage = sourceLanguage,
+                                    metered = context.isMeteredNetwork(),
+                                ),
+                            )
+                        }
+                        consent.await()
+                    },
+                    // SY <--
                 )
                 mutableState.update {
-                    it.copy(ocrState = OcrState.Done(result.original, result.translated))
+                    it.copy(
+                        ocrState = OcrState.Done(
+                            result.original,
+                            result.translated,
+                            // SY -->
+                            modelDeclined = result.modelDeclined,
+                            // SY <--
+                        ),
+                    )
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                // Includes OutOfMemoryError from decoding a huge page (A-01);
+                // cancellation and unexpected errors keep propagating.
+                val message = OcrTranslator.failureMessage(e) ?: throw e
                 mutableState.update {
-                    it.copy(ocrState = OcrState.Failed(e.message ?: e.javaClass.simpleName))
+                    it.copy(ocrState = OcrState.Failed(message))
                 }
+            } finally {
+                bitmap?.recycle()
             }
         }
     }

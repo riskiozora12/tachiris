@@ -7,6 +7,7 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.extension.model.Extension
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -21,6 +22,7 @@ import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.data.extension.service.ExtensionStoreService
 import mihon.domain.extension.model.ExtensionStore
+import mihon.domain.extension.repository.ExtensionFetchResult
 import mihon.domain.extension.repository.ExtensionStoreRepository
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.data.Database
@@ -54,7 +56,18 @@ class ExtensionStoreRepositoryImpl(
         )
 
     override suspend fun insert(indexUrl: String): Result<Unit> {
-        return service.fetch(indexUrl).mapCatching { upsert(it) }
+        // SY -->
+        // Re-adding a store that is already known must not quietly swap
+        // its signing key either; removing it first is the confirmation.
+        return service.fetch(indexUrl).mapCatching { fetched ->
+            val existing = getAll().firstOrNull { it.indexUrl == fetched.indexUrl }
+            val rejection = existing?.refreshRejection(fetched)
+            check(rejection == null) {
+                "Extension store '${fetched.name}' rejected: $rejection. Remove the store first to accept it."
+            }
+            upsert(fetched)
+        }
+        // SY <--
     }
 
     override suspend fun insertFromPreference(indexUrl: String, name: String) {
@@ -62,7 +75,7 @@ class ExtensionStoreRepositoryImpl(
             indexUrl = indexUrl,
             name = name,
             badgeLabel = name,
-            signingKey = "NO_SIGNING_KEY",
+            signingKey = /* SY --> */ ExtensionStore.NO_SIGNING_KEY /* SY <-- */,
             contactWebsite = indexUrl,
             contactDiscord = null,
             isLegacy = false,
@@ -83,6 +96,20 @@ class ExtensionStoreRepositoryImpl(
                         }
                     }
                     .getOrNull()
+                    // SY -->
+                    ?.also { fetched ->
+                        // A changed signing key or index URL is never
+                        // applied silently: the old store stays, and
+                        // removing + re-adding is how the user accepts.
+                        store.refreshRejection(fetched)?.let { rejection ->
+                            logcat(LogPriority.ERROR) {
+                                "Refusing to refresh extension store '${store.name}': $rejection. " +
+                                    "Remove and re-add the store to accept the change."
+                            }
+                        }
+                    }
+                    ?.takeIf { store.refreshRejection(it) == null }
+                    // SY <--
                     ?.let { store.indexUrl to it }
             }
             database.transaction {
@@ -91,9 +118,6 @@ class ExtensionStoreRepositoryImpl(
                         return@forEach
                     }
                     upsert(store)
-                    if (indexUrl != store.indexUrl) {
-                        database.extension_storeQueries.delete(indexUrl)
-                    }
                 }
             }
         } catch (e: Exception) {
@@ -115,28 +139,29 @@ class ExtensionStoreRepositoryImpl(
         )
     }
 
-    override suspend fun fetchExtensions(disabledIndexUrls: Set<String>): List<Extension.Available> {
-        return try {
-            supervisorScope {
-                database.extension_storeQueries.getAll(::extensionStoreMapper).awaitAsList()
-                    .filterNot { it.indexUrl in disabledIndexUrls }
-                    .map { store ->
+    // SY -->
+    override suspend fun fetchExtensions(disabledIndexUrls: Set<String>): ExtensionFetchResult {
+        return supervisorScope {
+            val results = database.extension_storeQueries.getAll(::extensionStoreMapper).awaitAsList()
+                .filterNot { it.indexUrl in disabledIndexUrls }
+                .map { store ->
                     async {
-                        service.getExtensions(store).onFailure {
+                        store to service.getExtensions(store).onFailure {
+                            if (it is CancellationException) throw it
                             this@ExtensionStoreRepositoryImpl.logcat(LogPriority.ERROR, it) {
                                 "Failed to fetch extensions for store '${store.name} (${store.indexUrl})'"
                             }
                         }
                     }
                 }
-                    .awaitAll()
-                    .flatMap { it.getOrDefault(emptyList()) }
-            }
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e)
-            emptyList()
+                .awaitAll()
+            ExtensionFetchResult(
+                extensions = results.flatMap { (_, result) -> result.getOrDefault(emptyList()) },
+                failedStores = results.filter { (_, result) -> result.isFailure }.map { it.first },
+            )
         }
     }
+    // SY <--
 
     override suspend fun getAll(): List<ExtensionStore> {
         return database.extension_storeQueries.getAll(::extensionStoreMapper).awaitAsList()

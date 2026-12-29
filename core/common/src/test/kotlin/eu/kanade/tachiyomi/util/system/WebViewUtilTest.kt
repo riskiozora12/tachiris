@@ -70,5 +70,44 @@ class WebViewUtilTest {
         clientHintProfile(desktop).platform shouldBe "Windows"
         clientHintProfile(desktop).model shouldBe ""
     }
+
+    @Test
+    fun `session headers only go back to the source origin`() {
+        val headers = mapOf(
+            "Cookie" to "session=secret",
+            "Authorization" to "Bearer secret",
+            "User-Agent" to "ua",
+            "Referer" to "https://example.com/",
+        )
+        val source = "https://example.com"
+        // Same origin, explicit default port included: everything goes
+        headersForUrl(headers, source, "https://example.com/manga/1") shouldBe headers
+        headersForUrl(headers, source, "https://example.com:443/manga/1") shouldBe headers
+        // Another host, an http downgrade, another port, a lookalike
+        // subdomain and an unknown source all lose the session headers
+        val stripped = mapOf("User-Agent" to "ua", "Referer" to "https://example.com/")
+        headersForUrl(headers, source, "https://evil.example/manga/1") shouldBe stripped
+        headersForUrl(headers, source, "http://example.com/manga/1") shouldBe stripped
+        headersForUrl(headers, source, "https://example.com:8443/manga/1") shouldBe stripped
+        headersForUrl(headers, source, "https://sub.example.com/manga/1") shouldBe stripped
+        headersForUrl(headers, null, "https://example.com/manga/1") shouldBe stripped
+        headersForUrl(headers, source, "content://example.com/x") shouldBe stripped
+        headersForUrl(headers, source, null) shouldBe stripped
+    }
+
+    @Test
+    fun `redacted host drops path and query`() {
+        redactedHost("https://example.com/manga/1?token=secret") shouldBe "example.com"
+        redactedHost(null) shouldBe "unknown"
+        redactedHost("not a url") shouldBe "unknown"
+    }
+
+    @Test
+    fun `only https urls are secure`() {
+        eu.kanade.tachiyomi.network.isHttpsUrl("https://example.com/index.json") shouldBe true
+        eu.kanade.tachiyomi.network.isHttpsUrl("http://example.com/index.json") shouldBe false
+        eu.kanade.tachiyomi.network.isHttpsUrl("example.com/index.json") shouldBe false
+        eu.kanade.tachiyomi.network.isHttpsUrl("") shouldBe false
+    }
     // SY <--
 }

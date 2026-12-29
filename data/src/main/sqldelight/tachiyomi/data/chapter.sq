@@ -232,12 +232,15 @@ WHERE remote_url = :remoteUrl;
 -- chapter_number_value is remote_number as a double (-1 when unknown, as Chapter.chapterNumber),
 -- only for the dedup comparisons; it is not part of the result.
 getDedupedMergedChapters:
-WITH refs AS (
+-- MATERIALIZED (DB5-01): base is referenced from correlated subqueries below;
+-- without it SQLite re-runs the merged_entry -> chapter join per result row
+-- (seconds on a 4x1000-chapter merge, tens of ms materialized).
+WITH refs AS MATERIALIZED (
     SELECT manga_id, chapter_priority
     FROM merged_entry
     WHERE merge_id = :mergeId
 ),
-base AS (
+base AS MATERIALIZED (
     SELECT
         C.id, C.manga_id, C.remote_url, C.remote_name, C.remote_scanlators, C.remote_volume,
         C.remote_number, C.remote_date_upload, C.remote_order, C.remote_memo, C.remote_language,

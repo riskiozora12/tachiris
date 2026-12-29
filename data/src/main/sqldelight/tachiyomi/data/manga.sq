@@ -290,6 +290,9 @@ AND (
 AND id NOT IN (
     SELECT manga_id FROM merged_entry
 )
+-- SY -->
+AND id NOT IN (SELECT manga_id FROM merge)
+-- SY <--
 RETURNING source_id, remote_url, state_last_modified_at
 -- SY <--
 ;
@@ -521,7 +524,21 @@ BEGIN
     WHERE id = new.id AND new.state_is_syncing = 0 AND (
         new.remote_url IS NOT old.remote_url OR
         new.remote_description IS NOT old.remote_description OR
-        new.user_favorite_at IS NOT old.user_favorite_at
+        new.user_favorite_at IS NOT old.user_favorite_at OR
+        -- SY -->
+        -- User edits sync by version: without these, notes/custom-info/
+        -- flag changes never reached the other device.
+        new.user_notes IS NOT old.user_notes OR
+        new.user_reader_flags IS NOT old.user_reader_flags OR
+        new.user_chapter_flags IS NOT old.user_chapter_flags OR
+        new.user_title IS NOT old.user_title OR
+        new.user_author IS NOT old.user_author OR
+        new.user_artist IS NOT old.user_artist OR
+        new.user_thumbnail_url IS NOT old.user_thumbnail_url OR
+        new.user_description IS NOT old.user_description OR
+        new.user_genre IS NOT old.user_genre OR
+        new.user_status IS NOT old.user_status
+        -- SY <--
     );
 END;
 
@@ -645,6 +662,9 @@ SELECT count(*)
 FROM manga
 WHERE user_favorite_at IS NULL
 AND id NOT IN (SELECT manga_id FROM merged_entry)
+-- SY -->
+AND id NOT IN (SELECT manga_id FROM merge)
+-- SY <--
 AND id NOT IN (SELECT manga_id FROM manga_track)
 AND id NOT IN (SELECT manga_id FROM history)
 AND NOT EXISTS (
@@ -669,6 +689,9 @@ SELECT id, source_id, remote_title
 FROM manga
 WHERE user_favorite_at IS NULL
 AND id NOT IN (SELECT manga_id FROM merged_entry)
+-- SY -->
+AND id NOT IN (SELECT manga_id FROM merge)
+-- SY <--
 AND id NOT IN (SELECT manga_id FROM manga_track)
 AND id NOT IN (SELECT manga_id FROM history)
 AND NOT EXISTS (
@@ -693,6 +716,9 @@ DELETE FROM manga
 WHERE id IN :ids
 AND user_favorite_at IS NULL
 AND id NOT IN (SELECT manga_id FROM merged_entry)
+-- SY -->
+AND id NOT IN (SELECT manga_id FROM merge)
+-- SY <--
 AND id NOT IN (SELECT manga_id FROM manga_track)
 AND id NOT IN (SELECT manga_id FROM history)
 AND NOT EXISTS (

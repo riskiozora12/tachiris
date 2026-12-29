@@ -40,6 +40,7 @@ fun List<Chapter>.applyFilters(
                     chapter.url,
                     /* SY --> */ manga.ogTitle /* SY <-- */,
                     manga.source,
+                    manga.url,
                 )
                 downloaded || isLocalManga
             }

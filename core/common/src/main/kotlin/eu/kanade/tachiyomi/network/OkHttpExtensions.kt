@@ -112,8 +112,11 @@ suspend fun Call.awaitSuccess(): Response {
     val callStack = Exception().stackTrace.run { copyOfRange(1, size) }
     val response = await(callStack)
     if (!response.isSuccessful) {
+        // SY -->
+        val retryAfter = parseRetryAfterSeconds(response.header("Retry-After"))
+        // SY <--
         response.close()
-        throw HttpException(response.code).apply { stackTrace = callStack }
+        throw HttpException(response.code /* SY --> */, retryAfter /* SY <-- */).apply { stackTrace = callStack }
     }
     return response
 }

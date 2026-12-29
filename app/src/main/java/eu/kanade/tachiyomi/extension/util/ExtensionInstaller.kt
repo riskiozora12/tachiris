@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.extension.util
 
 import android.content.Context
+import android.os.Build
 import android.content.Intent
 import android.content.pm.PackageInfo
 import androidx.core.content.ContextCompat
@@ -19,6 +20,7 @@ import eu.kanade.tachiyomi.util.system.isShizukuInstalled
 import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -34,7 +36,9 @@ import okhttp3.Request
 import rikka.shizuku.Shizuku
 import tachiyomi.core.common.util.system.logcat
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * The installer which installs, updates and uninstalls the extensions.
@@ -49,11 +53,13 @@ class ExtensionInstaller(
     networkHelper: NetworkHelper,
 ) {
 
-    private val activeJobs = ConcurrentHashMap<String, Job>()
-    private val activeSteps = ConcurrentHashMap<Long, MutableStateFlow<InstallStep>>()
+    // SY -->
+    private val registry = InstallJobRegistry()
+    private val nextDownloadId = AtomicLong(System.currentTimeMillis())
+    // SY <--
     private val extensionInstaller = basePreferences.extensionInstaller
 
-    private val httpClient: OkHttpClient by lazy { networkHelper.client }
+    private val httpClient: OkHttpClient by lazy { /* SY --> */ networkHelper.secureClient /* SY <-- */ }
 
     // SY -->
     fun installerMode(): BasePreferences.ExtensionInstaller = extensionInstaller.get()
@@ -86,14 +92,28 @@ class ExtensionInstaller(
         extension: Extension.Available,
         isUpdateForPrivatelyInstalled: Boolean = false,
     ): Flow<InstallStep> {
-        val downloadId = extension.pkgName.hashCode().toLong()
-        cancelInstall(extension.pkgName)
-
+        // SY -->
+        // Unique id per attempt (a package-name hash collides across
+        // packages) and a unique tmp file, so a cancelled attempt that is
+        // still unwinding can never truncate its replacement's download.
+        val downloadId = nextDownloadId.incrementAndGet()
         val step = MutableStateFlow<InstallStep>(InstallStep.Pending)
-        activeSteps[downloadId] = step
-
-        val job = scope.launch {
-            val tmpFile = File(context.cacheDir, "extension_${extension.pkgName}.apk")
+        var previous: InstallJobRegistry.Entry? = null
+        // SY <--
+        // SY -->
+        // LAZY + register-before-start: a second call can never slip in
+        // between launch and registration and lose track of this job.
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+        // SY <--
+            // SY -->
+            // Wait for the cancelled attempt to actually stop before
+            // touching the network/installer queue for this package.
+            previous?.job?.join()
+            val tmpFile = File(
+                context.cacheDir,
+                "extension_${extension.pkgName}_${UUID.randomUUID()}.apk",
+            )
+            // SY <--
             try {
                 step.value = InstallStep.Downloading
                 val request = Request.Builder().url(extension.apkUrl).build()
@@ -111,32 +131,76 @@ class ExtensionInstaller(
                     }
                 }
 
-                // The store's index names the apk, but nothing ties what's served there to the store's key
+                // SY -->
+                // The index names the apk, but nothing ties what's served
+                // there to the listing: check package, version code,
+                // manifest content warning and the store's key together.
                 val packageInfo = ExtensionLoader.getArchivePackageInfo(context, tmpFile)
-                    ?.takeIf { extension.store.signingKey in ExtensionLoader.getSignatures(it).orEmpty() }
-                if (packageInfo == null) {
-                    tmpFile.delete()
-                    throw Exception("Extension isn't signed with the key of ${extension.store.name}")
+                val rejection = if (packageInfo == null) {
+                    "is not a readable APK"
+                } else {
+                    ExtensionApkValidator.rejection(
+                        listingPkgName = extension.pkgName,
+                        listingVersionCode = extension.versionCode,
+                        listingContentWarning = extension.contentWarning,
+                        storeSigningKey = extension.store.signingKey,
+                        apkPkgName = packageInfo.packageName,
+                        apkVersionCode = androidx.core.content.pm.PackageInfoCompat
+                            .getLongVersionCode(packageInfo),
+                        apkContentWarning = ExtensionLoader.archiveContentWarning(packageInfo),
+                        apkSignatures = ExtensionLoader.getSignatures(packageInfo).orEmpty(),
+                    )
                 }
+                if (packageInfo == null || rejection != null) {
+                    tmpFile.delete()
+                    throw Exception(
+                        "Extension from ${extension.store.name} $rejection",
+                    )
+                }
+                // SY <--
 
                 ensureActive()
                 step.value = InstallStep.Installing
                 installApk(downloadId, tmpFile, packageInfo, isUpdateForPrivatelyInstalled)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                logcat(LogPriority.INFO, e)
+                // SY -->
+                // A refused background FGS start (K7-01) and every other
+                // failure here leave the downloaded APK behind otherwise;
+                // the install service/activity only own the file once
+                // they actually started, which is the no-exception path.
+                tmpFile.delete()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    e is android.app.ForegroundServiceStartNotAllowedException
+                ) {
+                    logcat(LogPriority.WARN, e) {
+                        "Install service start refused from background; " +
+                            "battery-optimization exemption missing?"
+                    }
+                } else {
+                    logcat(LogPriority.INFO, e)
+                }
+                // SY <--
                 step.value = InstallStep.Error
             }
         }
 
-        activeJobs[extension.pkgName] = job
+        // SY -->
+        previous = registry.register(extension.pkgName, job, step, downloadId)
+        previous?.let {
+            it.job.cancel()
+            Installer.cancelInstallQueue(it.downloadId)
+        }
+        job.start()
 
         return step.asStateFlow()
             .onCompletion {
-                activeJobs.remove(extension.pkgName)
-                activeSteps.remove(downloadId)
+                // Identity-checked: a late-finishing old flow must not evict
+                // the replacement job (that made Cancel a no-op).
+                registry.unregister(extension.pkgName, job, downloadId)
                 job.cancel()
             }
+        // SY <--
     }
 
     /**
@@ -218,8 +282,11 @@ class ExtensionInstaller(
      * Cancels extension install and remove from download manager and installer.
      */
     fun cancelInstall(pkgName: String) {
-        activeJobs.remove(pkgName)?.cancel()
-        Installer.cancelInstallQueue(pkgName.hashCode().toLong())
+        // SY -->
+        val active = registry.cancel(pkgName)
+        active?.job?.cancel()
+        Installer.cancelInstallQueue(active?.downloadId ?: pkgName.hashCode().toLong())
+        // SY <--
     }
 
     /**
@@ -246,7 +313,7 @@ class ExtensionInstaller(
      * @param step New install step.
      */
     fun updateInstallStep(downloadId: Long, step: InstallStep) {
-        activeSteps[downloadId]?.let { it.value = step }
+        registry.step(downloadId)?.let { it.value = step }
     }
 
     companion object {
@@ -254,3 +321,38 @@ class ExtensionInstaller(
         const val EXTRA_DOWNLOAD_ID = "ExtensionInstaller.extra.DOWNLOAD_ID"
     }
 }
+
+// SY -->
+/**
+ * Active install attempts keyed by package, with steps keyed by the unique
+ * download id. Removal is identity-checked so a superseded attempt finishing
+ * late cannot evict (and un-cancel) its replacement.
+ */
+internal class InstallJobRegistry {
+    class Entry(val job: Job, val step: MutableStateFlow<InstallStep>, val downloadId: Long)
+
+    private val byPackage = ConcurrentHashMap<String, Entry>()
+    private val stepsById = ConcurrentHashMap<Long, MutableStateFlow<InstallStep>>()
+
+    /** Registers [job]; returns the superseded entry for the package, if any. */
+    fun register(
+        pkgName: String,
+        job: Job,
+        step: MutableStateFlow<InstallStep>,
+        downloadId: Long,
+    ): Entry? {
+        stepsById[downloadId] = step
+        return byPackage.put(pkgName, Entry(job, step, downloadId))
+    }
+
+    fun unregister(pkgName: String, job: Job, downloadId: Long) {
+        byPackage.computeIfPresent(pkgName) { _, entry -> if (entry.job === job) null else entry }
+        // Ids are unique per attempt, so this cannot drop a replacement's step.
+        stepsById.remove(downloadId)
+    }
+
+    fun cancel(pkgName: String): Entry? = byPackage.remove(pkgName)
+
+    fun step(downloadId: Long): MutableStateFlow<InstallStep>? = stepsById[downloadId]
+}
+// SY <--

@@ -113,7 +113,8 @@ private fun Context.defaultBrowserPackageName(): String? {
 }
 
 fun Context.createFileInCacheDir(name: String): File {
-    val file = File(externalCacheDir, name)
+    // SY: internal cache; crash logs carry titles/ids (D7-06)
+    val file = File(cacheDir, name)
     if (file.exists()) {
         file.delete()
     }

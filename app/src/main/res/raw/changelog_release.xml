@@ -1,8 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <changelog bulletedList="true">
-    <changelogversion versionName="2.1.1" changeDate="December 28, 2026">
+    <changelogversion versionName="2.1.1" changeDate="December 29, 2026">
+        <changelogtext>[b]Pencarian nama sumber[/b] di tab Sumber: ketik nama atau kode bahasa, koma untuk alternatif</changelogtext>
+        <changelogtext>[b]Rel huruf benar-benar sampai bawah[/b]: drag rel ke Z mencapai item terakhir di Sumber, Extension, dan Pustaka; tap huruf tetap lompat ke hurufnya</changelogtext>
+        <changelogtext>[b]Tema beda layout[/b], bukan cuma warna: susunan grid pustaka, grup pengaturan, baris Sumber/Extension, dan bar pembaca berubah per keluarga tema; wallpaper foto sendiri tetap bisa, mematikan tema kembali persis ke tampilan bawaan</changelogtext>
+        <changelogtext>Kontras tema diperbaiki: warna utama tema yang terlalu redup diangkat supaya tetap terbaca</changelogtext>
         <changelogtext>[b]Changelog diperbaiki[/b]: Apa yang baru sekarang menampilkan versi terbaru, tidak berhenti di 1.1.0 lagi</changelogtext>
+        <changelogtext>Uninstall multi-pilih extension store sendiri lewat Shizuku tanpa dialog Android satu-satu; tanpa Shizuku tetap dialog seperti biasa</changelogtext>
         <changelogtext>Mode hemat data tidak lagi membuat halaman gagal dibaca: gambar yang gagal dikompres proxy dimuat dari sumber aslinya, dan download tidak mengambil gambar kompres dari cache pembaca</changelogtext>
+        <changelogtext>OCR dan terjemah panel diperbaiki: sebelumnya gagal di build rilis karena komponen ML Kit terbuang saat optimasi</changelogtext>
+        <changelogtext>Mode hemat data wsrv.nl tidak lagi menerima URL gambar bertanda tangan/token; halaman seperti itu dimuat langsung dari sumbernya</changelogtext>
+        <changelogtext>Sign in Google Drive tidak crash lagi di build tanpa client secrets; fiturnya tampil tidak tersedia</changelogtext>
+        <changelogtext>Perbaikan besar hasil audit: sync/backup tidak lagi menghilangkan data pustaka, rahasia PIN/sync tidak ikut backup, login OAuth hanya diterima kalau dimulai dari aplikasi</changelogtext>
+        <changelogtext>Download lebih aman: chapter setengah jadi tidak dianggap selesai, halaman rusak diunduh ulang, extension diverifikasi terhadap daftar store sebelum dipasang</changelogtext>
+        <changelogtext>Reader, pencarian global, migrasi, dan database diperbaiki dari temuan audit; error per-sumber tampil jelas, bukan kosong diam-diam</changelogtext>
     </changelogversion>
     <changelogversion versionName="2.1.0" changeDate="December 28, 2026">
         <changelogtext>[b]Sembunyikan extension[/b] multi-pilih Hide/Unhide dengan grup Hidden di tab Extension</changelogtext>

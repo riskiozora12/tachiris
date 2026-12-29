@@ -44,9 +44,20 @@ class TrackChapter(
                 async {
                     runCatching {
                         try {
-                            val updatedTrack = service.refresh(track.toDbTrack())
+                            val refreshedTrack = service.refresh(track.toDbTrack())
                                 .toDomainTrack(idRequired = true)!!
-                                .copy(lastChapterRead = chapterNumber)
+                            // SY -->
+                            // 5-01: the local copy can be stale. If the remote
+                            // is already ahead, reading an older chapter must
+                            // not push progress (or on-hold/dropped status)
+                            // backwards; just sync the fresher remote locally.
+                            if (!shouldPushChapterProgress(refreshedTrack.lastChapterRead, chapterNumber)) {
+                                upsertTrack.await(refreshedTrack)
+                                delayedTrackingStore.remove(track.id)
+                                return@runCatching
+                            }
+                            // SY <--
+                            val updatedTrack = refreshedTrack.copy(lastChapterRead = chapterNumber)
                             service.update(updatedTrack.toDbTrack(), true)
                             upsertTrack.await(updatedTrack)
                             delayedTrackingStore.remove(track.id)
@@ -66,3 +77,10 @@ class TrackChapter(
         }
     }
 }
+
+// SY -->
+/** 5-01: only a chapter beyond the refreshed remote progress may be pushed. */
+internal fun shouldPushChapterProgress(remoteLastChapterRead: Double, chapterNumber: Double): Boolean {
+    return chapterNumber > remoteLastChapterRead
+}
+// SY <--

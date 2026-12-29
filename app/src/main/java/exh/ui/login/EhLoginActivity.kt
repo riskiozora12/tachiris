@@ -102,7 +102,7 @@ class EhLoginActivity : BaseActivity() {
     }
 
     private fun onPageFinished(view: WebView, url: String, customIgneous: String?) {
-        xLogD(url)
+        xLogD(eu.kanade.tachiyomi.util.system.redactedHost(url))
         val parsedUrl = url.toUri()
         if (parsedUrl.host.equals("forums.e-hentai.org", ignoreCase = true)) {
             view.evaluateJavascript(
@@ -126,7 +126,7 @@ class EhLoginActivity : BaseActivity() {
                 }
                 // Check login result
 
-                if (parsedUrl.getQueryParameter("code")?.toInt() != 0) {
+                if (parsedUrl.getQueryParameter("code")?.toIntOrNull() != 0) {
                     if (checkLoginCookies(url)) view.loadUrl("https://exhentai.org/")
                 }
             }
@@ -178,13 +178,16 @@ class EhLoginActivity : BaseActivity() {
                 }
             }
 
-            // Missing a cookie
-            if (memberId == null || passHash == null || igneous == null) return false
+            // Missing or blank cookie: not a session, do not enable
+            if (memberId.isNullOrBlank() || passHash.isNullOrBlank() || igneous.isNullOrBlank()) {
+                return false
+            }
 
             // Update prefs
             exhPreferences.memberIdVal.set(memberId)
             exhPreferences.passHashVal.set(passHash)
             exhPreferences.igneousVal.set(igneous)
+            CookieManager.getInstance().flush()
 
             return true
         }
@@ -193,8 +196,9 @@ class EhLoginActivity : BaseActivity() {
 
     private fun getCookies(url: String): List<HttpCookie>? =
         CookieManager.getInstance().getCookie(url)?.let { cookie ->
-            cookie.split("; ").flatMap {
-                HttpCookie.parse(it)
+            cookie.split(";").flatMap { part ->
+                // A malformed cookie from the site must not crash login
+                runCatching { HttpCookie.parse(part.trim()) }.getOrDefault(emptyList())
             }
         }
 

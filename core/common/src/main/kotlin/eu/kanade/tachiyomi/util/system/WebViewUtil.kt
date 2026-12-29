@@ -48,10 +48,16 @@ object WebViewUtil {
      *   Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.3
      */
     fun getInferredUserAgent(context: Context): String {
-        return WebView(context)
-            .getDefaultUserAgentString()
-            .replace("; Android .*?\\)".toRegex(), "; Android 10; K)")
-            .replace("Version/.* Chrome/".toRegex(), "Chrome/")
+        // SY -->
+        val webView = WebView(context)
+        return try {
+            webView.getDefaultUserAgentString()
+                .replace("; Android .*?\\)".toRegex(), "; Android 10; K)")
+                .replace("Version/.* Chrome/".toRegex(), "Chrome/")
+        } finally {
+            webView.destroy()
+        }
+        // SY <--
     }
 
     fun getVersion(context: Context): String {
@@ -93,9 +99,75 @@ fun WebView.isOutdated(): Boolean {
     return getWebViewMajorVersion() < WebViewUtil.MINIMUM_WEBVIEW_VERSION
 }
 
-suspend fun WebView.getHtml(): String = suspendCancellableCoroutine {
-    evaluateJavascript("document.documentElement.outerHTML") { html -> it.resume(html) }
+// SY -->
+/**
+ * Whether the page looks like a Cloudflare challenge. Asks the renderer
+ * for just the markers instead of pulling the whole document HTML across
+ * on every page load.
+ */
+suspend fun WebView.hasCloudflareChallengeMarkers(): Boolean = suspendCancellableCoroutine { continuation ->
+    evaluateJavascript(
+        "(function(){return !!document.querySelector('script[src*=\"/cdn-cgi/\"]')" +
+            "||(document.body&&document.body.textContent.slice(0,200000).includes('Ray ID is'));})()",
+    ) { result ->
+        if (continuation.isActive) continuation.resume(result == "true")
+    }
 }
+
+/** Tears a WebView down fully; a renderer-gone view accepts only destroy. */
+fun WebView.destroyFully(rendererGone: Boolean = false) {
+    if (!rendererGone) {
+        stopLoading()
+        webViewClient = android.webkit.WebViewClient()
+        webChromeClient = null
+        loadUrl("about:blank")
+    }
+    destroy()
+}
+
+/** Host only, for logs: a full URL can carry tokens in its query. */
+fun redactedHost(url: String?): String =
+    url?.let { runCatching { java.net.URI(it).host }.getOrNull() } ?: "unknown"
+
+/**
+ * [headers] as they may be sent to [targetUrl]. Session headers belong to
+ * the source they came from ([sourceUrl]'s origin): another host, a
+ * downgrade to http, or another port gets the rest only. Without a known
+ * source origin they are never sent.
+ */
+fun headersForUrl(
+    headers: Map<String, String>,
+    sourceUrl: String?,
+    targetUrl: String?,
+): Map<String, String> {
+    val sourceOrigin = sourceUrl?.let(::originOf)
+    val targetOrigin = targetUrl?.let(::originOf)
+    if (sourceOrigin != null && sourceOrigin == targetOrigin) return headers
+    return headers.filterKeys { it.lowercase(Locale.ENGLISH) !in sensitiveHeaderNames }
+}
+
+private fun originOf(url: String): String? {
+    val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return null
+    val scheme = uri.scheme?.lowercase(Locale.ENGLISH) ?: return null
+    if (scheme != "http" && scheme != "https") return null
+    val host = uri.host?.lowercase(Locale.ENGLISH) ?: return null
+    val port = if (uri.port == -1) {
+        if (scheme == "https") 443 else 80
+    } else {
+        uri.port
+    }
+    return "$scheme://$host:$port"
+}
+
+private val sensitiveHeaderNames = setOf(
+    "cookie",
+    "authorization",
+    "proxy-authorization",
+    "x-api-key",
+    "x-auth-token",
+    "x-access-token",
+)
+// SY <--
 
 @SuppressLint("SetJavaScriptEnabled")
 fun WebView.setDefaultSettings() {
@@ -108,6 +180,12 @@ fun WebView.setDefaultSettings() {
 
         // Handle popups properly
         setSupportMultipleWindows(true)
+
+        // SY -->
+        // A source page must not reach app files through content:// URLs
+        allowContentAccess = false
+        allowFileAccess = false
+        // SY <--
 
         // Allow zooming
         setSupportZoom(true)

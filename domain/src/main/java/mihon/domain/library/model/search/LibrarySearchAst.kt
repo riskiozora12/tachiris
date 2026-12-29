@@ -66,6 +66,12 @@ enum class Comparator(val symbol: String) {
 sealed interface QueryNode {
     companion object {
         fun from(query: String): QueryNode {
+            // SY -->
+            // F8-01: reject fuzz-length pastes before lexing/parsing.
+            require(query.length <= LibrarySearchParser.MAX_QUERY_LENGTH) {
+                "Library search query longer than ${LibrarySearchParser.MAX_QUERY_LENGTH} characters"
+            }
+            // SY <--
             val tokens = LibrarySearchLexer.tokenize(query)
             return LibrarySearchParser(tokens).parse()
         }

@@ -1,7 +1,9 @@
 package eu.kanade.presentation.webview
 
 import android.content.pm.ApplicationInfo
-import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -19,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -36,10 +37,14 @@ import com.kevinnzou.web.rememberWebViewNavigator
 import com.kevinnzou.web.rememberWebViewState
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.BuildConfig
+import eu.kanade.tachiyomi.util.system.destroyFully
+import eu.kanade.tachiyomi.util.system.redactedHost
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import eu.kanade.tachiyomi.util.system.setUserAgent
+import logcat.LogPriority
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.Button
@@ -63,11 +68,9 @@ fun EhLoginWebViewScreen(
         url = "https://forums.e-hentai.org/index.php?act=Login",
     )
     val navigator = rememberWebViewNavigator()
-    val loading by produceState(true) {
-        CookieManager.getInstance().removeAllCookies {
-            value = false
-        }
-    }
+    // Opening login must not wipe every source's cookies and Cloudflare
+    // clearances; an existing EH session is reused, and logging out is
+    // what clears the EH session.
 
     Scaffold(
         topBar = {
@@ -102,15 +105,38 @@ fun EhLoginWebViewScreen(
         },
     ) { contentPadding ->
 
-        if (loading) {
-            return@Scaffold
-        }
-
         val webClient = remember {
             object : AccompanistWebViewClient() {
                 override fun onPageFinished(view: WebView, url: String?) {
                     super.onPageFinished(view, url)
                     onPageFinished(view, url ?: return)
+                }
+
+                override fun onRenderProcessGone(
+                    view: WebView,
+                    detail: RenderProcessGoneDetail,
+                ): Boolean {
+                    logcat(LogPriority.ERROR) {
+                        "EH login renderer gone: crashed=${detail.didCrash()}, " +
+                            "host=${redactedHost(view.url)}"
+                    }
+                    view.destroyFully(rendererGone = true)
+                    onUp()
+                    return true
+                }
+
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: WebResourceError?,
+                ) {
+                    super.onReceivedError(view, request, error)
+                    if (request?.isForMainFrame == true) {
+                        logcat(LogPriority.ERROR) {
+                            "EH login load failed: host=${redactedHost(request.url?.toString())}, " +
+                                "code=${error?.errorCode}"
+                        }
+                    }
                 }
             }
         }
@@ -139,6 +165,7 @@ fun EhLoginWebViewScreen(
                         }
                     },
                     client = webClient,
+                    onDispose = { webView -> webView.destroyFully() },
                 )
                 Row(
                     Modifier

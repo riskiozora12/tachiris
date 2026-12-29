@@ -32,8 +32,6 @@ fun TabbedScreen(
     titleRes: StringResource,
     tabs: List<TabContent>,
     state: PagerState = rememberPagerState { tabs.size },
-    searchQuery: String? = null,
-    onChangeSearchQuery: (String?) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -46,8 +44,12 @@ fun TabbedScreen(
             SearchToolbar(
                 titleContent = { AppBarTitle(stringResource(titleRes)) },
                 searchEnabled = searchEnabled,
-                searchQuery = if (searchEnabled) searchQuery else null,
-                onChangeSearchQuery = onChangeSearchQuery,
+                // SY -->
+                // Each tab owns its search, so Sources and Extensions do
+                // not filter each other.
+                searchQuery = if (searchEnabled) tab.searchQuery else null,
+                onChangeSearchQuery = tab.onChangeSearchQuery,
+                // SY <--
                 actions = { AppBarActions(tab.actions) },
             )
         },
@@ -92,6 +94,10 @@ data class TabContent(
     val titleRes: StringResource,
     val badgeNumber: Int? = null,
     val searchEnabled: Boolean = false,
+    // SY -->
+    val searchQuery: String? = null,
+    val onChangeSearchQuery: (String?) -> Unit = {},
+    // SY <--
     val actions: List<AppBar.AppBarAction> = /* SY --> */ emptyList() /* SY <-- */,
     val content: @Composable (contentPadding: PaddingValues, snackbarHostState: SnackbarHostState) -> Unit,
 )

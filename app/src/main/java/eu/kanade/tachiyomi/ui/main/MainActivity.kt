@@ -613,6 +613,8 @@ class MainActivity : BaseActivity() {
                             changelogInfo = update.info,
                             releaseLink = update.releaseLink,
                             downloadLink = update.downloadLink,
+                            downloadDigest = update.downloadDigest,
+                            downloadSize = update.downloadSize,
                         ),
                     )
                 }

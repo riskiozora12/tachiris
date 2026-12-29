@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.sync.service
 
 import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.network.parseRetryAfterSeconds
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -25,6 +26,7 @@ private val SERVER_ERRORS = 500..599
 private const val ERROR_PREVIEW_LENGTH = 200
 
 private val RETRY_DELAYS = listOf(5.seconds, 20.seconds)
+private const val MAX_INLINE_RETRY_AFTER_SECONDS = 60L
 
 internal const val BODY_LIMIT_BYTES = 64L * 1024
 
@@ -69,9 +71,17 @@ internal class RetryingHttp(
                 if (!e.isTransientNetworkFailure()) throw e
                 Result.failure(e)
             }
-            val retryable = attempt.isFailure || attempt.getOrThrow().isServerError
+            val answer = attempt.getOrNull()
+            val retryAfter = answer?.takeIf { it.code == 429 }
+                ?.let { parseRetryAfterSeconds(it.headers["Retry-After"]) }
+            // A long rate limit is handed back so WorkManager backoff (via
+            // SyncOutcome.RETRYABLE) owns the wait instead of holding the
+            // worker; a short one is waited out inline, never shortened.
+            val retryable = attempt.isFailure || answer?.isServerError == true ||
+                (answer?.code == 429 && (retryAfter == null || retryAfter <= MAX_INLINE_RETRY_AFTER_SECONDS))
             if (!retryable || retries == delays.size) return attempt.getOrThrow()
-            pause(delays[retries++])
+            val retryDelay = delays[retries++]
+            pause(retryAfter?.seconds?.takeIf { it > retryDelay } ?: retryDelay)
         }
     }
 

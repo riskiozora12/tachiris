@@ -81,10 +81,15 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
         return try {
             withContext(Dispatchers.IO) {
                 // SY -->
-                // Snapshot the current library before a manual restore
-                // overwrites it, so a bad restore can be rolled back from
-                // the automatic backups folder. Sync restores skip this:
-                // they run often and the server holds the other copy.
+                // Snapshot the current library before a manual restore.
+                // This is NOT a full rollback (B6-01): restore only adds
+                // and raises state (favorites, read/bookmark OR, history
+                // max, category/store/feed inserts), so restoring the
+                // snapshot afterwards merges the old state back in but
+                // cannot remove what the bad restore added. The restore
+                // screen warns about this; the snapshot still recovers
+                // anything the restore overwrote. Sync restores skip
+                // this: they run often and the server holds the other copy.
                 if (!isSync) {
                     snapshotBeforeRestore()
                 }
@@ -103,7 +108,11 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
         } catch (e: Exception) {
             if (e is CancellationException) {
                 notifier.showRestoreError(context.stringResource(MR.strings.restoring_backup_canceled))
-                Result.success()
+                // SY -->
+                // A cancelled restore applied at most part of the data;
+                // reporting success made sync settle as if it had applied.
+                Result.failure()
+                // SY <--
             } else {
                 logcat(LogPriority.ERROR, e)
                 notifier.showRestoreError(e.message)
@@ -171,9 +180,9 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
 
         /**
          * Enqueues a restore and suspends until it finishes, returning whether it
-         * succeeded. If another restore is already running (the KEEP policy drops
-         * the new request), waits for that one instead — the data can't be applied
-         * concurrently either way.
+         * succeeded. Requests queue behind a running restore instead of being
+         * dropped: a dropped sync restore used to inherit the running manual
+         * restore's success and settle as if the remote data had applied.
          */
         suspend fun startAndAwaitSuccess(
             workManager: WorkManager,
@@ -185,12 +194,10 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
             val request = enqueue(workManager, uri, options, sync, replacesMangaCategories)
             val own = workManager.getWorkInfoByIdFlow(request.id)
                 .first { it == null || it.state.isFinished }
-            if (own != null) {
-                return own.state == WorkInfo.State.SUCCEEDED
-            }
-            val chain = workManager.getWorkInfosForUniqueWorkFlow(TAG)
-                .first { infos -> infos.all { it.state.isFinished } }
-            return chain.all { it.state == WorkInfo.State.SUCCEEDED }
+            // SY -->
+            // Null means our request never ran; that is not a success.
+            return own?.state == WorkInfo.State.SUCCEEDED
+            // SY <--
         }
 
         private fun enqueue(
@@ -206,7 +213,9 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
                 .addTag(TAG)
                 .setInputData(inputData)
                 .build()
-            workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.KEEP, request)
+            // SY -->
+            workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+            // SY <--
             return request
         }
         // SY <--

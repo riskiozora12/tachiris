@@ -50,20 +50,12 @@ class BatchAddViewModel(
     }
 
     private fun addGalleries(context: Context, galleries: String) {
-        val splitGalleries = if (ehVisitedRegex.containsMatchIn(galleries)) {
-            val url = if (exhPreferences.enableExhentai.get()) {
-                "https://exhentai.org/g/"
-            } else {
-                "https://e-hentai.org/g/"
-            }
-            ehVisitedRegex.findAll(galleries).map { galleryKeys ->
-                val linkParts = galleryKeys.value.split(".")
-                url + linkParts[0] + "/" + linkParts[1].replace(":", "")
-            }.toList()
+        val url = if (exhPreferences.enableExhentai.get()) {
+            "https://exhentai.org/g/"
         } else {
-            galleries.split("\n")
-                .mapNotNull(String::trimOrNull)
+            "https://e-hentai.org/g/"
         }
+        val splitGalleries = parseGalleries(galleries, url)
 
         state.update { state ->
             state.copy(
@@ -81,6 +73,8 @@ class BatchAddViewModel(
             val succeeded = mutableListOf<String>()
             val failed = mutableListOf<String>()
 
+            // F8-02: appending to a copied list per URL is O(n^2) on big pastes.
+            val events = state.value.events.toMutableList()
             splitGalleries.forEachIndexed { i, s ->
                 ensureActive()
                 val result = withContext(Dispatchers.IO) {
@@ -96,24 +90,27 @@ class BatchAddViewModel(
                 } else {
                     failed.add(s)
                 }
+                events.add(
+                    when (result) {
+                        is GalleryAddEvent.Success -> context.stringResource(SYMR.strings.batch_add_ok)
+                        is GalleryAddEvent.Fail -> context.stringResource(SYMR.strings.batch_add_error)
+                    } + " " + result.logMessage,
+                )
+                val snapshot = if (i % 50 == 49 || i == splitGalleries.lastIndex) events.toList() else null
                 state.update { state ->
                     state.copy(
                         progress = i + 1,
-                        events = state.events.plus(
-                            when (result) {
-                                is GalleryAddEvent.Success -> context.stringResource(SYMR.strings.batch_add_ok)
-                                is GalleryAddEvent.Fail -> context.stringResource(SYMR.strings.batch_add_error)
-                            } + " " + result.logMessage,
-                        ),
+                        events = snapshot ?: state.events,
                     )
                 }
             }
 
             // Show report
             val summary = context.stringResource(SYMR.strings.batch_add_summary, succeeded.size, failed.size)
+            events.add(summary)
             state.update { state ->
                 state.copy(
-                    events = state.events + summary,
+                    events = events.toList(),
                 )
             }
         }
@@ -158,6 +155,21 @@ class BatchAddViewModel(
     )
 
     companion object {
-        val ehVisitedRegex = """[0-9]*?\.[a-z0-9]*?:""".toRegex()
+        // F8-02: bounded quantifiers. The old lazy [0-9]*?\.[a-z0-9]*?: is
+        // quadratic on a long digit run without '.' (measured ~46s at 50k
+        // digits in a backtracking replica) and ran on the main thread.
+        val ehVisitedRegex = """\b[0-9]{1,12}\.[a-z0-9]{1,64}:""".toRegex()
+
+        internal fun parseGalleries(galleries: String, baseUrl: String): List<String> {
+            return if (ehVisitedRegex.containsMatchIn(galleries)) {
+                ehVisitedRegex.findAll(galleries).map { galleryKeys ->
+                    val linkParts = galleryKeys.value.split(".")
+                    baseUrl + linkParts[0] + "/" + linkParts[1].replace(":", "")
+                }.toList()
+            } else {
+                galleries.split("\n")
+                    .mapNotNull(String::trimOrNull)
+            }
+        }
     }
 }

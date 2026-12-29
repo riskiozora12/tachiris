@@ -92,6 +92,7 @@ import mihon.core.firebase.FirebaseConfig
 import mihon.core.metro.AppCoroutineScope
 import mihon.core.metro.GraphProvider
 import mihon.core.migration.Migration
+import mihon.core.migration.MigrationSelection
 import mihon.core.migration.Migrator
 import okio.Path.Companion.toOkioPath
 import org.conscrypt.Conscrypt
@@ -313,6 +314,21 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         val preference = preferenceStore.getInt(Preference.appStateKey("eh_last_version_code"), 0)
         // SY <--
         val oldVersion = preference.get()
+        // SY -->
+        // Applied migration versions live apart from versionCode (S1-01):
+        // the local versionCode jumped past upstream's migration numbering,
+        // so a range check would skip future upstream migrations. Absent
+        // set = pre-tracking install, seeded by MigrationSelection.
+        val appliedPreference = preferenceStore.getStringSet(
+            Preference.appStateKey("applied_migration_versions"),
+            emptySet(),
+        )
+        val appliedVersions = if (appliedPreference.isSet()) {
+            appliedPreference.get().mapNotNull { it.toFloatOrNull() }.toSet()
+        } else {
+            null
+        }
+        // SY <--
         logcat {
             "Migration from $oldVersion to ${BuildConfig.VERSION_CODE} with ${migrations.size} migration(s)"
         }
@@ -323,7 +339,20 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             onMigrationComplete = {
                 logcat { "Updating last version to ${BuildConfig.VERSION_CODE}" }
                 preference.set(BuildConfig.VERSION_CODE)
+                // SY --> persist the applied set only on success (S1-01)
+                appliedPreference.set(
+                    MigrationSelection.appliedAfter(
+                        migrations.toList(),
+                        oldVersion,
+                        BuildConfig.VERSION_CODE,
+                        appliedVersions,
+                    ).map { it.toString() }.toSet(),
+                )
+                // SY <--
             },
+            // SY -->
+            appliedMigrationVersions = appliedVersions,
+            // SY <--
             // SY -->
             // Snapshot the library before the first launch after an update
             // migrates anything; a failed snapshot warns but does not block

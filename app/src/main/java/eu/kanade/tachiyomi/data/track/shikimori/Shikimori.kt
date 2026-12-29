@@ -140,16 +140,21 @@ class Shikimori(
 
     override suspend fun login(username: String, password: String) = login(password)
 
-    suspend fun login(code: String) {
+    suspend fun login(code: String, /* SY --> */ codeVerifier: String? = null /* SY <-- */) {
+        // SY -->
+        val previous = restoreToken()
+        // SY <--
         try {
-            val oauth = api.accessToken(code)
+            val oauth = api.accessToken(code, /* SY --> */ codeVerifier /* SY <-- */)
             interceptor.newAuth(oauth)
             val user = api.getCurrentUser()
             saveDisplayUsername(user.nickname)
             saveCredentials(user.id, oauth.accessToken)
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, throwable = e) { "Failed to log in to Shikimori" }
-            logout()
+            // SY -->
+            interceptor.newAuth(previous)
+            // SY <--
         }
     }
 

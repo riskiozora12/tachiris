@@ -106,6 +106,10 @@ data class NewUpdateRoute(
     val changelogInfo: String,
     val releaseLink: String,
     val downloadLink: String,
+    // SY -->
+    val downloadDigest: String? = null,
+    val downloadSize: Long = 0,
+    // SY <--
 ) : NavKey
 
 @Serializable

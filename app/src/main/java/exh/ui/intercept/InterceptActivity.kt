@@ -24,6 +24,8 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.source.online.UrlImportableSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
+import eu.kanade.tachiyomi.core.security.SecurityPreferences
+import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.view.setComposeContent
@@ -56,6 +58,11 @@ class InterceptActivity : BaseActivity() {
     @Inject private lateinit var sourceManager: SourceManager
 
     @Inject private lateinit var galleryAdder: GalleryAdder
+
+    @Inject private lateinit var securityPreferences: SecurityPreferences
+
+    private var pendingLink: String? = null
+    private var unlockShown = false
 
     private var statusJob: Job? = null
 
@@ -122,11 +129,49 @@ class InterceptActivity : BaseActivity() {
     }
 
     private fun processLink() {
-        if (Intent.ACTION_VIEW == intent.action) {
-            lifecycleScope.launch(Dispatchers.IO) {
-                // wait for sources to load
-                loadGallery(intent.dataString!!)
-            }
+        if (Intent.ACTION_VIEW != intent.action) return
+        // M3: an exported activity can be sent a VIEW intent with no data.
+        val link = intent.dataString
+        if (link.isNullOrBlank()) {
+            status.value = InterceptResult.Failure("empty link")
+            return
+        }
+        // M2: never fetch with the source session or write to the library
+        // before the app lock has been satisfied. The secure delegate
+        // launches UnlockActivity on resume; onResume below releases the
+        // link once unlocked, or finishes if the user backs out.
+        if (isLockPending()) {
+            pendingLink = link
+            return
+        }
+        launchLoad(link)
+    }
+
+    private fun isLockPending(): Boolean {
+        val lockConfigured = securityPreferences.useAuthenticator.get() ||
+            securityPreferences.pinLockHash.get().isNotEmpty()
+        return lockConfigured && SecureActivityDelegate.requireUnlock
+    }
+
+    private fun launchLoad(link: String) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            // wait for sources to load
+            loadGallery(link)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val link = pendingLink ?: return
+        if (!isLockPending()) {
+            pendingLink = null
+            launchLoad(link)
+        } else if (unlockShown) {
+            // Returned from the unlock screen still locked: drop the link.
+            pendingLink = null
+            finish()
+        } else {
+            unlockShown = true
         }
     }
 

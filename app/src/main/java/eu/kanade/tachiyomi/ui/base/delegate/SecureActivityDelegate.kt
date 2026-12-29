@@ -10,6 +10,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.ui.category.biometric.TimeRange
 import eu.kanade.tachiyomi.ui.security.UnlockActivity
@@ -130,6 +131,10 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
 
     @Inject private lateinit var securityPreferences: SecurityPreferences
 
+    // SY -->
+    @Inject private lateinit var sourcePreferences: SourcePreferences
+    // SY <--
+
     override fun registerSecureActivity(activity: AppCompatActivity) {
         this.activity = activity
         activity.lifecycle.addObserver(this)
@@ -147,10 +152,23 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
     private fun setSecureScreen() {
         val secureScreenFlow = securityPreferences.secureScreen.changes()
         val incognitoModeFlow = preferences.incognitoMode.changes()
-        combine(secureScreenFlow, incognitoModeFlow) { secureScreen, incognitoMode ->
+        // SY -->
+        // Per-extension incognito is incognito too: while any extension is
+        // marked incognito, the INCOGNITO secure-screen mode applies (the
+        // delegate cannot know which source is on screen, so it errs safe).
+        val incognitoExtensionsFlow = sourcePreferences.incognitoExtensions.changes()
+        combine(
+            secureScreenFlow,
+            incognitoModeFlow,
+            incognitoExtensionsFlow,
+        ) { secureScreen, incognitoMode, incognitoExtensions ->
             secureScreen == SecurityPreferences.SecureScreenMode.ALWAYS ||
-                (secureScreen == SecurityPreferences.SecureScreenMode.INCOGNITO && incognitoMode)
+                (
+                    secureScreen == SecurityPreferences.SecureScreenMode.INCOGNITO &&
+                        (incognitoMode || incognitoExtensions.isNotEmpty())
+                    )
         }
+        // SY <--
             .onEach(activity.window::setSecureScreen)
             .launchIn(activity.lifecycleScope)
     }

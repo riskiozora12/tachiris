@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MUListItem
 import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MURating
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.util.lang.htmlDecode
 import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
@@ -76,7 +77,7 @@ class MangaUpdates(
 
     override fun indexToScore(index: Int): Double = if (index == 0) 0.0 else SCORE_LIST[index].toDouble()
 
-    override fun displayScore(track: DomainTrack): String = track.score.toString()
+    override fun displayScore(track: DomainTrack): String = /* SY --> */ if (track.score == 0.0) "-" else track.score.toString() /* SY <-- */
 
     override suspend fun update(track: Track, didReadChapter: Boolean): Track {
         if (track.status != COMPLETE_LIST && didReadChapter) {
@@ -94,7 +95,12 @@ class MangaUpdates(
         return try {
             val (series, rating) = api.getSeriesListItem(track)
             track.copyFrom(series, rating)
-        } catch (_: Exception) {
+        } catch (e: HttpException) {
+            // SY -->
+            // 5-04: a transient failure is not "not in list"; adding (with
+            // score reset to 0) would clobber the existing remote entry.
+            if (e.code != 404) throw e
+            // SY <--
             track.score = 0.0
             api.addSeriesToList(track, hasReadChapters)
             track

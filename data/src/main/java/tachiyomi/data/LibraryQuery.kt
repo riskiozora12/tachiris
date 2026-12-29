@@ -184,7 +184,7 @@ class LibraryQuery(
             ) AS MC
             ON MC.manga_id = M.id
             WHERE $condition AND M.source_id <> $MERGED_SOURCE_ID
-            UNION
+            UNION ALL
             SELECT
                 M.*,
                 coalesce(C.total, 0) AS totalCount,

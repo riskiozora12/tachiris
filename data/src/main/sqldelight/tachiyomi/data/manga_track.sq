@@ -23,6 +23,45 @@ CREATE TABLE manga_track(
 
 CREATE INDEX manga_track_tracker_id_remote_id_index ON manga_track(tracker_id, remote_id);
 
+-- SY -->
+-- Tracking edits sync by manga version; bump it (and last-modified, which
+-- the delta upload filters on) like category edits do.
+CREATE TRIGGER insert_manga_track_update_version AFTER INSERT ON manga_track
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = new.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = new.manga_id) = 0;
+END;
+
+CREATE TRIGGER update_manga_track_update_version AFTER UPDATE ON manga_track
+WHEN new.remote_id IS NOT old.remote_id OR
+     new.remote_url IS NOT old.remote_url OR
+     new.library_id IS NOT old.library_id OR
+     new.title IS NOT old.title OR
+     new.last_chapter_read IS NOT old.last_chapter_read OR
+     new.total_chapters IS NOT old.total_chapters OR
+     new.status IS NOT old.status OR
+     new.score IS NOT old.score OR
+     new.start_date IS NOT old.start_date OR
+     new.finish_date IS NOT old.finish_date OR
+     new.private IS NOT old.private
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = new.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = new.manga_id) = 0;
+END;
+
+CREATE TRIGGER delete_manga_track_update_version AFTER DELETE ON manga_track
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = old.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = old.manga_id) = 0;
+END;
+-- SY <--
+
 delete:
 DELETE FROM manga_track
 WHERE manga_id = :mangaId

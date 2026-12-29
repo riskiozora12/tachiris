@@ -41,6 +41,7 @@ internal class DownloadPageLoader(
             dbChapter.url,
             /* SY --> */ manga.ogTitle, /* SY <-- */
             source,
+            manga.url,
         )
         return if (chapterPath?.isFile == true) {
             getPagesFromArchive(chapterPath)

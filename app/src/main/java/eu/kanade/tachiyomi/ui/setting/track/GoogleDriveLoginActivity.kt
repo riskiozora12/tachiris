@@ -26,10 +26,16 @@ class GoogleDriveLoginActivity : BaseOAuthLoginActivity() {
     override fun handleResult(uri: Uri) {
         val code = uri.getQueryParameter("code")
         val error = uri.getQueryParameter("error")
-        if (code != null) {
+        // SY -->
+        val state = uri.getQueryParameter("state")
+        // SY <--
+        if (!code.isNullOrBlank()) {
             lifecycleScope.launch(Dispatchers.IO) {
                 googleDriveService.handleAuthorizationCode(
                     code,
+                    // SY -->
+                    state,
+                    // SY <--
                     this@GoogleDriveLoginActivity,
                     onSuccess = {
                         Toast.makeText(

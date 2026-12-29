@@ -7,6 +7,7 @@ import eu.kanade.domain.manga.model.toSManga
 import exh.source.MERGED_SOURCE_ID
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.category.interactor.GetCategories
+import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.manga.interactor.ApplyMerge
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.GetMergedEntriesById
@@ -28,6 +29,7 @@ class SmartSearchMerge(
     private val insertMergedEntry: InsertMergedEntry,
     private val applyMerge: ApplyMerge,
     private val getCategories: GetCategories,
+    private val setMangaCategories: SetMangaCategories,
 ) {
     /**
      * Merges [manga] into the entry [originalMangaId] in a single transaction. With [strict]
@@ -36,6 +38,15 @@ class SmartSearchMerge(
     suspend fun smartSearchMerge(manga: Manga, originalMangaId: Long, strict: Boolean = false): Manga {
         val originalManga = getManga.await(originalMangaId)
             ?: throw IllegalArgumentException(context.stringResource(SYMR.strings.merge_unknown_entry, originalMangaId))
+
+        // A merged entry as a child would nest merges; its chapters are not
+        // reachable through the one-level dedupe.
+        if (manga.source == MERGED_SOURCE_ID && manga.id != originalManga.id) {
+            if (strict) {
+                throw IllegalArgumentException(context.stringResource(SYMR.strings.merged_already))
+            }
+            return originalManga
+        }
 
         return if (originalManga.source == MERGED_SOURCE_ID) {
             mergeIntoMergedEntry(originalManga, manga, strict)
@@ -63,6 +74,14 @@ class SmartSearchMerge(
                 chapterPriority = children.maxOfOrNull { it.chapterPriority }?.plus(1) ?: 0,
             ),
         )
+
+        // The merged entry carries the union of its children's categories;
+        // keeping only the parent's would drop the new child's filing.
+        val categoryIds = (
+            getCategories.await(originalManga.id).map { it.id } +
+                getCategories.await(manga.id).map { it.id }
+            ).distinct()
+        setMangaCategories.await(originalManga.id, categoryIds)
 
         return originalManga
     }
@@ -101,7 +120,13 @@ class SmartSearchMerge(
         }
 
         val existingEntries = if (reusingExisting) getMergedEntriesById.await(mergedManga.id) else emptyList()
-        val categoryIds = getCategories.await(originalManga.id).map { it.id }
+        // Union of both sides (and of a reused merged entry): categories are
+        // user filing, merging must not silently drop either side's.
+        val categoryIds = (
+            getCategories.await(originalManga.id).map { it.id } +
+                getCategories.await(manga.id).map { it.id } +
+                if (reusingExisting) getCategories.await(mergedManga.id).map { it.id } else emptyList()
+            ).distinct()
         val entries = buildEntries(originalManga, manga, existingEntries)
 
         return applyMerge.await(

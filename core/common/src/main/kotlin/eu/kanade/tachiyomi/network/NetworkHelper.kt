@@ -11,6 +11,8 @@ import exh.pref.DelegateSourcePreferences
 import kotlinx.coroutines.CoroutineScope
 import mihon.core.metro.AppCoroutineScope
 import okhttp3.Cache
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import java.io.File
@@ -97,6 +99,18 @@ open /* SY <-- */ class NetworkHelper(
     open /* SY <-- */val cloudflareClient: OkHttpClient get() = client
 
     // SY -->
+    /**
+     * For traffic that must never go cleartext: extension store indexes
+     * and APK downloads. Source traffic keeps using [client], since some
+     * sources are http-only; a store index or an APK over http can be
+     * swapped by anyone on the network, signing key included.
+     */
+    open val secureClient: OkHttpClient by lazy {
+        clientBuilder()
+            .addNetworkInterceptor(HttpsOnlyInterceptor)
+            .build()
+    }
+
     // A default user agent stored by an older build may claim a Chrome
     // version newer than the WebView engine; re-base it on the engine so
     // OkHttp and the WebView send one truthful mobile user agent.
@@ -106,3 +120,19 @@ open /* SY <-- */ class NetworkHelper(
     )
     // SY <--
 }
+
+// SY -->
+/** Rejects cleartext requests, including redirects down to http. */
+internal object HttpsOnlyInterceptor : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): okhttp3.Response {
+        val request = chain.request()
+        if (!request.url.isHttps) {
+            throw java.io.IOException("Cleartext request refused: ${request.url.host}")
+        }
+        return chain.proceed(request)
+    }
+}
+
+fun isHttpsUrl(url: String): Boolean =
+    url.toHttpUrlOrNull()?.isHttps == true
+// SY <--

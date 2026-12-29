@@ -168,6 +168,9 @@ class Hikka(
     override suspend fun login(username: String, password: String) = login(password)
 
     suspend fun login(reference: String) {
+        // SY -->
+        val previous = loadOAuth()
+        // SY <--
         try {
             val oauth = api.accessToken(reference)
             interceptor.setAuth(oauth)
@@ -175,7 +178,9 @@ class Hikka(
             saveDisplayUsername(user.username)
             saveCredentials(user.reference, oauth.accessToken)
         } catch (_: Throwable) {
-            logout()
+            // SY -->
+            interceptor.setAuth(previous)
+            // SY <--
         }
     }
 

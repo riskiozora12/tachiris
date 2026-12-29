@@ -137,7 +137,9 @@ class Anilist(
             }
 
             POINT_3 -> when {
-                score == 0.0 -> "0"
+                // SY -->
+                score == 0.0 -> "-"
+                // SY <--
                 score <= 35 -> "😦"
                 score <= 60 -> "😐"
                 else -> "😊"
@@ -188,7 +190,7 @@ class Anilist(
     override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
         val remoteTrack = api.findLibManga(track, getUsername().toInt())
         return if (remoteTrack != null) {
-            track.copyPersonalFrom(remoteTrack, copyRemotePrivate = false)
+            track.copyPersonalFrom(remoteTrack) /* SY --> 5-02: keep remote private flag SY <-- */
             track.library_id = remoteTrack.library_id
 
             if (track.status != COMPLETED) {
@@ -232,6 +234,9 @@ class Anilist(
     override suspend fun login(username: String, password: String) = login(password)
 
     suspend fun login(token: String) {
+        // SY -->
+        val previous = loadOAuth()
+        // SY <--
         try {
             val oauth = ALOAuth(token)
             interceptor.setAuth(oauth)
@@ -240,7 +245,10 @@ class Anilist(
             saveDisplayUsername(currentUser.name)
             saveCredentials(currentUser.id.toString(), oauth.accessToken)
         } catch (_: Throwable) {
-            logout()
+            // SY -->
+            // A failed (re-)login must not destroy the existing session.
+            interceptor.setAuth(previous)
+            // SY <--
         }
     }
 

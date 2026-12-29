@@ -62,3 +62,22 @@ class VersionRangeMigrationStrategy(
         return strategy(migrations.filter { it.isAlways || it.version.toInt() in versions })
     }
 }
+
+// SY -->
+/**
+ * Runs the migrations [MigrationSelection] says are still unapplied, instead
+ * of a versionCode range that would skip upstream migrations numbered below
+ * the local versionCode (S1-01).
+ */
+class AppliedMigrationStrategy(
+    private val old: Int,
+    private val new: Int,
+    private val applied: Set<Float>?,
+    private val strategy: DefaultMigrationStrategy,
+) : MigrationStrategy {
+
+    override operator fun invoke(migrations: List<Migration>): Deferred<Boolean> {
+        return strategy(MigrationSelection.select(migrations, old, new, applied))
+    }
+}
+// SY <--

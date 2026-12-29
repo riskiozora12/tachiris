@@ -409,6 +409,13 @@ class MigrationListViewModel(
     }
 
     private fun migrateMangas(replace: Boolean) {
+        // SY -->
+        // Double-tap (or Copy then Migrate) must not run two batches over
+        // the same items; the progress dialog appears from inside the
+        // coroutine, so the guard has to live here, synchronously.
+        if (migrateJob?.isActive == true) return
+        state.update { it.copy(dialog = Dialog.Progress(0f)) }
+        // SY <--
         migrateJob = viewModelScope.launch(Dispatchers.IO) {
             state.update { it.copy(dialog = Dialog.Progress(0f)) }
             val items = items
@@ -459,7 +466,10 @@ class MigrationListViewModel(
                 state.update { it.copy(dialog = null) }
                 throw e
             } finally {
-                migrateJob = null
+                // SY -->
+                // Only clear our own handle; a newer batch may already own it.
+                if (migrateJob === currentCoroutineContext()[Job]) migrateJob = null
+                // SY <--
             }
             // SY <--
         }
@@ -468,6 +478,9 @@ class MigrationListViewModel(
     // SY -->
     /** Reverse the last batch through the same migration path, then leave. */
     fun undoLastBatch() {
+        // SY -->
+        if (migrateJob?.isActive == true) return
+        // SY <--
         val entries = lastBatchUndo
         if (entries.isEmpty()) return
         lastBatchUndo = emptyList()
@@ -499,7 +512,9 @@ class MigrationListViewModel(
                 navigateBack()
             } finally {
                 state.update { it.copy(dialog = null) }
-                migrateJob = null
+                // SY -->
+                if (migrateJob === currentCoroutineContext()[Job]) migrateJob = null
+                // SY <--
             }
         }
     }
@@ -511,8 +526,11 @@ class MigrationListViewModel(
     // SY <--
 
     fun cancelMigrate() {
+        // SY -->
+        // Keep the handle until the batch actually stops, so a new batch
+        // cannot start while the cancelled one is still unwinding.
         migrateJob?.cancel()
-        migrateJob = null
+        // SY <--
     }
 
     private suspend fun navigateBack() {

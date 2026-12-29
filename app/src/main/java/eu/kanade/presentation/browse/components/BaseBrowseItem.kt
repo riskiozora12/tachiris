@@ -4,11 +4,10 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import tachiyomi.presentation.core.components.material.padding
+import eu.kanade.presentation.theme.custom.LocalThemeLayout
 
 @Composable
 fun BaseBrowseItem(
@@ -25,7 +24,13 @@ fun BaseBrowseItem(
                 onClick = onClickItem,
                 onLongClick = onLongClickItem,
             )
-            .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
+            // SY -->
+            // Per-theme row density; Default is 16.dp x 8.dp, as before.
+            .padding(
+                horizontal = LocalThemeLayout.current.browseRowHorizontalPadding,
+                vertical = LocalThemeLayout.current.browseRowVerticalPadding,
+            ),
+            // SY <--
         verticalAlignment = Alignment.CenterVertically,
     ) {
         icon()

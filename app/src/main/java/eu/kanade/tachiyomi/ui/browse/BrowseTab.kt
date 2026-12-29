@@ -45,21 +45,21 @@ fun BrowseTab() {
     val tabs = if (hideFeedTab) {
         listOf(
             sourcesTab(),
-            extensionsTab(extensionsViewModel),
+            extensionsTab(extensionsViewModel, extensionsSearchQuery),
             migrateSourceTab(),
         )
     } else if (feedTabInFront) {
         listOf(
             feedTab(feedViewModel),
             sourcesTab(),
-            extensionsTab(extensionsViewModel),
+            extensionsTab(extensionsViewModel, extensionsSearchQuery),
             migrateSourceTab(),
         )
     } else {
         listOf(
             sourcesTab(),
             feedTab(feedViewModel),
-            extensionsTab(extensionsViewModel),
+            extensionsTab(extensionsViewModel, extensionsSearchQuery),
             migrateSourceTab(),
         )
     }
@@ -71,8 +71,6 @@ fun BrowseTab() {
         titleRes = MR.strings.browse,
         tabs = tabs,
         state = state,
-        searchQuery = extensionsSearchQuery,
-        onChangeSearchQuery = extensionsViewModel::search,
     )
 
     LaunchedEffect(Unit) {

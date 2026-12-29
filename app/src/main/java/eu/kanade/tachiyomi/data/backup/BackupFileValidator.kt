@@ -2,10 +2,8 @@ package eu.kanade.tachiyomi.data.backup
 
 import android.net.Uri
 import dev.zacsweers.metro.Inject
-import eu.kanade.tachiyomi.data.backup.models.BackupTracking
+import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.track.TrackerManager
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.protobuf.ProtoNumber
 import tachiyomi.domain.source.service.SourceManager
 
 @Inject
@@ -23,7 +21,11 @@ class BackupFileValidator(
     suspend fun validate(uri: Uri, /* SY --> */ password: CharArray? = null /* SY <-- */): Results {
         val trackerIds = mutableSetOf<Int>()
         val backup = try {
-            backupDecoder.decodeMetadata(uri, TrackedManga.serializer(), password = password) { manga ->
+            // SY -->
+            // Decode entries in full, not just tracking: corrupt chapters or
+            // history must be rejected here, before a restore starts.
+            backupDecoder.decodeMetadata(uri, BackupManga.serializer(), password = password) { manga ->
+            // SY <--
                 manga.tracking.mapTo(trackerIds) { it.syncId }
             }.backup
         } catch (e: Exception) {
@@ -62,9 +64,4 @@ class BackupFileValidator(
         val missingTrackers: List<String>,
     )
 
-    // Only the field validation reads, so decoding skips the rest of each entry
-    @Serializable
-    private class TrackedManga(
-        @ProtoNumber(18) val tracking: List<BackupTracking> = emptyList(),
-    )
 }

@@ -8,6 +8,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.displayName
+import eu.kanade.tachiyomi.util.storage.CbzCrypto
 import eu.kanade.tachiyomi.util.lang.Hash.md5
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +19,8 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.displayablePath
+import mihon.core.archive.archiveReader
+import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.library.service.LibraryPreferences
@@ -39,6 +42,9 @@ class DownloadProvider(
     private val context: Context,
     private val storageManager: StorageManager,
     private val libraryPreferences: LibraryPreferences,
+    // SY -->
+    private val cbzCrypto: CbzCrypto,
+    // SY <--
 ) {
 
     private val downloadsDir: UniFile?
@@ -50,10 +56,14 @@ class DownloadProvider(
      * @param mangaTitle the title of the manga to query.
      * @param source the source of the manga.
      */
-    internal suspend fun getMangaDir(mangaTitle: String, source: Source): Result<UniFile> =
-        withContext(Dispatchers.IO) { createMangaDir(mangaTitle, source) }
+    internal suspend fun getMangaDir(
+        mangaTitle: String,
+        source: Source,
+        mangaUrl: String? = null,
+    ): Result<UniFile> =
+        withContext(Dispatchers.IO) { createMangaDir(mangaTitle, source, mangaUrl) }
 
-    private fun createMangaDir(mangaTitle: String, source: Source): Result<UniFile> {
+    private fun createMangaDir(mangaTitle: String, source: Source, mangaUrl: String? = null): Result<UniFile> {
         val downloadsDir = downloadsDir
         if (downloadsDir == null) {
             logcat(LogPriority.ERROR) { "Failed to create download directory" }
@@ -72,8 +82,19 @@ class DownloadProvider(
             )
         }
 
-        val mangaDirName = getMangaDirName(mangaTitle)
-        val mangaDir = sourceDir.createDirectory(mangaDirName)
+        val mangaDirName = getMangaDirName(mangaTitle, mangaUrl, source.id)
+        // DL-01: claim a pre-identity (title-only) folder by renaming it to
+        // this manga's identity name, so a second same-title manga gets its
+        // own folder instead of sharing this one. If the rename fails the
+        // legacy folder is used as-is and lookups still find it.
+        val mangaDir = if (mangaUrl != null) {
+            sourceDir.findFile(mangaDirName)
+                ?: getLegacyMangaDirNames(mangaTitle).firstNotNullOfOrNull { sourceDir.findFile(it) }
+                    ?.also { legacy -> legacy.renameTo(mangaDirName) }
+                ?: sourceDir.createDirectory(mangaDirName)
+        } else {
+            sourceDir.createDirectory(mangaDirName)
+        }
         if (mangaDir == null) {
             val displayablePath = sourceDir.displayablePath + "/$mangaDirName"
             logcat(LogPriority.ERROR) { "Failed to create manga download directory: $displayablePath" }
@@ -100,18 +121,17 @@ class DownloadProvider(
      * @param mangaTitle the title of the manga to query.
      * @param source the source of the manga.
      */
-    suspend fun findMangaDir(mangaTitle: String, source: Source): UniFile? = withContext(Dispatchers.IO) {
+    suspend fun findMangaDir(
+        mangaTitle: String,
+        source: Source,
+        mangaUrl: String? = null,
+    ): UniFile? = withContext(Dispatchers.IO) {
         val sourceDir = findSourceDir(source) ?: return@withContext null
-        // A folder created before the non-ASCII filename preference was
-        // toggled carries the other form of the title; look for both so
-        // those downloads are found instead of treated as orphans.
-        sourceDir.findFile(getMangaDirName(mangaTitle))
-            ?: sourceDir.findFile(
-                DiskUtil.buildValidFilename(
-                    mangaTitle,
-                    disallowNonAscii = !libraryPreferences.disallowNonAsciiFilenames.get(),
-                ),
-            )
+        // Identity name first, then title-only legacy names (including the
+        // other non-ASCII-preference form) so older downloads are found
+        // instead of treated as orphans.
+        getValidMangaDirNames(mangaTitle, mangaUrl, source.id)
+            .firstNotNullOfOrNull { sourceDir.findFile(it) }
     }
 
     /**
@@ -128,8 +148,9 @@ class DownloadProvider(
         chapterUrl: String,
         mangaTitle: String,
         source: Source,
+        mangaUrl: String? = null,
     ): UniFile? = withContext(Dispatchers.IO) {
-        val mangaDir = findMangaDir(mangaTitle, source)
+        val mangaDir = findMangaDir(mangaTitle, source, mangaUrl)
         getValidChapterDirNames(chapterName, chapterScanlator, chapterUrl).asSequence()
             .mapNotNull { mangaDir?.findFile(it) }
             .firstOrNull()
@@ -147,7 +168,7 @@ class DownloadProvider(
         manga: Manga,
         source: Source,
     ): Pair<UniFile?, List<UniFile>> = withContext(Dispatchers.IO) {
-        val mangaDir = findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source)
+        val mangaDir = findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url)
             ?: return@withContext null to emptyList()
         mangaDir to findChapterDirs(chapters, mangaDir).values.toList()
     }
@@ -164,9 +185,80 @@ class DownloadProvider(
         manga: Manga,
         source: Source,
     ): Set<Long> = withContext(Dispatchers.IO) {
-        val mangaDir = findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source) ?: return@withContext emptySet()
-        findChapterDirs(chapters, mangaDir).keys
+        val mangaDir = findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url) ?: return@withContext emptySet()
+        // SY -->
+        // Existence is not a finished download: a partial or corrupt chapter
+        // must stay queueable so it can be downloaded again.
+        findChapterDirs(chapters, mangaDir)
+            .filterValues { isValidDownloadedChapter(it) }
+            .keys
+        // SY <--
     }
+
+    // SY -->
+    /**
+     * Whether [file] (a chapter folder or .cbz) is a complete download.
+     * Chapters downloaded with a manifest must match it exactly; older ones
+     * must at least hold a contiguous run of non-empty pages, and match
+     * [expectedCount] when the caller knows the real page count.
+     */
+    fun isValidDownloadedChapter(
+        file: UniFile,
+        expectedCount: Int? = null,
+        requireManifest: Boolean = false,
+    ): Boolean {
+        return try {
+            if (file.isDirectory) {
+                val files = file.listFiles().orEmpty()
+                val pages = files
+                    .filter { it.isFile && ImageUtil.isImage(it.name) }
+                    .map { DownloadValidation.PageFile(it.name!!, it.length()) }
+                val manifest = files.firstOrNull { it.name == DownloadValidation.MANIFEST_FILE }
+                    ?.openInputStream()?.use { DownloadValidation.parseManifest(it.readBytes().decodeToString()) }
+                when {
+                    manifest != null ->
+                        DownloadValidation.validateAgainstManifest(pages, manifest) &&
+                            (expectedCount == null || manifest.size == expectedCount)
+                    requireManifest -> false
+                    expectedCount != null -> DownloadValidation.validateStructural(pages, expectedCount)
+                    else -> DownloadValidation.validateStructural(pages)
+                }
+            } else if (file.isFile && file.length() > 0) {
+                file.archiveReader(context, cbzCrypto::getDecryptedPasswordCbz).use { reader ->
+                    if (reader.wrongPassword == true) return@use false
+                    val entryNames = reader.useEntries { entries ->
+                        entries.filter { it.isFile }.map { it.name }.toList()
+                    }
+                    val pages = entryNames
+                        .filter { ImageUtil.isImage(it) }
+                        // Entry sizes are not exposed by the archive reader; the
+                        // manifest name set and page contiguity are what is checked.
+                        .map { DownloadValidation.PageFile(it, 1L) }
+                    val manifest = if (DownloadValidation.MANIFEST_FILE in entryNames) {
+                        reader.getInputStream(DownloadValidation.MANIFEST_FILE)?.use {
+                            DownloadValidation.parseManifest(it.readBytes().decodeToString())
+                        }
+                    } else {
+                        null
+                    }
+                    when {
+                        manifest != null ->
+                            pages.mapTo(HashSet()) { it.name } == manifest.mapTo(HashSet()) { it.name } &&
+                                (expectedCount == null || manifest.size == expectedCount)
+                        requireManifest -> false
+                        expectedCount != null -> DownloadValidation.validateStructural(pages, expectedCount)
+                        else -> DownloadValidation.validateStructural(pages)
+                    }
+                }
+            } else {
+                false
+            }
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Downloaded chapter failed validation: ${file.name}" }
+            false
+        }
+    }
+    // SY <--
 
     /**
      * Returns the download directory of each chapter that has one, keyed by chapter id.
@@ -219,7 +311,7 @@ class DownloadProvider(
         manga: Manga,
         source: Source,
     ): List<UniFile> {
-        val mangaDir = findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source) ?: return emptyList()
+        val mangaDir = findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url) ?: return emptyList()
         // The old predicate never compared the file's own name: when no chapter
         // folder existed it matched every file in the manga folder, and when
         // one existed it matched none. Compare names directly instead, over
@@ -252,11 +344,40 @@ class DownloadProvider(
      *
      * @param mangaTitle the title of the manga to query.
      */
-    fun getMangaDirName(mangaTitle: String): String {
+    fun getMangaDirName(mangaTitle: String, mangaUrl: String? = null, sourceId: Long? = null): String {
+        val disallowNonAscii = libraryPreferences.disallowNonAsciiFilenames.get()
+        if (mangaUrl == null) {
+            return DiskUtil.buildValidFilename(mangaTitle, disallowNonAscii = disallowNonAscii)
+        }
+        // DL-01: title alone collides for same-title entries on one source
+        // (shared folder: wrong chapters counted downloaded, deleting one
+        // deletes the other). Suffix a short hash of the manga identity;
+        // the title part is truncated so the suffix always fits.
+        val suffix = "_" + md5("${sourceId ?: 0}|$mangaUrl").take(8)
         return DiskUtil.buildValidFilename(
             mangaTitle,
-            disallowNonAscii = libraryPreferences.disallowNonAsciiFilenames.get(),
-        )
+            DiskUtil.MAX_FILE_NAME_BYTES - suffix.length,
+            disallowNonAscii,
+        ) + suffix
+    }
+
+    /** Title-only folder names from before identity suffixes, both non-ASCII forms. */
+    fun getLegacyMangaDirNames(mangaTitle: String): List<String> {
+        val disallowNonAscii = libraryPreferences.disallowNonAsciiFilenames.get()
+        return listOf(disallowNonAscii, !disallowNonAscii)
+            .map { DiskUtil.buildValidFilename(mangaTitle, disallowNonAscii = it) }
+            .distinct()
+    }
+
+    /** Every folder name [mangaTitle] may be downloaded under, identity first. */
+    fun getValidMangaDirNames(mangaTitle: String, mangaUrl: String?, sourceId: Long?): List<String> {
+        if (mangaUrl == null) return getLegacyMangaDirNames(mangaTitle)
+        val disallowNonAscii = libraryPreferences.disallowNonAsciiFilenames.get()
+        val suffix = "_" + md5("${sourceId ?: 0}|$mangaUrl").take(8)
+        val identityNames = listOf(disallowNonAscii, !disallowNonAscii).map {
+            DiskUtil.buildValidFilename(mangaTitle, DiskUtil.MAX_FILE_NAME_BYTES - suffix.length, it) + suffix
+        }
+        return (identityNames + getLegacyMangaDirNames(mangaTitle)).distinct()
     }
 
     /**

@@ -8,7 +8,11 @@ import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.storage.CbzCrypto
 import eu.kanade.tachiyomi.util.storage.DiskUtil
+import mihon.core.archive.ArchiveLimitExceededException
+import mihon.core.archive.ArchiveLimits
 import mihon.core.archive.ZipWriter
+import mihon.core.archive.copyToLimited
+import mihon.core.archive.readBytesLimited
 import tachiyomi.core.common.storage.nameWithoutExtension
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.source.local.io.LocalSourceFileSystem
@@ -72,32 +76,42 @@ class LocalCoverManager(
 
         inputStream.use { input ->
             // SY -->
-            if (encrypted) {
-                ZipWriter(
-                    context,
-                    targetFile,
-                    encryptInfo = {
-                        ZipWriter.EncryptInfo(
-                            cbzCrypto.getPreferredEncryptionAlgo(),
-                            cbzCrypto.getDecryptedPasswordCbz(),
+            // A4C2-02: a cover entry is copied automatically, so cap it and
+            // remove the partial file instead of leaving a bomb as cover.jpg.
+            try {
+                if (encrypted) {
+                    ZipWriter(
+                        context,
+                        targetFile,
+                        encryptInfo = {
+                            ZipWriter.EncryptInfo(
+                                cbzCrypto.getPreferredEncryptionAlgo(),
+                                cbzCrypto.getDecryptedPasswordCbz(),
+                            )
+                        },
+                    ).use { writer ->
+                        writer.write(
+                            inputStream.readBytesLimited(ArchiveLimits.MAX_COVER_BYTES, DEFAULT_COVER_NAME),
+                            DEFAULT_COVER_NAME,
                         )
-                    },
-                ).use { writer ->
-                    writer.write(inputStream.readBytes(), DEFAULT_COVER_NAME)
-                }
-                DiskUtil.createNoMediaFile(directory, context)
+                    }
+                    DiskUtil.createNoMediaFile(directory, context)
 
-                manga.thumbnail_url = targetFile.uri.toString()
-                return targetFile
-            } else {
-                // SY <--
-                targetFile.openOutputStream().use { output ->
-                    input.copyTo(output)
+                    manga.thumbnail_url = targetFile.uri.toString()
+                    return targetFile
+                } else {
+                    targetFile.openOutputStream().use { output ->
+                        input.copyToLimited(output, ArchiveLimits.MAX_COVER_BYTES, DEFAULT_COVER_NAME)
+                    }
+                    DiskUtil.createNoMediaFile(directory, context)
+                    manga.thumbnail_url = targetFile.uri.toString()
+                    return targetFile
                 }
-                DiskUtil.createNoMediaFile(directory, context)
-                manga.thumbnail_url = targetFile.uri.toString()
-                return targetFile
+            } catch (_: ArchiveLimitExceededException) {
+                targetFile.delete()
+                return null
             }
+            // SY <--
         }
     }
 }

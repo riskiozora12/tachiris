@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -263,6 +265,40 @@ fun CustomThemePreferenceWidget(uiPreferences: UiPreferences) {
                                                 .coerceIn(0f, 0.9f),
                                         ),
                                     ),
+                            )
+                            // Mini layout preview: cover spacing and the
+                            // reader bar shape follow the same layout
+                            // family the theme applies when installed.
+                            val previewLayout = theme.layoutSpec()
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(previewLayout.libraryGridPadding / 2),
+                                horizontalArrangement = Arrangement.spacedBy(
+                                    previewLayout.libraryGridSpacing / 2,
+                                ),
+                            ) {
+                                repeat(3) {
+                                    Box(
+                                        Modifier
+                                            .width(14.dp)
+                                            .height(20.dp)
+                                            .clip(theme.shapes().small)
+                                            .background(theme.surface.copy(alpha = 0.9f)),
+                                    )
+                                }
+                            }
+                            Box(
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .padding(
+                                        horizontal = previewLayout.readerBarInset / 2,
+                                        vertical = previewLayout.readerBarInset / 4,
+                                    )
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(previewLayout.readerBarCorner / 2))
+                                    .background(theme.primary.copy(alpha = 0.85f)),
                             )
                             if (busyThemeId == theme.id) {
                                 CircularProgressIndicator(

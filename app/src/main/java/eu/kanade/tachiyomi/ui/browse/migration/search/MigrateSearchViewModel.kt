@@ -8,6 +8,7 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
@@ -30,6 +31,7 @@ class MigrateSearchViewModel(
     private val sourceManager: SourceManager,
     // SY -->
     sourceCategoryRepository: SourceCategoryRepository,
+    basePreferences: BasePreferences,
     // SY <--
 ) : SearchViewModel(
     sourcePreferences = sourcePreferences,
@@ -40,6 +42,7 @@ class MigrateSearchViewModel(
     preferences = preferences,
     // SY -->
     sourceCategoryRepository = sourceCategoryRepository,
+    basePreferences = basePreferences,
     // SY <--
 ) {
     @AssistedFactory

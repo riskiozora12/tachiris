@@ -184,6 +184,11 @@ class MdList(
     override fun logout() {
         super.logout()
         trackPreferences.trackToken(this).delete()
+        // SY -->
+        // The interceptor singleton holds the token in memory; without
+        // this it keeps authorizing requests after logout.
+        interceptor.setAuth(null)
+        // SY <--
     }
 
     override suspend fun getMangaMetadata(track: DomainTrack): TrackMangaMetadata {

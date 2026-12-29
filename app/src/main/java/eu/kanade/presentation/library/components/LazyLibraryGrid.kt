@@ -7,7 +7,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.theme.custom.LocalThemeLayout
 import tachiyomi.presentation.core.components.FastScrollLazyVerticalGrid
 import tachiyomi.presentation.core.components.FastScrollSection
 import tachiyomi.presentation.core.util.plus
@@ -23,12 +23,25 @@ internal fun LazyLibraryGrid(
     // SY <--
     content: LazyGridScope.() -> Unit,
 ) {
+    // SY -->
+    // Per-theme layout: cover size/spacing follow the theme family;
+    // Default keeps 128.dp adaptive columns, 8.dp padding, 4.dp gaps.
+    val layout = LocalThemeLayout.current
+    // SY <--
     FastScrollLazyVerticalGrid(
-        columns = if (columns == 0) GridCells.Adaptive(128.dp) else GridCells.Fixed(columns),
+        columns = if (columns == 0) {
+            GridCells.Adaptive(/* SY --> */ layout.libraryAdaptiveMinWidth /* SY <-- */)
+        } else {
+            GridCells.Fixed(columns)
+        },
         modifier = modifier,
-        contentPadding = contentPadding + PaddingValues(8.dp),
-        verticalArrangement = Arrangement.spacedBy(CommonMangaItemDefaults.GridVerticalSpacer),
-        horizontalArrangement = Arrangement.spacedBy(CommonMangaItemDefaults.GridHorizontalSpacer),
+        contentPadding = contentPadding + PaddingValues(/* SY --> */ layout.libraryGridPadding /* SY <-- */),
+        verticalArrangement = Arrangement.spacedBy(
+            /* SY --> */ layout.libraryGridSpacing /* SY <-- */,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(
+            /* SY --> */ layout.libraryGridSpacing /* SY <-- */,
+        ),
         // SY -->
         sections = sections,
         sectionLabelAt = sectionLabelAt,

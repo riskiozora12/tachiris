@@ -135,6 +135,15 @@ class DownloadCache(
             .launchIn(scope)
     }
 
+    // DL-01: a manga folder may carry the identity name or a title-only
+    // legacy name; resolve whichever the disk scan actually found.
+    private fun SourceDirectory.mangaDir(title: String, mangaUrl: String?, sourceId: Long): MangaDirectory? =
+        provider.getValidMangaDirNames(title, mangaUrl, sourceId)
+            .firstNotNullOfOrNull { mangaDirs[it] }
+
+    private fun SourceDirectory.mangaDir(manga: Manga): MangaDirectory? =
+        mangaDir(manga.ogTitle, manga.url, manga.source)
+
     /**
      * Returns the ids of the downloaded chapters among the given chapters of one manga.
      *
@@ -142,10 +151,15 @@ class DownloadCache(
      * @param mangaTitle the title of the manga to query.
      * @param sourceId the id of the source of the chapters.
      */
-    fun getDownloadedChapterIds(chapters: List<Chapter>, mangaTitle: String, sourceId: Long): Set<Long> {
+    fun getDownloadedChapterIds(
+        chapters: List<Chapter>,
+        mangaTitle: String,
+        sourceId: Long,
+        mangaUrl: String? = null,
+    ): Set<Long> {
         renewCache()
 
-        val mangaDir = rootDownloadsDir.sourceDirs[sourceId]?.mangaDirs?.get(provider.getMangaDirName(mangaTitle))
+        val mangaDir = rootDownloadsDir.sourceDirs[sourceId]?.mangaDir(mangaTitle, mangaUrl, sourceId)
         if (mangaDir == null || mangaDir.chapterDirs.isEmpty()) return emptySet()
 
         return chapters
@@ -171,12 +185,13 @@ class DownloadCache(
         chapterUrl: String,
         mangaTitle: String,
         sourceId: Long,
+        mangaUrl: String? = null,
     ): Boolean {
         renewCache()
 
         val sourceDir = rootDownloadsDir.sourceDirs[sourceId]
         if (sourceDir != null) {
-            val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(mangaTitle)]
+            val mangaDir = sourceDir.mangaDir(mangaTitle, mangaUrl, sourceId)
             if (mangaDir != null) {
                 return provider.getValidChapterDirNames(
                     chapterName,
@@ -212,9 +227,7 @@ class DownloadCache(
 
         val sourceDir = rootDownloadsDir.sourceDirs[manga.source]
         if (sourceDir != null) {
-            val mangaDir = sourceDir.mangaDirs[
-                provider.getMangaDirName(/* SY --> */ manga.ogTitle /* SY <-- */),
-            ]
+            val mangaDir = sourceDir.mangaDir(manga)
             if (mangaDir != null) {
                 return mangaDir.chapterDirs.size
             }
@@ -237,7 +250,8 @@ class DownloadCache(
             val mangaDir = if (mangaDirs.isNullOrEmpty()) {
                 null
             } else {
-                mangaDirs[provider.getMangaDirName(/* SY --> */ it.ogTitle /* SY <-- */)]
+                provider.getValidMangaDirNames(it.ogTitle, it.url, it.source)
+                    .firstNotNullOfOrNull { name -> mangaDirs[name] }
             }
             it.id to (mangaDir?.chapterDirs?.size ?: 0)
         }
@@ -262,8 +276,8 @@ class DownloadCache(
             }
 
             // Retrieve the cached manga directory or cache a new one
-            val mangaDirName = provider.getMangaDirName(/* SY --> */ manga.ogTitle /* SY <-- */)
-            var mangaDir = sourceDir.mangaDirs[mangaDirName]
+            val mangaDirName = provider.getMangaDirName(/* SY --> */ manga.ogTitle /* SY <-- */, manga.url, manga.source)
+            var mangaDir = sourceDir.mangaDir(manga)
             if (mangaDir == null) {
                 mangaDir = MangaDirectory(mangaUniFile)
                 sourceDir.mangaDirs += mangaDirName to mangaDir
@@ -285,11 +299,7 @@ class DownloadCache(
     suspend fun removeChapter(chapter: Chapter, manga: Manga) {
         rootDownloadsDirMutex.withLock {
             val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
-            val mangaDir = sourceDir.mangaDirs[
-                provider.getMangaDirName(
-                    /* SY --> */ manga.ogTitle, /* SY <-- */
-                ),
-            ] ?: return
+            val mangaDir = sourceDir.mangaDir(manga) ?: return
             mangaDir.chapterDirs -=
                 provider.getValidChapterDirNames(chapter.name, chapter.scanlator, chapter.url).toSet()
         }
@@ -301,7 +311,7 @@ class DownloadCache(
     suspend fun removeFolders(folders: List<String>, manga: Manga) {
         rootDownloadsDirMutex.withLock {
             val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
-            val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga.ogTitle)] ?: return
+            val mangaDir = sourceDir.mangaDir(manga) ?: return
             folders.forEach { chapter ->
                 if (chapter in mangaDir.chapterDirs) {
                     mangaDir.chapterDirs -= chapter
@@ -321,11 +331,7 @@ class DownloadCache(
     suspend fun removeChapters(chapters: List<Chapter>, manga: Manga) {
         rootDownloadsDirMutex.withLock {
             val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
-            val mangaDir = sourceDir.mangaDirs[
-                provider.getMangaDirName(
-                    /* SY --> */ manga.ogTitle, /* SY <-- */
-                ),
-            ] ?: return
+            val mangaDir = sourceDir.mangaDir(manga) ?: return
             mangaDir.chapterDirs -= chapters
                 .flatMap { provider.getValidChapterDirNames(it.name, it.scanlator, it.url) }
                 .toSet()
@@ -342,10 +348,8 @@ class DownloadCache(
     suspend fun removeManga(manga: Manga) {
         rootDownloadsDirMutex.withLock {
             val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
-            val mangaDirName = provider.getMangaDirName(/* SY --> */ manga.ogTitle /* SY <-- */)
-            if (sourceDir.mangaDirs.containsKey(mangaDirName)) {
-                sourceDir.mangaDirs -= mangaDirName
-            }
+            provider.getValidMangaDirNames(manga.ogTitle, manga.url, manga.source)
+                .forEach { sourceDir.mangaDirs -= it }
         }
 
         notifyChanges()
@@ -361,16 +365,15 @@ class DownloadCache(
     suspend fun renameManga(manga: Manga, mangaUniFile: UniFile, newTitle: String) {
         rootDownloadsDirMutex.withLock {
             val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
-            val oldMangaDirName = provider.getMangaDirName(/* SY --> */ manga.ogTitle /* SY <-- */)
             var oldChapterDirs: Set<String>? = null
-            // Save the old name's cached chapter dirs
-            if (sourceDir.mangaDirs.containsKey(oldMangaDirName)) {
-                oldChapterDirs = sourceDir.mangaDirs[oldMangaDirName]?.chapterDirs
-                sourceDir.mangaDirs -= oldMangaDirName
+            // Save the old name's cached chapter dirs (identity or legacy key)
+            provider.getValidMangaDirNames(manga.ogTitle, manga.url, manga.source).forEach { oldName ->
+                sourceDir.mangaDirs[oldName]?.let { oldChapterDirs = it.chapterDirs }
+                sourceDir.mangaDirs -= oldName
             }
 
             // Retrieve/create the cached manga directory for new name
-            val newMangaDirName = provider.getMangaDirName(newTitle)
+            val newMangaDirName = provider.getMangaDirName(newTitle, manga.url, manga.source)
             var mangaDir = sourceDir.mangaDirs[newMangaDirName]
             if (mangaDir == null) {
                 mangaDir = MangaDirectory(mangaUniFile)
@@ -421,8 +424,16 @@ class DownloadCache(
             // Try to wait until extensions and sources have loaded
             // SY -->
             var sources = emptyList<Source>()
-            withTimeoutOrNull(30.seconds) {
+            val sourcesLoaded = withTimeoutOrNull(30.seconds) {
                 sources = getSources()
+            } != null
+            if (!sourcesLoaded || sources.isEmpty()) {
+                // A failed/timed-out source load is not "no downloads": keep
+                // the previous index and retry soon instead of showing every
+                // download as gone for the next hour.
+                _isInitializing.emit(false)
+                lastRenew = System.currentTimeMillis() - renewInterval + RETRY_AFTER_FAILURE_MS
+                return@launch
             }
             // SY <--
 
@@ -455,7 +466,10 @@ class DownloadCache(
                                         // Folder of images
                                         it.isDirectory -> it.name
                                         // CBZ files
-                                        it.isFile && it.extension == "cbz" -> it.nameWithoutExtension
+                                        // SY -->
+                                        it.isFile && it.extension == "cbz" && it.length() > 0 ->
+                                            it.nameWithoutExtension
+                                        // SY <--
                                         // Anything else is irrelevant
                                         else -> null
                                     }
@@ -477,8 +491,16 @@ class DownloadCache(
                 if (exception != null && exception !is CancellationException) {
                     logcat(LogPriority.ERROR, exception) { "DownloadCache: failed to create cache" }
                 }
-                // A cancelled renewal (e.g. from invalidateCache) must not hold off the one replacing it
-                if (exception !is CancellationException) lastRenew = System.currentTimeMillis()
+                // SY -->
+                if (exception == null) {
+                    lastRenew = System.currentTimeMillis()
+                } else if (exception !is CancellationException) {
+                    // Failed scan: keep the old index, retry in a minute
+                    // instead of trusting it (or an empty one) for an hour.
+                    lastRenew = System.currentTimeMillis() - renewInterval + RETRY_AFTER_FAILURE_MS
+                    scope.launch { _isInitializing.emit(false) }
+                }
+                // SY <--
                 notifyChanges()
             }
         }
@@ -566,3 +588,7 @@ private class UniFileAsStringSerializer(private val context: Context) : KSeriali
         return UniFile.fromUri(context, decoder.decodeString().toUri())
     }
 }
+
+// SY -->
+private const val RETRY_AFTER_FAILURE_MS = 60_000L
+// SY <--

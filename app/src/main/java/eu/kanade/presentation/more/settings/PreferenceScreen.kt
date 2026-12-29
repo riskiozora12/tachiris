@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
+import eu.kanade.presentation.theme.custom.LocalThemeLayout
 import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
 import kotlinx.coroutines.delay
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
@@ -41,8 +43,16 @@ fun PreferenceScreen(
         }
     }
 
+    // SY -->
+    // Per-theme layout: inset list and group gaps follow the theme
+    // family; Default is flush with 12.dp gaps, as before.
+    val layout = LocalThemeLayout.current
+    // SY <--
     ScrollbarLazyColumn(
-        modifier = modifier,
+        modifier = modifier
+            // SY -->
+            .padding(horizontal = layout.settingsInset),
+        // SY <--
         state = state,
         contentPadding = contentPadding,
     ) {
@@ -68,7 +78,7 @@ fun PreferenceScreen(
                     }
                     item {
                         if (i < items.lastIndex) {
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(/* SY --> */ layout.settingsGroupGap /* SY <-- */))
                         }
                     }
                 }

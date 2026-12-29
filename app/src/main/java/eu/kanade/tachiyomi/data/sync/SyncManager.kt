@@ -37,6 +37,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.domain.source.repository.SourceCategoryRepository
 import tachiyomi.domain.sync.repository.SyncRepository
+import tachiyomi.domain.track.repository.TrackRepository
 import java.io.File
 import java.io.IOException
 import java.util.Date
@@ -68,6 +69,9 @@ class SyncManager(
     private val sourceCategoryRepository: SourceCategoryRepository,
     private val pendingTombstones: PendingTombstones,
     private val chapterActions: SyncChapterActions,
+    // SY -->
+    private val trackRepository: TrackRepository,
+    // SY <--
 ) {
     private val backupCreator: BackupCreator = backupCreatorFactory.create(false)
     private val mangaRestorer: MangaRestorer = mangaRestorerFactory.create(true)
@@ -181,6 +185,9 @@ class SyncManager(
             backupExtensionStores = settingsUpload.items.extensionStores,
 
             backupSavedSearches = settingsUpload.items.savedSearches,
+            // SY -->
+            backupFeeds = backupCreator.backupFeeds(backupOptions),
+            // SY <--
             backupSourceCategories = sourceCategories.legacy,
             items = sourceCategories.items,
         )
@@ -225,12 +232,12 @@ class SyncManager(
                 return SyncOutcome.FAILED
             }
 
-            // Check if it's first sync based on lastSyncTimestamp
-            if (syncPreferences.lastSyncTimestamp.get() == 0L && databaseManga.isNotEmpty()) {
-                // It's first sync no need to restore data. (just update remote data)
-                finishWithSuccess(syncStart, "Updated remote data successfully")
-                return SyncOutcome.COMPLETED
-            }
+            // SY -->
+            // First sync on a second device must restore the merged remote:
+            // skipping it left remote-only entries only in the pushed file,
+            // and the next sync (same device id) overwrote that file with
+            // the local library alone, deleting them everywhere.
+            // SY <--
         }
 
         val outcome = if (nothingNew) {
@@ -329,6 +336,9 @@ class SyncManager(
             backupExtensionStores = remoteSettings.extensionStores,
 
             backupSavedSearches = remoteSettings.savedSearches,
+            // SY -->
+            backupFeeds = remoteBackup.backupFeeds,
+            // SY <--
             backupSourceCategories = sourceCategoryPlan.restore,
             items = emptyList(),
         )
@@ -345,11 +355,18 @@ class SyncManager(
             extensionStoresDiffer(localSettings.extensionStores, remoteSettings.extensionStores)
         val hasSavedSearchChanges = remoteSettings.savedSearches.isNotEmpty() &&
             remoteSettings.savedSearches != localSettings.savedSearches
+        // SY -->
+        val hasFeedChanges = remoteBackup.backupFeeds.isNotEmpty() &&
+            remoteBackup.backupFeeds.toSet() != backup.backupFeeds.toSet()
+        // SY <--
         val hasSourceCategoryChanges = sourceCategoryPlan.changed
 
         if (!hasMangaChanges && !hasCategoryChanges && !hasSourceChanges &&
             !hasPreferenceChanges && !hasSourcePreferenceChanges &&
-            !hasExtensionRepoChanges && !hasSavedSearchChanges && !hasSourceCategoryChanges
+            !hasExtensionRepoChanges && !hasSavedSearchChanges && !hasSourceCategoryChanges &&
+            // SY -->
+            !hasFeedChanges
+            // SY <--
         ) {
             return ApplyOutcome.NOTHING_TO_APPLY
         }
@@ -503,6 +520,9 @@ class SyncManager(
         backupSourcePreferences.isEmpty() &&
         backupExtensionStores.isEmpty() &&
         backupSavedSearches.isEmpty() &&
+        // SY -->
+        backupFeeds.isEmpty() &&
+        // SY <--
         backupSourceCategories.isEmpty()
 
     private fun writeSyncDataToCache(context: Context, backup: Backup): Uri? {
@@ -546,6 +566,10 @@ class SyncManager(
                     history.readAt?.let { url to it.toEpochMilliseconds() }
                 }
                 .toMap(),
+            // SY -->
+            tracking = trackRepository.getTracksByMangaId(manga.id)
+                .associate { it.trackerId to Triple(it.lastChapterRead, it.status, it.score) },
+            // SY <--
         )
     }
 

@@ -324,3 +324,14 @@
 # one directly.
 -keep class rustanything.** { *; }
 # SY <--
+
+# SY -->
+# ML Kit (OCR + Translate) discovers its components by instantiating the
+# ComponentRegistrar classes named in manifest meta-data through reflection.
+# The consumer rule from firebase-components keeps only the registrar class
+# names, so R8 removed their default constructors and OCR failed on device
+# with a null internal component. Keep the constructors explicitly.
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    <init>();
+}
+# SY <--

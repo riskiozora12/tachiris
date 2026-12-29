@@ -25,21 +25,31 @@ object PowerSavingMode {
     ) {
         if (enabled == base.powerSavingMode.get()) return
         if (enabled) {
+            // Settings both saver modes touch: when data-saving is already
+            // on, the current values are its frugal ones, so the snapshot
+            // must inherit the originals from its snapshot instead. Otherwise
+            // switching both off restores frugal values as if they were the
+            // user's choices.
+            val dataParts = if (base.dataSavingMode.get()) {
+                base.dataSavingSnapshot.get().split(";").takeIf { it.size == 14 }
+            } else {
+                null
+            }
             base.powerSavingSnapshot.set(
                 listOf(
                     base.batterySaverUpdates.get(),
-                    base.updatesUnmeteredOnly.get(),
-                    base.autoCheckAppUpdate.get(),
+                    dataParts?.get(6) ?: base.updatesUnmeteredOnly.get(),
+                    dataParts?.get(7) ?: base.autoCheckAppUpdate.get(),
                     base.highQualityRenderer.get(),
-                    source.autoUpdateExtensions.get(),
+                    dataParts?.get(8) ?: source.autoUpdateExtensions.get(),
                     library.autoUpdateInterval.get(),
-                    library.autoUpdateDeviceRestrictions.get().joinToString(","),
-                    download.downloadOnlyOverWifi.get(),
+                    dataParts?.get(9) ?: library.autoUpdateDeviceRestrictions.get().joinToString(","),
+                    dataParts?.get(10) ?: download.downloadOnlyOverWifi.get(),
                     download.parallelSourceLimit.get(),
                     download.parallelPageLimit.get(),
-                    download.autoDownloadWhileReading.get(),
-                    download.downloadNewChapters.get(),
-                    ui.imagesInDescription.get(),
+                    dataParts?.get(11) ?: download.autoDownloadWhileReading.get(),
+                    dataParts?.get(12) ?: download.downloadNewChapters.get(),
+                    dataParts?.get(13) ?: ui.imagesInDescription.get(),
                 ).joinToString(";"),
             )
             base.batterySaverUpdates.set(true)
@@ -64,20 +74,30 @@ object PowerSavingMode {
             val parts = base.powerSavingSnapshot.get().split(";")
             if (parts.size == 13) {
                 base.batterySaverUpdates.set(parts[0].toBoolean())
-                base.updatesUnmeteredOnly.set(parts[1].toBoolean())
-                base.autoCheckAppUpdate.set(parts[2].toBoolean())
                 base.highQualityRenderer.set(parts[3].toBoolean())
-                source.autoUpdateExtensions.set(parts[4].toBoolean())
                 parts[5].toIntOrNull()?.let { library.autoUpdateInterval.set(it) }
-                library.autoUpdateDeviceRestrictions.set(
-                    parts[6].split(",").filter { it.isNotEmpty() }.toSet(),
-                )
-                download.downloadOnlyOverWifi.set(parts[7].toBoolean())
                 parts[8].toIntOrNull()?.let { download.parallelSourceLimit.set(it) }
                 parts[9].toIntOrNull()?.let { download.parallelPageLimit.set(it) }
-                parts[10].toIntOrNull()?.let { download.autoDownloadWhileReading.set(it) }
-                download.downloadNewChapters.set(parts[11].toBoolean())
-                ui.imagesInDescription.set(parts[12].toBoolean())
+                if (base.dataSavingMode.get()) {
+                    // Shared settings stay at data-saving's frugal values;
+                    // only this mode's device restrictions come off.
+                    library.autoUpdateDeviceRestrictions.set(
+                        parts[6].split(",").filter { it.isNotEmpty() }.toSet() +
+                            LibraryPreferences.DEVICE_ONLY_ON_WIFI +
+                            LibraryPreferences.DEVICE_NETWORK_NOT_METERED,
+                    )
+                } else {
+                    base.updatesUnmeteredOnly.set(parts[1].toBoolean())
+                    base.autoCheckAppUpdate.set(parts[2].toBoolean())
+                    source.autoUpdateExtensions.set(parts[4].toBoolean())
+                    library.autoUpdateDeviceRestrictions.set(
+                        parts[6].split(",").filter { it.isNotEmpty() }.toSet(),
+                    )
+                    download.downloadOnlyOverWifi.set(parts[7].toBoolean())
+                    parts[10].toIntOrNull()?.let { download.autoDownloadWhileReading.set(it) }
+                    download.downloadNewChapters.set(parts[11].toBoolean())
+                    ui.imagesInDescription.set(parts[12].toBoolean())
+                }
             }
             base.powerSavingSnapshot.set("")
         }

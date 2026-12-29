@@ -20,7 +20,16 @@ fun OkHttpClient.Builder.maybeInjectEHLogger(): OkHttpClient.Builder {
                 xlogNoBorder.d(message)
             }
         }
-        return addInterceptor(HttpLoggingInterceptor(logger).apply { level = HttpLoggingInterceptor.Level.BODY })
+        return addInterceptor(
+            HttpLoggingInterceptor(logger).apply {
+                level = HttpLoggingInterceptor.Level.BODY
+                // SY: session cookies/credentials never reach the log
+                // file, even at EXTREME level (D7-02).
+                redactHeader("Cookie")
+                redactHeader("Set-Cookie")
+                redactHeader("Authorization")
+            },
+        )
     }
     return this
 }

@@ -92,7 +92,7 @@ class MangaBaka(
     ): Track {
         val remoteTrack = api.findLibManga(track)
         return if (remoteTrack != null) {
-            track.copyPersonalFrom(remoteTrack, copyRemotePrivate = false)
+            track.copyPersonalFrom(remoteTrack) /* SY --> 5-02: keep remote private flag SY <-- */
             track.title = remoteTrack.title
             track.remote_id = remoteTrack.remote_id
 
@@ -139,6 +139,9 @@ class MangaBaka(
     override suspend fun login(username: String, password: String) = login(password)
 
     suspend fun login(code: String) {
+        // SY -->
+        val previous = restoreToken()
+        // SY <--
         try {
             val oauth = api.getAccessToken(code)
             interceptor.setAuth(oauth)
@@ -156,7 +159,9 @@ class MangaBaka(
             storeDefaultStatus(currentUser.libraryDefaultStatus)
             saveCredentials("user", oauth.accessToken)
         } catch (_: Exception) {
-            logout()
+            // SY -->
+            interceptor.setAuth(previous)
+            // SY <--
         }
     }
 

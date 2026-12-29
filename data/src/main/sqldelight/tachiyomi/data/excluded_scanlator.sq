@@ -6,6 +6,24 @@ CREATE TABLE excluded_scanlator(
     ON DELETE CASCADE
 );
 
+-- SY -->
+CREATE TRIGGER insert_excluded_scanlator_update_version AFTER INSERT ON excluded_scanlator
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = new.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = new.manga_id) = 0;
+END;
+
+CREATE TRIGGER delete_excluded_scanlator_update_version AFTER DELETE ON excluded_scanlator
+BEGIN
+    UPDATE manga
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
+    WHERE id = old.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = old.manga_id) = 0;
+END;
+-- SY <--
+
 
 insert:
 INSERT INTO excluded_scanlator(manga_id, scanlator)

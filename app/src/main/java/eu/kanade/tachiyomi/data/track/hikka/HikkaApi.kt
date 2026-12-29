@@ -3,6 +3,8 @@ package eu.kanade.tachiyomi.data.track.hikka
 import android.net.Uri
 import androidx.core.net.toUri
 import eu.kanade.tachiyomi.data.database.models.Track
+import eu.kanade.tachiyomi.data.track.OAuthPendingFlowStore
+import eu.kanade.tachiyomi.data.track.OAuthPendingFlows
 import eu.kanade.tachiyomi.data.track.hikka.dto.HKManga
 import eu.kanade.tachiyomi.data.track.hikka.dto.HKMangaMetadata
 import eu.kanade.tachiyomi.data.track.hikka.dto.HKMangaPagination
@@ -201,15 +203,24 @@ class HikkaApi(
             val url = "$BASE_API_URL/read/manga/$slug".toUri().buildUpon()
                 .build()
 
-            var rereads = getRead(track)?.rereads ?: 0
+            // SY -->
+            // 5-03: note/volumes/rereads live only on the server; preserve
+            // them instead of wiping them on every update.
+            val existingRead = getRead(track)
+            var rereads = existingRead?.rereads ?: 0
+            // SY <--
             if (track.status == Hikka.REREADING && rereads == 0) {
                 rereads = 1
             }
 
             val payload = buildJsonObject {
-                put("note", "")
+                // SY -->
+                put("note", existingRead?.note ?: "")
+                // SY <--
                 put("chapters", track.last_chapter_read.toInt())
-                put("volumes", 0)
+                // SY -->
+                put("volumes", existingRead?.volumes ?: 0)
+                // SY <--
                 put("rereads", rereads)
                 put("score", track.score.toInt())
                 put("status", track.toApiStatus())
@@ -239,10 +250,18 @@ class HikkaApi(
             "61sZs8KECEWVXtMUDtq8QC4t9WX4DwWWYLXEVlgnlUXGT1fWCb-18c" +
             "Zd2m8Co-8HN6JQcjoP-B"
 
-        fun authUrl(): Uri = "$BASE_URL/oauth".toUri().buildUpon()
-            .appendQueryParameter("reference", CLIENT_REFERENCE)
-            .appendQueryParameter("scope", SCOPE)
-            .build()
+        fun authUrl(): Uri {
+            // SY -->
+            val pending = OAuthPendingFlowStore.flows.begin(OAuthPendingFlows.HIKKA, pkce = false)
+            // SY <--
+            return "$BASE_URL/oauth".toUri().buildUpon()
+                .appendQueryParameter("reference", CLIENT_REFERENCE)
+                .appendQueryParameter("scope", SCOPE)
+                // SY -->
+                .appendQueryParameter("state", pending.state)
+                // SY <--
+                .build()
+        }
 
         fun refreshTokenRequest(accessToken: String): Request {
             val headers = Headers.Builder()

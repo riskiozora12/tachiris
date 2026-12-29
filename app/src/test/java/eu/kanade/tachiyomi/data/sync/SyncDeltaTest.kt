@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupSourceCategory
+import eu.kanade.tachiyomi.data.backup.models.BackupTracking
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -220,4 +221,37 @@ class SyncDeltaTest {
     fun `older reading history needs no restore`() {
         assertFalse(needsRestore(local(), remote(history = listOf(BackupHistory(url = "/c1", lastRead = 50L)))))
     }
+
+    // SY -->
+    @Test
+    fun `notes edit at the same version needs a restore`() {
+        val remote = remote().apply { notes = "edited on the other device" }
+        assertTrue(needsRestore(local(), remote))
+    }
+
+    @Test
+    fun `custom title at the same version needs a restore`() {
+        val remote = remote().apply { customTitle = "Custom" }
+        assertTrue(needsRestore(local(), remote))
+    }
+
+    @Test
+    fun `tracking progress at the same version needs a restore`() {
+        val remote = remote().apply {
+            tracking = listOf(BackupTracking(syncId = 2, lastChapterRead = 9f, status = 1, score = 8f))
+        }
+        assertTrue(needsRestore(local(), remote))
+
+        val localWithTrack = local().let {
+            LocalMangaState(
+                manga = it.manga,
+                chapters = it.chapters,
+                categoryOrders = it.categoryOrders,
+                lastReadByChapterUrl = it.lastReadByChapterUrl,
+                tracking = mapOf(2L to Triple(9.0, 1L, 8.0)),
+            )
+        }
+        assertFalse(needsRestore(localWithTrack, remote))
+    }
+    // SY <--
 }

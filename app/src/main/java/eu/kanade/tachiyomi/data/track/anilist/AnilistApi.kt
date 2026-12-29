@@ -6,6 +6,8 @@ import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.apollo.network.okHttpClient
 import eu.kanade.tachiyomi.data.database.models.Track
+import eu.kanade.tachiyomi.data.track.OAuthPendingFlowStore
+import eu.kanade.tachiyomi.data.track.OAuthPendingFlows
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALUser
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
@@ -226,9 +228,17 @@ class AnilistApi(
     companion object {
         private const val CLIENT_ID = "16329"
 
-        fun authUrl(): Uri = "https://anilist.co/api/v2/oauth/authorize".toUri().buildUpon()
-            .appendQueryParameter("client_id", CLIENT_ID)
-            .appendQueryParameter("response_type", "token")
-            .build()
+        fun authUrl(): Uri {
+            // SY -->
+            val pending = OAuthPendingFlowStore.flows.begin(OAuthPendingFlows.ANILIST, pkce = false)
+            // SY <--
+            return "https://anilist.co/api/v2/oauth/authorize".toUri().buildUpon()
+                .appendQueryParameter("client_id", CLIENT_ID)
+                .appendQueryParameter("response_type", "token")
+                // SY -->
+                .appendQueryParameter("state", pending.state)
+                // SY <--
+                .build()
+        }
     }
 }

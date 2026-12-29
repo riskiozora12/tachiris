@@ -2,6 +2,7 @@ package mihon.domain.library.model.search
 
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
 
@@ -47,6 +48,46 @@ class LibrarySearchParserTest {
     @Test
     fun `quoted empty fields stay fields`() {
         QueryNode.from("artist:\"\"") shouldBe FieldQueryNode(MangaField.ARTIST, "", false)
+    }
+
+    // F8-01: pasted deep nesting must fail with a catchable exception,
+    // never StackOverflowError.
+    @Test
+    fun `deeply nested parentheses are rejected instead of overflowing the stack`() {
+        val query = "(".repeat(5_000) + "x" + ")".repeat(5_000)
+        assertThrows<IllegalArgumentException> { QueryNode.from(query) }
+    }
+
+    @Test
+    fun `negated deep nesting is rejected too`() {
+        val query = "-(".repeat(1_000) + "x" + ")".repeat(1_000)
+        assertThrows<IllegalArgumentException> { QueryNode.from(query) }
+    }
+
+    @Test
+    fun `nesting at the limit still parses and one past it is rejected`() {
+        val atLimit = "(".repeat(LibrarySearchParser.MAX_DEPTH) + "x" + ")".repeat(LibrarySearchParser.MAX_DEPTH)
+        QueryNode.from(atLimit) shouldBe GeneralQueryNode("x", false)
+        val pastLimit = "(".repeat(LibrarySearchParser.MAX_DEPTH + 1) + "x" +
+            ")".repeat(LibrarySearchParser.MAX_DEPTH + 1)
+        assertThrows<IllegalArgumentException> { QueryNode.from(pastLimit) }
+    }
+
+    @Test
+    fun `over-long query is rejected`() {
+        assertThrows<IllegalArgumentException> {
+            QueryNode.from("x".repeat(LibrarySearchParser.MAX_QUERY_LENGTH + 1))
+        }
+    }
+
+    @Test
+    fun `ordinary nested query still parses`() {
+        QueryNode.from("((a || b) && -c)") shouldBe AndNode(
+            listOf(
+                OrNode(listOf(GeneralQueryNode("a", false), GeneralQueryNode("b", false))),
+                GeneralQueryNode("c", true),
+            ),
+        )
     }
 
     @Test

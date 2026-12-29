@@ -40,19 +40,34 @@ class WebViewViewModel(
         fun create(sourceId: Long?): WebViewViewModel
     }
 
-    /** Null until the source it belongs to has been resolved. */
-    val headers: StateFlow<Map<String, String>?>
-        field = MutableStateFlow<Map<String, String>?>(null)
+    // SY -->
+    /**
+     * The source's headers and the origin they belong to, so session
+     * headers are only sent back to that origin. Null until resolved.
+     */
+    val sourceHeaders: StateFlow<SourceHeaders?>
+        field = MutableStateFlow<SourceHeaders?>(null)
+
+    data class SourceHeaders(
+        val headers: Map<String, String>,
+        val sourceUrl: String?,
+    )
+    // SY <--
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
             val source = sourceId?.let { sourceManager.get(it) as? HttpSource }
-            headers.value = try {
-                source?.headers?.toWebViewHeaders().orEmpty()
+            // SY -->
+            sourceHeaders.value = try {
+                SourceHeaders(
+                    headers = source?.headers?.toWebViewHeaders().orEmpty(),
+                    sourceUrl = source?.baseUrl,
+                )
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Failed to build headers" }
-                emptyMap()
+                SourceHeaders(emptyMap(), source?.baseUrl)
             }
+            // SY <--
         }
     }
 
@@ -67,7 +82,7 @@ class WebViewViewModel(
     fun clearCookies(url: String) {
         url.toHttpUrlOrNull()?.let {
             val cleared = network.cookieJar.remove(it)
-            logcat { "Cleared $cleared cookies for: $url" }
+            logcat { "Cleared $cleared cookies for: ${/* SY --> */ eu.kanade.tachiyomi.util.system.redactedHost(url) /* SY <-- */}" }
         }
     }
 

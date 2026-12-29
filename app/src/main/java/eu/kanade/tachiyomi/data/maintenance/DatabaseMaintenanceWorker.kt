@@ -60,7 +60,20 @@ class DatabaseMaintenanceWorker(
             val batteryManager = context.getSystemService(android.os.BatteryManager::class.java)
             val allowed = !pm.isInteractive || (batteryManager?.isCharging == true && appHidden)
             if (!allowed) {
-                return Result.retry()
+                // SY --> bounded gate retries (B8-01): waiting for idle/
+                // charging is legitimate, waiting forever is not. After
+                // the cap this period's run fails; the next period still
+                // gets its own attempts.
+                return if (shouldRetryAfterGate(runAttemptCount)) {
+                    Result.retry()
+                } else {
+                    logcat(LogPriority.WARN) {
+                        "Database maintenance skipped: device never idle/charging " +
+                            "after $runAttemptCount attempts"
+                    }
+                    Result.failure()
+                }
+                // SY <--
             }
         }
 
@@ -75,13 +88,33 @@ class DatabaseMaintenanceWorker(
                 }
                 Result.success()
             } catch (e: Exception) {
+                // SY --> bounded error retries (B8-01): a permanent failure
+                // (disk full, corrupt DB, VACUUM always failing) used to
+                // retry forever, re-running retention+VACUUM every backoff
+                // with no signal to the user.
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 logcat(LogPriority.ERROR, e) { "Database maintenance failed" }
-                Result.retry()
+                if (shouldRetryAfterError(runAttemptCount)) Result.retry() else Result.failure()
+                // SY <--
             }
         }
     }
 
     companion object {
+        // SY -->
+        /** Error attempts per period before giving up until the next period. */
+        internal const val MAX_ERROR_ATTEMPTS = 3
+
+        /** Idle/charging gate waits per period (30m linear backoff, capped by WorkManager). */
+        internal const val MAX_GATE_ATTEMPTS = 12
+
+        internal fun shouldRetryAfterError(runAttemptCount: Int): Boolean =
+            runAttemptCount < MAX_ERROR_ATTEMPTS
+
+        internal fun shouldRetryAfterGate(runAttemptCount: Int): Boolean =
+            runAttemptCount < MAX_GATE_ATTEMPTS
+        // SY <--
+
         private const val TAG_PERIODIC = "db_maintenance_periodic"
         private const val TAG_MANUAL = "db_maintenance_manual"
         private const val KEY_MANUAL = "manual"

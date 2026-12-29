@@ -642,6 +642,7 @@
     <string name="ext_uninstall_queue_waiting">Konfirmasi di prompt Android; berikutnya hanya muncul sesudah yang ini selesai. Kalau prompt kamu batalkan, ketuk Lewati.</string>
     <string name="ext_uninstall_queue_skip">Lewati</string>
     <string name="ext_uninstall_queue_stop">Hentikan antrean</string>
+    <string name="ext_uninstall_shizuku_done">%d extension terhapus lewat Shizuku: %s</string>
     <string name="app_update_check_failed">Cek pembaruan gagal. Periksa koneksi lalu coba lagi</string>
     <string name="updates_unmetered_only">Pembaruan hanya di jaringan tanpa kuota</string>
     <string name="updates_unmetered_only_summary">Cek pembaruan aplikasi dan ekstensi di latar belakang, termasuk install ekstensi senyap, menunggu Wi-Fi atau jaringan tanpa kuota lain, tidak menghabiskan kuota data. Cek manual tetap bisa kapan saja</string>

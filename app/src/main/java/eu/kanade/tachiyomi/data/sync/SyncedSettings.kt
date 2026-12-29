@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.sync
 
 import eu.kanade.domain.sync.models.SyncSettings
+import eu.kanade.tachiyomi.data.backup.SensitivePreferenceKeys
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
@@ -78,7 +79,10 @@ internal fun SettingsItems.only(keep: (ItemId) -> Boolean) = SettingsItems(
 )
 
 internal fun SettingsItems.withoutDeviceSpecific(): SettingsItems =
-    only { it.kind != ITEM_KIND_APP_PREFERENCE || it.key !in DEVICE_SPECIFIC_PREFERENCE_KEYS }
+    only {
+        it.kind != ITEM_KIND_APP_PREFERENCE ||
+            (it.key !in DEVICE_SPECIFIC_PREFERENCE_KEYS && !SensitivePreferenceKeys.isDenied(it.key))
+    }
 
 /**
  * The server lists a source it holds no name for with an empty one, and a device without the extension has none to give:

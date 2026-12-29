@@ -41,15 +41,15 @@ class GetApplicationRelease(
             // tagged as something like "0.1.2"
             val oldVersion = versionName.replace("[^\\d.]".toRegex(), "")
 
-            val newSemVer = newVersion.split(".").map { it.toInt() }
-            val oldSemVer = oldVersion.split(".").map { it.toInt() }
-
-            oldSemVer.mapIndexed { index, i ->
-                if (newSemVer[index] > i) {
-                    return true
-                }
+            // U7: lexicographic per-component compare; the old
+            // any-component-greater logic offered downgrades (1.9.9 over
+            // 2.0.0) and indexed out of bounds on shorter tags.
+            val newSemVer = newVersion.split(".").map { it.toIntOrNull() ?: 0 }
+            val oldSemVer = oldVersion.split(".").map { it.toIntOrNull() ?: 0 }
+            for (index in 0 until maxOf(newSemVer.size, oldSemVer.size)) {
+                val diff = newSemVer.getOrElse(index) { 0 } - oldSemVer.getOrElse(index) { 0 }
+                if (diff != 0) return diff > 0
             }
-
             false
         }
     }

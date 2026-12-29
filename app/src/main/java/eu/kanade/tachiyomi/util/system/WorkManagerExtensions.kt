@@ -18,6 +18,25 @@ suspend fun WorkManager.isRunning(tag: String): Boolean {
     return list.any { it.state == WorkInfo.State.RUNNING }
 }
 
+// SY -->
+/**
+ * True for work that has not finished: running, queued, or blocked behind
+ * another worker in a chain. Guards that only looked at RUNNING let an auto
+ * run start while the manual run was still BLOCKED behind a sync (and vice
+ * versa). Only use with tags that no periodic work carries — periodic work
+ * sits ENQUEUED between runs and would read as permanently active.
+ */
+fun isPendingOrRunningState(state: WorkInfo.State): Boolean =
+    state == WorkInfo.State.RUNNING ||
+        state == WorkInfo.State.ENQUEUED ||
+        state == WorkInfo.State.BLOCKED
+
+suspend fun WorkManager.isPendingOrRunning(tag: String): Boolean {
+    val list = getWorkInfosByTagFlow(tag).first()
+    return list.any { isPendingOrRunningState(it.state) }
+}
+// SY <--
+
 /**
  * Makes this worker run in the context of a foreground service.
  *

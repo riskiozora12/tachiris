@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import exh.util.DataSaver.Companion.getImage
+import exh.util.DataSaver.Companion.withImage
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -57,6 +58,56 @@ class DataSaverTest {
         val response = sourceFailingOnProxy { IOException("proxy down") }.getImage(page, dataSaver = proxySaver)
         response.code shouldBe 200
         page.imageUrl shouldBe originalUrl
+    }
+
+    @Test
+    fun `truncated proxy body falls back to the original image`() = runTest {
+        // E-NEW-001: the proxy answers 200, the failure only surfaces while
+        // the body is being consumed.
+        val source = mockk<HttpSource>()
+        coEvery { source.getImage(any(), any()) } answers {
+            okResponse(firstArg<Page>().imageUrl!!)
+        }
+        val page = Page(0, imageUrl = originalUrl)
+        val attempts = mutableListOf<Boolean>()
+        val body = source.withImage(page, dataSaver = proxySaver) { response, isFallback ->
+            attempts += isFallback
+            if (!isFallback) throw IOException("unexpected end of stream")
+            response.body.string()
+        }
+        body shouldBe "image"
+        attempts shouldBe listOf(false, true)
+        page.imageUrl shouldBe originalUrl
+    }
+
+    @Test
+    fun `original failure still surfaces after proxy fallback`() = runTest {
+        val source = mockk<HttpSource>()
+        coEvery { source.getImage(any(), any()) } answers {
+            val page = firstArg<Page>()
+            if (page.imageUrl!!.contains("wsrv.nl")) {
+                okResponse(page.imageUrl!!)
+            } else {
+                throw HttpException(404)
+            }
+        }
+        val page = Page(0, imageUrl = originalUrl)
+        val error = runCatching {
+            source.withImage(page, dataSaver = proxySaver) { _, isFallback ->
+                if (!isFallback) throw IOException("truncated")
+            }
+        }.exceptionOrNull()
+        (error as HttpException).code shouldBe 404
+    }
+
+    @Test
+    fun `signed or tokenised urls are sensitive and must not go to wsrv`() {
+        // C-01
+        hasSensitiveUrlParts("https://cdn.example.com/page1.jpg?token=abc&exp=123") shouldBe true
+        hasSensitiveUrlParts("https://user:pass@cdn.example.com/page1.jpg") shouldBe true
+        hasSensitiveUrlParts("https://cdn.example.com/page1.jpg#frag") shouldBe true
+        hasSensitiveUrlParts("https://cdn.example.com/page1.jpg") shouldBe false
+        hasSensitiveUrlParts("not a url ::") shouldBe true
     }
 
     @Test

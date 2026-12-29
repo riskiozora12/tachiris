@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['publish-*']
-    paths: ['signed-parts-v201/**']
+    paths: ['signed-parts-*/**']
 permissions:
   contents: write
 jobs:
@@ -11,20 +11,49 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Assemble, verify, publish v2.0.1
+      - name: Assemble, verify, publish signed release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Audit fix: this workflow only ever publishes v2.0.1 and never
-          # overwrites an existing asset. If v2.0.1 already exists, every
+          # H-05/H-06: the version comes from app/build.gradle.kts, never a
+          # hardcoded tag. Publishing parts built for another version, or
+          # from a different commit than the one that built them, fails here
+          # instead of shipping a stale apk under a new tag.
+          VERSION_NAME="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)"
+          VERSION_CODE="$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts | head -1)"
+          [ -n "$VERSION_NAME" ] && [ -n "$VERSION_CODE" ]
+          TAG="v$VERSION_NAME"
+          PARTS_DIR="signed-parts-v${VERSION_NAME//./}"
+          echo "Publishing $TAG (versionCode $VERSION_CODE) from $PARTS_DIR at $GITHUB_SHA"
+          [ -d "$PARTS_DIR" ] || { echo "Missing $PARTS_DIR for $TAG" >&2; exit 1; }
+          cat "$PARTS_DIR"/tachiris.apk.part* > tachiris.apk
+          cat "$PARTS_DIR"/tachiris-arm32.apk.part* > tachiris-arm32.apk
+          sha256sum -c "$PARTS_DIR/sha256.txt"
+          # H-NEW-003: certificate continuity. Both apks must be this
+          # package, this version, signed with the pinned release
+          # certificate (the same fingerprint extensions host-lock to).
+          EXPECTED_PACKAGE="eu.kanade.tachiyomi.sy.rust"
+          EXPECTED_CERT_SHA256="4f302b088a3019e3fafe3183c0121521270f96d231d7b343af0c030508b610d8"
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          APKSIGNER="${BUILD_TOOLS}apksigner"
+          AAPT2="${BUILD_TOOLS}aapt2"
+          [ -x "$APKSIGNER" ] && [ -x "$AAPT2" ] || { echo "apksigner/aapt2 not found" >&2; exit 1; }
+          verify_apk() {
+            apk="$1"; abi="$2"
+            cert="$("$APKSIGNER" verify --print-certs "$apk" | sed -n 's/.*SHA-256 digest: //p' | head -1 | tr -d '[:space:]')"
+            [ "$cert" = "$EXPECTED_CERT_SHA256" ] || { echo "$apk cert $cert != pinned release cert" >&2; exit 1; }
+            badging="$("$AAPT2" dump badging "$apk" | head -1)"
+            echo "$badging" | grep -q "package: name='$EXPECTED_PACKAGE' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" \
+              || { echo "$apk badging mismatch: $badging" >&2; exit 1; }
+            unzip -l "$apk" | grep -q "lib/$abi/" || { echo "$apk has no lib/$abi native libraries" >&2; exit 1; }
+          }
+          verify_apk tachiris.apk arm64-v8a
+          verify_apk tachiris-arm32.apk armeabi-v7a
+          ls -l tachiris.apk tachiris-arm32.apk
+          # Never overwrite a published asset: if the release exists, every
           # existing asset must match the local sha256 exactly; a mismatch
           # fails the run instead of clobbering a published release.
-          TAG=v2.0.1
-          cat signed-parts-v201/tachiris.apk.part* > tachiris.apk
-          cat signed-parts-v201/tachiris-arm32.apk.part* > tachiris-arm32.apk
-          sha256sum -c signed-parts-v201/sha256.txt
-          ls -l tachiris.apk tachiris-arm32.apk
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $TAG already exists; verifying assets, uploading only missing ones"
             existing="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
@@ -42,9 +71,10 @@ jobs:
               fi
             done
           else
+            notes="$(ls "$PARTS_DIR"/release-notes-*.md | head -1)"
             gh release create "$TAG" tachiris.apk tachiris-arm32.apk \
               --repo "$GITHUB_REPOSITORY" \
-              --target main \
-              --title "TachiRust 2.0.1" \
-              --notes-file signed-parts-v201/release-notes-v201.md
+              --target "$GITHUB_SHA" \
+              --title "TachiRust $VERSION_NAME" \
+              --notes-file "$notes"
           fi

@@ -19,6 +19,7 @@ object Migrator {
         dryrun: Boolean = false,
         onMigrationComplete: () -> Unit,
         // SY -->
+        appliedMigrationVersions: Set<Float>? = null,
         beforeMigrations: (suspend () -> Unit)? = null,
         onMigrationFailure: (() -> Unit)? = null,
         // SY <--
@@ -26,7 +27,7 @@ object Migrator {
         val migrationContext = MigrationContext(dryrun, old)
         val migrationJobFactory = MigrationJobFactory(migrationContext, scope)
         val migrationStrategyFactory = MigrationStrategyFactory(migrationJobFactory, onMigrationComplete)
-        val strategy = migrationStrategyFactory.create(old, new)
+        val strategy = migrationStrategyFactory.create(old, new, /* SY --> */ appliedMigrationVersions /* SY <-- */)
         // SY -->
         // The pre-update backup must finish before any migration mutates
         // data, and a failed migration must be reported instead of leaving
@@ -35,7 +36,7 @@ object Migrator {
         result = scope.async {
             beforeMigrations?.invoke()
             val migrated = strategy(migrations).await()
-            if (!migrated && old in 1 until new) {
+            if (!migrated && old in 1..new) {
                 onMigrationFailure?.invoke()
             }
             migrated

@@ -3,6 +3,7 @@ package tachiyomi.data.manga
 import app.cash.sqldelight.db.QueryResult
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -99,6 +100,46 @@ class MangaNonLibraryDeletionTest {
 
         removed.shouldBeEmpty()
         remainingUrls().shouldContainExactly("/merged", "/merge")
+    }
+
+    @Test
+    fun `a merge parent is kept and not reported even when not favorited`() = runTest {
+        db.create()
+        insertManga(id = 1, url = "/merged")
+        insertManga(id = 2, url = "/merge-parent")
+        db.execute("INSERT INTO merge (manga_id) VALUES (2)")
+        db.execute("INSERT INTO merged_entry (merge_id, manga_id) VALUES (2, 1)")
+
+        val removed = repository.deleteNonLibraryManga(listOf(1L), keepReadManga = false)
+
+        // Deleting the parent would cascade the merge configuration away
+        // while its children survive as plain entries.
+        removed.shouldBeEmpty()
+        remainingUrls().shouldContainExactly("/merged", "/merge-parent")
+    }
+
+    @Test
+    fun `retention does not collapse a merge parent`() = runTest {
+        db.create()
+        insertManga(id = 1, url = "/merged")
+        insertManga(id = 2, url = "/merge-parent")
+        insertManga(id = 3, url = "/stale")
+        db.execute("INSERT INTO merge (manga_id) VALUES (2)")
+        db.execute("INSERT INTO merged_entry (merge_id, manga_id) VALUES (2, 1)")
+
+        val cutoffSeconds = 1_700_000_000L
+        val cutoffMillis = cutoffSeconds * 1000
+        repository.countStaleNonLibraryManga(cutoffSeconds, cutoffMillis) shouldBe 1L
+        val candidates = repository.getStaleNonLibraryMangaCandidates(cutoffSeconds, cutoffMillis)
+        candidates.map { it.id }.shouldContainExactly(3L)
+
+        val removed = repository.deleteStaleNonLibraryManga(
+            cutoffSeconds,
+            cutoffMillis,
+            listOf(1L, 2L, 3L),
+        )
+        removed.map { it.key.url }.shouldContainExactly("/stale")
+        remainingUrls().shouldContainExactly("/merged", "/merge-parent")
     }
 
     private suspend fun insertManga(

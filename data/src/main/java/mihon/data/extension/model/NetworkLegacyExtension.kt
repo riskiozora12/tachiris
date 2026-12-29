@@ -36,7 +36,7 @@ data class NetworkLegacyExtension(
             versionCode = code,
             versionName = version,
             lang = lang,
-            contentWarning = if (nsfw == 1) ContentWarning.NSFW else ContentWarning.SAFE,
+            contentWarning = /* SY --> */ ContentWarning.fromLegacyNsfwFlag(nsfw) /* SY <-- */,
             sources = if (sources.isNullOrEmpty()) {
                 listOf(
                     Extension.Available.Source(

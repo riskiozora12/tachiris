@@ -30,9 +30,8 @@ import tachiyomi.i18n.MR
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.locks.ReentrantReadWriteLock
-import kotlin.concurrent.read
-import kotlin.concurrent.write
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 class CloudflareInterceptor(
     private val context: Context,
@@ -45,9 +44,18 @@ class CloudflareInterceptor(
 
     private val executor = ContextCompat.getMainExecutor(context)
 
-    // Requests to a host share its lock while a challenge is solved under it alone, so concurrent requests wait for
-    // one WebView instead of each opening their own
-    private val hostLocks = ConcurrentHashMap<String, ReentrantReadWriteLock>()
+    // SY -->
+    // Only solving a challenge is serialized per host, so concurrent requests
+    // wait for one WebView instead of each opening their own. The request
+    // itself runs unlocked: holding a read lock across chain.proceed and then
+    // upgrading to a write lock deadlocks when an extension interceptor makes
+    // a nested synchronous request to the same host (A4-01), because
+    // ReentrantReadWriteLock cannot upgrade read -> write.
+    private val hostSolveLocks = ConcurrentHashMap<String, ReentrantLock>()
+
+    private fun solveLock(host: String): ReentrantLock =
+        hostSolveLocks.computeIfAbsent(host) { ReentrantLock() }
+    // SY <--
 
     private val listenerScript = """
         addEventListener("message", ({data}) => {
@@ -66,17 +74,13 @@ class CloudflareInterceptor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        val lock = hostLocks.computeIfAbsent(request.url.host) { ReentrantReadWriteLock() }
 
-        val (response, clearance) = lock.read {
-            val response = chain.proceed(request)
-            if (!shouldIntercept(response)) return response
-            response to clearance(request.url)
-        }
+        // SY -->
+        val response = chain.proceed(request)
+        if (!shouldIntercept(response)) return response
+        val clearance = clearance(request.url)
 
-        // write releases the read hold of a request made from within another to the same host, like an extension
-        // refreshing a token, which would otherwise wait on itself
-        lock.write {
+        solveLock(request.url.host).withLock {
             // Another request may have solved the challenge while this one waited
             if (isCleared(request.url, clearance)) {
                 response.close()
@@ -85,6 +89,7 @@ class CloudflareInterceptor(
                 solve(request, response, clearance)
             }
         }
+        // SY <--
 
         // SY -->
         return chain.proceed(request.withWebViewUserAgent())
@@ -92,7 +97,11 @@ class CloudflareInterceptor(
     }
 
     override fun intercept(chain: Interceptor.Chain, request: Request, response: Response): Response {
-        solve(request, response, clearance(request.url))
+        // SY -->
+        solveLock(request.url.host).withLock {
+            solve(request, response, clearance(request.url))
+        }
+        // SY <--
         // SY -->
         return chain.proceed(request.withWebViewUserAgent())
         // SY <--
@@ -250,7 +259,7 @@ class CloudflareInterceptor(
                     // Not handling it kills the app, failing the bypass is enough
                     logcat(LogPriority.ERROR) {
                         "WebView renderer gone during Cloudflare bypass: crashed=${detail.didCrash()}, " +
-                            "priority=${detail.rendererPriorityAtExit()}, url=$origRequestUrl"
+                            "priority=${detail.rendererPriorityAtExit()}, host=${/* SY --> */ eu.kanade.tachiyomi.util.system.redactedHost(origRequestUrl) /* SY <-- */}"
                     }
                     isRenderProcessGone = true
                     latch.countDown()

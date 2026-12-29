@@ -25,6 +25,9 @@ import tachiyomi.presentation.core.i18n.stringResource
 @Composable
 fun extensionsTab(
     extensionsViewModel: ExtensionsViewModel,
+    // SY -->
+    searchQuery: String? = null,
+    // SY <--
 ): TabContent {
     val navigator = LocalNavigator.current
 
@@ -47,6 +50,10 @@ fun extensionsTab(
         titleRes = MR.strings.label_extensions,
         badgeNumber = updatesCount.takeIf { it > 0 },
         searchEnabled = true,
+        // SY -->
+        searchQuery = searchQuery,
+        onChangeSearchQuery = extensionsViewModel::search,
+        // SY <--
         actions = listOf(
             AppBar.OverflowAction(
                 title = stringResource(MR.strings.action_filter),

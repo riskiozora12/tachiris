@@ -144,6 +144,8 @@ fun AboutScreen() {
                                                 changelogInfo = update.info,
                                                 releaseLink = update.releaseLink,
                                                 downloadLink = update.downloadLink,
+                                                downloadDigest = update.downloadDigest,
+                                                downloadSize = update.downloadSize,
                                             )
                                             navigator.push(updateRoute)
                                         },

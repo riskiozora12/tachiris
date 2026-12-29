@@ -9,5 +9,23 @@ import okhttp3.Response
  * @see Response.isSuccessful
  * @since tachiyomix 1.6
  * @param code [Int] the HTTP status code
+ * @param retryAfterSeconds server-provided Retry-After delay, when present
  */
-class HttpException(val code: Int) : IllegalStateException("HTTP error $code")
+class HttpException(
+    val code: Int,
+    /* SY --> */ val retryAfterSeconds: Long? = null /* SY <-- */,
+) : IllegalStateException("HTTP error $code")
+
+// SY -->
+/**
+ * Parses a delta-seconds Retry-After value. Junk and negatives are ignored;
+ * huge values are capped instead of overflowing into a tiny delay.
+ */
+fun parseRetryAfterSeconds(value: String?): Long? {
+    val seconds = value?.trim()?.toLongOrNull() ?: return null
+    if (seconds < 0) return null
+    return minOf(seconds, MAX_RETRY_AFTER_SECONDS)
+}
+
+private const val MAX_RETRY_AFTER_SECONDS = 86_400L
+// SY <--

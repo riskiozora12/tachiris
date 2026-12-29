@@ -26,9 +26,14 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
 import logcat.LogPriority
+import mihon.core.archive.ArchiveLimitExceededException
+import mihon.core.archive.ArchiveLimits
 import mihon.core.archive.EpubReader
+import mihon.core.archive.LimitedInputStream
 import mihon.core.archive.ZipWriter
 import mihon.core.archive.archiveReader
+import mihon.core.archive.copyToLimited
+import mihon.core.archive.readBytesLimited
 import nl.adaptivity.xmlutil.core.AndroidXmlReader
 import nl.adaptivity.xmlutil.serialization.XML
 import tachiyomi.core.common.i18n.stringResource
@@ -179,7 +184,10 @@ class LocalSource(
         val comicInfoArchiveReader = comicInfoArchiveFile?.archiveReader(context, cbzCrypto::getDecryptedPasswordCbz)
         val existingComicInfo =
             (existingFile?.openInputStream() ?: comicInfoArchiveReader?.getInputStream(COMIC_INFO_FILE))?.use {
-                AndroidXmlReader(it, StandardCharsets.UTF_8.name()).use { xmlReader ->
+                // SY -->
+                val limited = LimitedInputStream(it, ArchiveLimits.MAX_METADATA_BYTES, COMIC_INFO_FILE)
+                // SY <--
+                AndroidXmlReader(/* SY --> */limited/* SY <-- */, StandardCharsets.UTF_8.name()).use { xmlReader ->
                     xml.decodeFromReader<ComicInfo>(xmlReader)
                 }
             }
@@ -261,7 +269,7 @@ class LocalSource(
                 // Old custom JSON format
                 // TODO: remove support for this entirely after a while
                 legacyJsonDetailsFile != null -> {
-                    json.decodeFromStream<MangaDetails>(legacyJsonDetailsFile.openInputStream()).run {
+                    json.decodeFromStream<MangaDetails>(/* SY --> */LimitedInputStream(legacyJsonDetailsFile.openInputStream(), ArchiveLimits.MAX_METADATA_BYTES, "legacy manga details")/* SY <-- */).run {
                         title?.let { manga.title = it }
                         author?.let { manga.author = it }
                         artist?.let { manga.artist = it }
@@ -341,26 +349,53 @@ class LocalSource(
         // SY <--
     ): UniFile? {
         // SY -->
-        if (encrypt) {
-            val comicInfoArchiveFile = folder.createFile(COMIC_INFO_ARCHIVE)
-            comicInfoArchiveFile?.let { archive ->
-                ZipWriter(context, archive, encryptInfo = { ZipWriter.EncryptInfo(cbzCrypto.getPreferredEncryptionAlgo(), cbzCrypto.getDecryptedPasswordCbz()) }).use { writer ->
-                    writer.write(comicInfoFileStream.use { it.readBytes() }, COMIC_INFO_FILE)
+        // A4C2-01: never copy/parse an unbounded ComicInfo entry; a bomb
+        // chapter is skipped and its partial file removed, not left behind.
+        try {
+            if (encrypt) {
+                val comicInfoArchiveFile = folder.createFile(COMIC_INFO_ARCHIVE)
+                try {
+                    comicInfoArchiveFile?.let { archive ->
+                        ZipWriter(context, archive, encryptInfo = { ZipWriter.EncryptInfo(cbzCrypto.getPreferredEncryptionAlgo(), cbzCrypto.getDecryptedPasswordCbz()) }).use { writer ->
+                            writer.write(
+                                comicInfoFileStream.use {
+                                    it.readBytesLimited(ArchiveLimits.MAX_METADATA_BYTES, COMIC_INFO_FILE)
+                                },
+                                COMIC_INFO_FILE,
+                            )
+                        }
+                    }
+                } catch (e: ArchiveLimitExceededException) {
+                    comicInfoArchiveFile?.delete()
+                    throw e
                 }
-            }
-            return comicInfoArchiveFile
-        } else {
-            // SY <--
-            return folder.createFile(COMIC_INFO_FILE)?.apply {
-                openOutputStream().use { outputStream ->
-                    comicInfoFileStream.use { it.copyTo(outputStream) }
+                return comicInfoArchiveFile
+            } else {
+                val comicInfoFile = folder.createFile(COMIC_INFO_FILE)
+                try {
+                    comicInfoFile?.openOutputStream()?.use { outputStream ->
+                        comicInfoFileStream.use {
+                            it.copyToLimited(outputStream, ArchiveLimits.MAX_METADATA_BYTES, COMIC_INFO_FILE)
+                        }
+                    }
+                } catch (e: ArchiveLimitExceededException) {
+                    comicInfoFile?.delete()
+                    throw e
                 }
+                return comicInfoFile
             }
+        } catch (e: ArchiveLimitExceededException) {
+            logcat(LogPriority.WARN, e) { "Skipping oversized $COMIC_INFO_FILE" }
+            return null
         }
+        // SY <--
     }
 
     private fun parseComicInfo(stream: InputStream): ComicInfo {
-        return AndroidXmlReader(stream, StandardCharsets.UTF_8.name()).use {
+        // SY -->
+        val limited = LimitedInputStream(stream, ArchiveLimits.MAX_METADATA_BYTES, COMIC_INFO_FILE)
+        // SY <--
+        return AndroidXmlReader(/* SY --> */limited/* SY <-- */, StandardCharsets.UTF_8.name()).use {
             xml.decodeFromReader<ComicInfo>(it)
         }
     }

@@ -36,6 +36,12 @@ class TachiRisUpdateChecker(
         val info: String,
         val releaseLink: String,
         val downloadLink: String,
+        // SY -->
+        /** GitHub asset digest ("sha256:<hex>"), when the API provides one. */
+        val downloadDigest: String? = null,
+        /** GitHub asset size in bytes, 0 when unknown. */
+        val downloadSize: Long = 0,
+        // SY <--
     )
 
     /**
@@ -66,7 +72,8 @@ class TachiRisUpdateChecker(
         } else {
             CHECK_INTERVAL_MS
         }
-        if (!force && now - preferences.lastAppUpdateCheck.get() < intervalMs) {
+        val lastCheck = preferences.lastAppUpdateCheck.get()
+        if (!force && lastCheck in 1..now && now - lastCheck < intervalMs) {
             return Result.Throttled
         }
         return withContext(Dispatchers.IO) {
@@ -95,53 +102,70 @@ class TachiRisUpdateChecker(
         val release = JSONObject(body)
         // A release we cannot read a version from, or that has no APK for
         // this device, is a failed check, not proof that no update exists.
-        val marker = VERSION_REGEX.find(release.optText("name"))
-            ?: VERSION_REGEX.find(release.optText("body"))
+        // U3: take the highest marker, not the first: a changelog that
+        // mentions the previous version ("naik dari TachiRust 2.0.0")
+        // before the new one must not hide the update.
+        val version = listOf(release.optText("name"), release.optText("body"))
+            .firstNotNullOfOrNull { text ->
+                VERSION_REGEX.findAll(text).map { it.groupValues[1] }
+                    .maxWithOrNull { a, b -> compareVersions(a, b) }
+            }
             ?: return Result.Failed
-        val version = marker.groupValues[1]
         if (!isNewer(version, BuildConfig.VERSION_NAME)) return Result.NoUpdate
 
         // Accept the renamed asset first, then the pre-rename name, so a
         // release published with either naming still offers a download.
-        val wantedAssets = if (Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }) {
-            listOf("tachirust.apk", "tachiris.apk")
-        } else {
-            listOf("tachirust-arm32.apk", "tachiris-arm32.apk")
+        // U2: the primary ABI decides; an arm64 phone running the 32-bit
+        // build, or an x86 device, must not be offered an APK that can
+        // never install over the current one.
+        val wantedAssets = when (Build.SUPPORTED_ABIS.firstOrNull()) {
+            "arm64-v8a" -> listOf("tachirust.apk", "tachiris.apk")
+            "armeabi-v7a" -> listOf("tachirust-arm32.apk", "tachiris-arm32.apk")
+            else -> return Result.Failed
         }
         val assets = release.optJSONArray("assets") ?: return Result.Failed
         var downloadLink: String? = null
+        var downloadDigest: String? = null
+        var downloadSize = 0L
         for (wantedAsset in wantedAssets) {
             for (i in 0 until assets.length()) {
                 val asset = assets.optJSONObject(i) ?: continue
                 if (asset.optText("name") == wantedAsset) {
                     downloadLink = asset.optText("browser_download_url")
+                    downloadDigest = asset.optText("digest").ifBlank { null }
+                    downloadSize = asset.optLong("size", 0)
                     break
                 }
             }
             if (!downloadLink.isNullOrBlank()) break
         }
-        if (downloadLink.isNullOrBlank()) return Result.Failed
+        // U1: the download URL is bound to our own GitHub release over
+        // https before it is ever offered; a tampered/MITM release JSON
+        // pointing elsewhere is a failed check, not an update.
+        if (downloadLink.isNullOrBlank() || !isTrustedUpdateUrl(downloadLink)) {
+            return Result.Failed
+        }
+        if (downloadDigest != null && !SHA256_DIGEST_REGEX.matches(downloadDigest)) {
+            return Result.Failed
+        }
+        if (downloadSize !in 0..MAX_APK_BYTES) return Result.Failed
+        val releaseLink = release.optText("html_url", REPO_URL)
+            .takeIf { isTrustedUpdateUrl(it) } ?: REPO_URL
 
         return Result.Available(
             Update(
                 version = version,
                 info = release.optText("body"),
-                releaseLink = release.optText("html_url", REPO_URL),
+                releaseLink = releaseLink,
                 downloadLink = downloadLink,
+                downloadDigest = downloadDigest,
+                downloadSize = downloadSize,
             ),
         )
     }
 
-    private fun isNewer(candidate: String, current: String): Boolean {
-        val newParts = candidate.split(".").map { it.toIntOrNull() ?: 0 }
-        val oldParts = current.split(".").map { it.toIntOrNull() ?: 0 }
-        for (i in 0 until maxOf(newParts.size, oldParts.size)) {
-            val newPart = newParts.getOrElse(i) { 0 }
-            val oldPart = oldParts.getOrElse(i) { 0 }
-            if (newPart != oldPart) return newPart > oldPart
-        }
-        return false
-    }
+    private fun isNewer(candidate: String, current: String): Boolean =
+        compareVersions(candidate, current) > 0
 
     companion object {
         const val REPO_URL = "https://github.com/riskiozora12/tachiris"
@@ -152,6 +176,40 @@ class TachiRisUpdateChecker(
         // Both names: releases up to 1.1.0 say "TachiRis x.y.z", newer
         // ones say "TachiRust x.y.z"; either marker must be recognised.
         private val VERSION_REGEX = Regex("""Tachi(?:Ris|Rust)\s+v?(\d+\.\d+\.\d+)""")
+        private val SHA256_DIGEST_REGEX = Regex("sha256:[0-9a-fA-F]{64}")
+
+        /** Hard cap for an update APK (U4); the real one is far smaller. */
+        const val MAX_APK_BYTES = 300L * 1024 * 1024
+
+        internal fun compareVersions(a: String, b: String): Int {
+            val aParts = a.split(".").map { it.toIntOrNull() ?: 0 }
+            val bParts = b.split(".").map { it.toIntOrNull() ?: 0 }
+            for (i in 0 until maxOf(aParts.size, bParts.size)) {
+                val diff = aParts.getOrElse(i) { 0 } - bParts.getOrElse(i) { 0 }
+                if (diff != 0) return diff
+            }
+            return 0
+        }
+
+        /**
+         * U1: only https URLs on GitHub's own hosts, and for github.com
+         * only this repo's paths. Redirect targets
+         * (objects/release-assets.githubusercontent.com) carry no repo
+         * path, so they are bound by host alone plus the digest and
+         * package/certificate checks after download.
+         */
+        internal fun isTrustedUpdateUrl(url: String): Boolean {
+            val parsed = runCatching { java.net.URI(url) }.getOrNull() ?: return false
+            if (parsed.scheme != "https" || parsed.userInfo != null) return false
+            return when (parsed.host?.lowercase()) {
+                "github.com" -> parsed.path?.startsWith("/riskiozora12/tachiris/") == true ||
+                    parsed.path == "/riskiozora12/tachiris"
+                "objects.githubusercontent.com",
+                "release-assets.githubusercontent.com",
+                -> true
+                else -> false
+            }
+        }
     }
 }
 

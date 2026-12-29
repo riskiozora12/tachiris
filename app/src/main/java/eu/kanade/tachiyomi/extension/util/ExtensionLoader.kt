@@ -104,6 +104,15 @@ internal object ExtensionLoader {
         return context.packageManager.getPackageArchiveInfo(file.absolutePath, PACKAGE_FLAGS)
     }
 
+    // SY -->
+    /** The manifest content warning, or null when the APK declares none. */
+    fun archiveContentWarning(packageInfo: PackageInfo): ContentWarning? {
+        val metaData = packageInfo.applicationInfo?.metaData ?: return null
+        if (!metaData.containsKey(METADATA_CONTENT_WARNING)) return null
+        return ContentWarning.fromManifestValue(metaData.getInt(METADATA_CONTENT_WARNING))
+    }
+    // SY <--
+
     /**
      * Return a list of all the available extensions initialized concurrently.
      *
@@ -284,7 +293,7 @@ internal object ExtensionLoader {
                 versionName = pkgInfo.versionName.orEmpty(),
                 versionCode = PackageInfoCompat.getLongVersionCode(pkgInfo),
                 isShared = extensionInfo.isShared,
-                contentWarning = ContentWarning.SAFE,
+                contentWarning = /* SY --> */ ContentWarning.MIXED /* SY <-- */,
                 signatures = signatures,
                 store = stores.firstOrNull { it.signingKey in signatures },
                 reason = Extension.NotLoaded.Reason.Failed(e.rootMessage, e.stackTraceToString()),
@@ -317,11 +326,12 @@ internal object ExtensionLoader {
         val versionCode = PackageInfoCompat.getLongVersionCode(pkgInfo)
         val signatures = getSignatures(pkgInfo).orEmpty()
         val store = stores.firstOrNull { it.signingKey in signatures }
-        val contentWarning = when (metaData?.getInt(METADATA_CONTENT_WARNING)) {
-            1 -> ContentWarning.MIXED
-            2 -> ContentWarning.NSFW
-            else -> ContentWarning.SAFE
-        }
+        // SY -->
+        val contentWarning = ContentWarning.fromManifestValue(
+            metaData?.takeIf { it.containsKey(METADATA_CONTENT_WARNING) }
+                ?.getInt(METADATA_CONTENT_WARNING),
+        )
+        // SY <--
 
         fun notLoaded(
             reason: Extension.NotLoaded.Reason,

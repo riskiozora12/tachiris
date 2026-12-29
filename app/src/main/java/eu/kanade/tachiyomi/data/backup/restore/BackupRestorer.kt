@@ -141,6 +141,20 @@ class BackupRestorer(
         val (entryCount, backup) = backupDecoder.decodeMetadata(uri, password)
         // SY <--
 
+        // SY -->
+        // Decode every entry once before applying anything: decodeMetadata
+        // only skips entries, so a structurally corrupt entry in the middle
+        // used to surface after earlier chunks had already committed,
+        // leaving a half-restored library reported as a failed restore.
+        if (options.libraryEntries) {
+            var decoded = 0
+            backupDecoder.decodeEntries(uri, password).collect { decoded++ }
+            if (decoded != entryCount) {
+                throw java.io.IOException("Invalid backup file: entry count mismatch")
+            }
+        }
+        // SY <--
+
         // Store source mapping for error messages
         val backupMaps = backup.backupSources
         sourceMapping = backupMaps.associate { it.sourceId to it.name }

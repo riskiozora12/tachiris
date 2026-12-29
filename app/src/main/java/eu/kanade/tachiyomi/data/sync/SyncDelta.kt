@@ -60,6 +60,10 @@ internal class LocalMangaState(
     val chapters: List<Chapter>,
     val categoryOrders: Set<Long>,
     val lastReadByChapterUrl: Map<String, Long>,
+    // SY -->
+    /** trackerId to (lastChapterRead, status, score) of the local tracks. */
+    val tracking: Map<Long, Triple<Double, Long, Double>> = emptyMap(),
+    // SY <--
 )
 
 internal fun needsRestore(local: LocalMangaState, remote: BackupManga): Boolean =
@@ -67,7 +71,43 @@ internal fun needsRestore(local: LocalMangaState, remote: BackupManga): Boolean 
         local.manga.version != remote.version ||
         chaptersDiffer(local.chapters, remote.chapters) ||
         local.categoryOrders != remote.categories.toSet() ||
-        remote.history.any { it.lastRead > (local.lastReadByChapterUrl[it.url] ?: 0L) }
+        remote.history.any { it.lastRead > (local.lastReadByChapterUrl[it.url] ?: 0L) } ||
+        // SY -->
+        // User-level edits: version bumps cover new edits, but equal-version
+        // copies (concurrent edits, pre-trigger libraries) must not silently
+        // keep stale notes/custom info/tracking forever.
+        userFieldsDiffer(local.manga, remote) ||
+        trackingDiffers(local.tracking, remote)
+        // SY <--
+
+// SY -->
+private fun userFieldsDiffer(local: Manga, remote: BackupManga): Boolean {
+    if (local.notes != remote.notes) return true
+    if (local.viewerFlags != (remote.viewer_flags ?: remote.viewer).toLong()) return true
+    if (local.chapterFlags != remote.chapterFlags.toLong()) return true
+    // Custom info is only present when the sender syncs it; absent fields
+    // say nothing, present-but-different fields do.
+    if (remote.customTitle != null && local.userTitle != remote.customTitle) return true
+    if (remote.customAuthor != null && local.userAuthor != remote.customAuthor) return true
+    if (remote.customArtist != null && local.userArtist != remote.customArtist) return true
+    if (remote.customDescription != null && local.userDescription != remote.customDescription) return true
+    if (remote.customThumbnailUrl != null && local.userThumbnailUrl != remote.customThumbnailUrl) return true
+    if (remote.customGenre != null && local.userGenre != remote.customGenre) return true
+    if (remote.customStatus != 0 && local.userStatus != remote.customStatus.toLong()) return true
+    return false
+}
+
+private fun trackingDiffers(
+    local: Map<Long, Triple<Double, Long, Double>>,
+    remote: BackupManga,
+): Boolean = remote.tracking.any { track ->
+    val localTrack = local[track.syncId.toLong()]
+    localTrack == null ||
+        localTrack.first != track.lastChapterRead.toDouble() ||
+        localTrack.second != track.status.toLong() ||
+        localTrack.third != track.score.toDouble()
+}
+// SY <--
 
 private fun chaptersDiffer(local: List<Chapter>, remote: List<BackupChapter>): Boolean {
     val remoteVersionByUrl = remote.associate { it.url to it.version }

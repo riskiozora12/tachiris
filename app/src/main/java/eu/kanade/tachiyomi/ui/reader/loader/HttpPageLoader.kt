@@ -2,13 +2,14 @@ package eu.kanade.tachiyomi.ui.reader.loader
 
 import eu.kanade.domain.chapter.model.toSChapter
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import exh.source.isEhBasedSource
 import exh.util.DataSaver
-import exh.util.DataSaver.Companion.getImage
+import exh.util.DataSaver.Companion.withImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -124,8 +125,15 @@ internal class HttpPageLoader(
             page.status = Page.State.Queue
         }
 
-        // Automatically retry failed pages when subscribed to this page
-        if (page.status is Page.State.Error) {
+        // Automatically retry failed pages when subscribed to this page.
+        // SY -->
+        // A rate-limited page stays in Error until the user retries it:
+        // requeueing on every subscription is what extends the ban.
+        val error = (page.status as? Page.State.Error)?.error
+        if (page.status is Page.State.Error &&
+            !(error is HttpException && error.code == 429)
+        ) {
+            // SY <--
             page.status = Page.State.Queue
         }
     }
@@ -305,8 +313,18 @@ internal class HttpPageLoader(
                     page.downloadStream
                 }
                 try {
-                    chapterCache.putImage(imageUrl, source.getImage(page, /* SY --> */dataSaver = dataSaver/* SY <-- */), live)
+                    // SY -->
+                    // A proxy (data saver) body can turn out truncated while
+                    // reading; withImage then retries from the original
+                    // (E-NEW-001). The live stream is only fed on the direct
+                    // route, since a fallback would restart the bytes under
+                    // a reader that may already hold the partial proxy copy.
+                    val viaProxy = dataSaver.compress(imageUrl) != imageUrl
+                    source.withImage(page, dataSaver = dataSaver) { response, _ ->
+                        chapterCache.putImage(imageUrl, response, if (viaProxy) null else live)
+                    }
                         .also { live?.finish() }
+                    // SY <--
                 } catch (e: Throwable) {
                     live?.finish(e)
                     throw e

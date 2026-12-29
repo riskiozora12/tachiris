@@ -96,6 +96,18 @@ abstract class SyncService(
             localSyncData.backup?.backupSourceCategories,
             remoteSyncData.backup?.backupSourceCategories,
         )
+        // SY -->
+        // These sections used to be dropped from the merged backup, which
+        // was then pushed over the remote file.
+        val mergedExtensionStoresList = mergeExtensionStores(
+            localSyncData.backup?.backupExtensionStores,
+            remoteSyncData.backup?.backupExtensionStores,
+        )
+        val mergedFeedsList = mergeFeeds(
+            localSyncData.backup?.backupFeeds,
+            remoteSyncData.backup?.backupFeeds,
+        )
+        // SY <--
 
         // Create the merged Backup object
         val mergedBackup = Backup(
@@ -107,6 +119,10 @@ abstract class SyncService(
 
             backupSavedSearches = mergedSavedSearchesList,
             backupSourceCategories = mergedSourceCategoriesList,
+            // SY -->
+            backupExtensionStores = mergedExtensionStoresList,
+            backupFeeds = mergedFeedsList,
+            // SY <--
         )
 
         // Create the merged SData object
@@ -161,6 +177,15 @@ abstract class SyncService(
             }
         }
 
+        // SY -->
+        fun mappedCategories(theManga: BackupManga, theMap: Map<Long, BackupCategory>): List<Long> =
+            theManga.categories.mapNotNull {
+                theMap[it]?.let { category ->
+                    mergedCategoriesMapByName[category.name]?.order
+                }
+            }
+        // SY <--
+
         logcat(LogPriority.DEBUG, logTag) {
             "Starting merge. Local list size: ${localMangaListSafe.size}, Remote list size: ${remoteMangaListSafe.size}"
         }
@@ -199,14 +224,30 @@ abstract class SyncService(
                             "Keeping local version of ${local.title} with merged chapters."
                         }
                         local.chapters = mergeChapters(local.chapters, remote.chapters, lastSyncTime, syncOptions.chapters)
-                        updateCategories(local, localCategoriesMapByOrder)
+                        // SY -->
+                        // History/tracking/categories of the losing side
+                        // are unioned in, not dropped before the push.
+                        mergeLoserIntoWinner(
+                            winner = local,
+                            loser = remote,
+                            winnerCategories = mappedCategories(local, localCategoriesMapByOrder),
+                            loserCategories = mappedCategories(remote, remoteCategoriesMapByOrder),
+                        )
+                        // SY <--
                         local
                     } else {
                         logcat(LogPriority.DEBUG, logTag) {
                             "Keeping remote version of ${remote.title} with merged chapters."
                         }
                         remote.chapters = mergeChapters(local.chapters, remote.chapters, lastSyncTime, syncOptions.chapters)
-                        updateCategories(remote, remoteCategoriesMapByOrder)
+                        // SY -->
+                        mergeLoserIntoWinner(
+                            winner = remote,
+                            loser = local,
+                            winnerCategories = mappedCategories(remote, remoteCategoriesMapByOrder),
+                            loserCategories = mappedCategories(local, localCategoriesMapByOrder),
+                        )
+                        // SY <--
                         remote
                     }
                 }

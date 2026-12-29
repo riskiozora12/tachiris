@@ -53,9 +53,33 @@ data class CustomTheme(
 ) {
     val isDark: Boolean get() = background.luminance() < 0.5f
 
+    /** Layout family for this theme's category; see [ThemeLayoutSpec]. */
+    fun layoutSpec(): ThemeLayoutSpec = ThemeLayoutSpec.forCategory(category)
+
     fun colorScheme(): ColorScheme {
-        val onPrimary = if (primary.luminance() > 0.45f) Color.Black else Color.White
-        val onAccent = if (accent.luminance() > 0.45f) Color.Black else Color.White
+        // Some catalog primaries/accents sit below WCAG AA (4.5:1) on the
+        // theme background; lift them at apply time so already-downloaded
+        // themes are fixed too, without re-downloading the catalog.
+        val primary = ensureContrast(ensureContrast(primary, background), surface)
+        val accent = ensureContrast(ensureContrast(accent, background), surface)
+        val text = ensureContrast(text, surface)
+        val textSecondary = ensureContrast(textSecondary, surface)
+        val onPrimary = ensureContrast(
+            if (contrastRatio(Color.Black, primary) >= contrastRatio(Color.White, primary)) {
+                Color.Black
+            } else {
+                Color.White
+            },
+            primary,
+        )
+        val onAccent = ensureContrast(
+            if (contrastRatio(Color.Black, accent) >= contrastRatio(Color.White, accent)) {
+                Color.Black
+            } else {
+                Color.White
+            },
+            accent,
+        )
         val base = if (isDark) darkColorScheme() else lightColorScheme()
         return base.copy(
             primary = primary,
@@ -176,6 +200,32 @@ data class CustomTheme(
             }
         }
     }
+}
+
+/** WCAG contrast ratio between two colours, 1.0 (same) to 21.0 (black on white). */
+internal fun contrastRatio(foreground: Color, background: Color): Float {
+    val fg = foreground.luminance()
+    val bg = background.luminance()
+    val lighter = maxOf(fg, bg)
+    val darker = minOf(fg, bg)
+    return (lighter + 0.05f) / (darker + 0.05f)
+}
+
+/**
+ * [color] moved toward white (dark background) or black (light background)
+ * just far enough to reach [minRatio] against [background]. Colours that
+ * already pass are returned unchanged.
+ */
+internal fun ensureContrast(color: Color, background: Color, minRatio: Float = 4.5f): Color {
+    if (contrastRatio(color, background) >= minRatio) return color
+    val target = if (background.luminance() < 0.5f) Color.White else Color.Black
+    var step = 0.05f
+    while (step < 1f) {
+        val candidate = lerp(color, target, step)
+        if (contrastRatio(candidate, background) >= minRatio) return candidate
+        step += 0.05f
+    }
+    return target
 }
 
 object CustomThemeStore {

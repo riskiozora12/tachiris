@@ -120,14 +120,17 @@ fun TrackScoreSelector(
     onConfirm: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
+    // SY -->
+    val (items, startIndex) = scoreSelectorItems(selections, selection)
+    // SY <--
     BaseSelector(
         title = stringResource(MR.strings.score),
         content = {
             WheelTextPicker(
-                items = selections,
+                items = /* SY --> */ items /* SY <-- */,
                 modifier = Modifier.align(Alignment.Center),
-                startIndex = selections.indexOf(selection).takeIf { it > 0 } ?: (selections.size / 2),
-                onSelectionChanged = { onSelectionChange(selections[it]) },
+                startIndex = /* SY --> */ startIndex /* SY <-- */,
+                onSelectionChanged = { onSelectionChange(/* SY --> */ items[it] /* SY <-- */) },
             )
         },
         onConfirm = onConfirm,
@@ -244,3 +247,34 @@ private fun TrackStatusSelectorPreviews() {
         }
     }
 }
+
+// SY -->
+/**
+ * 5-05: the wheel emits its start index on composition, so it must start on
+ * the current score — including index 0 (unrated), never the middle of the
+ * list. A current score the list cannot represent (e.g. 85 on a step-10
+ * list) is inserted at its numeric position so opening the dialog and
+ * pressing OK without scrolling leaves the score untouched.
+ */
+internal fun scoreSelectorItems(selections: List<String>, selection: String): Pair<List<String>, Int> {
+    val index = selections.indexOf(selection)
+    if (index >= 0) return selections to index
+    val numericSelection = selection.toDoubleOrNull()
+    val insertAt = if (numericSelection == null) {
+        0
+    } else {
+        val firstGreater = selections.indexOfFirst {
+            (it.toDoubleOrNull() ?: Double.NEGATIVE_INFINITY) > numericSelection
+        }
+        when {
+            firstGreater >= 0 -> firstGreater
+            // Numeric score on a non-numeric list (e.g. smileys) goes first,
+            // a score past the top of a numeric list goes last.
+            selections.any { it.toDoubleOrNull() != null } -> selections.size
+            else -> 0
+        }
+    }
+    val items = selections.toMutableList().apply { add(insertAt, selection) }
+    return items to insertAt
+}
+// SY <--

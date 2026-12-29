@@ -13,4 +13,9 @@ dependencies {
     implementation(libs.jsoup)
     implementation(libs.archive)
     implementation(libs.unifile)
+
+    // SY -->
+    testImplementation(libs.bundles.test)
+    testRuntimeOnly(libs.junit.platform.launcher)
+    // SY <--
 }

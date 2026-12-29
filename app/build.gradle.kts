@@ -56,7 +56,8 @@ android {
         named("release") {
             isMinifyEnabled = true
             isShrinkResources = true
-            isProfileable = true
+            // SY: release builds are not profileable by shell (M9)
+            isProfileable = false
             setProguardFiles(listOf(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"))
 
             buildConfigField("boolean", "INCLUDE_UPDATER", "false")

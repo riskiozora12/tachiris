@@ -108,6 +108,7 @@ class ChapterLoader(
             dbChapter.url,
             /* SY --> */ manga.ogTitle, /* SY <-- */
             source,
+            manga.url,
         )
         return when {
             // SY -->
@@ -121,6 +122,7 @@ class ChapterLoader(
                     chapterUrl = chapter.chapter.url,
                     mangaTitle = manga.ogTitle,
                     sourceId = manga.source,
+                    mangaUrl = manga.url,
                 )
                 when {
                     isMergedMangaDownloaded -> DownloadPageLoader(

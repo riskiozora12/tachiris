@@ -19,7 +19,15 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
     val archiveHashCode = pfd.hashCode()
 
     init {
-        checkEncryptionStatus()
+        // SY -->
+        try {
+            checkEncryptionStatus()
+        } catch (e: Exception) {
+            // A rejected archive (e.g. entry-count bomb) must not leak the mmap.
+            Os.munmap(address, size)
+            throw e
+        }
+        // SY <--
     }
     // SY <--
 

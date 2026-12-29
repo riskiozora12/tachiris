@@ -112,7 +112,7 @@ fun ExtensionList.toAvailableExtensions(store: ExtensionStore): List<TachiyomiEx
                 ContentWarning.SAFE -> DomainContentWarning.SAFE
                 ContentWarning.MIXED -> DomainContentWarning.MIXED
                 ContentWarning.NSFW -> DomainContentWarning.NSFW
-                else -> DomainContentWarning.SAFE
+                else -> /* SY --> */ DomainContentWarning.MIXED /* SY <-- */
             },
             sources = extension.sources.map { source ->
                 TachiyomiExtension.Available.Source(

@@ -52,6 +52,7 @@ import exh.metadata.metadata.raiseMetadata
 import exh.metadata.metadata.syMetadata
 import exh.source.ExhPreferences
 import exh.ui.login.EhLoginActivity
+import exh.ui.login.EhSession
 import exh.util.nullIfBlank
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -204,7 +205,8 @@ data object SettingsEhScreen : SearchableSettings {
             },
             onValueChanged = { newVal ->
                 if (!newVal) {
-                    exhPreferences.enableExhentai.set(false)
+                    // Logging out revokes the session, not just the toggle
+                    EhSession.clear(exhPreferences)
                     true
                 } else {
                     activityResultContract.launch(EhLoginActivity.newIntent(context))

@@ -26,6 +26,8 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.browse.SourceUiModel
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
+import eu.kanade.tachiyomi.util.system.toast
+import tachiyomi.i18n.sy.SYMR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -44,14 +46,17 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.navigation.SmartSearchConfig
 import mihon.domain.extension.model.ContentWarning
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.Pin
 import tachiyomi.domain.source.model.Source
 import tachiyomi.domain.source.model.SourceCategory
+import tachiyomi.i18n.sy.SYMR
 import tachiyomi.source.local.isLocal
 import kotlin.time.Duration.Companion.seconds
 
@@ -87,6 +92,20 @@ class SourcesViewModel(
         }
 
     // SY -->
+    // Public so the tab's search bar can observe it without the whole state.
+    val searchQuery: StateFlow<String?>
+        field = MutableStateFlow(null)
+
+    fun search(query: String?) {
+        searchQuery.update { query }
+    }
+
+    private val filteredSources = combine(enabledSources, searchQuery) { sources, query ->
+        sources.filter { sourceMatchesQuery(it, query) } to query
+    }
+    // SY <--
+
+    // SY -->
     private val sourceCategories = getSourceCategories.subscribe()
         .catch {
             logcat(LogPriority.ERROR, it)
@@ -95,7 +114,9 @@ class SourcesViewModel(
     // SY <--
 
     val state: StateFlow<State> = combine(
-        enabledSources,
+        // SY -->
+        filteredSources,
+        // SY <--
         dialog,
         // SY -->
         getShowLatest.subscribe(smartSearchConfig != null),
@@ -121,7 +142,7 @@ class SourcesViewModel(
             Triple(dataSaver != DataSaver.NONE, useNewSourceNavigation, contentWarnings)
         },
         // SY <--
-    ) { sources, dialog, showLatest, categoryInputs, (dataSaverEnabled, useNewSourceNavigation, contentWarnings) ->
+    ) { (sources, query), dialog, showLatest, categoryInputs, (dataSaverEnabled, useNewSourceNavigation, contentWarnings) ->
         State(
             dialog = dialog,
             isLoading = false,
@@ -140,6 +161,7 @@ class SourcesViewModel(
             showPin = smartSearchConfig == null,
             useNewSourceNavigation = useNewSourceNavigation,
             contentWarnings = contentWarnings,
+            searchQuery = query,
             // SY <--
         )
     }
@@ -279,18 +301,51 @@ class SourcesViewModel(
         val previous = uninstallJob
         uninstallJob = viewModelScope.launch(Dispatchers.IO) {
             previous?.join()
-            val queue = extensionManager.loadedExtensionsFlow.first()
-                .filter { extension -> extension.sources.any { it.id in ids } }
-                .distinctBy { it.pkgName }
+            // Only extensions whose every source was selected may go;
+            // removing one for a single selected source would silently
+            // delete its unselected sources too.
+            val selection = UninstallSelection.select(
+                extensionManager.loadedExtensionsFlow.first()
+                    .filter { extension -> extension.sources.any { it.id in ids } }
+                    .distinctBy { it.pkgName },
+                sourceIdsOf = { extension -> extension.sources.map { it.id } },
+                selectedSourceIds = ids,
+            )
+            val queue = selection.toUninstall
+            if (selection.skipped.isNotEmpty()) {
+                withContext(Dispatchers.Main) {
+                    context.toast(
+                        context.stringResource(
+                            SYMR.strings.source_uninstall_skipped_partial,
+                            selection.skipped.size,
+                        ),
+                    )
+                }
+            }
             try {
-                queue.forEachIndexed { index, extension ->
+                // SY -->
+                val silent = extensionManager.uninstallExtensionsSilently(queue) { extension, index, total ->
+                    _uninstallQueue.value = UninstallQueue(extension.name, index, total)
+                }
+                if (silent.removed.isNotEmpty()) {
+                    context.toast(
+                        context.stringResource(
+                            SYMR.strings.ext_uninstall_shizuku_done,
+                            silent.removed.size,
+                            silent.removed.joinToString { it.name },
+                        ),
+                    )
+                }
+                val fallbackQueue = silent.fallback
+                // SY <--
+                fallbackQueue.forEachIndexed { index, extension ->
                     if (!context.isPackageInstalled(extension.pkgName)) {
                         extensionManager.uninstallExtension(extension)
                         return@forEachIndexed
                     }
                     skipUninstallFor.value = null
                     currentPkgName = extension.pkgName
-                    _uninstallQueue.value = UninstallQueue(extension.name, index + 1, queue.size)
+                    _uninstallQueue.value = UninstallQueue(extension.name, index + 1, fallbackQueue.size)
                     extensionManager.uninstallExtension(extension)
                     withTimeoutOrNull(5 * 60 * 1000L) {
                         while (context.isPackageInstalled(extension.pkgName) &&
@@ -362,6 +417,7 @@ class SourcesViewModel(
         val dataSaverEnabled: Boolean = false,
         val useNewSourceNavigation: Boolean = false,
         val contentWarnings: Map<Long, ContentWarning> = emptyMap(),
+        val searchQuery: String? = null,
         // SY <--
     ) {
         val isEmpty = items.isEmpty()
@@ -381,3 +437,22 @@ class SourcesViewModel(
     }
     // SY <--
 }
+
+// SY -->
+/**
+ * Name search for the Sources tab, mirroring the Extensions tab: comma
+ * separates alternatives, matching is partial and case-insensitive, and
+ * the language code matches too so "id" finds Indonesian sources.
+ */
+internal fun sourceMatchesQuery(source: Source, query: String?): Boolean {
+    val subqueries = query.orEmpty().split(",")
+        .map { it.trim() }
+        .filterNot { it.isBlank() }
+    if (subqueries.isEmpty()) return true
+    return subqueries.any { subquery ->
+        source.name.contains(subquery, ignoreCase = true) ||
+            source.visualName.contains(subquery, ignoreCase = true) ||
+            source.lang.equals(subquery, ignoreCase = true)
+    }
+}
+// SY <--

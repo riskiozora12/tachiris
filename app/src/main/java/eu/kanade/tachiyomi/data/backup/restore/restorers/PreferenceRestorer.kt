@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.backup.restore.restorers
 import android.content.Context
 import android.util.Log
 import dev.zacsweers.metro.Inject
+import eu.kanade.tachiyomi.data.backup.SensitivePreferenceKeys
 import eu.kanade.tachiyomi.data.backup.create.BackupCreateWorker
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
@@ -39,6 +40,15 @@ class PreferenceRestorer(
             backupCategories,
         )
 
+        // SY -->
+        // A saver flag restored without its snapshot (old backup) can never
+        // put the pre-saver settings back; reset the flag instead of leaving
+        // a mode whose off-switch silently does nothing.
+        saverFlagsToReset(preferences).forEach { flagKey ->
+            preferenceStore.getBoolean(flagKey).set(false)
+        }
+        // SY <--
+
         LibraryUpdateWorker.setupTask(context)
         BackupCreateWorker.setupTask(context)
     }
@@ -60,6 +70,11 @@ class PreferenceRestorer(
         val backupCategoriesById = backupCategories?.associateBy { it.id.toString() }.orEmpty()
         val prefs = preferenceStore.getAll()
         toRestore.forEach { (key, value) ->
+            // SY -->
+            // A backup/sync payload must not plant a PIN, flip biometrics,
+            // or repoint sync at another server: those keys are device-local.
+            if (SensitivePreferenceKeys.isDenied(key)) return@forEach
+            // SY <--
             try {
                 when (value) {
                     is IntPreferenceValue -> {
@@ -135,3 +150,29 @@ class PreferenceRestorer(
         return true
     }
 }
+
+// SY -->
+/**
+ * Saver mode flags that the backup turns on without carrying the matching
+ * snapshot, so restoring them would strand the pre-saver settings.
+ */
+internal fun saverFlagsToReset(preferences: List<BackupPreference>): Set<String> {
+    val byKey = preferences.associate { it.key to it.value }
+    fun flagOn(key: String) = (byKey[key] as? BooleanPreferenceValue)?.value == true
+    fun snapshotPresent(key: String) =
+        (byKey[key] as? StringPreferenceValue)?.value?.isNotBlank() == true
+
+    return buildSet {
+        if (flagOn(SensitivePreferenceKeys.POWER_SAVING_MODE_KEY) &&
+            !snapshotPresent(SensitivePreferenceKeys.POWER_SAVING_SNAPSHOT_KEY)
+        ) {
+            add(SensitivePreferenceKeys.POWER_SAVING_MODE_KEY)
+        }
+        if (flagOn(SensitivePreferenceKeys.DATA_SAVING_MODE_KEY) &&
+            !snapshotPresent(SensitivePreferenceKeys.DATA_SAVING_SNAPSHOT_KEY)
+        ) {
+            add(SensitivePreferenceKeys.DATA_SAVING_MODE_KEY)
+        }
+    }
+}
+// SY <--

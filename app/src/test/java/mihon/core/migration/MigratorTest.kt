@@ -60,15 +60,17 @@ class MigratorTest {
         val execute = strategy(listOf(Migration.of(Migration.ALWAYS) { true }, Migration.of(2f) { false }))
 
         val result = execute.await()
-        assertFalse(result)
+        // Same version succeeds so the applied set gets recorded (S1-01);
+        // ALWAYS still runs; 2f is ahead of version 1 and stays deferred.
+        assertTrue(result)
 
-        verify(exactly = 0) { migrationJobFactory.create(any()) }
+        verify(exactly = 1) { migrationJobFactory.create(any()) }
     }
 
     @Test
     fun noMigrations() = runBlocking {
         val strategy = migrationStrategyFactory.create(1, 2)
-        assertInstanceOf(VersionRangeMigrationStrategy::class.java, strategy)
+        assertInstanceOf(AppliedMigrationStrategy::class.java, strategy)
 
         val execute = strategy(emptyList())
 
@@ -82,7 +84,7 @@ class MigratorTest {
     @Test
     fun smallMigration() = runBlocking {
         val strategy = migrationStrategyFactory.create(1, 2)
-        assertInstanceOf(VersionRangeMigrationStrategy::class.java, strategy)
+        assertInstanceOf(AppliedMigrationStrategy::class.java, strategy)
 
         val migrations = slot<List<Migration>>()
         val execute = strategy(listOf(Migration.of(Migration.ALWAYS) { true }, Migration.of(2f) { true }))
@@ -110,7 +112,7 @@ class MigratorTest {
         )
 
         val strategy = migrationStrategyFactory.create(1, 10)
-        assertInstanceOf(VersionRangeMigrationStrategy::class.java, strategy)
+        assertInstanceOf(AppliedMigrationStrategy::class.java, strategy)
 
         val migrations = slot<List<Migration>>()
         val execute = strategy(input)
@@ -125,7 +127,7 @@ class MigratorTest {
     @Test
     fun withinRangeMigration() = runBlocking {
         val strategy = migrationStrategyFactory.create(1, 2)
-        assertInstanceOf(VersionRangeMigrationStrategy::class.java, strategy)
+        assertInstanceOf(AppliedMigrationStrategy::class.java, strategy)
 
         val migrations = slot<List<Migration>>()
         val execute = strategy(
@@ -141,6 +143,48 @@ class MigratorTest {
         verify { migrationJobFactory.create(capture(migrations)) }
         assertEquals(2, migrations.captured.size)
         eventually(2.seconds) { verify { migrationCompletedListener() } }
+    }
+
+    @Test
+    fun upstreamMigrationBelowLocalVersionCodeStillRuns() {
+        // S1-01: local versionCode 103 -> 104, upstream migration 87
+        // cherry-picked in. The old (103, 104] range skipped it silently.
+        val migrations = listOf(
+            Migration.of(86f) { true },
+            Migration.of(87f) { true },
+        )
+        val selected = MigrationSelection.select(migrations, old = 103, new = 104, applied = setOf(86f))
+        assertEquals(listOf(87f), selected.map { it.version })
+        // Pre-tracking install jumping straight to the build containing 87:
+        // the seed cap must not mark 87 applied just because 87 < 103.
+        val seeded = MigrationSelection.select(migrations, old = 103, new = 104, applied = null)
+        assertEquals(listOf(87f), seeded.map { it.version })
+        assertEquals(
+            setOf(86f, 87f),
+            MigrationSelection.appliedAfter(migrations, old = 103, new = 104, applied = null),
+        )
+    }
+
+    @Test
+    fun appliedAndFutureMigrationsDoNotRun() {
+        val migrations = listOf(
+            Migration.of(Migration.ALWAYS) { true },
+            Migration.of(87f) { true },
+            Migration.of(200f) { true },
+        )
+        val selected = MigrationSelection.select(migrations, old = 103, new = 104, applied = setOf(87f))
+        assertEquals(listOf(Migration.ALWAYS), selected.map { it.version })
+        // Downgrade runs nothing.
+        assertEquals(
+            emptyList<Float>(),
+            MigrationSelection.select(migrations, old = 104, new = 103, applied = emptySet())
+                .map { it.version },
+        )
+        // Fresh install marks current migrations applied without running them.
+        assertEquals(
+            setOf(87f),
+            MigrationSelection.appliedAfter(migrations, old = 0, new = 104, applied = null),
+        )
     }
 
     companion object {

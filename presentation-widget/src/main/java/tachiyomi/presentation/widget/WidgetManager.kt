@@ -50,7 +50,11 @@ class WidgetManager(
                             read = false,
                             after = BaseUpdatesGridGlanceWidget.DateLimit,
                         ),
-                        securityPreferences.useAuthenticator.changes(),
+                        // SY: PIN changes must refresh the widget lock too
+                        combine(
+                            securityPreferences.useAuthenticator.changes(),
+                            securityPreferences.pinLockHash.changes(),
+                        ) { auth, pin -> auth || pin.isNotEmpty() },
                         transform = { a, b -> a to b },
                     )
                 } else {

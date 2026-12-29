@@ -1036,7 +1036,14 @@ class LibraryViewModel(
         loggedInTrackServices: Map<Long, TriState>,
     ): List<LibraryItem> {
         if (unfiltered.isEmpty()) return unfiltered
-        val queryNode = QueryNode.from(query)
+        // SY -->
+        // F8-01: over-deep/over-long pasted query fails closed, never crashes.
+        val queryNode = try {
+            QueryNode.from(query)
+        } catch (_: IllegalArgumentException) {
+            return emptyList()
+        }
+        // SY <--
         val tracks = if (loggedInTrackServices.isNotEmpty()) {
             getTracks.await().groupBy { it.mangaId }
         } else {
@@ -1288,24 +1295,24 @@ class LibraryViewModel(
                             MangaStatus.OnHiatus -> context.stringResource(MR.strings.on_hiatus)
                             MangaStatus.PublishingFinished -> context.stringResource(MR.strings.publishing_finished)
                             MangaStatus.Completed -> context.stringResource(MR.strings.completed)
+                            // CATLIB-01: Dropped/Upcoming used to fall into
+                            // Unknown's name and order, so the groups
+                            // overwrote each other and manga vanished.
+                            MangaStatus.Upcoming -> context.stringResource(MR.strings.upcoming)
+                            MangaStatus.Dropped -> context.stringResource(MR.strings.dropped)
                             else -> context.stringResource(MR.strings.unknown)
                         },
-                        order = when (it.key) {
-                            MangaStatus.Ongoing -> 1
-                            MangaStatus.Licensed -> 2
-                            MangaStatus.Cancelled -> 3
-                            MangaStatus.OnHiatus -> 4
-                            MangaStatus.PublishingFinished -> 5
-                            MangaStatus.Completed -> 6
-                            else -> 7
-                        },
+                        order = libraryStatusGroupOrder(it.key),
                         flags = 0,
                     )
                 }
             }
 
             else -> emptyMap()
-        }.toSortedMap(compareBy { it.order })
+        }
+        // CATLIB-01: order alone is not unique across groupings; without the
+        // id tie-break, TreeMap treats same-order groups as one key.
+        .toSortedMap(compareBy<Category> { it.order }.thenBy { it.id })
             .mapValues { (_, libraryItem) -> libraryItem.fastMap { it.id } }
     }
 
@@ -1488,4 +1495,17 @@ class LibraryViewModel(
             return LibraryToolbarTitle(title, count)
         }
     }
+}
+
+/** CATLIB-01: every status gets its own group order; sharing one made groups overwrite each other. */
+internal fun libraryStatusGroupOrder(status: MangaStatus): Long = when (status) {
+    MangaStatus.Ongoing -> 1
+    MangaStatus.Licensed -> 2
+    MangaStatus.Cancelled -> 3
+    MangaStatus.OnHiatus -> 4
+    MangaStatus.PublishingFinished -> 5
+    MangaStatus.Completed -> 6
+    MangaStatus.Upcoming -> 7
+    MangaStatus.Dropped -> 8
+    MangaStatus.Unknown -> 9
 }

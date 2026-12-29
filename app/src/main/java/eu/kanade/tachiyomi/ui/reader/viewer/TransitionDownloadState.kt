@@ -39,6 +39,7 @@ fun DownloadManager.transitionDownloadState(
                     chapterUrl = it.url,
                     mangaTitle = /* SY --> */ manga.ogTitle, /* SY <-- */
                     sourceId = manga.source,
+                    mangaUrl = manga.url,
                 )
             } ?: false,
         isGoingToChapterOnDisk = goingToChapter?.let {
@@ -49,6 +50,7 @@ fun DownloadManager.transitionDownloadState(
                     chapterUrl = it.url,
                     mangaTitle = /* SY --> */ manga.ogTitle, /* SY <-- */
                     source = source,
+                    mangaUrl = manga.url,
                 )
             }
         },

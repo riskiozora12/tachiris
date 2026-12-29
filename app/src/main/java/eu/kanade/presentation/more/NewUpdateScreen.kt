@@ -101,6 +101,10 @@ fun NewUpdateScreen(
             MarkdownRender(
                 content = changelogInfo,
                 flavour = remember { GFMFlavourDescriptor() },
+                // SY: changelog is server text; loading its images would
+                // leak IP/UA to whoever wrote it before the user agrees
+                // to anything.
+                loadImages = false,
             )
 
             TextButton(

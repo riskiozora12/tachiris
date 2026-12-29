@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.CancellationException
 import okhttp3.Response
 import tachiyomi.core.common.preference.Preference
+import java.net.URI
 import java.net.URLEncoder
 
 /**
@@ -28,13 +29,35 @@ interface DataSaver {
         }
 
         suspend fun HttpSource.getImage(page: Page, existingSize: Long = 0L, dataSaver: DataSaver): Response {
-            val imageUrl = page.imageUrl ?: return getImage(page, existingSize)
+            return withImage(page, existingSize, dataSaver) { response, _ -> response }
+        }
+
+        /**
+         * Runs [block] on the compressed image response, falling back to the
+         * original image when the proxy request fails, answers an error, or
+         * [block] fails while consuming the body (E-NEW-001: a truncated
+         * proxy body only surfaces while reading, after a successful
+         * response). [block] receives whether this is the fallback attempt,
+         * so callers can discard partial output from the proxy attempt.
+         * A failure on the original image itself propagates.
+         */
+        suspend fun <T> HttpSource.withImage(
+            page: Page,
+            existingSize: Long = 0L,
+            dataSaver: DataSaver,
+            block: suspend (response: Response, isFallback: Boolean) -> T,
+        ): T {
+            val imageUrl = page.imageUrl ?: return block(getImage(page, existingSize), false)
             val compressedUrl = dataSaver.compress(imageUrl)
-            if (compressedUrl == imageUrl) return getImage(page, existingSize)
+            if (compressedUrl == imageUrl) return block(getImage(page, existingSize), false)
             page.imageUrl = compressedUrl
             try {
-                val response = getImage(page, existingSize)
-                if (response.isSuccessful) return response
+                // Never resume a partial file through the proxy: the partial
+                // bytes may be original (or compressed) and appending the
+                // other kind silently corrupts the page. Resume only applies
+                // to the direct route above.
+                val response = getImage(page, 0L)
+                if (response.isSuccessful) return block(response, false)
                 response.close()
             } catch (e: CancellationException) {
                 throw e
@@ -46,7 +69,7 @@ interface DataSaver {
                 page.imageUrl = imageUrl
             }
             // From scratch: a partial compressed file must not be resumed with original bytes
-            return getImage(page, 0L)
+            return block(getImage(page, 0L), true)
         }
     }
 }
@@ -111,10 +134,27 @@ private class BandwidthHeroDataSaver(preferences: SourcePreferences) : ProxyData
     private fun Preference<Boolean>.toIntRepresentation() = if (get()) "1" else "0"
 }
 
+/**
+ * Whether [imageUrl] carries parts that must not be handed to a third-party
+ * proxy: a query string (signed/tokenised image URLs), userinfo, or a
+ * fragment. Unparseable URLs are treated as sensitive.
+ */
+internal fun hasSensitiveUrlParts(imageUrl: String): Boolean {
+    val uri = runCatching { URI(imageUrl) }.getOrNull() ?: return true
+    return uri.rawQuery != null || uri.rawUserInfo != null || uri.rawFragment != null
+}
+
 private class WsrvNlDataSaver(preferences: SourcePreferences) : ProxyDataSaver(preferences) {
     private val format = preferences.dataSaverImageFormatJpeg.get()
     private val quality = preferences.dataSaverImageQuality.get()
     private val colorBW = preferences.dataSaverColorBW.get()
+
+    override fun compress(imageUrl: String): String {
+        // C-01: wsrv.nl is a third party; never send it a signed/tokenised
+        // URL. Those load from the origin instead, uncompressed.
+        if (hasSensitiveUrlParts(imageUrl)) return imageUrl
+        return super.compress(imageUrl)
+    }
 
     override fun getUrl(imageUrl: String): String {
         val animated = imageUrl.contains(".webp", true) || imageUrl.contains(".gif", true)

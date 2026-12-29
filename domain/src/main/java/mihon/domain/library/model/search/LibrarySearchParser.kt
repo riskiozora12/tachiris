@@ -1,6 +1,16 @@
 package mihon.domain.library.model.search
 
 class LibrarySearchParser(private val tokens: List<LibrarySearchLexer.Token>) {
+
+    // SY -->
+    companion object {
+        // F8-01: nesting beyond this is a pasted fuzz query, not a real search.
+        // Parser and evaluator recurse per level, so unbounded depth is a
+        // StackOverflowError crash. 64 levels is far beyond hand-written queries.
+        const val MAX_DEPTH = 64
+        const val MAX_QUERY_LENGTH = 8192
+    }
+    // SY <--
     private var index = 0
 
     private fun peek(): LibrarySearchLexer.Token? = tokens.getOrNull(index)
@@ -8,20 +18,22 @@ class LibrarySearchParser(private val tokens: List<LibrarySearchLexer.Token>) {
 
     fun parse(): QueryNode {
         if (tokens.isEmpty()) return AndNode(emptyList())
-        return parseOr()
+        return parseOr(0)
     }
 
-    private fun parseOr(): QueryNode {
+    private fun parseOr(depth: Int): QueryNode {
         val nodes = mutableListOf<QueryNode>()
-        nodes.add(parseAnd())
+        nodes.add(parseAnd(depth))
         while (peek() is LibrarySearchLexer.Token.Or) {
             advance()
-            nodes.add(parseAnd())
+            nodes.add(parseAnd(depth))
         }
-        return if (nodes.size == 1) nodes.first() else OrNode(nodes)
+        val filteredNodes = nodes.filter { it !is EmptyQueryNode }
+        if (filteredNodes.isEmpty()) return EmptyQueryNode
+        return if (filteredNodes.size == 1) filteredNodes.first() else OrNode(filteredNodes)
     }
 
-    private fun parseAnd(): QueryNode {
+    private fun parseAnd(depth: Int): QueryNode {
         val nodes = mutableListOf<QueryNode>()
 
         while (index < tokens.size && peek() !is LibrarySearchLexer.Token.Or &&
@@ -30,7 +42,7 @@ class LibrarySearchParser(private val tokens: List<LibrarySearchLexer.Token>) {
             if (peek() is LibrarySearchLexer.Token.And) {
                 advance()
             }
-            nodes.add(parseTerm())
+            nodes.add(parseTerm(depth))
         }
 
         val filteredNodes = nodes.filter { it !is EmptyQueryNode }
@@ -38,7 +50,7 @@ class LibrarySearchParser(private val tokens: List<LibrarySearchLexer.Token>) {
         return if (filteredNodes.size == 1) filteredNodes.first() else AndNode(filteredNodes)
     }
 
-    private fun parseTerm(): QueryNode {
+    private fun parseTerm(depth: Int): QueryNode {
         var negated = false
 
         while (peek() is LibrarySearchLexer.Token.Not) {
@@ -47,9 +59,14 @@ class LibrarySearchParser(private val tokens: List<LibrarySearchLexer.Token>) {
         }
 
         if (peek() is LibrarySearchLexer.Token.LParen) {
+            // SY -->
+            if (depth >= MAX_DEPTH) {
+                throw IllegalArgumentException("Library search query nested deeper than $MAX_DEPTH levels")
+            }
+            // SY <--
             advance()
 
-            val subTree = parseOr()
+            val subTree = parseOr(depth + 1)
 
             if (peek() is LibrarySearchLexer.Token.RParen) {
                 advance()

@@ -51,6 +51,7 @@ class MangaDexLoginHelper(
             true -> true
             false -> {
                 logcat(LogPriority.ERROR, error) { "Error logging in" }
+                mangaDexAuthInterceptor.setAuth(null)
                 mdList.logout()
                 false
             }
@@ -61,38 +62,39 @@ class MangaDexLoginHelper(
         val oauth = MdUtil.loadOAuth(preferences, mdList)
         val sessionToken = oauth?.accessToken
         val refreshToken = oauth?.refreshToken
-        if (refreshToken.isNullOrEmpty() || sessionToken.isNullOrEmpty()) {
-            mdList.logout()
-            return true
-        }
 
-        val formBody = FormBody.Builder()
-            .add("client_id", MdConstants.Login.clientId)
-            .add("refresh_token", refreshToken)
-            .add("redirect_uri", MdConstants.Login.redirectUri)
-            .build()
-
-        val error = kotlin.runCatching {
-            client.newCall(
-                POST(
-                    url = MdApi.baseAuthUrl + MdApi.logout,
-                    headers = headers.newBuilder().add("Authorization", "Bearer $sessionToken")
-                        .build(),
-                    body = formBody,
-                ),
-            ).awaitSuccess().close()
-            mdList.logout()
-        }.exceptionOrNull()
-
-        return when (error == null) {
-            true -> {
-                mangaDexAuthInterceptor.setAuth(null)
-                true
+        // The local session is revoked whatever the server says: keeping
+        // a live token after the user logged out is the failure that
+        // matters. The result only reports whether the server confirmed.
+        try {
+            if (refreshToken.isNullOrEmpty() || sessionToken.isNullOrEmpty()) {
+                return true
             }
-            false -> {
-                logcat(LogPriority.ERROR, error) { "Error logging out" }
-                false
+
+            val formBody = FormBody.Builder()
+                .add("client_id", MdConstants.Login.clientId)
+                .add("refresh_token", refreshToken)
+                .add("redirect_uri", MdConstants.Login.redirectUri)
+                .build()
+
+            val error = kotlin.runCatching {
+                client.newCall(
+                    POST(
+                        url = MdApi.baseAuthUrl + MdApi.logout,
+                        headers = headers.newBuilder().add("Authorization", "Bearer $sessionToken")
+                            .build(),
+                        body = formBody,
+                    ),
+                ).awaitSuccess().close()
+            }.exceptionOrNull()
+
+            if (error != null) {
+                logcat(LogPriority.ERROR, error) { "Error logging out on server; local session cleared" }
             }
+            return error == null
+        } finally {
+            mangaDexAuthInterceptor.setAuth(null)
+            mdList.logout()
         }
     }
 }

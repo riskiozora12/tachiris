@@ -82,7 +82,7 @@ fun feedTab(viewModel: FeedViewModel): TabContent {
                         state = state,
                         contentPadding = contentPadding,
                         onClickSavedSearch = { savedSearch, source ->
-                            viewModel.sourcePreferences.lastUsedSource.set(savedSearch.source)
+                            viewModel.rememberLastUsedSource(savedSearch.source)
                             navigator.push(
                                 BrowseSourceRoute(
                                     source.id,
@@ -92,7 +92,7 @@ fun feedTab(viewModel: FeedViewModel): TabContent {
                             )
                         },
                         onClickSource = { source ->
-                            viewModel.sourcePreferences.lastUsedSource.set(source.id)
+                            viewModel.rememberLastUsedSource(source.id)
                             navigator.push(
                                 BrowseSourceRoute(
                                     source.id,

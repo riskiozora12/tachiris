@@ -155,7 +155,7 @@ class Kitsu(
     override suspend fun bind(track: Track, hasReadChapters: Boolean): Track {
         val remoteTrack = api.findLibManga(track)
         return if (remoteTrack != null) {
-            track.copyPersonalFrom(remoteTrack, copyRemotePrivate = false)
+            track.copyPersonalFrom(remoteTrack) /* SY --> 5-02: keep remote private flag SY <-- */
             track.remote_id = remoteTrack.remote_id
             track.library_id = remoteTrack.library_id
 

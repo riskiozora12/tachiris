@@ -10,6 +10,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.browse.FeedItemUI
 import eu.kanade.tachiyomi.source.Source
@@ -78,7 +79,15 @@ open class FeedViewModel(
     private val deleteFeedSavedSearchById: DeleteFeedSavedSearchById,
     private val reorderFeed: ReorderFeed,
     @AppCoroutineScope private val appScope: CoroutineScope,
+    private val basePreferences: BasePreferences,
 ) : ViewModel() {
+
+    /** Incognito browsing must not leave a last-used-source trace. */
+    fun rememberLastUsedSource(sourceId: Long) {
+        if (!basePreferences.incognitoMode.get()) {
+            sourcePreferences.lastUsedSource.set(sourceId)
+        }
+    }
 
     private val subscriberGate = SubscriberGate()
 

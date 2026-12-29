@@ -5,6 +5,8 @@ import androidx.core.net.toUri
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.network.okHttpClient
 import eu.kanade.tachiyomi.data.database.models.Track
+import eu.kanade.tachiyomi.data.track.OAuthPendingFlowStore
+import eu.kanade.tachiyomi.data.track.OAuthPendingFlows
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.data.track.shikimori.dto.SMLibraryIdResponse
@@ -209,17 +211,17 @@ class ShikimoriApi(
     }
     // SY <--
 
-    suspend fun accessToken(code: String): SMOAuth {
+    suspend fun accessToken(code: String, /* SY --> */ codeVerifier: String? = null /* SY <-- */): SMOAuth {
         return withContext(Dispatchers.IO) {
             with(json) {
-                client.newCall(accessTokenRequest(code))
+                client.newCall(accessTokenRequest(code, /* SY --> */ codeVerifier /* SY <-- */))
                     .awaitSuccess()
                     .parseAs()
             }
         }
     }
 
-    private fun accessTokenRequest(code: String) = POST(
+    private fun accessTokenRequest(code: String, /* SY --> */ codeVerifier: String? = null /* SY <-- */) = POST(
         OAUTH_URL,
         body = FormBody.Builder()
             .add("grant_type", "authorization_code")
@@ -227,6 +229,9 @@ class ShikimoriApi(
             .add("client_secret", CLIENT_SECRET)
             .add("code", code)
             .add("redirect_uri", REDIRECT_URL)
+            // SY -->
+            .apply { codeVerifier?.let { add("code_verifier", it) } }
+            // SY <--
             .build(),
     )
 
@@ -241,11 +246,21 @@ class ShikimoriApi(
         private const val CLIENT_ID = "PB9dq8DzI405s7wdtwTdirYqHiyVMh--djnP7lBUqSA"
         private const val CLIENT_SECRET = "NajpZcOBKB9sJtgNcejf8OB9jBN1OYYoo-k4h2WWZus"
 
-        fun authUrl(): Uri = LOGIN_URL.toUri().buildUpon()
-            .appendQueryParameter("client_id", CLIENT_ID)
-            .appendQueryParameter("redirect_uri", REDIRECT_URL)
-            .appendQueryParameter("response_type", "code")
-            .build()
+        fun authUrl(): Uri {
+            // SY -->
+            val pending = OAuthPendingFlowStore.flows.begin(OAuthPendingFlows.SHIKIMORI, pkce = true)
+            // SY <--
+            return LOGIN_URL.toUri().buildUpon()
+                .appendQueryParameter("client_id", CLIENT_ID)
+                .appendQueryParameter("redirect_uri", REDIRECT_URL)
+                .appendQueryParameter("response_type", "code")
+                // SY -->
+                .appendQueryParameter("state", pending.state)
+                .appendQueryParameter("code_challenge", pending.codeChallenge)
+                .appendQueryParameter("code_challenge_method", "S256")
+                // SY <--
+                .build()
+        }
 
         fun refreshTokenRequest(token: String) = POST(
             OAUTH_URL,

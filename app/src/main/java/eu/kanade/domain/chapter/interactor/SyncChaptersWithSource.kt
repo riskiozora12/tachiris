@@ -145,6 +145,7 @@ class SyncChaptersWithSource(
                             dbChapter.url,
                             /* SY --> */ manga.ogTitle /* SY <-- */,
                             manga.source,
+                            manga.url,
                         )
 
                     if (shouldRenameChapter) {
@@ -199,6 +200,7 @@ class SyncChaptersWithSource(
                 chapter.url,
                 /* SY --> */ manga.ogTitle /* SY <-- */,
                 manga.source,
+                manga.url,
             )
         }
 
@@ -345,6 +347,7 @@ class SyncChaptersWithSource(
                     predecessor.url,
                     /* SY --> */ manga.ogTitle /* SY <-- */,
                     manga.source,
+                    manga.url,
                 )
             }
             if (downloadedPredecessor != null &&
@@ -354,6 +357,7 @@ class SyncChaptersWithSource(
                     newChapter.url,
                     /* SY --> */ manga.ogTitle /* SY <-- */,
                     manga.source,
+                    manga.url,
                 )
             ) {
                 downloadManager.renameChapter(source, manga, downloadedPredecessor, newChapter)

@@ -41,7 +41,6 @@ import exh.md.utils.MdConstants
 import exh.md.utils.MdUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import logcat.LogPriority
@@ -69,10 +68,15 @@ data object SettingsMangadexScreen : SearchableSettings {
 
     @Composable
     override fun isEnabled(): Boolean {
+        // ANR-01: resolving enabled MangaDex sources waits for extensions to
+        // load; never block composition on it. The entry appears once the
+        // async check completes instead of freezing Settings on cold start.
         val appGraph = LocalContext.current.appGraph
-        return runBlocking {
-            MdUtil.getEnabledMangaDexs(appGraph.sourcePreferences, appGraph.sourceManager).isNotEmpty()
-        }
+        return produceState(false, appGraph) {
+            value = withContext(Dispatchers.IO) {
+                MdUtil.getEnabledMangaDexs(appGraph.sourcePreferences, appGraph.sourceManager).isNotEmpty()
+            }
+        }.value
     }
 
     @Composable

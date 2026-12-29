@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.backup.create.creators
 
 import dev.zacsweers.metro.Inject
+import eu.kanade.tachiyomi.data.backup.SensitivePreferenceKeys
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
 import eu.kanade.tachiyomi.data.backup.models.BooleanPreferenceValue
@@ -43,7 +44,13 @@ class PreferenceBackupCreator(
     @Suppress("UNCHECKED_CAST")
     private fun Map<String, *>.toBackupPreferences(): List<BackupPreference> {
         return this
-            .filterKeys { !Preference.isAppState(it) }
+            // SY -->
+            // Denied keys (PIN, biometrics, sync server/API key, tokens)
+            // never leave the device, even with private settings on; the
+            // saver snapshots are the one app-state exception so a restored
+            // saver mode can still restore the pre-saver settings.
+            .filterKeys { !SensitivePreferenceKeys.isDenied(it) }
+            // SY <--
             .mapNotNull { (key, value) ->
                 when (value) {
                     is Int -> BackupPreference(key, IntPreferenceValue(value))

@@ -15,6 +15,12 @@ fun DualPageSettings.processPagedImage(
     isLeftToRight: Boolean,
     onPageSplit: (InsertPage) -> Unit,
 ): BufferedSource {
+    // SY --> An animated spread is shown whole: split/rotate re-encode one
+    // JPEG frame and would freeze the animation (G4-01).
+    if (ImageUtil.isAnimatedImage(imageSource)) {
+        return imageSource
+    }
+    // SY <--
     if (dualPageRotateToFit) {
         return rotateDualPage(imageSource)
     }
@@ -41,6 +47,11 @@ fun DualPageSettings.processPagedImage(
  * The image of a page as a strip shows it: a wide page rotated to fit, or split with its halves one above the other.
  */
 fun DualPageSettings.processStripImage(imageSource: BufferedSource): BufferedSource {
+    // SY --> animated spread stays whole, as in processPagedImage (G4-01)
+    if (ImageUtil.isAnimatedImage(imageSource)) {
+        return imageSource
+    }
+    // SY <--
     if (dualPageRotateToFit) {
         return rotateDualPage(imageSource)
     }

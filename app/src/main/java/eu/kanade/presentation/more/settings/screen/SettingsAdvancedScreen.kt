@@ -415,7 +415,6 @@ data object SettingsAdvancedScreen : SearchableSettings {
     ): Preference.PreferenceGroup {
         val context = LocalContext.current
         val networkHelper = remember { context.appGraph.networkHelper }
-        val scope = rememberCoroutineScope()
 
         val userAgentPref = networkPreferences.defaultUserAgent
         val userAgent by userAgentPref.collectAsState()
@@ -434,20 +433,24 @@ data object SettingsAdvancedScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_clear_webview_data),
                     onClick = {
                         try {
-                            WebView(context).run {
-                                setDefaultSettings()
-                                clearCache(true)
-                                clearFormData()
-                                clearHistory()
-                                clearSslPreferences()
+                            // SY -->
+                            // Destroy the temporary WebView, and do not
+                            // delete app_webview under a live WebView:
+                            // the clear calls above are the supported
+                            // way to drop its data.
+                            val webView = WebView(context)
+                            try {
+                                webView.setDefaultSettings()
+                                webView.clearCache(true)
+                                webView.clearFormData()
+                                webView.clearHistory()
+                                webView.clearSslPreferences()
+                            } finally {
+                                webView.destroy()
                             }
                             WebStorage.getInstance().deleteAllData()
-                            scope.launch(Dispatchers.IO) {
-                                context.applicationInfo?.dataDir?.let {
-                                    File("$it/app_webview/").deleteRecursively()
-                                }
-                                withContext(Dispatchers.Main) { context.toast(MR.strings.webview_data_deleted) }
-                            }
+                            context.toast(MR.strings.webview_data_deleted)
+                            // SY <--
                         } catch (e: Throwable) {
                             logcat(LogPriority.ERROR, e)
                             context.toast(MR.strings.cache_delete_error)
@@ -878,13 +881,18 @@ data object SettingsAdvancedScreen : SearchableSettings {
                     title = stringResource(SYMR.strings.toggle_hentai_features),
                     subtitle = stringResource(SYMR.strings.toggle_hentai_features_summary),
                     onValueChanged = {
+                        // SY -->
+                        // Enabling the feature un-hides EH/ExH; disabling hides
+                        // them (same direction as the startup check). This was
+                        // inverted, so the toggle did the opposite in-session.
                         if (it) {
-                            BlacklistedSources.HIDDEN_SOURCES += EH_SOURCE_ID
-                            BlacklistedSources.HIDDEN_SOURCES += EXH_SOURCE_ID
-                        } else {
                             BlacklistedSources.HIDDEN_SOURCES -= EH_SOURCE_ID
                             BlacklistedSources.HIDDEN_SOURCES -= EXH_SOURCE_ID
+                        } else {
+                            BlacklistedSources.HIDDEN_SOURCES += EH_SOURCE_ID
+                            BlacklistedSources.HIDDEN_SOURCES += EXH_SOURCE_ID
                         }
+                        // SY <--
                         true
                     },
                 ),

@@ -52,7 +52,9 @@ object ImageUtil {
         // SY <--
 
         val extension = name.substringAfterLast('.')
-        return ImageType.entries.any { it.extension == extension } || openStream?.let { findImageType(it) } != null
+        // SY -->
+        return ImageType.entries.any { it.extension.equals(extension, ignoreCase = true) }
+        // SY <-- || openStream?.let { findImageType(it) } != null
     }
 
     fun findImageType(openStream: () -> InputStream): ImageType? {
@@ -102,6 +104,73 @@ object ImageUtil {
         }
     }
 
+    // SY -->
+    /**
+     * True when the image holds more than one frame/page, whatever the format
+     * (GIF/WebP/HEIF/AVIF/JXL/...). Unlike [isAnimatedAndSupported] this is not
+     * about the reader being able to play it: it guards the dual-page
+     * split/rotate transforms, which re-encode a single JPEG frame and would
+     * silently freeze an animated spread (G4-01). An animated wide page is
+     * shown whole instead of split.
+     */
+    fun isAnimatedImage(source: BufferedSource): Boolean {
+        return try {
+            ImageDecoder.open(source.peek().inputStream()).use { dec -> dec.pages > 1 }
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR) { "isAnimatedImage: ${e.message}" }
+            false
+        }
+    }
+
+    /**
+     * Pixel size from the native decoder's header, which knows AVIF/JXL/JP2
+     * on every Android version; BitmapFactory bounds are only a fallback.
+     * BitmapFactory alone reported -1x-1 for those formats, so a wide
+     * AVIF/JXL/JP2 spread was never detected as wide and dual-page
+     * split/rotate/center-margin silently never ran (G4-01).
+     * Returns null when neither decoder can read the header.
+     */
+    fun imageSize(source: BufferedSource): Pair<Int, Int>? {
+        try {
+            ImageDecoder.open(source.peek().inputStream()).use { dec ->
+                if (dec.width > 0 && dec.height > 0) return dec.width to dec.height
+            }
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR) { "imageSize: ${e.message}" }
+        }
+        val options = extractImageOptions(source)
+        return if (options.outWidth > 0 && options.outHeight > 0) {
+            options.outWidth to options.outHeight
+        } else {
+            null
+        }
+    }
+
+    /** Wide check on an already-read size; unknown size is never wide. */
+    fun isWideSize(size: Pair<Int, Int>?): Boolean =
+        size != null && size.first > size.second
+
+    /**
+     * First frame as a Bitmap through the native decoder (AVIF/JXL/JP2
+     * included), falling back to BitmapFactory. Null when undecodable —
+     * callers must not dereference blindly: BitmapFactory.decodeStream
+     * returning null used to NPE on `.height` (G4-01).
+     */
+    private fun decodeFirstFrame(source: BufferedSource): Bitmap? {
+        try {
+            return ImageDecoder.open(source.peek().inputStream()).use { it.decodeToBitmap() }
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR) { "decodeFirstFrame: ${e.message}" }
+        }
+        return try {
+            BitmapFactory.decodeStream(source.peek().inputStream())
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR) { "decodeFirstFrame fallback: ${e.message}" }
+            null
+        }
+    }
+    // SY <--
+
     enum class ImageType(val mime: String, val extension: String) {
         AVIF("image/avif", "avif"),
         GIF("image/gif", "gif"),
@@ -120,8 +189,9 @@ object ImageUtil {
      * @return true if the width is greater than the height
      */
     fun isWideImage(imageSource: BufferedSource): Boolean {
-        val options = extractImageOptions(imageSource)
-        return options.outWidth > options.outHeight
+        // SY --> native header first: BitmapFactory cannot size AVIF/JXL/JP2 (G4-01)
+        return isWideSize(imageSize(imageSource))
+        // SY <--
     }
 
     /**
@@ -136,7 +206,10 @@ object ImageUtil {
             }?.let { return Buffer().write(it) }
         }
         // SY <--
-        val imageBitmap = BitmapFactory.decodeStream(imageSource.inputStream())
+        // SY --> native decode so AVIF/JXL/JP2 spreads actually split; an
+        // undecodable page is shown whole instead of crashing on null (G4-01)
+        val imageBitmap = decodeFirstFrame(imageSource) ?: return imageSource
+        // SY <--
         val height = imageBitmap.height
         val width = imageBitmap.width
 
@@ -168,7 +241,9 @@ object ImageUtil {
             }
         }
         // SY <--
-        val imageBitmap = BitmapFactory.decodeStream(imageSource.inputStream())
+        // SY --> native decode + null guard, as in splitInHalf (G4-01)
+        val imageBitmap = decodeFirstFrame(imageSource) ?: return imageSource
+        // SY <--
         val rotated = rotateBitMap(imageBitmap, degrees)
 
         val output = Buffer()
@@ -195,7 +270,9 @@ object ImageUtil {
             }?.let { return Buffer().write(it) }
         }
         // SY <--
-        val imageBitmap = BitmapFactory.decodeStream(imageSource.inputStream())
+        // SY --> native decode + null guard, as in splitInHalf (G4-01)
+        val imageBitmap = decodeFirstFrame(imageSource) ?: return imageSource
+        // SY <--
         val height = imageBitmap.height
         val width = imageBitmap.width
 

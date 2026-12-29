@@ -39,6 +39,9 @@ class DownloadStore(
     // process restarts instead of colliding with restored entries.
     private var counter: Int? = null
 
+    // SY -->
+    @Synchronized
+    // SY <--
     private fun nextOrder(): Int {
         val current = counter ?: preferences.all.values
             .mapNotNull { (it as? String)?.let(::deserialize)?.order }
@@ -53,7 +56,7 @@ class DownloadStore(
      * @param downloads the list of downloads to add.
      */
     fun addAll(downloads: List<Download>) {
-        preferences.edit(commit = true) {
+        preferences.edit(commit = false) {
             downloads.forEach { putString(getKey(it), serialize(it)) }
         }
     }
@@ -64,7 +67,7 @@ class DownloadStore(
      * @param download the download to remove.
      */
     fun remove(download: Download) {
-        preferences.edit(commit = true) {
+        preferences.edit(commit = false) {
             remove(getKey(download))
         }
     }
@@ -75,7 +78,7 @@ class DownloadStore(
      * @param downloads the download to remove.
      */
     fun removeAll(downloads: List<Download>) {
-        preferences.edit(commit = true) {
+        preferences.edit(commit = false) {
             downloads.forEach { remove(getKey(it)) }
         }
     }
@@ -84,8 +87,25 @@ class DownloadStore(
      * Removes all the downloads from the store.
      */
     fun clear() {
-        preferences.edit(commit = true) {
+        preferences.edit(commit = false) {
             clear()
+        }
+    }
+
+    /**
+     * Replaces the whole stored queue in one edit. Queue rewrites used
+     * clear()+addAll(), i.e. two full-file writes per reorder (P4-01).
+     * All edits here use apply(): commit=true rewrote and fsynced the
+     * entire preferences file on every chapter added/removed, which is
+     * quadratic write volume on a large queue. apply() still queues the
+     * disk write immediately and coalesces bursts; only a process kill
+     * in the same instant can lose the last change, and the downloads
+     * themselves are re-derivable from the library.
+     */
+    fun replaceAll(downloads: List<Download>) {
+        preferences.edit(commit = false) {
+            clear()
+            downloads.forEach { putString(getKey(it), serialize(it)) }
         }
     }
 
@@ -120,12 +140,25 @@ class DownloadStore(
                     getManga.await(mangaId)
                 }
                 val source = manga?.let { sourceManager.get(it.source) as? HttpSource }
-                val chapter = if (manga != null && source != null) getChapter.await(chapterId) else null
-                if (manga == null || source == null || chapter == null) {
-                    unrestorableKeys.add(key)
-                } else {
-                    downloads.add(Download(source, manga, chapter))
+                // SY -->
+                // Chapter existence is checked even when the source is not
+                // loaded: a disabled store / untrusted extension is
+                // temporary, so that entry is kept for a later restore
+                // instead of being deleted permanently.
+                val chapter = if (manga != null) getChapter.await(chapterId) else null
+                when (
+                    downloadRestoreDisposition(
+                        mangaExists = manga != null,
+                        sourceLoaded = source != null,
+                        chapterExists = chapter != null,
+                    )
+                ) {
+                    DownloadRestoreDisposition.RESTORE ->
+                        downloads.add(Download(source!!, manga!!, chapter!!))
+                    DownloadRestoreDisposition.KEEP -> Unit
+                    DownloadRestoreDisposition.DROP -> unrestorableKeys.add(key)
                 }
+                // SY <--
             }
         }
 
@@ -134,7 +167,7 @@ class DownloadStore(
         // before the caller re-added them. Only entries that can never be
         // restored (manga/chapter/source gone) are dropped.
         if (unrestorableKeys.isNotEmpty()) {
-            preferences.edit(commit = true) {
+            preferences.edit(commit = false) {
                 unrestorableKeys.forEach { remove(it) }
             }
         }
@@ -174,3 +207,22 @@ class DownloadStore(
  */
 @Serializable
 private data class DownloadObject(val mangaId: Long, val chapterId: Long, val order: Int)
+
+// SY -->
+internal enum class DownloadRestoreDisposition { RESTORE, KEEP, DROP }
+
+/**
+ * An entry whose manga/chapter still exist but whose source is not loaded
+ * (store disabled, extension untrusted/not yet loaded) is kept in the store;
+ * only entries that can never come back are dropped.
+ */
+internal fun downloadRestoreDisposition(
+    mangaExists: Boolean,
+    sourceLoaded: Boolean,
+    chapterExists: Boolean,
+): DownloadRestoreDisposition = when {
+    !mangaExists || !chapterExists -> DownloadRestoreDisposition.DROP
+    !sourceLoaded -> DownloadRestoreDisposition.KEEP
+    else -> DownloadRestoreDisposition.RESTORE
+}
+// SY <--

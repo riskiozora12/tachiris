@@ -69,7 +69,9 @@ abstract class BaseUpdatesGridGlanceWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         context.metroGraph<PresentationWidgetGraph>().inject(this)
-        val locked = preferences.useAuthenticator.get()
+        // SY: a PIN lock hides the widget too, not only biometrics (D7-01)
+        val locked = preferences.useAuthenticator.get() ||
+            preferences.pinLockHash.get().isNotEmpty()
         val containerModifier = GlanceModifier
             .fillMaxSize()
             .background(background)

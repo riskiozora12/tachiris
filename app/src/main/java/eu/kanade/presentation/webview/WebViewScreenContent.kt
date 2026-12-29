@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import com.kevinnzou.web.AccompanistWebChromeClient
 import com.kevinnzou.web.AccompanistWebViewClient
 import com.kevinnzou.web.LoadingState
@@ -45,7 +44,10 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.tachiyomi.BuildConfig
-import eu.kanade.tachiyomi.util.system.getHtml
+import eu.kanade.tachiyomi.util.system.destroyFully
+import eu.kanade.tachiyomi.util.system.hasCloudflareChallengeMarkers
+import eu.kanade.tachiyomi.util.system.headersForUrl
+import eu.kanade.tachiyomi.util.system.redactedHost
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import eu.kanade.tachiyomi.util.system.setUserAgent
 import eu.kanade.tachiyomi.util.system.toast
@@ -83,6 +85,9 @@ fun WebViewScreenContent(
     onOpenInBrowser: (String) -> Unit,
     onClearCookies: (String) -> Unit,
     headers: Map<String, String> = emptyMap(),
+    // SY -->
+    headersSourceUrl: String? = null,
+    // SY <--
     onUrlChange: (String) -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -108,7 +113,14 @@ fun WebViewScreenContent(
     val windowStack = remember {
         mutableStateListOf(
             WebViewWindow(
-                WebContent.Url(url = url, additionalHttpHeaders = effectiveHeaders),
+                WebContent.Url(
+                    url = url,
+                    // SY -->
+                    // Session headers only go back to the source origin,
+                    // never to whatever host the first URL points at.
+                    additionalHttpHeaders = headersForUrl(effectiveHeaders, headersSourceUrl, url),
+                    // SY <--
+                ),
                 WebViewNavigator(coroutineScope),
             ),
         )
@@ -116,6 +128,15 @@ fun WebViewScreenContent(
 
     val currentWindow = windowStack.last()
     val navigator = currentWindow.navigator
+
+    // SY -->
+    // A view can be torn down by the renderer-gone handler and again by
+    // the composable leaving; destroy must only run once per view.
+    val destroyedWebViews = remember { mutableSetOf<WebView>() }
+    fun destroyOnce(view: WebView, rendererGone: Boolean = false) {
+        if (destroyedWebViews.add(view)) view.destroyFully(rendererGone)
+    }
+    // SY <--
 
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
@@ -125,10 +146,18 @@ fun WebViewScreenContent(
     var isActive by remember { mutableStateOf(true) }
 
     DisposableEffect(Unit) {
-        onDispose { isActive = false }
+        onDispose {
+            isActive = false
+            // SY -->
+            // Every window's WebView dies with the screen, popups
+            // included; leaving them in the stack leaks renderers.
+            windowStack.forEach { window ->
+                window.webView?.let { destroyOnce(it) }
+                window.webView = null
+            }
+            // SY <--
+        }
     }
-
-    val headersHost = remember { url.toUri().host }
 
     val webClient = remember {
         object : AccompanistWebViewClient() {
@@ -143,8 +172,9 @@ fun WebViewScreenContent(
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
                 scope.launch {
-                    val html = view.getHtml()
-                    showCloudflareHelp = "window._cf_chl_opt" in html || "Ray ID is" in html
+                    // SY -->
+                    showCloudflareHelp = view.hasCloudflareChallengeMarkers()
+                    // SY <--
                 }
             }
 
@@ -169,16 +199,20 @@ fun WebViewScreenContent(
                 // Ignore intents urls
                 if (url.startsWith("intent://")) return true
 
-                // Only send source headers to the source itself
-                if (!request.url.host.equals(headersHost, ignoreCase = true)) return false
+                // SY -->
+                // Only web urls load here; content/file/javascript and
+                // app schemes are refused instead of handed to WebView.
+                val scheme = request.url.scheme?.lowercase()
+                if (scheme != "http" && scheme != "https") return true
 
-                // Only open valid web urls
-                if (url.startsWith("http") || url.startsWith("https")) {
-                    if (url != view?.url) {
-                        view?.loadUrl(url, effectiveHeaders)
-                        return true
-                    }
+                // Session headers only to the source origin: same scheme,
+                // host and port. Another host, an http downgrade or
+                // another port gets the non-sensitive headers only.
+                if (url != view?.url) {
+                    view?.loadUrl(url, headersForUrl(effectiveHeaders, headersSourceUrl, url))
+                    return true
                 }
+                // SY <--
 
                 return false
             }
@@ -187,10 +221,29 @@ fun WebViewScreenContent(
                 // Not handling it kills the app along with the page
                 logcat(LogPriority.ERROR) {
                     "WebView renderer gone: crashed=${detail.didCrash()}, " +
-                        "priority=${detail.rendererPriorityAtExit()}, url=$currentUrl"
+                        // SY -->
+                        "priority=${detail.rendererPriorityAtExit()}, " +
+                        "host=${redactedHost(view.url ?: currentUrl)}"
+                        // SY <--
                 }
-                view.context.toast(MR.strings.information_webview_crashed, Toast.LENGTH_LONG)
-                onNavigateUp()
+                // SY -->
+                // The dead view only accepts destroy; drop its window.
+                // A crashed popup closes, a crashed main window leaves.
+                val window = windowStack.find { it.webView == view }
+                destroyOnce(view, rendererGone = true)
+                if (window != null) {
+                    window.webView = null
+                    if (windowStack.size > 1) {
+                        windowStack.remove(window)
+                    } else {
+                        view.context.toast(MR.strings.information_webview_crashed, Toast.LENGTH_LONG)
+                        onNavigateUp()
+                    }
+                } else {
+                    view.context.toast(MR.strings.information_webview_crashed, Toast.LENGTH_LONG)
+                    onNavigateUp()
+                }
+                // SY <--
                 return true
             }
         }
@@ -205,7 +258,10 @@ fun WebViewScreenContent(
                 resultMsg: Message,
             ): Boolean {
                 // if it wasn't initiated by a user gesture, we should ignore it like a normal browser would
-                if (isUserGesture) {
+                // SY -->
+                // Cap popups: each one is a whole renderer on a small phone
+                if (isUserGesture && windowStack.size < MAX_WEBVIEW_WINDOWS) {
+                // SY <--
                     windowStack.add(WebViewWindow(resultMsg, WebViewNavigator(coroutineScope)))
                     return true
                 }
@@ -256,6 +312,8 @@ fun WebViewScreenContent(
             if (windowStack.size == 1) {
                 onNavigateUp()
             } else {
+                // The leaving composable destroys the closed window's
+                // WebView (it is no longer on the stack).
                 windowStack.removeAt(windowStack.lastIndex)
             }
         }
@@ -390,7 +448,7 @@ fun WebViewScreenContent(
                     if (window == null) {
                         // If we couldn't find any window on the stack that owns this WebView, it means that we can
                         // safely dispose of it because the window containing it has been closed.
-                        webView.destroy()
+                        /* SY --> */ destroyOnce(webView) /* SY <-- */
                     } else {
                         // The composable is being disposed but the WebView object is not.
                         // When the WebView element is recomposed, we will want the WebView to resume from its state
@@ -413,3 +471,7 @@ fun WebViewScreenContent(
         }
     }
 }
+
+// SY -->
+private const val MAX_WEBVIEW_WINDOWS = 5
+// SY <--

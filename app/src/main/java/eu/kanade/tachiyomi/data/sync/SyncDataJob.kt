@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isOnline
+import eu.kanade.tachiyomi.util.system.isPendingOrRunning
 import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
 import eu.kanade.tachiyomi.util.system.workManager
@@ -44,6 +45,7 @@ import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.domain.source.repository.SourceCategoryRepository
 import tachiyomi.domain.sync.repository.SyncRepository
+import tachiyomi.domain.track.repository.TrackRepository
 import java.util.concurrent.TimeUnit
 
 /**
@@ -84,16 +86,33 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
 
     @Inject private lateinit var chapterActions: SyncChapterActions
 
+    // SY -->
+    @Inject private lateinit var trackRepository: TrackRepository
+
     override suspend fun doWork(): Result {
+        // Auto/manual unique names differ, so this lock is what actually
+        // keeps two syncs from writing the same DB/prefs concurrently.
+        if (!syncMutex.tryLock()) return Result.retry()
+        try {
+            return doWorkLocked()
+        } finally {
+            syncMutex.unlock()
+        }
+    }
+
+    private suspend fun doWorkLocked(): Result {
         graph.inject(this)
+    // SY <--
 
         val automatic = tags.contains(TAG_AUTO)
         if (automatic) {
             if (!context.isOnline()) {
                 return Result.retry()
             }
-            // Find a running manual worker. If exists, try again later
-            if (context.workManager.isRunning(TAG_MANUAL)) {
+            // SY -->
+            // Queued/blocked manual sync counts, not only RUNNING.
+            if (context.workManager.isPendingOrRunning(TAG_MANUAL)) {
+            // SY <--
                 return Result.retry()
             }
         }
@@ -101,7 +120,7 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
         setForegroundSafely()
 
         return try {
-            val outcome = SyncManager(context, mangaRepository, chapterRepository, historyRepository, categoryRepository, syncRepository, syncPreferences, json, protoBuf, getCategories, backupCreatorFactory, notifier, mangaRestorerFactory, sourceCategoryRepository, pendingTombstones, chapterActions).syncData()
+            val outcome = SyncManager(context, mangaRepository, chapterRepository, historyRepository, categoryRepository, syncRepository, syncPreferences, json, protoBuf, getCategories, backupCreatorFactory, notifier, mangaRestorerFactory, sourceCategoryRepository, pendingTombstones, chapterActions, trackRepository).syncData()
             resultOf(outcome, automatic)
         } catch (e: OutOfMemoryError) {
             logcat(LogPriority.ERROR, e)
@@ -137,6 +156,9 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
         const val TAG_JOB = "SyncDataJob"
         private const val TAG_AUTO = "$TAG_JOB:auto"
         const val TAG_MANUAL = "$TAG_JOB:manual"
+        // SY -->
+        private val syncMutex = kotlinx.coroutines.sync.Mutex()
+        // SY <--
         private const val BACKOFF_DELAY_MINUTES = 1L
 
         private fun <B : WorkRequest.Builder<B, *>> B.retryWhenConnected(): B =
@@ -180,7 +202,9 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
             // Checking the running work queries WorkManager's database
             context.appGraph.appScope.launch {
                 val wm = context.workManager
-                if (wm.isRunning(TAG_JOB)) {
+                // SY -->
+                if (wm.isRunning(TAG_JOB) || wm.isPendingOrRunning(TAG_MANUAL)) {
+                // SY <--
                     // Already running either as a scheduled or manual job
                     return@launch
                 }

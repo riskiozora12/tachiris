@@ -30,6 +30,7 @@ import eu.kanade.domain.manga.model.hasCustomInfo
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,6 +56,9 @@ internal fun MigrateMangaDialog(
     onComplete: () -> Unit = onDismissRequest,
 ) {
     val scope = rememberCoroutineScope()
+    // SY -->
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // SY <--
 
     val viewModel = metroViewModel<MigrateDialogViewModel>()
     LaunchedEffect(current, target) {
@@ -107,8 +111,19 @@ internal fun MigrateMangaDialog(
                 TextButton(
                     onClick = {
                         scope.launch(Dispatchers.IO) {
-                            viewModel.migrateManga(replace = false)
-                            withContext(Dispatchers.Main) { onComplete() }
+                            // SY -->
+                            val success = viewModel.migrateManga(replace = false)
+                            withContext(Dispatchers.Main) {
+                                if (success) {
+                                    onComplete()
+                                } else {
+                                    context.toast(
+                                        tachiyomi.i18n.sy.SYMR.strings.migration_smart_failed_toast,
+                                        android.widget.Toast.LENGTH_LONG,
+                                    )
+                                }
+                            }
+                            // SY <--
                         }
                     },
                 ) {
@@ -117,8 +132,19 @@ internal fun MigrateMangaDialog(
                 TextButton(
                     onClick = {
                         scope.launch(Dispatchers.IO) {
-                            viewModel.migrateManga(replace = true)
-                            withContext(Dispatchers.Main) { onComplete() }
+                            // SY -->
+                            val success = viewModel.migrateManga(replace = true)
+                            withContext(Dispatchers.Main) {
+                                if (success) {
+                                    onComplete()
+                                } else {
+                                    context.toast(
+                                        tachiyomi.i18n.sy.SYMR.strings.migration_smart_failed_toast,
+                                        android.widget.Toast.LENGTH_LONG,
+                                    )
+                                }
+                            }
+                            // SY <--
                         }
                     },
                 ) {
@@ -177,15 +203,27 @@ class MigrateDialogViewModel(
         }
     }
 
-    suspend fun migrateManga(replace: Boolean) {
+    // SY -->
+    /** Returns true only when the migration actually happened. */
+    suspend fun migrateManga(replace: Boolean): Boolean {
         val currentState = state.value
-        val current = currentState.current ?: return
-        val target = currentState.target ?: return
+        if (currentState.isMigrating) return false
+        val current = currentState.current ?: return false
+        val target = currentState.target ?: return false
         sourcePreference.migrationFlags.set(currentState.selectedFlags)
         state.update { it.copy(isMigrating = true) }
-        migrateManga(current, target, replace)
-        state.update { it.copy(isMigrating = false, isMigrated = true) }
+        val success = try {
+            migrateManga(current, target, replace)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            false
+        }
+        // A failed migration (target source gone, network/Cloudflare) must
+        // not close the dialog as if it succeeded.
+        state.update { it.copy(isMigrating = false, isMigrated = success) }
+        return success
     }
+    // SY <--
 
     data class State(
         val current: Manga? = null,

@@ -12,8 +12,6 @@
     <external-files-path
         name="ext_files"
         path="." />
-    <!--suppress AndroidElementNotAllowed -->
-    <root-path
-        name="ext_storage"
-        path="/storage/" />
+    <!-- SY: no root-path /storage/: a leaked grant must not be able to
+         name arbitrary files outside the app's own areas (M4/D7-05) -->
 </paths>

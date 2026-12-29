@@ -139,6 +139,32 @@ class ShellInterface : IShellInterface.Stub() {
         }
     }
 
+    /**
+     * Uninstalls one package as the shell user, so Android shows no
+     * per-package confirmation dialog. This runs in the privileged Shizuku
+     * user-service process, so the package name is validated again here at
+     * the boundary: a strict package-name shape, never this app itself, and
+     * exec with an argument array (no shell string to inject into). The app
+     * side additionally only ever sends its own store's extensions.
+     */
+    override fun uninstall(packageName: String): Int {
+        if (packageName == BuildConfig.APPLICATION_ID ||
+            !PACKAGE_NAME_REGEX.matches(packageName)
+        ) {
+            return -1
+        }
+        return try {
+            val process = ProcessBuilder(
+                "pm", "uninstall", "--user", userId.toString(), packageName,
+            ).redirectErrorStream(true).start()
+            val output = process.inputStream.bufferedReader().readText()
+            val exit = process.waitFor()
+            if (exit == 0 && output.contains("Success")) 0 else exit.coerceAtLeast(1)
+        } catch (e: Exception) {
+            -2
+        }
+    }
+
     override fun destroy() {
         exitProcess(0)
     }
@@ -147,3 +173,5 @@ class ShellInterface : IShellInterface.Stub() {
 // Constant hidden from the SDK
 // https://cs.android.com/android/platform/superproject/main/+/512046e84bcc51cc241bc6599f83ab345e93ab12:frameworks/base/core/java/android/content/pm/PackageManager.java;l=1682-1689
 private const val REPLACE_EXISTING_INSTALL_FLAG = 0x00000002
+
+private val PACKAGE_NAME_REGEX = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$")

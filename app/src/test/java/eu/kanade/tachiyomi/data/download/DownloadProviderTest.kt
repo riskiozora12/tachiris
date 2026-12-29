@@ -18,7 +18,7 @@ class DownloadProviderTest {
         val preferences = LibraryPreferences(InMemoryPreferenceStore())
         preferences.disallowNonAsciiFilenames.set(disallowNonAscii)
         preferences.enableChapterNameHash.set(true)
-        return DownloadProvider(mockk(relaxed = true), mockk(relaxed = true), preferences)
+        return DownloadProvider(mockk(relaxed = true), mockk(relaxed = true), preferences, mockk(relaxed = true))
     }
 
     private fun dirNameBefore0210(name: String, scanlator: String?, url: String, disallowNonAscii: Boolean): String {
@@ -75,6 +75,31 @@ class DownloadProviderTest {
         val decomposed = "Chapitre e\u0301te\u0301_abc123"
         normalizeDirName(composed) shouldBe normalizeDirName(decomposed)
         normalizeDirName("Chapter 1_ABC123") shouldBe normalizeDirName("chapter 1_abc123")
+    }
+
+    @Test
+    fun `same title different manga get different folders, legacy name still valid`() {
+        val provider = provider(disallowNonAscii = false)
+        val first = provider.getMangaDirName("Same Title", "/manga/1", 42L)
+        val second = provider.getMangaDirName("Same Title", "/manga/2", 42L)
+        val otherSource = provider.getMangaDirName("Same Title", "/manga/1", 43L)
+
+        (first != second) shouldBe true
+        (first != otherSource) shouldBe true
+        first shouldBe provider.getMangaDirName("Same Title", "/manga/1", 42L)
+        // Downloads from before identity names are still found.
+        provider.getValidMangaDirNames("Same Title", "/manga/1", 42L) shouldContain "Same Title"
+        provider.getValidMangaDirNames("Same Title", "/manga/1", 42L).first() shouldBe first
+        // No identity known: plain legacy name, unchanged.
+        provider.getMangaDirName("Same Title") shouldBe "Same Title"
+    }
+
+    @Test
+    fun `identity suffix fits filename limit for long titles`() {
+        val provider = provider(disallowNonAscii = false)
+        val name = provider.getMangaDirName("Long ".repeat(80), "/manga/1", 42L)
+        (name.toByteArray().size <= DiskUtil.MAX_FILE_NAME_BYTES) shouldBe true
+        name.endsWith("_" + md5("42|/manga/1").take(8)) shouldBe true
     }
 
     companion object {

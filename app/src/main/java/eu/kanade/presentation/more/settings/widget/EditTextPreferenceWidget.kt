@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.window.DialogProperties
+import eu.kanade.presentation.more.settings.formatPreferenceSubtitle
 import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.Cancel
@@ -41,7 +42,7 @@ fun EditTextPreferenceWidget(
 
     TextPreferenceWidget(
         title = title,
-        subtitle = subtitle?.format(value),
+        subtitle = /* SY --> */ formatPreferenceSubtitle(subtitle, value) /* SY <-- */,
         icon = icon,
         // SY -->
         widget = widget,

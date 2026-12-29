@@ -11,12 +11,15 @@ import eu.kanade.domain.extension.interactor.TrustExtension
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.extension.api.ExtensionUpdateNotifier
+import eu.kanade.tachiyomi.extension.installer.ShizukuUninstallGate
+import eu.kanade.tachiyomi.extension.installer.ShizukuUninstaller
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.extension.util.ExtensionInstallReceiver
 import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import eu.kanade.tachiyomi.util.system.isMeteredNetwork
+import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.toast
 import exh.log.xLogD
 import exh.source.BlacklistedSources
@@ -49,13 +52,17 @@ import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.extension.interactor.UpdateExtensionStores
 import mihon.domain.extension.model.ExtensionStore
+import mihon.domain.extension.repository.ExtensionFetchResult
 import mihon.domain.extension.repository.ExtensionStoreRepository
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.sy.SYMR
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The manager of extensions installed as another apk which extend the available sources. It handles
@@ -276,7 +283,8 @@ class ExtensionManager(
             return
         }
         // SY <--
-        val extensions: List<Extension.Available> = try {
+        // SY -->
+        val result = try {
             fetchExtensions()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
@@ -284,8 +292,22 @@ class ExtensionManager(
             return
         }
 
-        setAvailableExtensions(extensions)
-        // SY -->
+        if (result.failedStores.isNotEmpty()) {
+            // A dead store is an error to report, not an empty catalog.
+            withContext(Dispatchers.Main) {
+                context.toast(
+                    context.stringResource(
+                        SYMR.strings.extension_store_fetch_failed,
+                        result.failedStores.joinToString { it.name },
+                    ),
+                )
+            }
+            if (result.allFailed) {
+                // Keep the previous listings and retry on the next visit.
+                return
+            }
+        }
+        setAvailableExtensions(result.extensions, result.failedStores)
         lastCatalogFetchAt = System.currentTimeMillis()
         // SY <--
     }
@@ -304,16 +326,19 @@ class ExtensionManager(
         }
         preferences.lastExtensionUpdateCheck.set(now)
         // SY <--
-        val extensions = try {
+        // SY -->
+        val result = try {
             updateExtensionStores(preferences.disabledExtensionStores.get())
             fetchExtensions()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             return
         }
+        if (result.allFailed) return
 
         initialized.await()
-        setAvailableExtensions(extensions)
+        setAvailableExtensions(result.extensions, result.failedStores)
+        // SY <--
 
         val names = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
             .filter {
@@ -325,7 +350,9 @@ class ExtensionManager(
         }
     }
 
-    private suspend fun fetchExtensions(): List<Extension.Available> {
+    // SY -->
+    private suspend fun fetchExtensions(): ExtensionFetchResult {
+    // SY <--
         // SY -->
         return extensionStoreRepository.fetchExtensions(preferences.disabledExtensionStores.get())
         // SY <--
@@ -440,15 +467,17 @@ class ExtensionManager(
             logcat(LogPriority.INFO) { "Extension update check skipped: metered network" }
             return 0
         }
-        val available = try {
+        val result = try {
             updateExtensionStores(preferences.disabledExtensionStores.get())
             fetchExtensions()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Extension update check: failed to fetch catalogs" }
             return 0
         }
+        if (result.allFailed) return 0
+        val available = result.extensions
         initialized.await()
-        setAvailableExtensions(available)
+        setAvailableExtensions(available, result.failedStores)
 
         val updates = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
             .filter { installed ->
@@ -460,13 +489,44 @@ class ExtensionManager(
         // With Shizuku chosen and ready, updates install silently but stay
         // system-installed. Otherwise nothing installs in the background:
         // the user is notified and updates via "Update all".
-        val waiting = if (
+        // SY -->
+        // Silent installs start ExtensionInstallService as a foreground
+        // service from the background. Android 12+ only allows that with a
+        // battery-optimization exemption (among few others); without it
+        // every run downloaded the APK, failed to start the service, and
+        // repeated 12 hours later, silently if notifications were denied
+        // too (K7-01). Without the exemption, don't download at all:
+        // notify-only, like the non-Shizuku path.
+        val canInstallSilently = installer.installerMode() == BasePreferences.ExtensionInstaller.SHIZUKU &&
+            installer.isShizukuReady() &&
+            context.powerManager.isIgnoringBatteryOptimizations(context.packageName)
+        if (
             installer.installerMode() == BasePreferences.ExtensionInstaller.SHIZUKU &&
-            installer.isShizukuReady()
+            installer.isShizukuReady() && !canInstallSilently
         ) {
+            logcat(LogPriority.WARN) {
+                "Shizuku auto-update skipped: no battery-optimization exemption, " +
+                    "background foreground-service start would be refused"
+            }
+        }
+        // SY <--
+        val waiting = if (canInstallSilently) {
             val failed = mutableListOf<String>()
-            for (installed in updates.take(MAX_AUTO_UPDATES_PER_RUN)) {
-                val step = withTimeoutOrNull(5.minutes) {
+            // SY -->
+            // Total deadline for the run (B8-02): this worker has no
+            // foreground service, so the system stops it after ~10 minutes;
+            // 5 installs x 5 minutes could never fit. Stop starting new
+            // installs once the budget is spent, the rest wait (notified)
+            // for the next run instead of being killed mid-download.
+            val deadline = System.currentTimeMillis() + AUTO_UPDATE_BUDGET_MS
+            val queue = updates.take(MAX_AUTO_UPDATES_PER_RUN)
+            for ((index, installed) in queue.withIndex()) {
+                val remainingMs = deadline - System.currentTimeMillis()
+                if (remainingMs <= 0) {
+                    failed += queue.drop(index).map { it.name }
+                    break
+                }
+                val step = withTimeoutOrNull(minOf(5.minutes.inWholeMilliseconds, remainingMs).milliseconds) {
                     updateExtension(installed).first {
                         it == InstallStep.Installed || it == InstallStep.Error || it == InstallStep.Idle
                     }
@@ -476,6 +536,7 @@ class ExtensionManager(
                     failed += installed.name
                 }
             }
+            // SY <--
             failed + updates.drop(MAX_AUTO_UPDATES_PER_RUN).map { it.name }
         } else {
             updates.map { it.name }
@@ -487,10 +548,23 @@ class ExtensionManager(
     }
     // SY <--
 
-    private fun setAvailableExtensions(extensions: List<Extension.Available>) {
+    // SY -->
+    @Volatile
+    private var failedStoreSigningKeys: Set<String> = emptySet()
+    // SY <--
+
+    private fun setAvailableExtensions(
+        extensions: List<Extension.Available>,
+        // SY -->
+        failedStores: List<ExtensionStore> = emptyList(),
+        // SY <--
+    ) {
         enableAdditionalSubLanguages(extensions)
 
         availableExtensionListFlow.value = extensions
+        // SY -->
+        failedStoreSigningKeys = failedStores.mapTo(HashSet()) { it.signingKey }
+        // SY <--
         refreshStatuses()
         setupAvailableExtensionsSourcesDataMap(extensions)
     }
@@ -575,6 +649,72 @@ class ExtensionManager(
         installer.uninstallApk(extension.pkgName)
     }
 
+    // SY -->
+    /**
+     * Only our own store's system-installed extensions may go through the
+     * silent Shizuku path: the store that vouches for the apk's signing key
+     * must be the built-in own store. Keiyoushi/other-store, unsigned,
+     * untrusted and privately installed extensions keep the normal route
+     * (Android dialog, or instant private delete), so a privileged shell
+     * is never pointed at a package we did not ship.
+     */
+    fun isOwnStoreExtension(extension: Extension.Installed): Boolean =
+        ShizukuUninstallGate.isEligible(extension, OWN_STORE_INDEX_URL)
+
+    data class SilentUninstallResult(
+        val removed: List<Extension.Installed>,
+        /** Still to uninstall through the normal per-package route. */
+        val fallback: List<Extension.Installed>,
+        /** Why Shizuku was not used at all, when that is what happened. */
+        val unavailableReason: String?,
+    )
+
+    /**
+     * Tries Shizuku for the eligible part of a multi-select uninstall.
+     * Everything not eligible, everything Shizuku failed on, and everything
+     * when Shizuku is missing/not running/denied comes back as [fallback]
+     * for the existing Android-dialog queue.
+     */
+    suspend fun uninstallExtensionsSilently(
+        extensions: List<Extension.Installed>,
+        onProgress: (extension: Extension.Installed, index: Int, total: Int) -> Unit,
+    ): SilentUninstallResult {
+        // Re-validate at execution time against the current registry, not
+        // the (possibly stale) objects the UI selected: a package that is
+        // no longer installed, or whose store/signature changed since the
+        // selection, falls back to the dialog route (S-01).
+        val registry: Map<String, Extension.Installed> =
+            loadedExtensionMapFlow.value + notLoadedExtensionMapFlow.value
+        val fresh = extensions.mapNotNull { registry[it.pkgName] }
+        val eligible = fresh.filter { isOwnStoreExtension(it) }
+        val eligiblePkgs = eligible.mapTo(mutableSetOf()) { it.pkgName }
+        val rest = extensions.filter { it.pkgName !in eligiblePkgs }
+        if (eligible.isEmpty()) {
+            return SilentUninstallResult(emptyList(), extensions, null)
+        }
+        val byPkg = eligible.associateBy { it.pkgName }
+        return when (
+            val outcome = ShizukuUninstaller.uninstall(
+                context,
+                eligible.map { it.pkgName },
+            ) { pkgName, index, total ->
+                byPkg[pkgName]?.let { onProgress(it, index, total) }
+            }
+        ) {
+            is ShizukuUninstaller.Outcome.Done -> SilentUninstallResult(
+                removed = outcome.removed.mapNotNull { byPkg[it] },
+                fallback = rest + outcome.failed.mapNotNull { byPkg[it] },
+                unavailableReason = null,
+            )
+            is ShizukuUninstaller.Outcome.Unavailable -> SilentUninstallResult(
+                removed = emptyList(),
+                fallback = extensions,
+                unavailableReason = outcome.reason,
+            )
+        }
+    }
+    // SY <--
+
     /**
      * Adds the given extension to the list of trusted extensions. It also loads in background the
      * now trusted extensions.
@@ -590,10 +730,18 @@ class ExtensionManager(
     }
 
     // SY -->
-    /** Trusts every currently untrusted extension at once. Returns how many there were. */
-    fun trustAllUntrusted(): Int {
+    /**
+     * Trusts the named untrusted extensions at once. The caller passes
+     * only the ones currently visible, so a search filter or the hidden
+     * list can never make Trust All vouch for an extension the user is
+     * not looking at. Returns how many there were.
+     */
+    fun trustAllUntrusted(onlyPkgNames: Set<String>): Int {
         val untrusted = notLoadedExtensionMapFlow.value.values
-            .filter { it.reason is Extension.NotLoaded.Reason.Untrusted }
+            .filter {
+                it.pkgName in onlyPkgNames &&
+                    it.reason is Extension.NotLoaded.Reason.Untrusted
+            }
         trustExtension.trustAll(untrusted)
         return untrusted.size
     }
@@ -662,7 +810,17 @@ class ExtensionManager(
                     val listing = extension.findListing(available)
                     extension.copy(
                         hasUpdate = extension.findUpdate(available) != null,
-                        isObsolete = listing == null,
+                        // SY -->
+                        // No listing because its store is unreachable is not
+                        // obsolete; keep the previous verdict for those.
+                        isObsolete = if (listing == null &&
+                            extension.signatures.any { it in failedStoreSigningKeys }
+                        ) {
+                            extension.isObsolete
+                        } else {
+                            listing == null
+                        },
+                        // SY <--
                         store = if (stores.isEmpty()) extension.store else extension.pickStore(),
                         // SY -->
                         isRedundant = extension.isBlacklisted(),
@@ -728,6 +886,8 @@ class ExtensionManager(
         // wait for the next run or a manual "Update all", instead of a
         // background run quietly installing dozens of APKs at once.
         private const val MAX_AUTO_UPDATES_PER_RUN = 5
+        // SY --> per-run silent-install budget, under the ~10 min non-FGS worker limit (B8-02)
+        private const val AUTO_UPDATE_BUDGET_MS = 8 * 60 * 1000L
         private const val CATALOG_FRESH_MS = 15 * 60 * 1000L
         private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
 

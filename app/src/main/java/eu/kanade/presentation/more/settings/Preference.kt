@@ -72,7 +72,7 @@ sealed class Preference {
             override val title: String,
             override val subtitle: String? = "%s",
             val subtitleProvider: @Composable (value: T, entries: Map<T, String>) -> String? =
-                { v, e -> subtitle?.format(e[v]) },
+                { v, e -> /* SY --> */ formatPreferenceSubtitle(subtitle, e[v]) /* SY <-- */ },
             override val icon: ImageVector? = null,
             override val visible: Boolean = true,
             override val onValueChanged: suspend (value: T) -> Boolean = { true },
@@ -94,7 +94,7 @@ sealed class Preference {
             override val title: String,
             override val subtitle: String? = "%s",
             val subtitleProvider: @Composable (value: String, entries: Map<String, String>) -> String? =
-                { v, e -> subtitle?.format(e[v]) },
+                { v, e -> /* SY --> */ formatPreferenceSubtitle(subtitle, e[v]) /* SY <-- */ },
             override val icon: ImageVector? = null,
             override val visible: Boolean = true,
             override val onValueChanged: suspend (value: String) -> Unit = {},
@@ -118,7 +118,7 @@ sealed class Preference {
                             .takeUnless { it.isBlank() }
                     }
                         ?: stringResource(MR.strings.none)
-                    subtitle?.format(combined)
+                    /* SY --> */ formatPreferenceSubtitle(subtitle, combined) /* SY <-- */
                 },
             override val icon: ImageVector? = null,
             override val visible: Boolean = true,
@@ -187,3 +187,21 @@ sealed class Preference {
         val preferenceItems: List<PreferenceItem<out Any, out Any>>,
     ) : Preference()
 }
+
+// SY -->
+/**
+ * C7-01: subtitles are only formatted when they actually carry a `%s`
+ * placeholder. A translated subtitle without one may contain a literal `%`
+ * (e.g. "80% es un término medio"), and running it through String.format
+ * crashes with IllegalFormatConversionException. `%%` still collapses to a
+ * single `%` for locales that escaped it.
+ */
+internal fun formatPreferenceSubtitle(subtitle: String?, value: String?): String? {
+    if (subtitle == null) return null
+    return if (subtitle.contains("%s") || subtitle.contains("%1\$s")) {
+        subtitle.format(value)
+    } else {
+        subtitle.replace("%%", "%")
+    }
+}
+// SY <--

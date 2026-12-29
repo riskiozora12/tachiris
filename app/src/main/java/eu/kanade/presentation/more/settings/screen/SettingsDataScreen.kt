@@ -613,8 +613,18 @@ data object SettingsDataScreen : SearchableSettings {
         return listOf(
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(SYMR.strings.pref_google_drive_sign_in),
+                subtitle = if (googleDriveSync.isAvailable) {
+                    null
+                } else {
+                    stringResource(SYMR.strings.google_drive_not_available)
+                },
                 onClick = {
-                    context.startActivityOrToast(googleDriveSync.getSignInIntent())
+                    val intent = googleDriveSync.getSignInIntent()
+                    if (intent != null) {
+                        context.startActivityOrToast(intent)
+                    } else {
+                        context.toast(SYMR.strings.google_drive_not_available)
+                    }
                 },
             ),
             getGoogleDrivePurge(),

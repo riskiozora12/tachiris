@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MURecord
 import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MUSearchResult
 import eu.kanade.tachiyomi.network.DELETE
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.PUT
 import eu.kanade.tachiyomi.network.await
@@ -128,8 +129,13 @@ class MangaUpdatesApi(
                         .parseAs<MURating>()
                 }
             }
-        } catch (_: Exception) {
-            null
+        } catch (e: HttpException) {
+            // SY -->
+            // 5-04: only a real 404 means "no rating". Any other failure must
+            // propagate, otherwise score becomes 0 and the next update DELETEs
+            // a rating that still exists on the server.
+            if (e.code == 404) null else throw e
+            // SY <--
         }
     }
 

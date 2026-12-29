@@ -14,14 +14,16 @@ CREATE INDEX manga_category_category_id_index ON manga_category(category_id);
 CREATE TRIGGER insert_manga_category_update_version AFTER INSERT ON manga_category
 BEGIN
     UPDATE manga
-    SET state_version = state_version + 1
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
     WHERE id = new.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = new.manga_id) = 0;
 END;
 
 CREATE TRIGGER delete_manga_category_update_version AFTER DELETE ON manga_category
 BEGIN
     UPDATE manga
-    SET state_version = state_version + 1
+    SET state_version = state_version + 1,
+        state_last_modified_at = strftime('%s', 'now')
     WHERE id = old.manga_id AND (SELECT state_is_syncing FROM manga WHERE id = old.manga_id) = 0;
 END;
 -- SY <--

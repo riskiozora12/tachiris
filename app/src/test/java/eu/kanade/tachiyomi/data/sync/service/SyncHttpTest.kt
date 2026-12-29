@@ -105,6 +105,27 @@ class SyncHttpTest {
     }
 
     @Test
+    fun `a rate limit is retried after Retry-After, not the default delay`() = runTest {
+        val server = FakeSyncServer(
+            reply(429, "slow", mapOf("Retry-After" to "30")),
+            reply(200, "ok"),
+        )
+        val answer = http(server).send(request)
+        assertEquals(200, answer.code)
+        assertEquals(2, server.requests.size)
+        assertEquals(listOf(30.seconds), paused)
+    }
+
+    @Test
+    fun `a long Retry-After is returned at once for WorkManager backoff`() = runTest {
+        val server = FakeSyncServer(reply(429, "slow", mapOf("Retry-After" to "3600")))
+        val answer = http(server).send(request)
+        assertEquals(429, answer.code)
+        assertEquals(1, server.requests.size)
+        assertTrue(paused.isEmpty())
+    }
+
+    @Test
     fun `cancelling during the delay stops the retries`() = runTest {
         val server = FakeSyncServer(drop(), reply(200))
         lateinit var job: Job

@@ -55,7 +55,13 @@ class CustomInfoJsonToDbMigration(
             if (!updates.isNullOrEmpty()) {
                 mangaRepository.updateUserInfoAll(updates)
             }
-            editJson.delete()
+            if (json == null) {
+                // Unparseable: keep the only copy for manual recovery
+                // instead of deleting the user's edits unseen (D7-04).
+                editJson.renameTo(File(editJson.parentFile, "edits.json.bak"))
+            } else {
+                editJson.delete()
+            }
         }
         true
     }

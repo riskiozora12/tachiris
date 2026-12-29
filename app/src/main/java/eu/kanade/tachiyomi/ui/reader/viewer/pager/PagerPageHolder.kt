@@ -231,6 +231,13 @@ class PagerPageHolder(
     }
 
     private fun process(page: ReaderPage, imageSource: BufferedSource): BufferedSource {
+        // SY --> An animated spread is shown whole: split/rotate re-encode
+        // one JPEG frame and would freeze the animation (G4-01). No
+        // InsertPage is created for it either.
+        if (ImageUtil.isAnimatedImage(imageSource)) {
+            return imageSource
+        }
+        // SY <--
         if (viewer.simplePaged.dualPageRotateToFit) {
             return rotateDualPage(imageSource)
         }

@@ -19,6 +19,7 @@ import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -41,6 +42,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
@@ -102,7 +104,7 @@ class ExtensionsViewModel(
     // SY -->
     private data class ItemsResult(
         val groups: ItemGroups,
-        val untrustedCount: Int,
+        val untrustedPkgNames: Set<String>,
     )
     // SY <--
 
@@ -167,9 +169,14 @@ class ExtensionsViewModel(
         // SY -->
         ItemsResult(
             groups = groups,
-            untrustedCount = _notLoaded.count {
-                it.reason is Extension.NotLoaded.Reason.Untrusted
-            },
+            // Only what the list actually shows: Trust All must never
+            // vouch for an extension filtered or hidden out of sight.
+            untrustedPkgNames = visibleUntrustedPkgNames(
+                notLoaded = _notLoaded,
+                predicate = predicate,
+                hidden = hidden,
+                showHidden = showHidden,
+            ),
         )
         // SY <--
     }
@@ -188,7 +195,8 @@ class ExtensionsViewModel(
             isRefreshing = isRefreshing,
             items = items?.groups.orEmpty(),
             // SY -->
-            untrustedCount = items?.untrustedCount ?: 0,
+            untrustedCount = items?.untrustedPkgNames?.size ?: 0,
+            untrustedPkgNames = items?.untrustedPkgNames.orEmpty(),
             // SY <--
             updates = updates,
             installer = installer,
@@ -313,14 +321,31 @@ class ExtensionsViewModel(
         uninstallJob = viewModelScope.launch(Dispatchers.IO) {
             previous?.join()
             try {
-                queue.forEachIndexed { index, extension ->
+                // SY -->
+                // Our own store's extensions go silently through Shizuku
+                // when it is available; the rest keep the dialog queue.
+                val silent = extensionManager.uninstallExtensionsSilently(queue) { extension, index, total ->
+                    _uninstallQueue.value = UninstallQueue(extension.name, index, total)
+                }
+                if (silent.removed.isNotEmpty()) {
+                    context.toast(
+                        context.stringResource(
+                            SYMR.strings.ext_uninstall_shizuku_done,
+                            silent.removed.size,
+                            silent.removed.joinToString { it.name },
+                        ),
+                    )
+                }
+                val fallbackQueue = silent.fallback
+                // SY <--
+                fallbackQueue.forEachIndexed { index, extension ->
                     if (!context.isPackageInstalled(extension.pkgName)) {
                         uninstallExtension(extension)
                         return@forEachIndexed
                     }
                     skipUninstallFor.value = null
                     currentPkgName = extension.pkgName
-                    _uninstallQueue.value = UninstallQueue(extension.name, index + 1, queue.size)
+                    _uninstallQueue.value = UninstallQueue(extension.name, index + 1, fallbackQueue.size)
                     uninstallExtension(extension)
                     withTimeoutOrNull(5.minutes) {
                         while (context.isPackageInstalled(extension.pkgName) &&
@@ -421,8 +446,9 @@ class ExtensionsViewModel(
 
     // SY -->
     fun trustAllExtensions() {
+        val visible = state.value.untrustedPkgNames
         viewModelScope.launch(Dispatchers.IO) {
-            extensionManager.trustAllUntrusted()
+            extensionManager.trustAllUntrusted(visible)
         }
     }
     // SY <--
@@ -434,6 +460,7 @@ class ExtensionsViewModel(
         val items: ItemGroups = mutableMapOf(),
         // SY -->
         val untrustedCount: Int = 0,
+        val untrustedPkgNames: Set<String> = emptySet(),
         // SY <--
         val updates: Int = 0,
         val installer: BasePreferences.ExtensionInstaller? = null,
@@ -473,3 +500,17 @@ object ExtensionUiModel {
             }
     }
 }
+
+// SY -->
+/** Untrusted extensions the list is showing under the current filter. */
+internal fun visibleUntrustedPkgNames(
+    notLoaded: List<Extension.NotLoaded>,
+    predicate: (Extension) -> Boolean,
+    hidden: Set<String>,
+    showHidden: Boolean,
+): Set<String> = notLoaded
+    .filter { it.reason is Extension.NotLoaded.Reason.Untrusted }
+    .filter { predicate(it) && (it.pkgName !in hidden || showHidden) }
+    .map { it.pkgName }
+    .toSet()
+// SY <--

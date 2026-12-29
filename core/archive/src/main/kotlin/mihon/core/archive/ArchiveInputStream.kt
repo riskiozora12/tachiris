@@ -15,6 +15,10 @@ class ArchiveInputStream(
     getDecryptedPassword: (() -> ByteArray)?,
     // SY <--
 ) : InputStream() {
+    // SY -->
+    private val limiter = ArchiveReadLimiter(size)
+    // SY <--
+
     private val lock = Any()
 
     @Volatile
@@ -43,6 +47,9 @@ class ArchiveInputStream(
 
     override fun read(): Int {
         read(oneByteBuffer)
+        // SY -->
+        if (oneByteBuffer.hasRemaining()) limiter.onBytes(1)
+        // SY <--
         return if (oneByteBuffer.hasRemaining()) oneByteBuffer.get().toUByte().toInt() else -1
     }
 
@@ -51,6 +58,9 @@ class ArchiveInputStream(
         val buffer = ByteBuffer.wrap(b, off, len)
         Archive.readData(archive, buffer)
         val read = buffer.position() - off
+        // SY -->
+        if (read > 0) limiter.onBytes(read)
+        // SY <--
         return if (read > 0) read else -1
     }
 
@@ -72,6 +82,9 @@ class ArchiveInputStream(
     fun getNextEntry(): MihonArchiveEntry? {
         return Archive.readNextHeader(archive).takeUnless { it == 0L }?.let { entry ->
             val name = ArchiveEntry.pathnameUtf8(entry) ?: ArchiveEntry.pathname(entry)?.decodeToString() ?: return null
+            // SY -->
+            limiter.onEntry()
+            // SY <--
             val isFile = ArchiveEntry.filetype(entry) == ArchiveEntry.AE_IFREG
             // SY -->
             val isEncrypted = ArchiveEntry.isEncrypted(entry)

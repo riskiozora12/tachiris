@@ -173,6 +173,7 @@ class DownloadManager(
             chapter.url,
             /* SY --> */ manga.ogTitle /* SY <-- */,
             source,
+            manga.url,
         )
         val files = withContext(Dispatchers.IO) {
             chapterDir?.listFiles().orEmpty()
@@ -183,7 +184,12 @@ class DownloadManager(
             throw Exception(context.stringResource(MR.strings.page_list_empty_error))
         }
 
-        return files.sortedBy { it.name }
+        // SY -->
+        return files.sortedWith(
+            compareBy<UniFile> { DownloadValidation.pageNumberOf(it.name.orEmpty()) ?: Int.MAX_VALUE }
+                .thenBy { it.name },
+        )
+        // SY <--
     }
 
     /**
@@ -193,7 +199,7 @@ class DownloadManager(
      * @param manga the manga of the chapters.
      */
     fun getDownloadedChapterIds(chapters: List<Chapter>, manga: Manga): Set<Long> {
-        return cache.getDownloadedChapterIds(chapters, /* SY --> */ manga.ogTitle /* SY <-- */, manga.source)
+        return cache.getDownloadedChapterIds(chapters, /* SY --> */ manga.ogTitle /* SY <-- */, manga.source, manga.url)
     }
 
     /**
@@ -210,8 +216,9 @@ class DownloadManager(
         chapterUrl: String,
         mangaTitle: String,
         sourceId: Long,
+        mangaUrl: String? = null,
     ): Boolean {
-        return cache.isChapterDownloaded(chapterName, chapterScanlator, chapterUrl, mangaTitle, sourceId)
+        return cache.isChapterDownloaded(chapterName, chapterScanlator, chapterUrl, mangaTitle, sourceId, mangaUrl)
     }
 
     /**
@@ -228,8 +235,15 @@ class DownloadManager(
         chapterUrl: String,
         mangaTitle: String,
         source: Source,
+        mangaUrl: String? = null,
     ): Boolean {
-        return provider.findChapterDir(chapterName, chapterScanlator, chapterUrl, mangaTitle, source) != null
+        // SY -->
+        // An empty/partial folder is not a download; the reader must fall
+        // back to the online loader instead of opening an empty chapter.
+        val chapterDir = provider.findChapterDir(chapterName, chapterScanlator, chapterUrl, mangaTitle, source, mangaUrl)
+            ?: return false
+        return withContext(Dispatchers.IO) { provider.isValidDownloadedChapter(chapterDir) }
+        // SY <--
     }
 
     /**
@@ -300,7 +314,7 @@ class DownloadManager(
             if (removeQueued) {
                 downloader.removeFromQueue(manga)
             }
-            provider.findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source)?.delete()
+            provider.findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url)?.delete()
             cache.removeManga(manga)
 
             // Delete source directory if empty
@@ -338,7 +352,7 @@ class DownloadManager(
         var cleaned = 0
 
         if (removeNonFavorite && !manga.favorite) {
-            val mangaFolder = provider.getMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source)
+            val mangaFolder = provider.getMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url)
                 .getOrNull()
             if (mangaFolder != null) {
                 cleaned += 1 + mangaFolder.listFiles().orEmpty().size
@@ -369,7 +383,7 @@ class DownloadManager(
         }
 
         if (cache.getDownloadCount(manga) == 0) {
-            val mangaFolder = provider.getMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source).getOrNull()
+            val mangaFolder = provider.getMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url).getOrNull()
             // Only an empty folder may be removed here. A non-empty folder while the cache
             // reports zero downloads is a cache/disk mismatch: deleting it would destroy
             // chapter files the cache simply failed to count.
@@ -439,8 +453,8 @@ class DownloadManager(
      */
     suspend fun renameManga(manga: Manga, newTitle: String) = withContext(Dispatchers.IO) {
         val source = sourceManager.getOrStub(manga.source)
-        val oldFolder = provider.findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source) ?: return@withContext
-        val newName = provider.getMangaDirName(newTitle)
+        val oldFolder = provider.findMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url) ?: return@withContext
+        val newName = provider.getMangaDirName(newTitle, manga.url, manga.source)
 
         if (oldFolder.name == newName) return@withContext
 
@@ -474,7 +488,7 @@ class DownloadManager(
     suspend fun renameChapter(source: Source, manga: Manga, oldChapter: Chapter, newChapter: Chapter) =
         withContext(Dispatchers.IO) {
             val oldNames = provider.getValidChapterDirNames(oldChapter.name, oldChapter.scanlator, oldChapter.url)
-            val mangaDir = provider.getMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source).getOrElse { e ->
+            val mangaDir = provider.getMangaDir(/* SY --> */ manga.ogTitle /* SY <-- */, source, manga.url).getOrElse { e ->
                 logcat(LogPriority.ERROR, e) {
                     "Manga download folder doesn't exist. Skipping renaming after source sync"
                 }

@@ -35,8 +35,8 @@ fun WebViewScreen(
     val viewModel =
         assistedMetroViewModel<WebViewViewModel, WebViewViewModel.Factory> { create(sourceId = route.sourceId) }
 
-    val headers by viewModel.headers.collectAsState()
-    if (headers == null) {
+    val sourceHeaders by viewModel.sourceHeaders.collectAsState()
+    if (sourceHeaders == null) {
         LoadingScreen()
         return
     }
@@ -45,7 +45,8 @@ fun WebViewScreen(
         onNavigateUp = onNavigateUp,
         initialTitle = route.initialTitle,
         url = route.url,
-        headers = headers.orEmpty(),
+        headers = sourceHeaders?.headers.orEmpty(),
+        /* SY --> */ headersSourceUrl = sourceHeaders?.sourceUrl, /* SY <-- */
         defaultUserAgentProvider = viewModel::defaultUserAgentProvider,
         onUrlChange = setAssistUrl,
         onShare = { viewModel.shareWebpage(context, it) },

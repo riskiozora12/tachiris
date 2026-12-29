@@ -479,6 +479,9 @@ class ReaderActivity : BaseActivity() {
                     OcrTranslateDialog(
                         ocrState = state.ocrState,
                         onDismissRequest = onDismissRequest,
+                        // SY --> model-download consent answer (C5-01)
+                        onConfirmModelDownload = viewModel::confirmOcrModelDownload,
+                        // SY <--
                     )
                 }
                 // SY <--

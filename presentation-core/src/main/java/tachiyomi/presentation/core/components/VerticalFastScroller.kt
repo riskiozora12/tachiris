@@ -112,18 +112,79 @@ fun fastScrollSections(titles: List<String>, indexOffset: Int = 0): List<FastScr
  * aligned to the lazy list item indexes, with null for headers and other
  * non-item rows. Below [minItems] real items the rail would cover more
  * than it helps, so no sections are returned.
+ *
+ * Sources/Extensions are grouped (pinned/installed first, then one
+ * alphabetical run per language), so the alphabet repeats down the list.
+ * Pointing every letter at its first title strands the rail in the first
+ * group: dragging to Z landed back near the top. On such a list each
+ * letter instead points at the title with that letter closest to where
+ * the letter sits on the rail, so A stays near the top and Z reaches the
+ * last group. A single alphabetical run keeps first-title sections.
  */
 fun fastScrollSectionsFor(titles: List<String?>, minItems: Int = 24): List<FastScrollSection> {
     if (titles.count { it != null } < minItems) return emptyList()
-    val firstIndexByLabel = LinkedHashMap<String, Int>()
+    val indexesByLabel = LinkedHashMap<String, MutableList<Int>>()
+    var previousLabel: String? = null
+    var repeatsAlphabet = false
     titles.forEachIndexed { index, title ->
         if (title != null) {
-            firstIndexByLabel.putIfAbsent(fastScrollLabel(title), index)
+            val label = fastScrollLabel(title)
+            indexesByLabel.getOrPut(label) { mutableListOf() }.add(index)
+            if (previousLabel != null && label < previousLabel!!) repeatsAlphabet = true
+            previousLabel = label
         }
     }
-    return firstIndexByLabel.entries
+    val lastIndex = (titles.size - 1).coerceAtLeast(0)
+    return indexesByLabel.entries
         .sortedBy { if (it.key == "#") "" else it.key }
-        .map { FastScrollSection(label = it.key, itemIndex = it.value) }
+        .map { (label, indexes) ->
+            val itemIndex = if (!repeatsAlphabet) {
+                indexes.first()
+            } else {
+                // Rail position of this letter: "#" first, then A-Z.
+                val rank = if (label == "#") 0 else (label[0] - 'A' + 1).coerceIn(1, 26)
+                val expected = rank / 27f * lastIndex
+                indexes.minByOrNull { kotlin.math.abs(it - expected) } ?: indexes.first()
+            }
+            FastScrollSection(label = label, itemIndex = itemIndex)
+        }
+}
+
+/**
+ * Item index a letter-rail drag at [y] in a [height]-tall rail targets.
+ * The rail is split into one slice per section; between slice centres the
+ * target interpolates between the section indexes, above the first centre
+ * it interpolates from the first item, and below the last centre it runs
+ * to the very last item, so dragging to the bottom of the rail always
+ * reaches the end of the list. Sections whose indexes do not rise (a
+ * grouped list the builder could not straighten out) fall back to plain
+ * proportional scrolling, which also reaches both ends.
+ */
+fun railTargetIndex(sections: List<FastScrollSection>, y: Float, height: Int, totalItems: Int): Int {
+    if (totalItems <= 0 || height <= 0) return 0
+    val lastItem = totalItems - 1
+    val fraction = (y / height).coerceIn(0f, 1f)
+    val rising = sections.zipWithNext().all { (a, b) -> a.itemIndex < b.itemIndex }
+    if (sections.size < 2 || !rising) {
+        return (fraction * lastItem).roundToInt().coerceIn(0, lastItem)
+    }
+    val slice = 1f / sections.size
+    // Anchor points: rail fraction -> item index.
+    val anchors = buildList {
+        add(0f to 0)
+        sections.forEachIndexed { index, section ->
+            add((index + 0.5f) * slice to section.itemIndex.coerceIn(0, lastItem))
+        }
+        add(1f to lastItem)
+    }
+    for ((from, to) in anchors.zipWithNext()) {
+        if (fraction <= to.first) {
+            val span = to.first - from.first
+            val t = if (span <= 0f) 0f else (fraction - from.first) / span
+            return (from.second + t * (to.second - from.second)).roundToInt().coerceIn(0, lastItem)
+        }
+    }
+    return lastItem
 }
 // SY <--
 
@@ -165,6 +226,7 @@ fun VerticalFastScroller(
                 sections = sections,
                 sectionLabelAt = sectionLabelAt,
                 currentItemIndex = { listState.firstVisibleItemIndex },
+                totalItems = { listState.layoutInfo.totalItemsCount },
                 scrollToIndex = { index ->
                     val total = listState.layoutInfo.totalItemsCount
                     if (total > 0) listState.scrollToItem(index.coerceIn(0, total - 1))
@@ -211,6 +273,7 @@ fun VerticalGridFastScroller(
                 sections = sections,
                 sectionLabelAt = sectionLabelAt,
                 currentItemIndex = { state.firstVisibleItemIndex },
+                totalItems = { state.layoutInfo.totalItemsCount },
                 scrollToIndex = { index ->
                     val total = state.layoutInfo.totalItemsCount
                     if (total > 0) state.scrollToItem(index.coerceIn(0, total - 1))
@@ -268,6 +331,7 @@ private fun FastScrollerThumb(
     sections: List<FastScrollSection>,
     sectionLabelAt: ((Int) -> String?)?,
     currentItemIndex: () -> Int,
+    totalItems: () -> Int,
     scrollToIndex: suspend (Int) -> Unit,
     // SY <--
 ) {
@@ -310,15 +374,29 @@ private fun FastScrollerThumb(
 
     // SY -->
     var railLabel by remember { mutableStateOf<String?>(null) }
+    var railTarget by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     var railScrollJob by remember { mutableStateOf<Job?>(null) }
-    fun selectSection(section: FastScrollSection) {
-        if (railLabel == section.label) return
-        railLabel = section.label
+    fun selectTarget(itemIndex: Int, label: String?) {
+        if (railTarget == itemIndex) {
+            if (label != null) railLabel = label
+            return
+        }
+        railTarget = itemIndex
+        railLabel = label ?: sectionLabelAt?.invoke(itemIndex)
+            ?: sections.lastOrNull { it.itemIndex <= itemIndex }?.label
+            ?: sections.firstOrNull()?.label
         // A rail drag crosses many letters; only the last jump may run, or
         // queued jumps land after the finger lifts and pull the list back.
         railScrollJob?.cancel()
-        railScrollJob = scope.launch { scrollToIndex(section.itemIndex) }
+        railScrollJob = scope.launch { scrollToIndex(itemIndex) }
+    }
+    fun selectSection(section: FastScrollSection) = selectTarget(section.itemIndex, section.label)
+    fun dragRail(y: Float, height: Int) {
+        // Dragging maps through the section anchors and reaches the last
+        // item at the bottom of the rail, even on grouped lists where the
+        // last letter's first title sits in an early group.
+        selectTarget(railTargetIndex(sections, y, height, totalItems()), null)
     }
     val bubbleLabel = railLabel ?: if (isThumbDragged) {
         val index = currentItemIndex()
@@ -407,11 +485,12 @@ private fun FastScrollerThumb(
                         // Wider than the letters and inset from the screen
                         // edge, so a finger scrolling at the edge lands on
                         // the rail instead of the system edge gesture.
-                        .width(24.dp)
+                        .width(32.dp)
+                        .systemGestureExclusion()
                         .padding(
                             top = topContentPadding,
                             bottom = bottomContentPadding,
-                            end = 2.dp,
+                            end = 4.dp,
                         )
                         .pointerInput(sections) {
                             // Tap and drag in one detector scope: as separate
@@ -424,21 +503,27 @@ private fun FastScrollerThumb(
                                             selectSection(section)
                                             scope.launch {
                                                 delay(600)
-                                                if (railLabel == section.label) railLabel = null
+                                                if (railLabel == section.label) {
+                                                    railLabel = null
+                                                    railTarget = null
+                                                }
                                             }
                                         }
                                     }
                                 }
                                 detectVerticalDragGestures(
-                                    onDragStart = { offset ->
-                                        sectionAt(sections, offset.y, size.height)?.let(::selectSection)
+                                    onDragStart = { offset -> dragRail(offset.y, size.height) },
+                                    onDragEnd = {
+                                        railLabel = null
+                                        railTarget = null
                                     },
-                                    onDragEnd = { railLabel = null },
-                                    onDragCancel = { railLabel = null },
+                                    onDragCancel = {
+                                        railLabel = null
+                                        railTarget = null
+                                    },
                                 ) { change, _ ->
                                     change.consume()
-                                    sectionAt(sections, change.position.y, size.height)
-                                        ?.let(::selectSection)
+                                    dragRail(change.position.y, size.height)
                                 }
                             }
                         },

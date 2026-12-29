@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import eu.kanade.tachiyomi.util.system.isConnectedToWifi
+import eu.kanade.tachiyomi.util.system.isPendingOrRunning
 import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
 import eu.kanade.tachiyomi.util.system.workManager
@@ -159,8 +160,22 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
 
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
 
+    // SY -->
     override suspend fun doWork(): Result {
+        // Auto and manual use different unique names, so WorkManager cannot
+        // keep them apart; this process-wide lock is the actual exclusion.
+        // The loser retries instead of updating the same manga concurrently.
+        if (!updateMutex.tryLock()) return Result.retry()
+        try {
+            return doWorkLocked()
+        } finally {
+            updateMutex.unlock()
+        }
+    }
+
+    private suspend fun doWorkLocked(): Result {
         graph.inject(this)
+    // SY <--
 
         if (tags.contains(WORK_NAME_AUTO)) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
@@ -170,10 +185,13 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                 }
             }
 
-            // Find a running manual worker. If exists, try again later
-            if (context.workManager.isRunning(WORK_NAME_MANUAL)) {
+            // SY -->
+            // A manual run queued/blocked behind its sync counts too:
+            // checking only RUNNING let auto and manual update together.
+            if (context.workManager.isPendingOrRunning(WORK_NAME_MANUAL)) {
                 return Result.retry()
             }
+            // SY <--
         }
 
         setForegroundSafely()
@@ -182,10 +200,10 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         val target = inputData.getString(KEY_TARGET)?.let { Target.valueOf(it) }
             ?: Target.CHAPTERS
 
-        // If this is a chapter update, set the last update time to now
-        if (target == Target.CHAPTERS) {
-            libraryPreferences.lastUpdatedTimestamp.set(Clock.System.now().toEpochMilliseconds())
-        }
+        // SY -->
+        // lastUpdatedTimestamp is set only after a chapter update finishes
+        // (below): setting it here made a cancelled run look completed.
+        // SY <--
         // SY <--
 
         val categoryId = inputData.getLong(KEY_CATEGORY, -1L)
@@ -198,7 +216,14 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         return withContext(Dispatchers.IO) {
             try {
                 when (target) {
-                    Target.CHAPTERS -> updateChapterList()
+                    Target.CHAPTERS -> {
+                        updateChapterList()
+                        // SY -->
+                        libraryPreferences.lastUpdatedTimestamp.set(
+                            Clock.System.now().toEpochMilliseconds(),
+                        )
+                        // SY <--
+                    }
                     // SY -->
                     Target.SYNC_FOLLOWS -> syncFollows()
                     Target.PUSH_FAVORITES -> pushFavorites()
@@ -381,121 +406,128 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         val mdlistLogged = mdList.isLoggedIn
         // SY <--
 
-        coroutineScope {
-            // SY -->
-            // One lightweight query replaces the per-manga `getManga.await(manga.id)` favorites
-            // re-check: the whole library was already loaded for the queue, and per-manga
-            // re-reads during the run were pure N+1. Snapshot semantics: a manga removed
-            // mid-run finishes its current update instead of being skipped (harmless — the
-            // next run no longer includes it).
-            val favoriteIds = mangaRepository.getFavoriteMangaIds()
-            // SY <--
-            mangaToUpdate.groupBy { it.manga.source }
+        try {
+            coroutineScope {
                 // SY -->
-                .filterNot { it.key in LIBRARY_UPDATE_EXCLUDED_SOURCES }
+                // One lightweight query replaces the per-manga `getManga.await(manga.id)` favorites
+                // re-check: the whole library was already loaded for the queue, and per-manga
+                // re-reads during the run were pure N+1. Snapshot semantics: a manga removed
+                // mid-run finishes its current update instead of being skipped (harmless — the
+                // next run no longer includes it).
+                val favoriteIds = mangaRepository.getFavoriteMangaIds()
                 // SY <--
-                .values
-                .sortedByDescending { it.size }
-                .map { mangaInSource ->
-                    async {
-                        semaphore.withPermit {
-                            // SY -->
-                            if (
-                                mdlistLogged &&
-                                mangaInSource.firstOrNull()
-                                    ?.let { it.manga.source in mangaDexSourceIds } == true
-                            ) {
-                                // One batched query instead of one per manga.
-                                val tracksByManga = getTracks.await(mangaInSource.map { it.manga.id })
-                                launch {
-                                    mangaInSource.forEach { (manga) ->
-                                        try {
-                                            val tracks = tracksByManga[manga.id].orEmpty()
-                                            if (tracks.isEmpty() ||
-                                                tracks.none { it.trackerId == TrackerManager.MDLIST }
-                                            ) {
-                                                val track = mdList.createInitialTracker(manga)
-                                                upsertTrack.await(mdList.refresh(track).toDomainTrack(false)!!)
+                mangaToUpdate.groupBy { it.manga.source }
+                    // SY -->
+                    .filterNot { it.key in LIBRARY_UPDATE_EXCLUDED_SOURCES }
+                    // SY <--
+                    .values
+                    .sortedByDescending { it.size }
+                    .map { mangaInSource ->
+                        async {
+                            semaphore.withPermit {
+                                // SY -->
+                                if (
+                                    mdlistLogged &&
+                                    mangaInSource.firstOrNull()
+                                        ?.let { it.manga.source in mangaDexSourceIds } == true
+                                ) {
+                                    // One batched query instead of one per manga.
+                                    val tracksByManga = getTracks.await(mangaInSource.map { it.manga.id })
+                                    launch {
+                                        mangaInSource.forEach { (manga) ->
+                                            try {
+                                                val tracks = tracksByManga[manga.id].orEmpty()
+                                                if (tracks.isEmpty() ||
+                                                    tracks.none { it.trackerId == TrackerManager.MDLIST }
+                                                ) {
+                                                    val track = mdList.createInitialTracker(manga)
+                                                    upsertTrack.await(mdList.refresh(track).toDomainTrack(false)!!)
+                                                }
+                                            } catch (e: Exception) {
+                                                if (e is CancellationException) throw e
+                                                xLogE("Error adding initial track for ${manga.title}", e)
                                             }
-                                        } catch (e: Exception) {
-                                            if (e is CancellationException) throw e
-                                            xLogE("Error adding initial track for ${manga.title}", e)
                                         }
                                     }
                                 }
-                            }
-                            // SY <--
-                            mangaInSource.forEach { libraryManga ->
-                                val manga = libraryManga.manga
-                                ensureActive()
+                                // SY <--
+                                mangaInSource.forEach { libraryManga ->
+                                    val manga = libraryManga.manga
+                                    ensureActive()
 
-                                // Don't continue to update manga that were removed from the
-                                // library before this run started (single snapshot query).
-                                if (manga.id !in favoriteIds) {
-                                    return@forEach
-                                }
+                                    // Don't continue to update manga that were removed from the
+                                    // library before this run started (single snapshot query).
+                                    if (manga.id !in favoriteIds) {
+                                        return@forEach
+                                    }
 
-                                withUpdateNotification(
-                                    currentlyUpdatingManga,
-                                    progressCount,
-                                    manga,
-                                ) {
-                                    try {
-                                        val newChapters = updateManga(manga, updateDetails, fetchWindow)
-                                            .sortedByDescending { it.sourceOrder }
+                                    withUpdateNotification(
+                                        currentlyUpdatingManga,
+                                        progressCount,
+                                        manga,
+                                    ) {
+                                        try {
+                                            val newChapters = updateManga(manga, updateDetails, fetchWindow)
+                                                .sortedByDescending { it.sourceOrder }
 
-                                        if (newChapters.isNotEmpty()) {
-                                            val chaptersToDownload = filterChaptersForDownload.await(manga, newChapters)
+                                            if (newChapters.isNotEmpty()) {
+                                                val chaptersToDownload = filterChaptersForDownload.await(manga, newChapters)
 
-                                            if (chaptersToDownload.isNotEmpty()) {
-                                                downloadChapters(manga, chaptersToDownload)
-                                                hasDownloads.store(true)
+                                                if (chaptersToDownload.isNotEmpty()) {
+                                                    downloadChapters(manga, chaptersToDownload)
+                                                    hasDownloads.store(true)
+                                                }
+
+                                                // Sources update concurrently, and getAndSet is a separate read and write
+                                                synchronized(libraryPreferences.newUpdatesCount) {
+                                                    libraryPreferences.newUpdatesCount.getAndSet { it + newChapters.size }
+                                                }
+
+                                                // Convert to the manga that contains new chapters
+                                                newUpdates.add(manga to newChapters.toTypedArray())
                                             }
-
-                                            // Sources update concurrently, and getAndSet is a separate read and write
-                                            synchronized(libraryPreferences.newUpdatesCount) {
-                                                libraryPreferences.newUpdatesCount.getAndSet { it + newChapters.size }
+                                        } catch (e: Throwable) {
+                                            val errorMessage = when (e) {
+                                                is NoChaptersException -> context.stringResource(
+                                                    MR.strings.no_chapters_error,
+                                                )
+                                                // failedUpdates will already have the source, don't need to copy it into the message
+                                                is SourceNotInstalledException -> context.stringResource(
+                                                    MR.strings.loader_not_implemented_error,
+                                                )
+                                                else -> e.message
                                             }
-
-                                            // Convert to the manga that contains new chapters
-                                            newUpdates.add(manga to newChapters.toTypedArray())
+                                            failedUpdates.add(manga to errorMessage)
                                         }
-                                    } catch (e: Throwable) {
-                                        val errorMessage = when (e) {
-                                            is NoChaptersException -> context.stringResource(
-                                                MR.strings.no_chapters_error,
-                                            )
-                                            // failedUpdates will already have the source, don't need to copy it into the message
-                                            is SourceNotInstalledException -> context.stringResource(
-                                                MR.strings.loader_not_implemented_error,
-                                            )
-                                            else -> e.message
-                                        }
-                                        failedUpdates.add(manga to errorMessage)
                                     }
                                 }
                             }
                         }
                     }
-                }
-                .awaitAll()
-        }
-
-        notifier.cancelProgressNotification()
-
-        if (newUpdates.isNotEmpty()) {
-            notifier.showUpdateNotifications(newUpdates)
-            if (hasDownloads.load()) {
-                downloadManager.startDownloads()
+                    .awaitAll()
             }
-        }
-
-        if (failedUpdates.isNotEmpty()) {
-            val errorFile = writeErrorFile(failedUpdates)
-            notifier.showUpdateErrorNotification(
-                failedUpdates.size,
-                errorFile.getUriCompat(context),
-            )
+        } finally {
+            // SY -->
+            // Chapters already inserted before a cancellation are not "new"
+            // on the next run, so their notification and queued downloads
+            // must be flushed here, not only on a clean finish.
+            withContext(kotlinx.coroutines.NonCancellable) {
+                notifier.cancelProgressNotification()
+                if (newUpdates.isNotEmpty()) {
+                    notifier.showUpdateNotifications(newUpdates)
+                }
+                if (hasDownloads.load()) {
+                    downloadManager.startDownloads()
+                }
+                if (failedUpdates.isNotEmpty()) {
+                    val errorFile = writeErrorFile(failedUpdates)
+                    notifier.showUpdateErrorNotification(
+                        failedUpdates.size,
+                        errorFile.getUriCompat(context),
+                    )
+                }
+            }
+            // SY <--
         }
     }
 
@@ -715,6 +747,9 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         private const val TAG = "LibraryUpdate"
         private const val WORK_NAME_AUTO = "LibraryUpdate-auto"
         private const val WORK_NAME_MANUAL = "LibraryUpdate-manual"
+        // SY -->
+        private val updateMutex = kotlinx.coroutines.sync.Mutex()
+        // SY <--
 
         private const val ERROR_LOG_HELP_URL = "https://github.com/riskiozora12/tachiris"
 
@@ -802,8 +837,10 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
             groupExtra: String? = null,
             // SY <--
         ): Boolean {
-            // Check if the LibraryUpdateWorker is already running
-            if (workManager.isRunning(TAG)) {
+            // SY -->
+            // Running (any) or a manual run still queued/blocked behind sync.
+            if (workManager.isRunning(TAG) || workManager.isPendingOrRunning(WORK_NAME_MANUAL)) {
+            // SY <--
                 // Already running either as a scheduled or manual job
                 return false
             }

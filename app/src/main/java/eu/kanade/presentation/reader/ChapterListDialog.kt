@@ -77,6 +77,7 @@ fun ChapterListDialog(
                         chapterItem.chapter.url,
                         chapterItem.manga.ogTitle,
                         chapterItem.manga.source,
+                        chapterItem.manga.url,
                     )
                 }
                 val downloadState = when {
