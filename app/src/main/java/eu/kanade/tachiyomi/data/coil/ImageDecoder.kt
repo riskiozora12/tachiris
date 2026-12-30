@@ -26,8 +26,8 @@ import rustanything.TachirisRsNative
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.RustNative
 import java.io.BufferedInputStream
-import kotlin.math.min
 import kotlin.math.ceil
+import kotlin.math.min
 import kotlin.math.sqrt
 
 /**

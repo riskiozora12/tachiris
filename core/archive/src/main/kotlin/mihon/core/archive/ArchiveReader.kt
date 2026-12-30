@@ -43,9 +43,9 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
     fun <T> useEntries(block: (Sequence<ArchiveEntry>) -> T): T {
         check(!closed.get()) { "ArchiveReader is closed" }
         return ArchiveInputStream(
-        address,
-        size,
-        if (encrypted) cachedPassword else null,
+            address,
+            size,
+            if (encrypted) cachedPassword else null,
         ).use { block(generateSequence { it.getNextEntry() }) }
     }
 

@@ -12,10 +12,10 @@ import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.protobuf.ProtoBuf
 import okio.Buffer
 import okio.BufferedSource
-import okio.buffer
-import okio.gzip
 import okio.Source
 import okio.Timeout
+import okio.buffer
+import okio.gzip
 import okio.source
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
@@ -257,7 +257,6 @@ private class MarkedInputStream(private val input: java.io.InputStream) : java.i
 
 private fun java.io.InputStream.marked(): MarkedInputStream = MarkedInputStream(this)
 // SY <--
-
 
 /** Fails once more than [limit] bytes have been read (gzip bomb guard). */
 private fun BufferedSource.limiting(limit: Long): Source {

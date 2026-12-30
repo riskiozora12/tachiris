@@ -174,33 +174,33 @@ class GoogleDriveSyncService(
         try {
             tmp.outputStream().sink().buffer().use { body.writeTo(it) }
             withContext(Dispatchers.IO) {
-            val mediaContent = InputStreamContent("application/octet-stream", tmp.inputStream())
+                val mediaContent = InputStreamContent("application/octet-stream", tmp.inputStream())
 
-            if (fileList.isNotEmpty()) {
-                val fileId = fileList[0].id
-                val fileMetadata = File().apply {
-                    name = remoteFileName
-                    mimeType = "application/octet-stream"
-                    appProperties = mapOf("deviceId" to syncData.deviceId)
+                if (fileList.isNotEmpty()) {
+                    val fileId = fileList[0].id
+                    val fileMetadata = File().apply {
+                        name = remoteFileName
+                        mimeType = "application/octet-stream"
+                        appProperties = mapOf("deviceId" to syncData.deviceId)
+                    }
+                    drive.files().update(fileId, fileMetadata, mediaContent).execute()
+                    logcat(LogPriority.DEBUG) {
+                        "Updated existing sync data file in Google Drive with file ID: $fileId"
+                    }
+                } else {
+                    val fileMetadata = File().apply {
+                        name = remoteFileName
+                        mimeType = "application/octet-stream"
+                        parents = listOf("appDataFolder")
+                        appProperties = mapOf("deviceId" to syncData.deviceId)
+                    }
+                    val uploadedFile = drive.files().create(fileMetadata, mediaContent)
+                        .setFields("id")
+                        .execute()
+                    logcat(LogPriority.DEBUG) {
+                        "Created new sync data file in Google Drive with file ID: ${uploadedFile.id}"
+                    }
                 }
-                drive.files().update(fileId, fileMetadata, mediaContent).execute()
-                logcat(LogPriority.DEBUG) {
-                    "Updated existing sync data file in Google Drive with file ID: $fileId"
-                }
-            } else {
-                val fileMetadata = File().apply {
-                    name = remoteFileName
-                    mimeType = "application/octet-stream"
-                    parents = listOf("appDataFolder")
-                    appProperties = mapOf("deviceId" to syncData.deviceId)
-                }
-                val uploadedFile = drive.files().create(fileMetadata, mediaContent)
-                    .setFields("id")
-                    .execute()
-                logcat(LogPriority.DEBUG) {
-                    "Created new sync data file in Google Drive with file ID: ${uploadedFile.id}"
-                }
-            }
             }
         } finally {
             tmp.delete()

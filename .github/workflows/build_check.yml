@@ -35,6 +35,8 @@ jobs:
             ndk;28.0.13004108
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: aarch64-linux-android,armv7-linux-androideabi }
+      - name: Rust targets
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi
       - name: Rust tests + build .so
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.0.13004108

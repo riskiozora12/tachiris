@@ -71,7 +71,6 @@ class UiPreferences(
 
     val showNavHistory: Preference<Boolean> = preferenceStore.getBoolean("pref_show_history_button", true)
 
-
     /** Custom photo wallpaper, independent from the theme toggle. */
     val wallpaperPhotoEnabled: Preference<Boolean> = preferenceStore.getBoolean("wallpaper_photo_enabled", false)
 

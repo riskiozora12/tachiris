@@ -98,4 +98,3 @@ private fun loadPhoto(context: Context): ImageBitmap? = runCatching {
         BitmapFactory.Options().apply { inSampleSize = sample },
     )?.asImageBitmap()
 }.getOrNull()
-

@@ -81,20 +81,20 @@ object DatabaseBindings {
                 securityPreferences.sqlPassword.set("")
                 securityPreferences.encryptDatabase.set(false)
             } else {
-            return AndroidxSqliteDriver(
-                connectionFactory = busyTimeoutConnectionFactory(
-                    SQLCipherDriver(
-                        sqlPassword,
-                        null,
-                        null,
+                return AndroidxSqliteDriver(
+                    connectionFactory = busyTimeoutConnectionFactory(
+                        SQLCipherDriver(
+                            sqlPassword,
+                            null,
+                            null,
+                        ),
                     ),
-                ),
-                databaseType = AndroidxSqliteDatabaseType.FileProvider(context, CbzCrypto.DATABASE_NAME),
-                schema = Database.Schema,
-                configuration = configuration,
-                onConfigure = onConfigure,
-                onOpen = onOpen,
-            )
+                    databaseType = AndroidxSqliteDatabaseType.FileProvider(context, CbzCrypto.DATABASE_NAME),
+                    schema = Database.Schema,
+                    configuration = configuration,
+                    onConfigure = onConfigure,
+                    onOpen = onOpen,
+                )
             }
         }
         return AndroidxSqliteDriver(
