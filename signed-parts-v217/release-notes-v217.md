@@ -1,0 +1,1 @@
+TachiRust 2.1.7: download tidak ganda dan tidak macet, disk penuh antrean pause sekali bukan error semua, setting sync device lain tidak hilang, update extension tidak deadlock, migrasi enkripsi database lebih aman, reader kembali sesudah proses mati. Pasang menimpa 2.1.6, data tetap, rilis lama tetap ada.
