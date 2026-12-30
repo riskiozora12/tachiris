@@ -57,5 +57,4 @@ class ThemeLayoutContrastTest {
         ThemeLayoutSpec.forCategory("") shouldBe ThemeLayoutSpec.Default
         ThemeLayoutSpec.forCategory("Nope") shouldBe ThemeLayoutSpec.Default
     }
-
 }
