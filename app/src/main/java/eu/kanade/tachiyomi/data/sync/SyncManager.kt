@@ -227,17 +227,6 @@ class SyncManager(
             .let { if (settingsAsDelta) it.forServerMerge() else it.withoutDeviceSpecific() }
 
         var appliedDeletionPlan: DeletionPlan? = null
-        if (!nothingNew && remoteBackup.deletions.isNotEmpty()) {
-            val library = LocalLibrary(
-                mangaRepository,
-                chapterRepository,
-                historyRepository,
-                categoryRepository,
-                sourceCategoryRepository,
-            )
-            appliedDeletionPlan = deletionPlan(remoteBackup.deletions)
-            applyDeletions(appliedDeletionPlan, library, syncOptions)
-        }
 
         if (!nothingNew && !result.protocolV2) {
             // Stop the sync early if the remote backup is null or empty
@@ -268,7 +257,8 @@ class SyncManager(
                 categoryRepository,
                 sourceCategoryRepository,
             )
-            applyDeletions(deletionPlan(remoteBackup.deletions), library, syncOptions)
+            appliedDeletionPlan = deletionPlan(remoteBackup.deletions)
+            applyDeletions(appliedDeletionPlan, library, syncOptions)
         }
 
         if (nothingNew) {
@@ -478,7 +468,6 @@ class SyncManager(
             // the category deletions were the whole change; an empty backup cannot be decoded
             applyCategoryDeletions()
             applySourceCategoryDeletions()
-            applySourceCategoryDeletions()
             return ApplyOutcome.NOTHING_TO_APPLY
         }
 
@@ -513,6 +502,8 @@ class SyncManager(
                 tracking = syncOptions.tracking,
             ),
         )
+        // The cache copy is plaintext library data; do not leave it behind.
+        backupUri.path?.let { File(it).delete() }
         if (!applied) return ApplyOutcome.RESTORE_FAILED
 
         applyCategoryDeletions()
@@ -618,7 +609,7 @@ class SyncManager(
         backupSourceCategories.isEmpty()
 
     private fun writeSyncDataToCache(context: Context, backup: Backup): Uri? {
-        val cacheFile = File(context.cacheDir, "tachiyomi_sync_data.proto.gz")
+        val cacheFile = File.createTempFile("tachiyomi_sync_data-", ".proto.gz", context.cacheDir)
         return try {
             cacheFile.sink().buffer().use { BackupRequestBody(backup, protoBuf).writeTo(it) }
             Uri.fromFile(cacheFile)

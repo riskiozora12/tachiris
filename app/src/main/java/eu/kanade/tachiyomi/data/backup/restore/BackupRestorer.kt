@@ -92,6 +92,8 @@ class BackupRestorer(
      */
     private var sourceMapping: Map<Long, String> = emptyMap()
 
+    private val sectionFailures = java.util.concurrent.atomic.AtomicInteger(0)
+
     // SY -->
     private var replacesMangaCategories = false
 
@@ -112,7 +114,7 @@ class BackupRestorer(
         // SY <--
         password: CharArray? = null,
         /* SY <-- */
-    ) {
+    ): Int {
         // SY -->
         this.replacesMangaCategories = restoreReplacesMangaCategories(isSync, options, replacesMangaCategories)
         // SY --> P11-102: a file restore never replaces these lists, whatever it was asked.
@@ -144,6 +146,7 @@ class BackupRestorer(
             logFile.name,
             isSync,
         )
+        return sectionFailures.get()
     }
 
     private suspend fun restoreFromFile(uri: Uri, options: RestoreOptions, /* SY --> */ password: CharArray? = null /* SY <-- */) {
@@ -151,7 +154,12 @@ class BackupRestorer(
         // decodeMetadata reads the whole file first, so an encrypted
         // backup's password is verified here, before anything below
         // applies a single entry. A wrong password changes no data.
-        val (entryCount, backup) = backupDecoder.decodeMetadata(uri, password)
+        val metadata = backupDecoder.decodeMetadata(uri, password)
+        val (entryCount, backup) = metadata
+        metadata.metadataError?.let {
+            sectionFailures.incrementAndGet()
+            errors.add(Date() to "Backup metadata unreadable, categories/preferences skipped: $it")
+        }
         // SY <--
 
         // SY -->
@@ -269,6 +277,7 @@ class BackupRestorer(
             block()
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
+            sectionFailures.incrementAndGet()
             errors.add(Date() to "Restore section failed: ${e.message}")
             logcat(LogPriority.ERROR, e) { "Restore section failed" }
         }

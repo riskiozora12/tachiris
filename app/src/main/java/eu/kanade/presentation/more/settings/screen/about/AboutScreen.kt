@@ -220,6 +220,8 @@ private suspend fun checkVersion(
                     context.toast(SYMR.strings.app_update_check_failed)
                 else -> context.toast(MR.strings.update_check_no_new_updates)
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             // IDN-02: localized failure, detail only in the log.
             context.toast(SYMR.strings.app_update_check_failed)

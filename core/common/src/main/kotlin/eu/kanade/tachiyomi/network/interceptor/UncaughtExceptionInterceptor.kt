@@ -21,7 +21,9 @@ class UncaughtExceptionInterceptor : Interceptor {
             // P19-602: extension interceptor Errors (linkage, recursion)
             // become a non-fatal IOException like any other failure, except
             // truly fatal JVM errors.
-            if (e is IOException) {
+            if (e is kotlinx.coroutines.CancellationException) {
+                throw e
+            } else if (e is IOException) {
                 throw e
             } else if (e is VirtualMachineError && e !is StackOverflowError) {
                 throw e

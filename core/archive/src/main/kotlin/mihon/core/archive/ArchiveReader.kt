@@ -17,6 +17,7 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
     var wrongPassword: Boolean? = null
         private set
     val archiveHashCode = pfd.hashCode()
+    private val closed = java.util.concurrent.atomic.AtomicBoolean(false)
 
     init {
         // SY -->
@@ -39,11 +40,14 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
         }
     }
 
-    fun <T> useEntries(block: (Sequence<ArchiveEntry>) -> T): T = ArchiveInputStream(
+    fun <T> useEntries(block: (Sequence<ArchiveEntry>) -> T): T {
+        check(!closed.get()) { "ArchiveReader is closed" }
+        return ArchiveInputStream(
         address,
         size,
         if (encrypted) cachedPassword else null,
-    ).use { block(generateSequence { it.getNextEntry() }) }
+        ).use { block(generateSequence { it.getNextEntry() }) }
+    }
 
     // SY -->
 
@@ -53,6 +57,7 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
      * claims.
      */
     fun entrySizes(): List<Pair<String, Long>> {
+        check(!closed.get()) { "ArchiveReader is closed" }
         val archive = ArchiveInputStream(
             address,
             size,
@@ -77,6 +82,7 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
     // SY <--
 
     fun getInputStream(entryName: String): InputStream? {
+        check(!closed.get()) { "ArchiveReader is closed" }
         val archive = ArchiveInputStream(address, size, if (encrypted) cachedPassword else null)
         try {
             while (true) {
@@ -137,6 +143,9 @@ class ArchiveReader(pfd: ParcelFileDescriptor, /* SY --> */val getDecryptedPassw
     // SY <--
 
     override fun close() {
+        // Idempotent: a second munmap could unmap an unrelated mapping
+        // that reused the address.
+        if (!closed.compareAndSet(false, true)) return
         // P26-805: wipe the cached passphrase copy.
         runCatching { cachedPassword?.invoke()?.fill(0) }
         Os.munmap(address, size)

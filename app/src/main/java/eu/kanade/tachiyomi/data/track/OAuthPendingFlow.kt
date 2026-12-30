@@ -94,6 +94,7 @@ class OAuthPendingFlows(
         const val SHIKIMORI = "shikimori"
         const val HIKKA = "hikka"
         const val GOOGLE_DRIVE = "google_drive"
+        const val MYANIMELIST = "myanimelist"
     }
 }
 

@@ -487,6 +487,11 @@ class PagerPageHolder(
      */
     override fun onImageLoadError(error: Throwable?) {
         super.onImageLoadError(error)
+        // Async decode failed after setImage succeeded: release the guard
+        // or retry returns immediately and the spinner never ends.
+        imageSetGuard.set(false)
+        page.chapter.pageLoader?.onPageDecodeFailed(page)
+        extraPage?.let { it.chapter.pageLoader?.onPageDecodeFailed(it) }
         setError(error)
     }
 

@@ -41,8 +41,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import java.io.IOException
 import java.io.InputStream
-import java.io.PipedInputStream
-import java.io.PipedOutputStream
 
 /**
  * SY-specific file
@@ -170,42 +168,42 @@ class GoogleDriveSyncService(
             throw IllegalStateException(context.stringResource(MR.strings.empty_backup_error))
         }
 
-        PipedOutputStream().use { pos ->
-            PipedInputStream(pos).use { pis ->
-                withContext(Dispatchers.IO) {
-                    launch {
-                        pos.sink().buffer().use { body.writeTo(it) }
-                    }
+        // Write to a temp file first: a piped writer blocks forever if
+        // execute() fails or stops reading, hanging the sync.
+        val tmp = java.io.File.createTempFile("drive-sync-", ".proto.gz", context.cacheDir)
+        try {
+            tmp.outputStream().sink().buffer().use { body.writeTo(it) }
+            withContext(Dispatchers.IO) {
+            val mediaContent = InputStreamContent("application/octet-stream", tmp.inputStream())
 
-                    val mediaContent = InputStreamContent("application/octet-stream", pis)
-
-                    if (fileList.isNotEmpty()) {
-                        val fileId = fileList[0].id
-                        val fileMetadata = File().apply {
-                            name = remoteFileName
-                            mimeType = "application/octet-stream"
-                            appProperties = mapOf("deviceId" to syncData.deviceId)
-                        }
-                        drive.files().update(fileId, fileMetadata, mediaContent).execute()
-                        logcat(LogPriority.DEBUG) {
-                            "Updated existing sync data file in Google Drive with file ID: $fileId"
-                        }
-                    } else {
-                        val fileMetadata = File().apply {
-                            name = remoteFileName
-                            mimeType = "application/octet-stream"
-                            parents = listOf("appDataFolder")
-                            appProperties = mapOf("deviceId" to syncData.deviceId)
-                        }
-                        val uploadedFile = drive.files().create(fileMetadata, mediaContent)
-                            .setFields("id")
-                            .execute()
-                        logcat(LogPriority.DEBUG) {
-                            "Created new sync data file in Google Drive with file ID: ${uploadedFile.id}"
-                        }
-                    }
+            if (fileList.isNotEmpty()) {
+                val fileId = fileList[0].id
+                val fileMetadata = File().apply {
+                    name = remoteFileName
+                    mimeType = "application/octet-stream"
+                    appProperties = mapOf("deviceId" to syncData.deviceId)
+                }
+                drive.files().update(fileId, fileMetadata, mediaContent).execute()
+                logcat(LogPriority.DEBUG) {
+                    "Updated existing sync data file in Google Drive with file ID: $fileId"
+                }
+            } else {
+                val fileMetadata = File().apply {
+                    name = remoteFileName
+                    mimeType = "application/octet-stream"
+                    parents = listOf("appDataFolder")
+                    appProperties = mapOf("deviceId" to syncData.deviceId)
+                }
+                val uploadedFile = drive.files().create(fileMetadata, mediaContent)
+                    .setFields("id")
+                    .execute()
+                logcat(LogPriority.DEBUG) {
+                    "Created new sync data file in Google Drive with file ID: ${uploadedFile.id}"
                 }
             }
+            }
+        } finally {
+            tmp.delete()
         }
     }
 

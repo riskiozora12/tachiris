@@ -550,7 +550,7 @@ class Downloader(
         // Checked after the already-downloaded case, which needs no space.
         // A full disk fails every queued chapter identically, so pause the
         // queue with this chapter still QUEUE for a later resume.
-        val availSpace = DiskUtil.getAvailableStorageSpace(mangaDir)
+        val availSpace = DiskUtil.getAvailableStorageSpace(context, mangaDir)
         if (availSpace != -1L && availSpace < MIN_DISK_SPACE) {
             pauseForStorageFailure(
                 download,
@@ -597,7 +597,7 @@ class Downloader(
                 return
             }
 
-        val availSpace = DiskUtil.getAvailableStorageSpace(mangaDir)
+        val availSpace = DiskUtil.getAvailableStorageSpace(context, mangaDir)
         if (availSpace != -1L && availSpace < MIN_DISK_SPACE) {
             download.status = Download.State.ERROR
             notifier.onError(
@@ -695,7 +695,11 @@ class Downloader(
                             try {
                                 page.imageUrl = download.source.getImageUrl(page)
                             } catch (e: Throwable) {
+                                if (e is CancellationException) throw e
                                 page.status = Page.State.Error(e)
+                                notifier.onError(e.message, download.chapter.name, download.manga.title, download.manga.id)
+                                notifier.onProgressChange(download)
+                                return@launch
                             }
                         }
 
@@ -978,6 +982,11 @@ class Downloader(
                 }
             }
             .first()
+    } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+        // Page timeout, not user cancellation: surface as a page error
+        // instead of cancelling sibling pages.
+        currentCoroutineContext().ensureActive()
+        throw java.io.IOException("Page download timed out", e)
     }
 
     /**
@@ -1493,7 +1502,8 @@ private const val MIN_DISK_SPACE = 200L * 1024 * 1024
  * 2/4/8 second backoff, three retries at most.
  */
 internal fun downloadRetryDelaySeconds(cause: Throwable, attempt: Int): Long? {
-    if (attempt >= 3 || cause is CancellationException) return null
+    if (attempt >= 3) return null
+    if (cause is CancellationException && cause !is kotlinx.coroutines.TimeoutCancellationException) return null
     val backoff = 2L shl attempt
     if (cause is HttpException) {
         return when {

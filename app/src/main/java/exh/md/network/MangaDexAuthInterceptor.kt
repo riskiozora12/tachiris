@@ -94,19 +94,18 @@ class MangaDexAuthInterceptor(
     }
 
     private fun refreshToken(chain: Interceptor.Chain): MALOAuth? {
-        val newOauth = runCatching {
-            val oauthResponse = chain.proceed(MdUtil.refreshTokenRequest(oauth!!))
-
-            if (oauthResponse.isSuccessful) {
-                with(MdUtil.jsonParser) { oauthResponse.parseAs<MALOAuth>() }
-            } else {
-                oauthResponse.close()
-                null
-            }
+        // Only a definitive invalid_grant may clear the saved session.
+        // A transient network/5xx failure keeps it and fails this request.
+        val oauthResponse = chain.proceed(MdUtil.refreshTokenRequest(oauth!!))
+        if (oauthResponse.isSuccessful) {
+            return with(MdUtil.jsonParser) { oauthResponse.parseAs<MALOAuth>() }
         }
-
-        logcat(throwable = newOauth.exceptionOrNull()) { "Fetched new mangadex oauth" }
-
-        return newOauth.getOrNull()
+        val code = oauthResponse.code
+        val body = runCatching { oauthResponse.peekBody(4096).string() }.getOrDefault("")
+        oauthResponse.close()
+        if ((code == 400 || code == 401) && body.contains("invalid_grant")) {
+            return null
+        }
+        throw IOException("MangaDex token refresh failed: HTTP $code")
     }
 }

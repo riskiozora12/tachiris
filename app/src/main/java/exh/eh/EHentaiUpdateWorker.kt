@@ -105,6 +105,8 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
                 logger.d("Update job completed!")
                 Result.success()
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.success() // retry again later
         } finally {
@@ -303,6 +305,8 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
                 manualFetch = false,
             ).getOrThrow()
             return result.newChapters to getChaptersByMangaId.await(manga.id)
+        } catch (t: kotlinx.coroutines.CancellationException) {
+            throw t
         } catch (t: Throwable) {
             if (t is EHentai.GalleryNotFoundException) {
                 val meta = manga.memo.syMetadata()?.raiseMetadata(EHentaiSearchMetadata::class)

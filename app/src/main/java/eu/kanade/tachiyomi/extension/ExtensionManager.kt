@@ -234,9 +234,11 @@ class ExtensionManager(
 
         if (pkgName != null) {
             val info = ExtensionLoader.getExtensionPackageInfoFromPkgName(context, pkgName)
-            val key = "$pkgName:${info?.longVersionCode ?: 0}"
+                ?: return null
+            val applicationInfo = info.applicationInfo ?: return null
+            val key = "$pkgName:${info.longVersionCode}"
             return iconMap[key] ?: iconMap.getOrPut(key) {
-                info!!.applicationInfo!!.loadIcon(context.packageManager)
+                applicationInfo.loadIcon(context.packageManager)
             }
         }
 

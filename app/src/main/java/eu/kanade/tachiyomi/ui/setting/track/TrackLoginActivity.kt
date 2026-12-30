@@ -43,7 +43,7 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
                 "comick-auth" -> handleComick(data["code"], data["state"])
                 "bangumi-auth" -> handleBangumi(data["code"], data["state"])
                 "mangabaka-auth" -> handleMangaBaka(data["code"], data["state"])
-                "myanimelist-auth" -> handleMyAnimeList(data["code"])
+                "myanimelist-auth" -> handleMyAnimeList(data["code"], data["state"])
                 "shikimori-auth" -> handleShikimori(data["code"], data["state"])
                 "hikka-auth" -> handleHikka(data["reference"], data["state"])
             }
@@ -127,9 +127,13 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
         }
     }
 
-    private suspend fun handleMyAnimeList(code: String?) {
+    private suspend fun handleMyAnimeList(code: String?, state: String?) {
         // SY -->
         if (code.isNullOrBlank()) return
+        if (OAuthPendingFlowStore.flows.consume(OAuthPendingFlows.MYANIMELIST, state) == null) {
+            logcat(LogPriority.WARN) { "Ignored MyAnimeList OAuth callback without a pending login" }
+            return
+        }
         // SY <--
         if (code != null) {
             trackerManager.myAnimeList.login(code)

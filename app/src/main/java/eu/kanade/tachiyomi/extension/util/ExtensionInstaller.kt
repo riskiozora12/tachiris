@@ -126,9 +126,26 @@ class ExtensionInstaller(
                     }
                     // Interruptible so cancelInstall stops the body read too
                     runInterruptible {
+                        // Cap before signature validation: a hostile or
+                        // broken index must not fill the cache with a
+                        // giant "APK". Real extensions are a few MB.
+                        val declared = response.body.contentLength()
+                        if (declared > MAX_EXTENSION_APK_BYTES) {
+                            throw Exception("Extension APK too large")
+                        }
                         response.body.byteStream().use { input ->
                             tmpFile.outputStream().use { output ->
-                                input.copyTo(output)
+                                val buffer = ByteArray(64 * 1024)
+                                var total = 0L
+                                while (true) {
+                                    val read = input.read(buffer)
+                                    if (read < 0) break
+                                    total += read
+                                    if (total > MAX_EXTENSION_APK_BYTES) {
+                                        throw Exception("Extension APK too large")
+                                    }
+                                    output.write(buffer, 0, read)
+                                }
                             }
                         }
                     }
@@ -360,3 +377,5 @@ internal class InstallJobRegistry {
     fun step(downloadId: Long): MutableStateFlow<InstallStep>? = stepsById[downloadId]
 }
 // SY <--
+
+private const val MAX_EXTENSION_APK_BYTES = 64L * 1024 * 1024

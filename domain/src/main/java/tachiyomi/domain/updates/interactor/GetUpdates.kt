@@ -5,7 +5,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.retry
+import kotlinx.coroutines.flow.retryWhen
 import tachiyomi.domain.updates.model.UpdatesWithRelations
 import tachiyomi.domain.updates.repository.UpdatesRepository
 import kotlin.time.Duration.Companion.seconds
@@ -59,8 +59,9 @@ class GetUpdates(
     }
 
     // SY -->
-    private fun <T> Flow<T>.catchNPE() = retry {
-        if (it is NullPointerException) {
+    private fun <T> Flow<T>.catchNPE() = retryWhen { cause, attempt ->
+        // Bounded: a permanent NPE must surface, not loop every 5s forever.
+        if (cause is NullPointerException && attempt < 3) {
             delay(5.seconds)
             true
         } else {

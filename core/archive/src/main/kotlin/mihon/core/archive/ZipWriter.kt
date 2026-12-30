@@ -28,6 +28,7 @@ class ZipWriter(
     private val pfd = file.openFileDescriptor(context, "wt")
     private val archive = Archive.writeNew()
     private val entry = ArchiveEntry.new2(archive)
+    private val closed = java.util.concurrent.atomic.AtomicBoolean(false)
     private val buffer = ByteBuffer.allocateDirect(
         // SY -->
         BUFFER_SIZE,
@@ -47,7 +48,9 @@ class ZipWriter(
             }
             // SY <--
             Archive.writeOpenFd(archive, pfd.fd)
-        } catch (e: ArchiveException) {
+        } catch (e: Throwable) {
+            // Encryption lambda (Keystore) can throw non-archive errors;
+            // the fd and native handle must not leak either way.
             close()
             throw e
         }
@@ -97,6 +100,7 @@ class ZipWriter(
     // SY <--
 
     override fun close() {
+        if (!closed.compareAndSet(false, true)) return
         // SY -->
         // writeFree flushes the central directory and can fail (full disk,
         // dropped SAF); that failure must reach the caller, and the fd must

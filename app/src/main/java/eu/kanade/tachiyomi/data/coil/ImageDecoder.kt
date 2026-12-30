@@ -27,6 +27,7 @@ import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.RustNative
 import java.io.BufferedInputStream
 import kotlin.math.min
+import kotlin.math.ceil
 import kotlin.math.sqrt
 
 /**
@@ -170,9 +171,17 @@ class ImageDecoder(
                     // Older GPUs can't draw a texture wider than this
                     .coerceAtMost(MAX_STRIP_WIDTH)
                     .coerceIn(1, dec.width)
-                // ceil(width / decodeSample) >= stripWidth: strips only scale down
-                val decodeSample = (dec.width / stripWidth).coerceAtLeast(1)
-                Triple(dec.decode(null, decodeSample), dec.isHdr, stripWidth to dec.width)
+                // Floor division let the decoded frame reach ~2x stripWidth
+                // per axis, blowing the page byte budget up to ~4x. Ceil
+                // keeps the frame inside the budget; strips may sit slightly
+                // under view width and upscale a little.
+                val byWidth = (dec.width + stripWidth - 1) / stripWidth
+                val byBudget = ceil(
+                    sqrt(dec.width.toDouble() * dec.height * bytesPerPixel / maxPageBytes),
+                ).toInt()
+                val decodeSample = maxOf(byWidth, byBudget).coerceAtLeast(1)
+                val effectiveStripWidth = min(stripWidth, (dec.width + decodeSample - 1) / decodeSample)
+                Triple(dec.decode(null, decodeSample), dec.isHdr, effectiveStripWidth to dec.width)
             }
         }
         val (stripWidth, pageWidth) = widths
@@ -249,7 +258,7 @@ class ImageDecoder(
         val buffer = frame.image
         if (!buffer.isDirect) return null
         val handle = RustNative.bridge { slot ->
-            TachirisRsNative.n_beginStrips(buffer, frame.width, frame.height, stripWidth, slot)
+            TachirisRsNative.n_beginStrips(buffer, frame.width, frame.height, stripWidth, if (lowRam) LOW_RAM_STRIP_BYTES else STRIP_BYTES, slot)
         } ?: return null
         if (handle == 0L) return null
         try {
@@ -382,7 +391,7 @@ private val stripDecodes = Semaphore(1)
 
 // SY -->
 private fun ArchiveReader.getCoverStream(): BufferedInputStream? {
-    getInputStream(CbzCrypto.DEFAULT_COVER_NAME)?.let { stream ->
+    getInputStream(CbzCrypto.DEFAULT_COVER_NAME)?.use { stream ->
         if (ImageUtil.isImage(CbzCrypto.DEFAULT_COVER_NAME) { stream }) {
             return getInputStream(CbzCrypto.DEFAULT_COVER_NAME)?.buffered()
         }

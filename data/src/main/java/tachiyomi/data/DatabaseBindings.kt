@@ -53,13 +53,38 @@ object DatabaseBindings {
             databaseRepository.isMigrating.value = false
             databaseRepository.isOpen.value = true
         }
+        // Toggling encryption used to just point at the other (empty)
+        // file, so the library looked wiped. Migrate the live database
+        // across with sqlcipher_export before opening either side; the
+        // source is renamed aside as a backup, never deleted. On failure
+        // the preference is reverted so the app opens the real data.
+        runCatching {
+            migrateDatabaseEncryption(context, securityPreferences, cbzCrypto)
+        }
         if (securityPreferences.encryptDatabase.get()) {
             System.loadLibrary("sqlcipher")
-
+            val sqlPassword = runCatching { cbzCrypto.getDecryptedPasswordSql() }.getOrNull()
+            if (sqlPassword == null) {
+                // Keystore key lost: the encrypted database cannot be
+                // opened by anyone. Archive it aside (never delete), turn
+                // encryption off, and open the plain database instead of
+                // crash-looping on every launch.
+                val stamp = System.currentTimeMillis()
+                listOf("", "-wal", "-shm", "-journal").forEach { suffix ->
+                    val file = context.getDatabasePath(CbzCrypto.DATABASE_NAME + suffix)
+                    if (file.exists()) {
+                        file.renameTo(
+                            java.io.File(file.parentFile, file.name + ".keylost-" + stamp),
+                        )
+                    }
+                }
+                securityPreferences.sqlPassword.set("")
+                securityPreferences.encryptDatabase.set(false)
+            } else {
             return AndroidxSqliteDriver(
                 connectionFactory = busyTimeoutConnectionFactory(
                     SQLCipherDriver(
-                        cbzCrypto.getDecryptedPasswordSql(),
+                        sqlPassword,
                         null,
                         null,
                     ),
@@ -70,6 +95,7 @@ object DatabaseBindings {
                 onConfigure = onConfigure,
                 onOpen = onOpen,
             )
+            }
         }
         return AndroidxSqliteDriver(
             connectionFactory = busyTimeoutConnectionFactory(BundledSQLiteDriver()),
@@ -80,6 +106,79 @@ object DatabaseBindings {
             onOpen = onOpen,
         )
     }
+
+    private fun migrateDatabaseEncryption(
+        context: Context,
+        securityPreferences: SecurityPreferences,
+        cbzCrypto: CbzCrypto,
+    ) {
+        val encrypt = securityPreferences.encryptDatabase.get()
+        val plain = context.getDatabasePath("tachiyomi.db")
+        val encrypted = context.getDatabasePath(CbzCrypto.DATABASE_NAME)
+        val source = if (encrypt) plain else encrypted
+        val target = if (encrypt) encrypted else plain
+        if (!source.exists() || source.length() == 0L) return
+        // Steady state: the active file is the newest. Only migrate when
+        // the other side holds the newer (live) data.
+        if (target.exists() && target.length() > 0L &&
+            target.lastModified() >= source.lastModified()
+        ) {
+            return
+        }
+        System.loadLibrary("sqlcipher")
+        val password = runCatching { cbzCrypto.getDecryptedPasswordSql() }.getOrNull()
+        if (password == null) {
+            if (encrypt) securityPreferences.encryptDatabase.set(false)
+            return
+        }
+        val tmp = java.io.File(target.parentFile, target.name + ".migrating")
+        tmp.delete()
+        val passwordText = String(password, Charsets.UTF_8).replace("'", "''")
+        val tmpPath = tmp.absolutePath.replace("'", "''")
+        val ok = runCatching {
+            val driver = SQLCipherDriver(if (encrypt) null else password, null, null)
+            driver.open(source.absolutePath).use { connection ->
+                connection.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")
+                val key = if (encrypt) "'$passwordText'" else "''"
+                connection.execSQL("ATTACH DATABASE '$tmpPath' AS migrated KEY $key")
+                try {
+                    connection.prepare("SELECT sqlcipher_export('migrated')").use { statement ->
+                        statement.step()
+                    }
+                    connection.execSQL("PRAGMA migrated.user_version = " + readUserVersion(connection))
+                } finally {
+                    connection.execSQL("DETACH DATABASE migrated")
+                }
+            }
+            tmp.exists() && tmp.length() > 0L
+        }.getOrDefault(false)
+        if (!ok) {
+            tmp.delete()
+            securityPreferences.encryptDatabase.set(!encrypt)
+            return
+        }
+        val stamp = System.currentTimeMillis()
+        listOf("", "-wal", "-shm", "-journal").forEach { suffix ->
+            val oldTarget = java.io.File(target.parentFile, target.name + suffix)
+            if (oldTarget.exists()) {
+                oldTarget.renameTo(
+                    java.io.File(oldTarget.parentFile, oldTarget.name + ".pre-migration-" + stamp),
+                )
+            }
+            val oldSource = java.io.File(source.parentFile, source.name + suffix)
+            if (oldSource.exists()) {
+                oldSource.renameTo(
+                    java.io.File(oldSource.parentFile, oldSource.name + ".pre-migration-" + stamp),
+                )
+            }
+        }
+        tmp.renameTo(target)
+    }
+
+    private fun readUserVersion(connection: SQLiteConnection): Long =
+        connection.prepare("PRAGMA user_version").use { statement ->
+            if (statement.step()) statement.getLong(0) else 0L
+        }
 
     private fun busyTimeoutConnectionFactory(sqliteDriver: SQLiteDriver) = object : AndroidxSqliteConnectionFactory {
         override val driver: SQLiteDriver = sqliteDriver

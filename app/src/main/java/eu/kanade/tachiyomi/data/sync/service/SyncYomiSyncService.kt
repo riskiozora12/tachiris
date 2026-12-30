@@ -255,13 +255,10 @@ class SyncYomiSyncService(
             return try {
                 val backup = protoBuf.decodeFromByteArray(Backup.serializer(), byteArray)
                 return Pair(SyncData(backup = backup), newETag)
-            } catch (_: SerializationException) {
-                logcat(LogPriority.INFO) {
-                    "Bad content responsed from server"
-                }
-                // the body is invalid
-                // return default value so we can overwrite it
-                Pair(null, "")
+            } catch (e: SerializationException) {
+                // Unreadable remote data must never be treated as empty:
+                // that path pushes the local library over the server copy.
+                throw SyncYomiException("Remote sync data unreadable; not overwriting", cause = e)
             }
         } else {
             logcat(LogPriority.ERROR) { "SyncError: ${response.text()}" }

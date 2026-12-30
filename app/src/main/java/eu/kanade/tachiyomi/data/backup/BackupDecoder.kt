@@ -14,6 +14,8 @@ import okio.Buffer
 import okio.BufferedSource
 import okio.buffer
 import okio.gzip
+import okio.Source
+import okio.Timeout
 import okio.source
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
@@ -47,13 +49,15 @@ class BackupDecoder(
                     reader.skipEntry()
                     entryCount++
                 }
-                Metadata(
-                    entryCount,
-                    // A metadata field this build can't decode (e.g. a newer
-                    // preference value type) must not block restoring the
-                    // library entries themselves.
-                    runCatching { reader.readMetadata() }.getOrElse { Backup() },
-                )
+                var metadataError: String? = null
+                val metadata = runCatching { reader.readMetadata() }.getOrElse {
+                    // A metadata field this build can't decode must not
+                    // block restoring entries, but it must not be silent:
+                    // categories/preferences in it are being dropped.
+                    metadataError = it.message
+                    Backup()
+                }
+                Metadata(entryCount, metadata, metadataError)
             }
         }
     }
@@ -159,7 +163,7 @@ class BackupDecoder(
                 else -> source
             }
 
-            backupSource.use { buffered ->
+            backupSource.limiting(MAX_DECOMPRESSED_BYTES).buffer().use { buffered ->
                 val result = block(BackupReader(buffered, parser))
                 // SY -->
                 // Drain whatever is left so an encrypted backup's GCM
@@ -192,12 +196,14 @@ class BackupDecoder(
     data class Metadata(
         val entryCount: Int,
         val backup: Backup,
+        val metadataError: String? = null,
     )
 
     companion object {
         private val metadataCacheLock = Any()
 
         @Volatile private var cachedMetadata: CachedMetadata? = null
+        private const val MAX_DECOMPRESSED_BYTES = 512L * 1024 * 1024
         private const val MAGIC_JSON_SIGNATURE1 = 0x7b7d // `{}`
         private const val MAGIC_JSON_SIGNATURE2 = 0x7b22 // `{"`
         private const val MAGIC_JSON_SIGNATURE3 = 0x7b0a // `{\n`
@@ -251,3 +257,22 @@ private class MarkedInputStream(private val input: java.io.InputStream) : java.i
 
 private fun java.io.InputStream.marked(): MarkedInputStream = MarkedInputStream(this)
 // SY <--
+
+
+/** Fails once more than [limit] bytes have been read (gzip bomb guard). */
+private fun BufferedSource.limiting(limit: Long): Source {
+    val upstream = this
+    return object : Source {
+        private var total = 0L
+        override fun read(sink: Buffer, byteCount: Long): Long {
+            val read = upstream.read(sink, byteCount)
+            if (read > 0) {
+                total += read
+                if (total > limit) throw IOException("Backup too large")
+            }
+            return read
+        }
+        override fun timeout(): Timeout = upstream.timeout()
+        override fun close() = upstream.close()
+    }
+}

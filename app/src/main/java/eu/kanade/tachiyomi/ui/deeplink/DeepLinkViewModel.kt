@@ -29,6 +29,8 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
+import logcat.LogPriority
+import logcat.logcat
 
 @AssistedInject
 class DeepLinkViewModel(
@@ -73,7 +75,16 @@ class DeepLinkViewModel(
                     it is ResolvableSource &&
                         runCatching { it.isResolvable(query) }.getOrDefault(false)
                 }
-            val resource = (source as? ResolvableSource)?.let { runCatching { it.resolve(query) }.getOrNull() }
+            val resource = (source as? ResolvableSource)?.let {
+                try {
+                    it.resolve(query)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Deep link resolve failed" }
+                    null
+                }
+            }
             if (source == null || resource !is ResolvableSource.Resource.Manga) {
                 state.update { State.NoResults }
                 return@launch

@@ -84,7 +84,10 @@ object DownloadValidation {
         return when (fileName.substringAfterLast('.', "").lowercase()) {
             "jpg", "jpeg" ->
                 head.size >= 2 && head[0] == 0xFF.toByte() && head[1] == 0xD8.toByte() &&
-                    tail.size >= 2 && tail[tail.size - 2] == 0xFF.toByte() && tail[tail.size - 1] == 0xD9.toByte()
+                    // Some encoders append trailing bytes after EOI.
+                    (0 until tail.size - 1).any {
+                        tail[it] == 0xFF.toByte() && tail[it + 1] == 0xD9.toByte()
+                    }
             "png" ->
                 head.size >= 8 &&
                     head.copyOfRange(0, 8).contentEquals(

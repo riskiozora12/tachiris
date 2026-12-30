@@ -40,47 +40,27 @@ internal class ArchivePageLoader(
                 error("Incorrect archive password")
             }
         }
-        if (readerPreferences.archiveReaderMode.get() == ReaderPreferences.ArchiveReaderMode.CACHE_TO_DISK) {
-            tmpDir.mkdirs()
-            reader.useEntries { entries ->
-                entries
-                    .filter {
-                        it.isFile && !it.name.substringAfterLast('/').startsWith(".") &&
-                            !it.name.startsWith("__MACOSX/") &&
-                            ImageUtil.isImage(it.name) { reader.getInputStream(it.name)!! }
-                    }
-                    .sortedWith { f1, f2 -> f1.name.compareToCaseInsensitiveNaturalOrder(f2.name) }
-                    .forEachIndexed { index, entry ->
-                        // RC18-11: index prefix keeps full-path order after flattening.
-                        File(tmpDir, "%06d_%s".format(index, entry.name.substringAfterLast("/")))
-                            .also { it.createNewFile() }
-                            .outputStream()
-                            .use { output ->
-                                reader.getInputStream(entry.name)?.use { input ->
-                                    input.copyTo(output)
-                                }
-                            }
-                    }
-            }
-        }
     }
 
     override var isLocal: Boolean = true
 
     override suspend fun getPages(): List<ReaderPage> = reader.useEntries { entries ->
         entries
-            .filter { it.isFile && ImageUtil.isImage(it.name) { reader.getInputStream(it.name)!! } }
+            .filter {
+                it.isFile && !it.name.substringAfterLast('/').startsWith(".") &&
+                    !it.name.startsWith("__MACOSX/") &&
+                    ImageUtil.isImage(it.name) { reader.getInputStream(it.name)!! }
+            }
             .sortedWith { f1, f2 -> f1.name.compareToCaseInsensitiveNaturalOrder(f2.name) }
             .mapIndexed { i, entry ->
                 val entryName = entry.name
-                var cachedBytes: ByteArray? = null
                 ReaderPage(i).apply {
                     stream = {
                         when (mode) {
                             ReaderPreferences.ArchiveReaderMode.CACHE_TO_DISK -> {
                                 val file = synchronized(mutex) {
                                     tmpDir.mkdirs()
-                                    File(tmpDir, entryName.substringAfterLast("/")).also { out ->
+                                    File(tmpDir, "%06d_%s".format(i, entryName.substringAfterLast("/"))).also { out ->
                                         if (!out.exists()) {
                                             val tmp = File(tmpDir, out.name + ".tmp")
                                             tmp.outputStream().use { output ->
@@ -97,14 +77,10 @@ internal class ArchivePageLoader(
                                 }
                                 file.inputStream()
                             }
-                            ReaderPreferences.ArchiveReaderMode.LOAD_INTO_MEMORY -> {
-                                val bytes = synchronized(mutex) {
-                                    cachedBytes ?: reader.getInputStream(entryName)!!.buffered().use {
-                                        it.readBytes()
-                                    }.also { cachedBytes = it }
-                                }
-                                bytes.copyOf().inputStream()
-                            }
+                            // mmap-backed stream is cheap; retaining a full
+                            // ByteArray per page (plus a copy per open) is not.
+                            ReaderPreferences.ArchiveReaderMode.LOAD_INTO_MEMORY ->
+                                reader.getInputStream(entryName)!!
                             else -> reader.getInputStream(entryName)!!
                         }
                     }

@@ -101,7 +101,7 @@ private fun capabilitiesOf(body: String?): ServerCapabilities {
     )
 }
 
-internal class SyncYomiException(message: String?, val code: Int? = null) : Exception(message)
+internal class SyncYomiException(message: String?, val code: Int? = null, cause: Throwable? = null) : Exception(message, cause)
 
 internal class MergeRequest(
     val backup: Backup,

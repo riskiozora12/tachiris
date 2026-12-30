@@ -1,4 +1,6 @@
 name: CI
+permissions:
+  contents: read
 on:
   pull_request:
   push:
@@ -12,6 +14,7 @@ jobs:
   build:
     name: Build app
     runs-on: ubuntu-latest
+    timeout-minutes: 90
 
     steps:
       - name: Clone repo
@@ -23,6 +26,23 @@ jobs:
           java-version: 25
           distribution: temurin
 
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platforms;android-37.2
+            build-tools;37.0.0
+            platform-tools
+            ndk;28.0.13004108
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: aarch64-linux-android,armv7-linux-androideabi }
+      - name: Rust tests + build .so
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.0.13004108
+        run: |
+          cargo test --manifest-path rust/tachiris/Cargo.toml
+          cargo test --manifest-path rust/metadatautil/Cargo.toml
+          sh rust/build.sh
+          ls -l app/src/main/jniLibs/arm64-v8a/ app/src/main/jniLibs/armeabi-v7a/
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v5
 

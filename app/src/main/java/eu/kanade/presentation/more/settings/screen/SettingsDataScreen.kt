@@ -149,21 +149,26 @@ data object SettingsDataScreen : SearchableSettings {
                 // revoked after the app is closed or the device is restarted.
                 // This also holds for some Samsung devices. Thus, we simply execute inside of a try-catch block and
                 // ignore the exception if it is thrown.
-                // Release the previous folder's grant so grants don't pile up.
-                runCatching {
-                    val old = storageDirPref.get()
-                    if (old.isNotEmpty() && storageTreeUriString(old) != uri.toString()) {
-                        context.contentResolver.releasePersistableUriPermission(
-                            storageTreeUriString(old).toUri(),
-                            flags,
-                        )
-                    }
-                }
+                // Take the new grant first; releasing the old one before
+                // that succeeds can leave no usable folder at all.
+                var grantTaken = false
                 try {
                     context.contentResolver.takePersistableUriPermission(uri, flags)
+                    grantTaken = true
                 } catch (e: SecurityException) {
                     logcat(LogPriority.ERROR, e)
                     context.toast(MR.strings.file_picker_uri_permission_unsupported)
+                }
+                if (grantTaken) {
+                    runCatching {
+                        val old = storageDirPref.get()
+                        if (old.isNotEmpty() && storageTreeUriString(old) != uri.toString()) {
+                            context.contentResolver.releasePersistableUriPermission(
+                                storageTreeUriString(old).toUri(),
+                                flags,
+                            )
+                        }
+                    }
                 }
 
                 // Store the picker tree uri as-is: UniFile rewrites it to a
@@ -588,6 +593,12 @@ data object SettingsDataScreen : SearchableSettings {
     // SY -->
     @Composable
     private fun getSyncPreferences(syncPreferences: SyncPreferences, syncService: Int): List<Preference> {
+        val context = LocalContext.current
+        // Without client_secrets.json Drive can never work in this build;
+        // offering it only traps the user in failing syncs. Keep the entry
+        // visible only when already selected, so they can switch away.
+        val driveAvailable = context.appGraph.googleDriveService.isAvailable
+        val driveSelected = syncService == SyncManager.SyncService.GOOGLE_DRIVE.value
         return listOf(
             Preference.PreferenceGroup(
                 title = stringResource(SYMR.strings.pref_sync_service_category),
@@ -595,11 +606,16 @@ data object SettingsDataScreen : SearchableSettings {
                     Preference.PreferenceItem.ListPreference(
                         preference = syncPreferences.syncService,
                         title = stringResource(SYMR.strings.pref_sync_service),
-                        entries = mapOf(
-                            SyncManager.SyncService.NONE.value to stringResource(MR.strings.off),
-                            SyncManager.SyncService.SYNCYOMI.value to stringResource(SYMR.strings.syncyomi),
-                            SyncManager.SyncService.GOOGLE_DRIVE.value to stringResource(SYMR.strings.google_drive),
-                        ),
+                        entries = buildMap {
+                            put(SyncManager.SyncService.NONE.value, stringResource(MR.strings.off))
+                            put(SyncManager.SyncService.SYNCYOMI.value, stringResource(SYMR.strings.syncyomi))
+                            if (driveAvailable || driveSelected) {
+                                put(
+                                    SyncManager.SyncService.GOOGLE_DRIVE.value,
+                                    stringResource(SYMR.strings.google_drive),
+                                )
+                            }
+                        },
                         onValueChanged = { true },
                     ),
                 ),

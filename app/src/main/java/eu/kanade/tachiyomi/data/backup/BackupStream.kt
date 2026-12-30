@@ -81,6 +81,7 @@ class BackupReader(
                 WIRE_TYPE_FIXED32 -> metadata.write(source, 4)
                 else -> throw IOException("Unsupported wire type $wireType")
             }
+            if (metadata.size > MAX_FIELD_BYTES) throw IOException("Backup metadata too large")
         }
         return false
     }
@@ -134,7 +135,9 @@ private fun BufferedSource.readVarint(): Long {
 
 private fun BufferedSource.readLength(): Long {
     val length = readVarint()
-    if (length !in 0..Int.MAX_VALUE) throw IOException("Invalid length $length")
+    // A single entry/metadata field is never legitimately this large;
+    // without a cap a crafted file forces a multi-GB allocation (OOM).
+    if (length !in 0..MAX_FIELD_BYTES) throw IOException("Invalid length $length")
     return length
 }
 
@@ -156,3 +159,5 @@ private const val WIRE_TYPE_FIXED32 = 5
 private const val ENTRY_TAG = 1L shl 3 or WIRE_TYPE_LENGTH_DELIMITED.toLong()
 
 private const val NO_ENTRY = -1L
+
+private const val MAX_FIELD_BYTES = 64L * 1024 * 1024

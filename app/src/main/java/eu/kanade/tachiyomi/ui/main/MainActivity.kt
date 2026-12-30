@@ -743,7 +743,8 @@ class MainActivity : BaseActivity() {
                 if (
                     update != null &&
                     update.version != preferences.skippedAppUpdate.get() &&
-                    navigator.routes.none { it is NewUpdateRoute }
+                    navigator.routes.none { it is NewUpdateRoute } &&
+                    navigator.routes.lastOrNull() is HomeRoute
                 ) {
                     navigator.push(
                         NewUpdateRoute(

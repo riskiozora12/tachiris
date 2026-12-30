@@ -460,7 +460,15 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                 mangaInSource.forEach { libraryManga ->
                                     // Circuit breaker: a dead source must not burn
                                     // the whole run manga by manga.
-                                    if (consecutiveFailures >= 5) return@forEach
+                                    if (consecutiveFailures >= 5) {
+                                        // Recorded, not silent: the error file
+                                        // and count must cover skipped manga.
+                                        failedUpdates.add(
+                                            libraryManga.manga to
+                                                "Skipped: source failed 5 times in a row",
+                                        )
+                                        return@forEach
+                                    }
                                     val manga = libraryManga.manga
                                     ensureActive()
 
@@ -496,6 +504,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                                 // Convert to the manga that contains new chapters
                                                 newUpdates.add(manga to newChapters.toTypedArray())
                                             }
+                                        } catch (e: CancellationException) {
+                                            throw e
                                         } catch (e: Throwable) {
                                             val errorMessage = when (e) {
                                                 is NoChaptersException -> context.stringResource(

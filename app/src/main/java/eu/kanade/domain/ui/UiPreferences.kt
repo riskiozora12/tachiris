@@ -71,13 +71,6 @@ class UiPreferences(
 
     val showNavHistory: Preference<Boolean> = preferenceStore.getBoolean("pref_show_history_button", true)
 
-    /** Downloaded theme (see CustomThemeStore). Off or empty id = the untouched default UI. */
-    val customThemeEnabled: Preference<Boolean> = preferenceStore.getBoolean("custom_theme_enabled", false)
-
-    val customThemeId: Preference<String> = preferenceStore.getString("custom_theme_id", "")
-
-    /** Raw JSON of the applied theme, so applying is instant and offline. */
-    val customThemeJson: Preference<String> = preferenceStore.getString("custom_theme_json", "")
 
     /** Custom photo wallpaper, independent from the theme toggle. */
     val wallpaperPhotoEnabled: Preference<Boolean> = preferenceStore.getBoolean("wallpaper_photo_enabled", false)

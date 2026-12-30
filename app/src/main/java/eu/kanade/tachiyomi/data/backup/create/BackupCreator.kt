@@ -85,6 +85,7 @@ class BackupCreator(
         // SY <--
     ): String {
         var file: UniFile? = null
+        var manualInitialLength = -1L
         var installed = false
         var tempFile: File? = null
         // SY -->
@@ -102,6 +103,7 @@ class BackupCreator(
                 if (file == null || !file.isFile) {
                     throw IllegalStateException(context.stringResource(MR.strings.create_backup_file_error))
                 }
+                manualInitialLength = file.length()
             }
 
             val nonFavoriteManga = if (options.readEntries) mangaRepository.getReadMangaNotInLibrary() else emptyList()
@@ -187,6 +189,7 @@ class BackupCreator(
                 if (file == null || !file.isFile) {
                     throw IllegalStateException(context.stringResource(MR.strings.create_backup_file_error))
                 }
+                manualInitialLength = file.length()
             }
             writeValidatedBackup(outputFile, file!!)
             installed = true
@@ -194,7 +197,10 @@ class BackupCreator(
             if (isAutoBackup) {
                 // BK18-05: prune/timestamp failure must not delete the new backup.
                 runCatching {
-                    val backupFiles = dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }.orEmpty()
+                    val allBackupFiles = dir?.listFiles { _, filename -> FILENAME_REGEX.matches(filename) }.orEmpty()
+                    // Empty leftovers must not take a retention slot.
+                    allBackupFiles.filter { it.length() == 0L }.forEach { it.delete() }
+                    val backupFiles = allBackupFiles.filter { it.length() > 0L }
                     val protectedNames = setOfNotNull(pruneProtectedUri?.let { protectedBackupName(it) })
                     val toPrune = autoBackupFilesToPrune(backupFiles.mapNotNull { it.name }, protectedNames).toSet()
                     backupFiles
@@ -213,7 +219,10 @@ class BackupCreator(
             logcat(LogPriority.ERROR, e)
             // Only an auto-backup file was newly created by us; a manual backup
             // destination is the user's existing file and must survive failures.
-            if (isAutoBackup && !installed) file?.delete()
+            // A manual document the picker just created empty is ours to remove.
+            if (!installed && (isAutoBackup || (manualInitialLength == 0L && file?.length() == 0L))) {
+                file?.delete()
+            }
             throw e
         } finally {
             tempFile?.delete()
@@ -232,6 +241,19 @@ class BackupCreator(
      * so the old content is copied aside first and restored if the write
      * fails partway.
      */
+    /** Opens [file] truncated: SAF needs explicit "wt", the cast-and-truncate trick silently no-ops. */
+    private fun openTruncating(file: UniFile): java.io.OutputStream {
+        val uri = file.uri
+        return if (uri.scheme == "content") {
+            context.contentResolver.openOutputStream(uri, "wt")
+                ?: throw IllegalStateException("Cannot open backup destination")
+        } else {
+            file.openOutputStream().also {
+                (it as? FileOutputStream)?.channel?.truncate(0)
+            }
+        }
+    }
+
     private fun writeValidatedBackup(tmp: File, file: UniFile) {
         val uri = file.uri
         if (uri.scheme == "file" && uri.path != null) {
@@ -267,11 +289,7 @@ class BackupCreator(
                 }
             }
             try {
-                file.openOutputStream()
-                    .also {
-                        // Force overwrite old file
-                        (it as? FileOutputStream)?.channel?.truncate(0)
-                    }
+                openTruncating(file)
                     .use { output ->
                         tmp.inputStream().use { input -> input.copyTo(output) }
                     }
@@ -284,8 +302,7 @@ class BackupCreator(
                 val previousCopy = oldCopy
                 if (previousCopy != null) {
                     runCatching {
-                        file.openOutputStream()
-                            .also { (it as? FileOutputStream)?.channel?.truncate(0) }
+                        openTruncating(file)
                             .use { output ->
                                 previousCopy.inputStream().use { input -> input.copyTo(output) }
                             }

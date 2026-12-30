@@ -94,7 +94,8 @@ private suspend fun Call.await(callStack: Array<StackTraceElement>): Response {
         this.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 if (continuation.isCancelled) return
-                val exception = IOException(e.message, e).apply { stackTrace = callStack }
+                // Keep the concrete type (UnknownHost, timeout) for callers.
+                val exception = e.apply { stackTrace = callStack }
                 continuation.resumeWithException(exception)
             }
 

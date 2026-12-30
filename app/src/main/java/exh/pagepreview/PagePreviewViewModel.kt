@@ -62,7 +62,10 @@ class PagePreviewViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            val manga = getManga.await(mangaId)!!
+            val manga = getManga.await(mangaId) ?: run {
+                state.update { PagePreviewState.Error(Exception("Manga not found")) }
+                return@launch
+            }
             val chapters = if (manga.source == MERGED_SOURCE_ID) {
                 getMergedChaptersByMangaId.await(mangaId)
             } else {
@@ -105,9 +108,16 @@ class PagePreviewViewModel(
                                 )
                             }
                         }
-                        GetPagePreviews.Result.Unused -> Unit
+                        GetPagePreviews.Result.Unused -> state.update {
+                            PagePreviewState.Error(Exception("Page previews not supported"))
+                        }
                     }
                 }
+                .catch { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    state.update { PagePreviewState.Error(e) }
+                }
+                .collect()
         }
     }
 

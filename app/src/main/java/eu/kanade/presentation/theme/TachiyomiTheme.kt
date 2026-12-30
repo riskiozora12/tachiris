@@ -29,7 +29,6 @@ import eu.kanade.presentation.theme.colorscheme.TidalWaveColorScheme
 import eu.kanade.presentation.theme.colorscheme.TokyoNightColorScheme
 import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
-import eu.kanade.presentation.theme.custom.CustomTheme
 import eu.kanade.presentation.theme.custom.CustomWallpaperBackground
 import eu.kanade.presentation.theme.custom.LocalThemeLayout
 import eu.kanade.presentation.theme.custom.ThemeLayoutSpec
@@ -60,11 +59,7 @@ fun TachiyomiTheme(
         )
         return
     }
-    // A downloaded theme only overrides the real app (appTheme == null);
-    // built-in theme previews keep showing the built-in palette untouched.
-    // Observed live, so toggling a theme applies without an activity recreate.
-    // Downloaded 300-theme gallery removed; wallpaper photo stays.
-    val customTheme: CustomTheme? = null
+    // Downloaded-theme gallery removed; wallpaper photo stays.
     val wallpaperPhotoEnabled by uiPreferences.wallpaperPhotoEnabled.collectAsState()
     val wallpaperPhotoVersion by uiPreferences.wallpaperPhotoVersion.collectAsState()
     val wallpaperPhotoOpacity by uiPreferences.wallpaperPhotoOpacity.collectAsState()
@@ -76,13 +71,12 @@ fun TachiyomiTheme(
         eu.kanade.presentation.theme.custom.CustomWallpaperPhoto.file(context).exists()
     }
     val wallpaperVisible = showWallpaper && appTheme == null &&
-        (customTheme != null || (wallpaperPhotoEnabled && hasWallpaperPhoto))
+        wallpaperPhotoEnabled && hasWallpaperPhoto
     // SY <--
     BaseTachiyomiTheme(
         appTheme = appTheme ?: uiPreferences.appTheme.get(),
         isAmoled = amoled ?: uiPreferences.themeDarkAmoled.get(),
         // SY -->
-        customTheme = customTheme,
         wallpaper = wallpaperVisible,
         // SY <--
         content = {
@@ -90,12 +84,11 @@ fun TachiyomiTheme(
             // Per-theme layout family; Default (no downloaded theme)
             // reproduces the exact previous arrangement.
             CompositionLocalProvider(
-                LocalThemeLayout provides (customTheme?.layoutSpec() ?: ThemeLayoutSpec.Default),
+                LocalThemeLayout provides ThemeLayoutSpec.Default,
             ) {
                 if (wallpaperVisible) {
                     Box(Modifier.fillMaxSize()) {
                         CustomWallpaperBackground(
-                            theme = customTheme,
                             photoEnabled = wallpaperPhotoEnabled,
                             photoVersion = wallpaperPhotoVersion,
                             photoOpacity = wallpaperPhotoOpacity,
@@ -126,16 +119,15 @@ private fun BaseTachiyomiTheme(
     appTheme: AppTheme,
     isAmoled: Boolean,
     // SY -->
-    customTheme: CustomTheme? = null,
     wallpaper: Boolean = false,
     // SY <--
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val isDark = isSystemInDarkTheme()
-    val colorScheme = remember(appTheme, isDark, isAmoled, customTheme, wallpaper) {
+    val colorScheme = remember(appTheme, isDark, isAmoled, wallpaper) {
         // SY -->
-        val scheme = customTheme?.colorScheme() ?: getThemeColorScheme(
+        val scheme = getThemeColorScheme(
             context = context,
             appTheme = appTheme,
             isDark = isDark,
@@ -161,25 +153,10 @@ private fun BaseTachiyomiTheme(
         }
         // SY <--
     }
-    // SY -->
-    // Shapes/typography are only passed for a downloaded theme, so the
-    // default keeps the exact expressive shapes/typography it had before.
-    if (customTheme != null) {
-        MaterialExpressiveTheme(
-            colorScheme = colorScheme,
-            shapes = customTheme.shapes(),
-            typography = customTheme.typography(),
-            content = content,
-        )
-    } else {
-        // SY <--
-        MaterialExpressiveTheme(
-            colorScheme = colorScheme,
-            content = content,
-        )
-        // SY -->
-    }
-    // SY <--
+    MaterialExpressiveTheme(
+        colorScheme = colorScheme,
+        content = content,
+    )
 }
 
 private fun getThemeColorScheme(

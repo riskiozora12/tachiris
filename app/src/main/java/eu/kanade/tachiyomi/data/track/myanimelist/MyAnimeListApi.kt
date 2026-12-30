@@ -31,6 +31,8 @@ import okhttp3.RequestBody
 import java.text.SimpleDateFormat
 import java.util.Locale
 import tachiyomi.domain.track.model.Track as DomainTrack
+import eu.kanade.tachiyomi.data.track.OAuthPendingFlowStore
+import eu.kanade.tachiyomi.data.track.OAuthPendingFlows
 
 class MyAnimeListApi(
     private val trackerId: Long,
@@ -333,11 +335,15 @@ class MyAnimeListApi(
         private var codeVerifier: String = ""
         private val codeVerifiers = ArrayDeque<String>()
 
-        fun authUrl(): Uri = "$BASE_OAUTH_URL/authorize".toUri().buildUpon()
+        fun authUrl(): Uri {
+            val pending = OAuthPendingFlowStore.flows.begin(OAuthPendingFlows.MYANIMELIST, pkce = false)
+            return "$BASE_OAUTH_URL/authorize".toUri().buildUpon()
             .appendQueryParameter("client_id", CLIENT_ID)
+            .appendQueryParameter("state", pending.state)
             .appendQueryParameter("code_challenge", getPkceChallengeCode())
             .appendQueryParameter("response_type", "code")
             .build()
+        }
 
         fun mangaUrl(id: Long): Uri = "$BASE_API_URL/manga".toUri().buildUpon()
             .appendPath(id.toString())

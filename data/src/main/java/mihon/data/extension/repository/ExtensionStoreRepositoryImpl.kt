@@ -120,6 +120,8 @@ class ExtensionStoreRepositoryImpl(
                     upsert(store)
                 }
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
         }

@@ -85,6 +85,32 @@ object DiskUtil {
     }
 
     /**
+     * SAF (content://) folders have no filesystem path for StatFs; resolve
+     * the storage volume from the tree document id instead. -1 = unknown.
+     */
+    fun getAvailableStorageSpace(context: Context, f: UniFile): Long {
+        val uri = f.uri
+        if (uri.scheme != "content") return getAvailableStorageSpace(f)
+        return try {
+            val storageManager = context.getSystemService(android.os.storage.StorageManager::class.java)
+            val documentId = try {
+                android.provider.DocumentsContract.getTreeDocumentId(uri)
+            } catch (_: Exception) {
+                android.provider.DocumentsContract.getDocumentId(uri)
+            }
+            val volumeId = documentId.substringBefore(':')
+            val volume = storageManager.storageVolumes.firstOrNull {
+                if (volumeId == "primary") it.isPrimary else it.uuid == volumeId
+            } ?: return -1L
+            val directory = volume.directory ?: return -1L
+            val stat = StatFs(directory.absolutePath)
+            stat.availableBlocksLong * stat.blockSizeLong
+        } catch (_: Exception) {
+            -1L
+        }
+    }
+
+    /**
      * Don't display downloaded chapters in gallery apps creating `.nomedia`.
      */
     fun createNoMediaFile(dir: UniFile?, context: Context?) {

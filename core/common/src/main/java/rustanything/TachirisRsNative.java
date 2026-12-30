@@ -66,7 +66,7 @@ public final class TachirisRsNative {
     );
 
     /** Plans strip slicing over a decoded frame's direct buffer; 0 on failure. */
-    public static native long n_beginStrips(ByteBuffer frame, int w, int h, int stripWidth, String[] slot);
+    public static native long n_beginStrips(ByteBuffer frame, int w, int h, int stripWidth, int stripBytes, String[] slot);
 
     /** {@code int[] {count, stripWidth, height of each strip}} of a session. */
     public static native int[] n_stripInfo(long handle);

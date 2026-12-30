@@ -56,15 +56,20 @@ class CbzCrypto(private val securityPreferences: SecurityPreferences) {
         return Cipher.getInstance(CryptoSettings).apply {
             init(
                 Cipher.DECRYPT_MODE,
-                getKey(alias),
+                // Never mint a fresh key on the decrypt path: it silently
+                // replaces the lost alias and makes the stored password
+                // undecryptable forever with a misleading padding error.
+                getKey(alias, create = false),
                 IvParameterSpec(iv),
             )
         }
     }
 
-    private fun getKey(alias: String): SecretKey {
+    private fun getKey(alias: String, create: Boolean = true): SecretKey {
         val loadedKey = keyStore.getEntry(alias, null) as? KeyStore.SecretKeyEntry
-        return loadedKey?.secretKey ?: generateKey(alias)
+        if (loadedKey != null) return loadedKey.secretKey
+        if (!create) throw IllegalStateException("Encryption key $alias is missing from the keystore")
+        return generateKey(alias)
     }
 
     private fun generateKey(alias: String): SecretKey {

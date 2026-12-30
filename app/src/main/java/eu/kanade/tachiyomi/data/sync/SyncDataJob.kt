@@ -172,8 +172,13 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
         // SY <--
         private const val BACKOFF_DELAY_MINUTES = 1L
 
-        private fun <B : WorkRequest.Builder<B, *>> B.retryWhenConnected(): B =
-            setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
+        private fun <B : WorkRequest.Builder<B, *>> B.retryWhenConnected(batteryNotLow: Boolean = false): B =
+            setConstraints(
+                Constraints(
+                    requiredNetworkType = NetworkType.CONNECTED,
+                    requiresBatteryNotLow = batteryNotLow,
+                ),
+            )
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_DELAY_MINUTES, TimeUnit.MINUTES)
 
         internal fun oneTimeRequest(manual: Boolean): OneTimeWorkRequest =
@@ -191,7 +196,7 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
             val syncPreferences = context.appGraph.syncPreferences
             val interval = prefInterval ?: syncPreferences.syncInterval.get()
             val lastSchedule = PeriodicScheduleGuard.signaturePref(context.appGraph.preferenceStore, TAG_AUTO)
-            val signature = if (interval > 0) "${interval}m|10m|connected" else ""
+            val signature = if (interval > 0) "${interval}m|10m|connected|batteryNotLow" else ""
             if (!PeriodicScheduleGuard.shouldEnqueue(lastSchedule, signature, force)) return
 
             if (interval > 0 && syncPreferences.isSyncEnabled()) {
@@ -201,7 +206,7 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
                     10,
                     TimeUnit.MINUTES,
                 )
-                    .retryWhenConnected()
+                    .retryWhenConnected(batteryNotLow = true)
                     .addTag(TAG_JOB)
                     .addTag(TAG_AUTO)
                     .build()

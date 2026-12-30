@@ -134,7 +134,11 @@ class BackupCreateWorker(private val context: Context, workerParams: WorkerParam
     }
 
     private fun getAutomaticBackupLocation(): Uri? {
+        // No picked folder (or its grant was revoked) must not silently
+        // kill auto-backup: fall back to app-specific storage, where
+        // latestAutomaticBackupUri already looks.
         return storageManager.getAutomaticBackupsDirectory()?.uri
+            ?: BackupCreator.fallbackAutomaticBackupsDir(context)
     }
 
     companion object {

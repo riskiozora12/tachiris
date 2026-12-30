@@ -65,10 +65,11 @@ struct StripsPlan {
 }
 
 impl StripsPlan {
-    fn new(w: usize, h: usize, strip_width: usize) -> StripsPlan {
+    fn new(w: usize, h: usize, strip_width: usize, strip_bytes: usize) -> StripsPlan {
+        let strip_bytes = strip_bytes.clamp(256 * 1024, STRIP_BYTES);
         debug_assert!(w > 0 && h > 0 && strip_width > 0);
         if strip_width >= w {
-            let rows_per_strip = (STRIP_BYTES / (w.saturating_mul(4))).max(1);
+            let rows_per_strip = (strip_bytes / (w.saturating_mul(4))).max(1);
             let mut specs = Vec::new();
             let _ = specs.try_reserve_exact(h / rows_per_strip + 1);
             let mut top = 0;
@@ -88,7 +89,7 @@ impl StripsPlan {
             };
         }
         let scale = strip_width as f32 / w as f32;
-        let strip_rows = (STRIP_BYTES / (strip_width.saturating_mul(4))).max(1);
+        let strip_rows = (strip_bytes / (strip_width.saturating_mul(4))).max(1);
         let band_rows = ((strip_rows as f32 / scale) as i64).clamp(1, h as i64) as usize;
         let mut specs = Vec::new();
         let _ = specs.try_reserve_exact(h / band_rows + 1);
@@ -136,11 +137,11 @@ pub struct StripSession {
 
 impl StripSession {
     /// SAFETY: see the type's safety contract.
-    pub unsafe fn new(frame_ptr: *const u8, w: usize, h: usize, strip_width: usize) -> Result<Self, String> {
+    pub unsafe fn new(frame_ptr: *const u8, w: usize, h: usize, strip_width: usize, strip_bytes: usize) -> Result<Self, String> {
         if w == 0 || h == 0 || strip_width == 0 || w.checked_mul(h).and_then(|px| px.checked_mul(4)).is_none() {
             return Err(format!("bad strip session: {w}x{h} to width {strip_width}"));
         }
-        let plan = StripsPlan::new(w, h, strip_width);
+        let plan = StripsPlan::new(w, h, strip_width, strip_bytes);
         Ok(StripSession {
             frame_ptr: FramePtr(frame_ptr),
             w,
@@ -169,10 +170,11 @@ impl StripSession {
     /// SAFETY: see the type's safety contract.
     pub unsafe fn next_strip(&mut self) -> Option<Vec<u32>> {
         let spec = *self.plan.specs.get(self.next)?;
-        self.next += 1;
         // SAFETY: this strip's rows are within the frame's open lifetime.
         let view = unsafe { self.view() };
-        spec_pixels(&view, spec, self.plan.strip_width, self.plan.scale)
+        let pixels = spec_pixels(&view, spec, self.plan.strip_width, self.plan.scale)?;
+        self.next += 1;
+        Some(pixels)
     }
 
     /// Ends the session: the pointer is not needed anymore.
@@ -201,7 +203,7 @@ pub fn slice_strips(frame: &FrameView, strip_width: usize) -> Vec<Strip> {
     if frame.w == 0 || frame.h == 0 || strip_width == 0 {
         return Vec::new();
     }
-    let plan = StripsPlan::new(frame.w, frame.h, strip_width);
+    let plan = StripsPlan::new(frame.w, frame.h, strip_width, STRIP_BYTES);
     let mut strips = Vec::new();
     if strips.try_reserve_exact(plan.specs.len()).is_err() {
         return Vec::new();
@@ -396,7 +398,7 @@ mod tests {
         let f = frame(200, 400);
         let strips = slice_strips(&f.view(), 100);
         // SAFETY: `f.px` is valid for the whole test.
-        let mut session = unsafe { StripSession::new(f.px.as_ptr(), 200, 400, 100).unwrap() };
+        let mut session = unsafe { StripSession::new(f.px.as_ptr(), 200, 400, 100, STRIP_BYTES).unwrap() };
         assert_eq!(session.strip_count(), strips.len());
         assert_eq!(session.strip_width(), 100);
         assert_eq!(session.heights(), strips.iter().map(|s| s.height).collect::<Vec<_>>());
@@ -440,7 +442,7 @@ mod tests {
     #[test]
     fn session_rejects_bad_geometry() {
         // SAFETY: never dereferenced (rejected on w == 0).
-        let session = unsafe { StripSession::new(std::ptr::null(), 0, 400, 100) };
+        let session = unsafe { StripSession::new(std::ptr::null(), 0, 400, 100, STRIP_BYTES) };
         assert!(session.is_err());
     }
 }

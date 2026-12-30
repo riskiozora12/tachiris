@@ -181,7 +181,24 @@ fun interceptSubresourceWithHeaders(
             return null
         }
         val stream = if (code >= 400) conn.errorStream else conn.inputStream
-        val bytes = stream?.readBytes() ?: ByteArray(0)
+        // Bounded read: an unbounded subresource body OOMs the process.
+        // Over the cap, let WebView load it itself without custom headers.
+        val bytes = stream?.use { input ->
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                total += read
+                if (total > 32L * 1024 * 1024) {
+                    conn.disconnect()
+                    return null
+                }
+                out.write(buffer, 0, read)
+            }
+            out.toByteArray()
+        } ?: ByteArray(0)
         val contentType = conn.contentType ?: "application/octet-stream"
         val mime = contentType.substringBefore(';').trim().ifEmpty { "application/octet-stream" }
         val charset = contentType.substringAfter("charset=", "").substringBefore(';').trim().ifEmpty { null }

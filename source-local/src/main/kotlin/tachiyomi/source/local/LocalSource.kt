@@ -233,6 +233,7 @@ class LocalSource(
             // Don't leave plaintext metadata beside the encrypted copy
             if (encrypted) existingFile?.delete()
         }
+        comicInfoArchiveReader?.close()
     }
     // SY <--
 
@@ -287,8 +288,10 @@ class LocalSource(
                 comicInfoArchiveFile != null -> {
                     noXmlFile?.delete()
 
-                    comicInfoArchiveFile.archiveReader(context, cbzCrypto::getDecryptedPasswordCbz).getInputStream(COMIC_INFO_FILE)
-                        ?.let { setMangaDetailsFromComicInfoFile(it, manga) }
+                    comicInfoArchiveFile.archiveReader(context, cbzCrypto::getDecryptedPasswordCbz).use { reader ->
+                        reader.getInputStream(COMIC_INFO_FILE)
+                            ?.let { setMangaDetailsFromComicInfoFile(it, manga) }
+                    }
                 }
                 // SY <--
                 // Top level ComicInfo.xml
@@ -333,8 +336,10 @@ class LocalSource(
                     if (copiedFile != null && copiedFile.name != COMIC_INFO_ARCHIVE) {
                         setMangaDetailsFromComicInfoFile(copiedFile.openInputStream(), manga)
                     } else if (copiedFile != null && copiedFile.name == COMIC_INFO_ARCHIVE) {
-                        copiedFile.archiveReader(context, cbzCrypto::getDecryptedPasswordCbz).getInputStream(COMIC_INFO_FILE)
-                            ?.let { setMangaDetailsFromComicInfoFile(it, manga) }
+                        copiedFile.archiveReader(context, cbzCrypto::getDecryptedPasswordCbz).use { reader ->
+                            reader.getInputStream(COMIC_INFO_FILE)
+                                ?.let { setMangaDetailsFromComicInfoFile(it, manga) }
+                        }
                     } // SY <--
                     else {
                         // Avoid re-scanning

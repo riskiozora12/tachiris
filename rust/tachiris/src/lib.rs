@@ -315,7 +315,7 @@ pub extern "system" fn Java_rustanything_TachirisRsNative_n_1mergeFrames<'local>
     }
 }
 
-/// `TachirisRsNative.n_beginStrips(Object frame, int w, int h, int stripWidth, String[] slot)`
+/// `TachirisRsNative.n_beginStrips(Object frame, int w, int h, int stripWidth, int stripBytes, String[] slot)`
 /// -> a session handle, or 0 when the frame cannot be sliced.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_rustanything_TachirisRsNative_n_1beginStrips<'local>(
@@ -325,6 +325,7 @@ pub extern "system" fn Java_rustanything_TachirisRsNative_n_1beginStrips<'local>
     w: jint,
     h: jint,
     strip_width: jint,
+    strip_bytes: jint,
     slot: JObjectArray<'local>,
 ) -> jlong {
     static NEXT_ID: AtomicI64 = AtomicI64::new(1);
@@ -354,7 +355,8 @@ pub extern "system" fn Java_rustanything_TachirisRsNative_n_1beginStrips<'local>
         // SAFETY: the driver (the Coil decoder) keeps the frame open and
         // ends the session inside the same scope, so `ptr` stays valid
         // across the session's calls.
-        let session = unsafe { strips::StripSession::new(ptr, w, h, strip_width)? };
+        let strip_bytes = usize::try_from(strip_bytes).unwrap_or(strips::STRIP_BYTES);
+        let session = unsafe { strips::StripSession::new(ptr, w, h, strip_width, strip_bytes)? };
         let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
         with_sessions(|map| map.insert(id, session));
         Ok(id)

@@ -38,6 +38,7 @@ object BackupEncryption {
     private const val VERSION: Byte = 2
     private const val LEGACY_VERSION: Byte = 1
     private const val ITERATIONS = 210_000
+    private const val MAX_ITERATIONS = 2_000_000
     private const val SALT_BYTES = 16
     private const val IV_BYTES = 12
     private const val KEY_BITS = 256
@@ -115,6 +116,11 @@ object BackupEncryption {
             throw IOException("Not an encrypted backup file")
         }
         val iterations = header.readInt(MAGIC.size + 1)
+        // The count comes from the file: unbounded, a tiny crafted backup
+        // hangs the CPU in PBKDF2 (or crashes on a negative count).
+        if (iterations !in 1..MAX_ITERATIONS) {
+            throw IOException("Corrupt encrypted backup header")
+        }
         val salt = ByteArray(readLength(input)).also { readFully(input, it) }
         val iv = ByteArray(readLength(input)).also { readFully(input, it) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {

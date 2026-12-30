@@ -83,7 +83,7 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
         // SY <--
 
         return try {
-            withContext(Dispatchers.IO) {
+            val syncSectionFailed = withContext(Dispatchers.IO) {
                 // SY -->
                 // Snapshot the current library before a manual restore.
                 // This is NOT a full rollback (B6-01): restore only adds
@@ -98,7 +98,7 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
                     snapshotBeforeRestore(uri)
                 }
                 // SY <--
-                backupRestorerFactory.create(notifier = notifier, isSync = isSync)
+                val sectionFailures = backupRestorerFactory.create(notifier = notifier, isSync = isSync)
                     .restore(
                         uri,
                         options,
@@ -111,8 +111,11 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
                         password,
                         /* SY <-- */
                     )
+                // A failed section means the remote data was not fully
+                // applied; sync must not settle its cursor as if it was.
+                isSync && sectionFailures > 0
             }
-            Result.success()
+            if (syncSectionFailed) Result.failure() else Result.success()
         } catch (e: Exception) {
             if (e is CancellationException) {
                 notifier.showRestoreError(context.stringResource(MR.strings.restoring_backup_canceled))
@@ -238,7 +241,10 @@ class BackupRestoreWorker(private val context: Context, workerParams: WorkerPara
                 .setInputData(inputData)
                 .build()
             // SY -->
-            workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+            // Sync restores queue (dropping one settles falsely); a second
+            // manual restore while one runs is dropped, not queued behind.
+            val policy = if (sync) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP
+            workManager.enqueueUniqueWork(TAG, policy, request)
             // SY <--
             return request
         }

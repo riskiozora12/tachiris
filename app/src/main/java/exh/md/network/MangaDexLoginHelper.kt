@@ -52,9 +52,8 @@ class MangaDexLoginHelper(
         return when (error == null) {
             true -> true
             false -> {
+                // Failed exchange keeps the previous session.
                 logcat(LogPriority.ERROR, error) { "Error logging in" }
-                mangaDexAuthInterceptor.setAuth(null)
-                mdList.logout()
                 false
             }
         }

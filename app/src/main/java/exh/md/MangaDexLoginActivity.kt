@@ -36,11 +36,8 @@ class MangaDexLoginActivity : BaseOAuthLoginActivity() {
                 if (isActive) returnToSettings()
             }
         } else {
-            lifecycleScope.launch(Dispatchers.IO) {
-                if (!isActive || isFinishing || isDestroyed) return@launch
-                MdUtil.getEnabledMangaDex(sourcePreferences, sourceManager)?.logout()
-                if (isActive) returnToSettings()
-            }
+            // No code: an external deep link must not force a logout.
+            returnToSettings()
         }
     }
 }

@@ -51,6 +51,8 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
+import logcat.LogPriority
+import logcat.logcat
 
 /**
  * SY-specific file
@@ -93,6 +95,10 @@ class DuplicateMergeViewModel(
             _merging.value = true
             try {
                 merge(group)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e) { "Merge failed for ${group.key}" }
             } finally {
                 _merging.value = false
                 refresh()
@@ -106,7 +112,13 @@ class DuplicateMergeViewModel(
             _merging.value = true
             try {
                 groups.forEach { group ->
-                    runCatching { merge(group) }
+                    try {
+                        merge(group)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        logcat(LogPriority.ERROR, e) { "Merge failed for ${group.key}" }
+                    }
                 }
             } finally {
                 _merging.value = false
@@ -140,7 +152,7 @@ class DuplicateMergeViewModel(
         fun normalizeTitle(title: String): String = title
             .lowercase()
             .replace(Regex("\\([^)]*\\)$"), "")
-            .replace(Regex("[^a-z0-9]+"), " ")
+            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
             .trim()
 
         fun findDuplicates(library: List<LibraryManga>): List<DuplicateGroup> {

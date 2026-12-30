@@ -14,6 +14,7 @@ import eu.kanade.presentation.more.settings.screen.SettingsMangadexScreen
 import eu.kanade.presentation.more.settings.screen.SettingsReaderScreen
 import eu.kanade.presentation.more.settings.screen.SettingsSearchScreen
 import eu.kanade.presentation.more.settings.screen.SettingsSecurityScreen
+import eu.kanade.presentation.more.settings.screen.SettingsTachiRustScreen
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.screen.about.OpenSourceLicensesScreen
@@ -251,6 +252,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<SettingsMangadexScreen> {
         SettingsMangadexScreen.Content()
+    }
+    entry<SettingsTachiRustScreen> {
+        SettingsTachiRustScreen.Content()
     }
     // Shown as screens from More when they're hidden from the navigation bar
     entry<TopLevelRoute.Updates> {

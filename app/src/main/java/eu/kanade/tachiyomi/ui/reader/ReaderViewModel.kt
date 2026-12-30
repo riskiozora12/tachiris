@@ -1620,11 +1620,13 @@ class ReaderViewModel(
                     "${manga.title} - ${chapter.name}".takeBytes(MAX_FILE_NAME_BYTES - filenameSuffix.byteSize()),
                 ) + filenameSuffix
 
+                // ImageSaver opens the stream twice (type sniff + write);
+                // merge+encode once instead of per open.
+                val merged = ImageUtil.mergeBitmaps(imageBitmap, imageBitmap2, isLTR, 0, bg)
+                    .readByteArray()
                 return imageSaver.save(
                     image = Image.Page(
-                        inputStream = {
-                            ImageUtil.mergeBitmaps(imageBitmap, imageBitmap2, isLTR, 0, bg).inputStream()
-                        },
+                        inputStream = { merged.inputStream() },
                         name = filename,
                         location = location,
                     ),
