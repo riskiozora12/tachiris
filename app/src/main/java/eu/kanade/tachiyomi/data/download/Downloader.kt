@@ -859,7 +859,8 @@ class Downloader(
     ): UniFile {
         page.status = Page.State.DownloadImage
         page.progress = 0
-        return flow {
+        return try {
+            flow {
             // SY -->
             // A partial page may only be resumed for the exact representation
             // it was started from. Toggling data-saver, changing its quality,
@@ -987,6 +988,7 @@ class Downloader(
         // instead of cancelling sibling pages.
         currentCoroutineContext().ensureActive()
         throw java.io.IOException("Page download timed out", e)
+        }
     }
 
     /**

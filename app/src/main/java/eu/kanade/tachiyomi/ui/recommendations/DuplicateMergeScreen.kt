@@ -98,7 +98,7 @@ class DuplicateMergeViewModel(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Merge failed for ${group.key}" }
+                logcat(throwable = e) { "Merge failed for ${group.key}" }
             } finally {
                 _merging.value = false
                 refresh()
@@ -117,7 +117,7 @@ class DuplicateMergeViewModel(
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        logcat(LogPriority.ERROR, e) { "Merge failed for ${group.key}" }
+                        logcat(throwable = e) { "Merge failed for ${group.key}" }
                     }
                 }
             } finally {

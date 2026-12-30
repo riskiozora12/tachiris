@@ -241,7 +241,7 @@ class BackupCreator(
      * so the old content is copied aside first and restored if the write
      * fails partway.
      */
-    /** Opens [file] truncated: SAF needs explicit "wt", the cast-and-truncate trick silently no-ops. */
+    // Opens [file] truncated: SAF needs explicit "wt", cast-and-truncate silently no-ops.
     private fun openTruncating(file: UniFile): java.io.OutputStream {
         val uri = file.uri
         return if (uri.scheme == "content") {
