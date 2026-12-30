@@ -1,0 +1,1 @@
+TachiRust 2.1.6: menu Settings TachiRust tidak crash, pratinjau halaman jalan, enkripsi database memigrasi data lama, kunci hilang tidak crash loop, Drive disembunyikan bila tidak bisa dipakai, sisa tema unduhan dibersihkan (wallpaper foto tetap), perbaikan audit backup/sync/reader/download/extension, strip Rust mode RAM rendah. Pasang menimpa 2.1.5, data tetap.
