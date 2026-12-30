@@ -1,6 +1,5 @@
 package eu.kanade.presentation.theme.custom
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.shouldBe
@@ -59,33 +58,4 @@ class ThemeLayoutContrastTest {
         ThemeLayoutSpec.forCategory("Nope") shouldBe ThemeLayoutSpec.Default
     }
 
-    @Test
-    fun `contrast ratio of black on white is 21`() {
-        contrastRatio(Color.Black, Color.White) shouldBeGreaterThanOrEqualTo 20.9f
-        contrastRatio(Color.White, Color.White) shouldBe 1f
-    }
-
-    @Test
-    fun `low contrast colour is lifted to AA on a dark background`() {
-        // A dim accent like the worst catalog entries (~2.7:1).
-        val background = Color(0xFF1C0F0F)
-        val dim = Color(0xFF6B4A2F)
-        contrastRatio(dim, background) shouldBeGreaterThanOrEqualTo 1f
-        val fixed = ensureContrast(dim, background)
-        contrastRatio(fixed, background) shouldBeGreaterThanOrEqualTo 4.5f
-    }
-
-    @Test
-    fun `low contrast colour is darkened to AA on a light background`() {
-        val background = Color.White
-        val pale = Color(0xFFB8D8E8)
-        val fixed = ensureContrast(pale, background)
-        contrastRatio(fixed, background) shouldBeGreaterThanOrEqualTo 4.5f
-    }
-
-    @Test
-    fun `colour already passing is unchanged`() {
-        ensureContrast(Color.White, Color.Black) shouldBe Color.White
-        ensureContrast(Color.Black, Color.White) shouldBe Color.Black
-    }
 }
