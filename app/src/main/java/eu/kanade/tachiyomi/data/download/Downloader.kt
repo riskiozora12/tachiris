@@ -313,13 +313,17 @@ class Downloader(
             // Use supervisorScope to cancel child jobs when the downloader job is cancelled
             supervisorScope {
                 val sourceJobs = mutableMapOf<HttpSource, Job>()
-                val downloadJobs = ConcurrentHashMap<Download, Job>()
+                // Keyed by chapter id: Download is a data class with var chapter,
+                // so mutating chapter after insert changes its hashCode and every
+                // lookup (contains/remove/cancel) misses (BUG-DL-001).
+                val downloadJobs = ConcurrentHashMap<Long, Job>()
 
                 // A source runs several of its chapters at once, so a removed one is stopped by itself
                 // SY -->
                 val queueCollector = launch {
                     queueState.collect { queue ->
-                        downloadJobs.keys.filter { it !in queue }.forEach { downloadJobs.remove(it)?.cancel() }
+                        val queuedIds = queue.mapTo(HashSet()) { it.chapter.id }
+                        downloadJobs.keys.filter { it !in queuedIds }.forEach { downloadJobs.remove(it)?.cancel() }
                         // Queue emptied or finished from outside (removeFromQueue,
                         // clearQueue): nothing will call stopIfFinished, so do it
                         // here instead of running forever with no work.
@@ -362,7 +366,7 @@ class Downloader(
      */
     private fun CoroutineScope.launchSourceJob(
         source: HttpSource,
-        downloadJobs: MutableMap<Download, Job>,
+        downloadJobs: MutableMap<Long, Job>,
         owner: Job,
     ) = launch(Dispatchers.IO) {
         val slots = Semaphore(downloadPreferences.parallelPageLimit.get().coerceIn(1, 15)) // P19-806
@@ -373,16 +377,16 @@ class Downloader(
                     queue.firstOrNull {
                         it.source == source &&
                             (it.status == Download.State.QUEUE || it.status == Download.State.DOWNLOADING) &&
-                            it !in downloadJobs
+                            it.chapter.id !in downloadJobs
                     }
                 }
                 .filterNotNull()
                 .first()
             val pagesStarted = CompletableDeferred<Unit>()
             val job = launchDownloadJob(download, slots, pagesStarted, owner)
-            downloadJobs[download] = job
+            downloadJobs[download.chapter.id] = job
             job.invokeOnCompletion {
-                downloadJobs.remove(download, job)
+                downloadJobs.remove(download.chapter.id, job)
                 // A job canceled before it starts never reaches its finally block
                 pagesStarted.complete(Unit)
             }
@@ -597,17 +601,8 @@ class Downloader(
                 return
             }
 
-        val availSpace = DiskUtil.getAvailableStorageSpace(context, mangaDir)
-        if (availSpace != -1L && availSpace < MIN_DISK_SPACE) {
-            download.status = Download.State.ERROR
-            notifier.onError(
-                context.stringResource(MR.strings.download_insufficient_space),
-                download.chapter.name,
-                download.manga.title,
-                download.manga.id,
-            )
-            return
-        }
+        // No disk check here: setupChapterDir pauses the whole queue once
+        // instead of draining it into per-chapter ERRORs (BUG-DL-002).
 
         var chapterDirname = provider.getChapterDirName(
             download.chapter.name,

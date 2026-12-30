@@ -336,7 +336,7 @@ AND (
     OR EXISTS (
         SELECT 1
         FROM chapter EC
-        JOIN json_each(iif(json_array_length(EC.remote_scanlators) = 0, '[""]', EC.remote_scanlators)) S
+        JOIN json_each((CASE WHEN json_valid(EC.remote_scanlators) AND json_type(EC.remote_scanlators) = 'array' AND json_array_length(EC.remote_scanlators) > 0 THEN EC.remote_scanlators ELSE '[""]' END)) S
         WHERE EC.id = C.id
         AND S.value NOT IN (SELECT scanlator FROM excluded_scanlator ES WHERE ES.manga_id = EC.manga_id)
     )

@@ -125,7 +125,12 @@ object DatabaseBindings {
         ) {
             return
         }
-        System.loadLibrary("sqlcipher")
+        // Inside runCatching: a load failure must revert the preference,
+        // not crash-loop on the unguarded loadLibrary in providesSqlDriver.
+        if (runCatching { System.loadLibrary("sqlcipher") }.isFailure) {
+            securityPreferences.encryptDatabase.set(!encrypt)
+            return
+        }
         val password = runCatching { cbzCrypto.getDecryptedPasswordSql() }.getOrNull()
         if (password == null) {
             if (encrypt) securityPreferences.encryptDatabase.set(false)
@@ -158,21 +163,24 @@ object DatabaseBindings {
             return
         }
         val stamp = System.currentTimeMillis()
+        val archived = mutableListOf<Pair<java.io.File, java.io.File>>()
         listOf("", "-wal", "-shm", "-journal").forEach { suffix ->
-            val oldTarget = java.io.File(target.parentFile, target.name + suffix)
-            if (oldTarget.exists()) {
-                oldTarget.renameTo(
-                    java.io.File(oldTarget.parentFile, oldTarget.name + ".pre-migration-" + stamp),
-                )
-            }
-            val oldSource = java.io.File(source.parentFile, source.name + suffix)
-            if (oldSource.exists()) {
-                oldSource.renameTo(
-                    java.io.File(oldSource.parentFile, oldSource.name + ".pre-migration-" + stamp),
-                )
+            listOf(target, source).forEach { file ->
+                val old = java.io.File(file.parentFile, file.name + suffix)
+                if (old.exists()) {
+                    val aside = java.io.File(old.parentFile, old.name + ".pre-migration-" + stamp)
+                    if (old.renameTo(aside)) archived += aside to old
+                }
             }
         }
-        tmp.renameTo(target)
+        if (!tmp.renameTo(target)) {
+            // Never leave the active side missing: put the archived files
+            // back and revert, or opening creates an empty database and the
+            // library looks wiped (BUG-DB-001).
+            archived.forEach { (aside, old) -> aside.renameTo(old) }
+            tmp.delete()
+            securityPreferences.encryptDatabase.set(!encrypt)
+        }
     }
 
     private fun readUserVersion(connection: SQLiteConnection): Long =

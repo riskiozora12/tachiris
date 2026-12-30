@@ -199,6 +199,15 @@ class ReaderViewModel(
 
     val hasValidArgs = mangaId != -1L && initialChapterId != -1L
 
+    init {
+        // Write the launch ids back explicitly so a process-death restore
+        // always carries them, even if the saved state predates these keys
+        // or the library stops copying intent extras into it.
+        if (mangaId != -1L) savedState["manga"] = mangaId
+        if (initialChapterId != -1L) savedState["chapter"] = initialChapterId
+        page?.let { savedState["page"] = it }
+    }
+
     private val eventChannel = Channel<Event>()
     val eventFlow = eventChannel.receiveAsFlow()
 

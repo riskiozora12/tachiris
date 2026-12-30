@@ -160,8 +160,20 @@ abstract class SyncService(
             backupManga = mergedMangaList,
             backupCategories = mergedCategoriesList,
             backupSources = (localSyncData.backup?.backupSources.orEmpty() + remoteSyncData.backup?.backupSources.orEmpty()).distinctBy { it.sourceId },
-            backupPreferences = localSyncData.backup?.backupPreferences.orEmpty(),
-            backupSourcePreferences = localSyncData.backup?.backupSourcePreferences.orEmpty(),
+            // Remote preferences must survive the merge: taking only the
+            // local copy and pushing it back erased every other device's
+            // settings (BUG-SYNC-001). A part turned off keeps the remote
+            // copy untouched, like categories above.
+            backupPreferences = if (settings.appSettings) {
+                mergePreferencesLists(local?.backupPreferences, remote?.backupPreferences)
+            } else {
+                remote?.backupPreferences ?: emptyList()
+            },
+            backupSourcePreferences = if (settings.sourceSettings) {
+                mergeSourcePreferencesLists(local?.backupSourcePreferences, remote?.backupSourcePreferences)
+            } else {
+                remote?.backupSourcePreferences ?: emptyList()
+            },
             backupExtensionStores = if (settings.extensionStores) {
                 local?.backupExtensionStores ?: emptyList()
             } else {

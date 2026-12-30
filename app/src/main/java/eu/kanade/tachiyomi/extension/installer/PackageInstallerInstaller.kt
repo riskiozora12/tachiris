@@ -90,7 +90,11 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                         // P22 D-P22-2/3: background-start / permission refusal
                         // must fail the entry, not crash the service.
                         logcat(LogPriority.WARN, e) { "System installer prompt refused" }
-                        continueQueue(InstallStep.Error)
+                        // Complete the result like the branches around this one:
+                        // continueQueue alone leaves installMutex held forever
+                        // and deadlocks every queued install (BUG-EXT-002).
+                        runCatching { packageInstaller.abandonSession(active.sessionId) }
+                        completeResult(active, InstallStep.Error)
                     } catch (e: ActivityNotFoundException) {
                         // Some devices have the system installer's confirmation screen disabled or removed
                         logcat(LogPriority.WARN, e) { "Nothing can confirm the install" }
