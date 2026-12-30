@@ -861,133 +861,133 @@ class Downloader(
         page.progress = 0
         return try {
             flow {
-            // SY -->
-            // A partial page may only be resumed for the exact representation
-            // it was started from. Toggling data-saver, changing its quality,
-            // or a refreshed image URL (EH retry) makes the stored prefix a
-            // different image; appending to it would splice two bodies.
-            val identity = DownloadValidation.resumeIdentity(dataSaver.compress(page.imageUrl!!))
-            val metaFile = tmpDir.findFile("$filename.tmp.meta")
-            val storedIdentity = metaFile?.openInputStream()?.use {
-                it.readBytes().decodeToString().trim()
-            }
-            val existingFile = tmpDir.findFile("$filename.tmp")
-            var file: UniFile = if (existingFile != null &&
-                DownloadValidation.shouldResume(storedIdentity, identity, existingFile.length())
-            ) {
-                existingFile
-            } else {
-                existingFile?.delete()
-                tmpDir.createFile("$filename.tmp")!!
-            }
-            (metaFile ?: tmpDir.createFile("$filename.tmp.meta")!!)
-                .openOutputStream().use { it.write(identity.toByteArray()) }
-            // SY <--
-
-            try {
                 // SY -->
-                // One stalled attempt must not hold its page slot forever;
-                // the retry below resumes from the partial file.
-                // withImage falls back to the original when the data saver
-                // proxy fails, including a truncated body surfacing while
-                // saving (E-NEW-001); the fallback starts from an empty file
-                // and rewrites the resume identity to the original, so
-                // compressed and original bytes never mix.
-                withTimeout(PAGE_DOWNLOAD_TIMEOUT) {
-                    source.withImage(page, file.length(), dataSaver) { response, isFallback ->
-                        if (isFallback) {
-                            file.delete()
-                            file = tmpDir.createFile("$filename.tmp")!!
-                            val originalIdentity =
-                                DownloadValidation.resumeIdentity(page.imageUrl!!)
-                            (
-                                tmpDir.findFile("$filename.tmp.meta")
-                                    ?: tmpDir.createFile("$filename.tmp.meta")!!
-                                )
-                                .openOutputStream()
-                                .use { it.write(originalIdentity.toByteArray()) }
-                        }
-                        val existingLength = file.length()
-                        response.use {
-                            var expectedTotal: Long? = null
-                            if (it.code == 206) {
-                                // Appending is only valid when the range starts exactly
-                                // where the partial file ends; a mismatched range would
-                                // silently corrupt the page.
-                                val contentRange = it.header("Content-Range")
-                                val rangeStart = contentRange
-                                    ?.substringAfter("bytes ", "")
-                                    ?.substringBefore('-')
-                                    ?.toLongOrNull()
-                                if (rangeStart != existingLength) {
-                                    file.delete()
-                                    throw Exception("Resume range mismatch for page $filename")
-                                }
-                                expectedTotal = contentRange
-                                    ?.substringAfter('/', "")
-                                    ?.toLongOrNull()
-                            } else {
-                                // A content-encoded body decodes to a different size
-                                // than its Content-Length, so only plain bodies can
-                                // be checked against it.
-                                val encoding = it.header("Content-Encoding")
-                                expectedTotal = if (encoding.isNullOrBlank() || encoding == "identity") {
-                                    it.body.contentLength().takeIf { length -> length > 0 }
-                                } else {
-                                    null
-                                }
-                            }
-                            it.body.source().saveTo(
-                                // If the server supports partial downloads (HTTP 206),
-                                // append to the existing file.
-                                // Otherwise, start from scratch and overwrite the file.
-                                stream = file.openOutputStream(it.code == 206),
-                            )
-                            val extension = getImageExtension(it, file)
-                            val complete = (expectedTotal == null || file.length() == expectedTotal) &&
-                                isCompletePageFile(file, "$filename.$extension")
-                            if (!complete) {
+                // A partial page may only be resumed for the exact representation
+                // it was started from. Toggling data-saver, changing its quality,
+                // or a refreshed image URL (EH retry) makes the stored prefix a
+                // different image; appending to it would splice two bodies.
+                val identity = DownloadValidation.resumeIdentity(dataSaver.compress(page.imageUrl!!))
+                val metaFile = tmpDir.findFile("$filename.tmp.meta")
+                val storedIdentity = metaFile?.openInputStream()?.use {
+                    it.readBytes().decodeToString().trim()
+                }
+                val existingFile = tmpDir.findFile("$filename.tmp")
+                var file: UniFile = if (existingFile != null &&
+                    DownloadValidation.shouldResume(storedIdentity, identity, existingFile.length())
+                ) {
+                    existingFile
+                } else {
+                    existingFile?.delete()
+                    tmpDir.createFile("$filename.tmp")!!
+                }
+                (metaFile ?: tmpDir.createFile("$filename.tmp.meta")!!)
+                    .openOutputStream().use { it.write(identity.toByteArray()) }
+                // SY <--
+
+                try {
+                    // SY -->
+                    // One stalled attempt must not hold its page slot forever;
+                    // the retry below resumes from the partial file.
+                    // withImage falls back to the original when the data saver
+                    // proxy fails, including a truncated body surfacing while
+                    // saving (E-NEW-001); the fallback starts from an empty file
+                    // and rewrites the resume identity to the original, so
+                    // compressed and original bytes never mix.
+                    withTimeout(PAGE_DOWNLOAD_TIMEOUT) {
+                        source.withImage(page, file.length(), dataSaver) { response, isFallback ->
+                            if (isFallback) {
                                 file.delete()
-                                throw Exception("Downloaded page is not a complete image: $filename")
+                                file = tmpDir.createFile("$filename.tmp")!!
+                                val originalIdentity =
+                                    DownloadValidation.resumeIdentity(page.imageUrl!!)
+                                (
+                                    tmpDir.findFile("$filename.tmp.meta")
+                                        ?: tmpDir.createFile("$filename.tmp.meta")!!
+                                    )
+                                    .openOutputStream()
+                                    .use { it.write(originalIdentity.toByteArray()) }
                             }
-                            if (!file.renameTo("$filename.$extension")) {
-                                throw Exception("Failed to rename downloaded page: $filename")
+                            val existingLength = file.length()
+                            response.use {
+                                var expectedTotal: Long? = null
+                                if (it.code == 206) {
+                                    // Appending is only valid when the range starts exactly
+                                    // where the partial file ends; a mismatched range would
+                                    // silently corrupt the page.
+                                    val contentRange = it.header("Content-Range")
+                                    val rangeStart = contentRange
+                                        ?.substringAfter("bytes ", "")
+                                        ?.substringBefore('-')
+                                        ?.toLongOrNull()
+                                    if (rangeStart != existingLength) {
+                                        file.delete()
+                                        throw Exception("Resume range mismatch for page $filename")
+                                    }
+                                    expectedTotal = contentRange
+                                        ?.substringAfter('/', "")
+                                        ?.toLongOrNull()
+                                } else {
+                                    // A content-encoded body decodes to a different size
+                                    // than its Content-Length, so only plain bodies can
+                                    // be checked against it.
+                                    val encoding = it.header("Content-Encoding")
+                                    expectedTotal = if (encoding.isNullOrBlank() || encoding == "identity") {
+                                        it.body.contentLength().takeIf { length -> length > 0 }
+                                    } else {
+                                        null
+                                    }
+                                }
+                                it.body.source().saveTo(
+                                    // If the server supports partial downloads (HTTP 206),
+                                    // append to the existing file.
+                                    // Otherwise, start from scratch and overwrite the file.
+                                    stream = file.openOutputStream(it.code == 206),
+                                )
+                                val extension = getImageExtension(it, file)
+                                val complete = (expectedTotal == null || file.length() == expectedTotal) &&
+                                    isCompletePageFile(file, "$filename.$extension")
+                                if (!complete) {
+                                    file.delete()
+                                    throw Exception("Downloaded page is not a complete image: $filename")
+                                }
+                                if (!file.renameTo("$filename.$extension")) {
+                                    throw Exception("Failed to rename downloaded page: $filename")
+                                }
+                                tmpDir.findFile("$filename.tmp.meta")?.delete()
                             }
-                            tmpDir.findFile("$filename.tmp.meta")?.delete()
                         }
                     }
-                }
-                // SY <--
-            } catch (e: HttpException) {
-                if (e.code == 416) {
-                    file.delete()
-                }
-                throw e
-            }
-            emit(file)
-        }
-            // SY -->
-            // Bounded retry: permanent HTTP errors fail at once, a 429 waits
-            // out its Retry-After (or fails fast on a long ban) instead of
-            // hammering the host every 2/4/8 seconds.
-            .retryWhen { cause, attempt ->
-                val retryDelay = downloadRetryDelaySeconds(cause, attempt.toInt())
-                if (retryDelay != null) {
-                    delay(retryDelay.seconds)
-                    // UND-17-03: refresh possibly-expired image URL on retry (was EH-only)
-                    runCatching { page.imageUrl = source.getImageUrl(page) }
                     // SY <--
-                    true
-                } else {
-                    false
+                } catch (e: HttpException) {
+                    if (e.code == 416) {
+                        file.delete()
+                    }
+                    throw e
                 }
+                emit(file)
             }
-            .first()
-    } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-        // Page timeout, not user cancellation: surface as a page error
-        // instead of cancelling sibling pages.
-        currentCoroutineContext().ensureActive()
-        throw java.io.IOException("Page download timed out", e)
+                // SY -->
+                // Bounded retry: permanent HTTP errors fail at once, a 429 waits
+                // out its Retry-After (or fails fast on a long ban) instead of
+                // hammering the host every 2/4/8 seconds.
+                .retryWhen { cause, attempt ->
+                    val retryDelay = downloadRetryDelaySeconds(cause, attempt.toInt())
+                    if (retryDelay != null) {
+                        delay(retryDelay.seconds)
+                        // UND-17-03: refresh possibly-expired image URL on retry (was EH-only)
+                        runCatching { page.imageUrl = source.getImageUrl(page) }
+                        // SY <--
+                        true
+                    } else {
+                        false
+                    }
+                }
+                .first()
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            // Page timeout, not user cancellation: surface as a page error
+            // instead of cancelling sibling pages.
+            currentCoroutineContext().ensureActive()
+            throw java.io.IOException("Page download timed out", e)
         }
     }
 

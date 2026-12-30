@@ -81,7 +81,7 @@ class DeepLinkViewModel(
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    logcat(throwable = e) { "Deep link resolve failed" }
+                    logcat(LogPriority.ERROR) { "Deep link resolve failed: $e" }
                     null
                 }
             }

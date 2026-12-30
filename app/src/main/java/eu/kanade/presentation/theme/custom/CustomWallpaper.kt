@@ -56,9 +56,10 @@ fun CustomWallpaperBackground(
                     loadPhoto(context)
                 }
             }
-            if (bitmap != null) {
+            val loadedBitmap = bitmap
+            if (loadedBitmap != null) {
                 Image(
-                    bitmap = bitmap,
+                    bitmap = loadedBitmap,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     alignment = androidx.compose.ui.BiasAlignment(
