@@ -148,15 +148,26 @@ class EHentai(
     data class ParsedManga(val fav: Int, val manga: SManga, val metadata: EHentaiSearchMetadata)
 
     private fun extendedGenericMangaParse(doc: Document) = with(doc) {
-        // Parse mangas (supports compact + extended layout)
-        val parsedMangas = select(".itg > tbody > tr").filter { element ->
-            // Do not parse header and ads
+        // SY -->
+        // Parse mangas in every site display layout: extended (gl1e/gl2e),
+        // compact (gl1c/gl2c/gl3c), minimal+ (gl1m/gl2m/gl3m) table rows and
+        // thumbnail (gl1t) cards. A logged-in settings profile can select a
+        // layout the session-less cookie does not force, and those rows used
+        // to crash or parse as an empty list with no titles at all.
+        val rows = select(".itg > tbody > tr, .itg > tr").filter { element ->
             element.selectFirst("th") == null && element.selectFirst(".itd") == null
-        }.map { body ->
-            val thumbnailElement = body.selectFirst(".gl1e img, .gl2c .glthumb img")!!
-            val column2 = body.selectFirst(".gl3e, .gl2c")!!
-            val linkElement = body.selectFirst(".gl3c > a, .gl2e > div > a")!!
+        }
+        val cards = if (rows.isEmpty()) select(".itg > .gl1t") else emptyList()
+        val parsedMangas = (rows + cards).map { body ->
+            val thumbnailElement = body.selectFirst(
+                ".gl1e img, .gl2c .glthumb img, .gl2m .glthumb img, .gl3t img",
+            )!!
+            val column2 = body.selectFirst(".gl3e, .gl2c, .gl2m, .gl5t")!!
+            val linkElement = body.selectFirst(
+                ".gl3c > a, .gl2e > div > a, .gl3m > a, .gl1t > a, a[href*=/g/]",
+            )!!
             val infoElement = body.selectFirst(".gl3e")
+            // SY <--
 
             // why is column2 null
             val favElement = column2.children().find { it.attr("style").startsWith("border-color") }
@@ -198,7 +209,9 @@ class EHentai(
                             )
                         }
                     } else {
-                        val tagElement = body.selectFirst(".gl3c > a")!!
+                        // SY -->
+                        val tagElement = body.selectFirst(".gl3c > a") ?: linkElement
+                        // SY <--
                         val tagElements = tagElement.select("div")
                         tagElements.forEach { element ->
                             if (element.className() == "gt") {
@@ -227,7 +240,7 @@ class EHentai(
                         uploader = getUploader(infoElements.getOrNull(4))
 
                         length = getPageCount(infoElements.getOrNull(5))
-                    } else {
+                    } else if (body.selectFirst(".gl2c") != null && body.selectFirst(".gl4c") != null) {
                         genre = getGenre(body.selectFirst(".gl1c div"))
 
                         val info = body.selectFirst(".gl2c")!!
@@ -250,6 +263,19 @@ class EHentai(
 
                             length = getPageCount(extraInfoList.getOrNull(2))
                         }
+                    } else {
+                        // SY -->
+                        // Minimal+ and thumbnail layouts carry less metadata;
+                        // take what is present instead of crashing the list.
+                        genre = getGenre(body.selectFirst(".gl1m div, .gl5t .cs, .glthumb .cs"))
+                        datePosted = body.select("div[id^=posted_]").firstOrNull()
+                            ?.let { getDateTag(it) }
+                        averageRating = body.selectFirst(".ir")?.let { getRating(it) }
+                        uploader = getUploader(body.selectFirst(".gl5m"))
+                        length = body.select("div")
+                            .firstOrNull { it.ownText().trim().matches(Regex("""\d+ pages?""")) }
+                            ?.let { getPageCount(it) }
+                        // SY <--
                     }
                 },
             )

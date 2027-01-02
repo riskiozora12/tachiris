@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.ui.manga.ChapterList
 import exh.source.isEhBasedManga
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.core.common.util.system.RustWave5
 
 /**
  * Gets next unread chapter with filters and sorting applied
@@ -17,6 +18,13 @@ fun List<Chapter>.getNextUnread(
     mergedManga: Map<Long, Manga>, /* SY <-- */
 ): Chapter? {
     return applyFilters(manga, downloadedOnly, downloadManager/* SY --> */, mergedManga/* SY <-- */).let { chapters ->
+        // SY -->
+        RustWave5.nextUnreadIndex(
+            chapters.joinToString("") { if (it.read) "1" else "0" },
+            manga.sortDescending(),
+            manga.isEhBasedManga(),
+        )?.let { index -> return@let chapters.getOrNull(index) }
+        // SY <--
         // SY -->
         if (manga.isEhBasedManga()) {
             return@let if (manga.sortDescending()) {
@@ -39,6 +47,13 @@ fun List<Chapter>.getNextUnread(
  */
 fun List<ChapterList.Item>.getNextUnread(manga: Manga, downloadedOnly: Boolean): Chapter? {
     return applyFilters(manga, downloadedOnly).let { chapters ->
+        // SY -->
+        RustWave5.nextUnreadIndex(
+            chapters.joinToString("") { if (it.chapter.read) "1" else "0" },
+            manga.sortDescending(),
+            manga.isEhBasedManga(),
+        )?.let { index -> return@let chapters.getOrNull(index) }
+        // SY <--
         // SY -->
         if (manga.isEhBasedManga()) {
             return@let if (manga.sortDescending()) {

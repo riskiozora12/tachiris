@@ -23,6 +23,7 @@ pub mod wave1;
 pub mod wave2;
 pub mod wave3;
 pub mod wave4;
+pub mod wave5;
 
 use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -778,6 +779,74 @@ pub extern "system" fn Java_rustanything_TachirisRsNative_n_1wave4<'local>(
             22 => wave4::floor_to_int(dbl).map(number),
             23 => wave4::null_if_zero_long(num).map(|v| nullable(v.map(|n| n.to_string()))),
             _ => Err(format!("unknown wave4 op {op}")),
+        }
+    });
+    match result {
+        Ok(text) => out_string(&mut env, &text),
+        Err(message) => {
+            report(&mut env, &slot, &message);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// Wave-5 dispatch, same encoding as n_wave1; op codes in RustWave5.kt.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_rustanything_TachirisRsNative_n_1wave5<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    op: jint,
+    a: JString<'local>,
+    b: JString<'local>,
+    num: jlong,
+    dbl: jni::sys::jdouble,
+    slot: JObjectArray<'local>,
+) -> jstring {
+    let result = run(|| {
+        let a: String = env
+            .get_string(&a)
+            .map_err(|e| format!("bad argument: {e}"))?
+            .into();
+        let _b: String = env
+            .get_string(&b)
+            .map_err(|e| format!("bad argument: {e}"))?
+            .into();
+        let nullable = |v: Option<String>| match v {
+            Some(text) => format!("\u{1}{text}"),
+            None => "\u{0}".to_string(),
+        };
+        let boolean = |v: bool| if v { "1" } else { "0" }.to_string();
+        let number = |v: i64| v.to_string();
+        let double = |v: f64| wave5::java_double_to_string(v);
+        match op {
+            0 => wave5::anilist_index_to_score(&a, num).map(double),
+            1 => Ok(nullable(wave5::anilist_display_score_special(&a, dbl))),
+            2 => wave5::kitsu_index_to_score(&a, num).map(double),
+            3 => wave5::kitsu_display_score(&a, dbl),
+            4 => wave5::mangabaka_index_to_score(&a, num).map(double),
+            5 => wave5::manga_updates_index_to_score(num).map(double),
+            6 => Ok(wave5::manga_updates_display_score(dbl)),
+            7 => Ok(wave5::score_int_display(dbl)),
+            8 => Ok(boolean(wave5::has_sensitive_url_parts(&a))),
+            9 => Ok(wave5::normalize_data_saver_server(&a)),
+            10 => wave5::tri_state_apply(&a, num != 0).map(boolean),
+            11 => Ok(nullable(
+                wave5::default_reader_type_flag(&a).map(|v| v.to_string()),
+            )),
+            12 => Ok(double(wave5::to_chapter_number(Some(&a)))),
+            13 => Ok(nullable(wave5::to_scanlator_joined(&a))),
+            14 => wave5::content_access_code(&a).map(number),
+            15 => Ok(wave5::content_access_of(num, dbl != 0.0)),
+            16 => Ok(number(wave5::library_sort_type_flag(num))),
+            17 => Ok(number(wave5::library_sort_direction_flag(num))),
+            18 => Ok(nullable(wave5::manga_tracker_name_from_key(&a))),
+            19 => wave5::chapter_dedup_keep_ids(&a, num),
+            20 => Ok(number(wave5::next_unread_index(
+                &a,
+                num & 2 != 0,
+                num & 1 != 0,
+            ))),
+            _ => Err(format!("unknown wave5 op {op}")),
         }
     });
     match result {

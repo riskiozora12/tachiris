@@ -32,6 +32,33 @@ class EHentaiTitleTest {
     }
 
     @Test
+    fun `thumbnail layout card title is read from glink`() {
+        val body = Jsoup.parse(
+            """<div class="itg gld"><div class="gl1t"><a href="/g/1/abc/">""" +
+                """<div class="gl4t glname glink">Thumb Title</div></a>""" +
+                """<div class="gl3t"><a href="/g/1/abc/"><img src="x.jpg"></a></div></div></div>""",
+        ).selectFirst(".gl1t")!!
+        EHentai.galleryTitle(body, body.selectFirst("img")!!, body.selectFirst("a")!!) shouldBe "Thumb Title"
+    }
+
+    @Test
+    fun `minimal plus row title is read from glink`() {
+        title(
+            """<table><tr><td class="gl2m"><div class="glthumb"><img src="x.jpg"></div></td>""" +
+                """<td class="gl3m glname"><a href="/g/1/abc/"><div class="glink">Minimal Title</div></a></td></tr></table>""",
+        ) shouldBe "Minimal Title"
+    }
+
+    @Test
+    fun `extended row title is read from glink`() {
+        title(
+            """<table><tr><td class="gl1e"><a href="/g/1/abc/"><img src="x.jpg"></a></td>""" +
+                """<td class="gl2e"><div><a href="/g/1/abc/"><div class="gl4e glname">""" +
+                """<div class="glink">Extended Title</div></div></a></div></td></tr></table>""",
+        ) shouldBe "Extended Title"
+    }
+
+    @Test
     fun `gallery with no title anywhere gets a clear placeholder`() {
         title(
             """<table><tr><td><img src="x.jpg"></td>""" +

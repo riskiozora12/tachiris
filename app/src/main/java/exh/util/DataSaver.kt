@@ -14,6 +14,7 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.util.system.RustWave3
 import java.net.URI
 import java.net.URLEncoder
+import tachiyomi.core.common.util.system.RustWave5
 
 /**
  * SY-specific file
@@ -147,6 +148,9 @@ private class BandwidthHeroDataSaver(preferences: SourcePreferences) : ProxyData
  * fragment. Unparseable URLs are treated as sensitive.
  */
 internal fun hasSensitiveUrlParts(imageUrl: String): Boolean {
+    // SY -->
+    RustWave5.hasSensitiveUrlParts(imageUrl)?.let { return it }
+    // SY <--
     val uri = runCatching { URI(imageUrl) }.getOrNull() ?: return true
     return uri.rawQuery != null || uri.rawUserInfo != null || uri.rawFragment != null
 }
@@ -215,6 +219,9 @@ private fun encodeUrl(imageUrl: String): String =
 /** RC18-09: trim pasted whitespace; a server without http(s) scheme or with
  * spaces/query is invalid and compress() falls back to the original URL. */
 internal fun normalizeDataSaverServer(raw: String): String {
+    // SY -->
+    RustWave5.normalizeDataSaverServer(raw)?.let { return it }
+    // SY <--
     val trimmed = raw.trim().trimEnd('/')
     if (trimmed.isEmpty()) return ""
     val uri = runCatching { URI(trimmed) }.getOrNull() ?: return ""

@@ -1,6 +1,7 @@
 package tachiyomi.domain.library.model
 
 import tachiyomi.domain.category.model.Category
+import tachiyomi.core.common.util.system.RustWave5
 
 data class LibrarySort(
     val type: Type,
@@ -39,6 +40,11 @@ data class LibrarySort(
 
         companion object {
             fun valueOf(flag: Long): Type {
+                // SY -->
+                RustWave5.librarySortTypeFlag(flag)?.let { rustFlag ->
+                    types.find { type -> type.flag == rustFlag }?.let { return it }
+                }
+                // SY <--
                 return types.find { type -> type.flag == flag and type.mask } ?: default.type
             }
         }
@@ -55,6 +61,11 @@ data class LibrarySort(
 
         companion object {
             fun valueOf(flag: Long): Direction {
+                // SY -->
+                RustWave5.librarySortDirectionFlag(flag)?.let { rustFlag ->
+                    directions.find { direction -> direction.flag == rustFlag }?.let { return it }
+                }
+                // SY <--
                 return directions.find { direction -> direction.flag == flag and direction.mask } ?: default.direction
             }
         }

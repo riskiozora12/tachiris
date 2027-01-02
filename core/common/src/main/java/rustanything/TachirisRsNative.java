@@ -100,6 +100,9 @@ public final class TachirisRsNative {
     /** Wave-4 pure units behind one dispatch entry; see RustWave4.kt. */
     public static native String n_wave4(int op, String a, String b, long num, double dbl, String[] slot);
 
+    /** Wave-5 pure units behind one dispatch entry; see RustWave5.kt. */
+    public static native String n_wave5(int op, String a, String b, long num, double dbl, String[] slot);
+
     /** This thread's error slot. */
     public static String[] slot() {
         return SLOTS.get();

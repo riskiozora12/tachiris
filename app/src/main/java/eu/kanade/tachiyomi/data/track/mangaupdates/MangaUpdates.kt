@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.util.lang.htmlDecode
 import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
+import tachiyomi.core.common.util.system.RustWave5
 
 @Inject
 @SingleIn(AppScope::class)
@@ -75,9 +76,17 @@ class MangaUpdates(
 
     override fun getScoreList(): List<String> = SCORE_LIST
 
-    override fun indexToScore(index: Int): Double = if (index == 0) 0.0 else SCORE_LIST[index].toDouble()
+    override fun indexToScore(index: Int): Double =
+        // SY -->
+        RustWave5.mangaUpdatesIndexToScore(index)
+            ?: if (index == 0) 0.0 else SCORE_LIST[index].toDouble()
+        // SY <--
 
-    override fun displayScore(track: DomainTrack): String = /* SY --> */ if (track.score == 0.0) "-" else track.score.toString() /* SY <-- */
+    override fun displayScore(track: DomainTrack): String =
+        // SY -->
+        RustWave5.mangaUpdatesDisplayScore(track.score)
+            ?: if (track.score == 0.0) "-" else track.score.toString()
+        // SY <--
 
     override suspend fun update(track: Track, didReadChapter: Boolean): Track {
         reopenCompletedIfNewChapters(track, didReadChapter)

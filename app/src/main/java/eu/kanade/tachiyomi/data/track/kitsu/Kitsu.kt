@@ -18,6 +18,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import java.text.DecimalFormat
 import tachiyomi.domain.track.model.Track as DomainTrack
+import tachiyomi.core.common.util.system.RustWave5
 
 @Inject
 @SingleIn(AppScope::class)
@@ -114,11 +115,17 @@ class Kitsu(
     }
 
     override fun indexToScore(index: Int): Double {
+        // SY -->
+        RustWave5.kitsuIndexToScore(scorePreference.get(), index)?.let { return it }
+        // SY <--
         if (index == 0) return 0.0
         return getCurrentRatingSystem().twentyScale[index - 1].toDouble()
     }
 
     override fun displayScore(track: DomainTrack): String {
+        // SY -->
+        RustWave5.kitsuDisplayScore(scorePreference.get(), track.score)?.let { return it }
+        // SY <--
         val ratingSystem = getCurrentRatingSystem()
         // Since Kitsu's valid score range is 2-20, unset values of -1.0 or 0.0 will both return -1 from indexOfLast
         // which is turned into index 0 of the scoreList, giving us the "unset" display score (- or 0).

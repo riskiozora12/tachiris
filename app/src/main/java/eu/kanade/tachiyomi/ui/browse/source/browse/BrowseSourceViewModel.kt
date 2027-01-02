@@ -250,7 +250,16 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
             }.flow.map { pagingData ->
                 pagingData.map { /* SY --> */(manga, metadata)/* SY <-- */ ->
                     getManga.subscribe(manga.url, manga.source)
-                        .map { it?.copy(inLibraryViaMerge = manga.inLibraryViaMerge) ?: manga }
+                        .map { dbManga ->
+                            // A stored row with a blank title must not hide
+                            // the fresh title the source just returned.
+                            val merged = dbManga?.copy(inLibraryViaMerge = manga.inLibraryViaMerge) ?: manga
+                            if (merged.title.isBlank() && manga.title.isNotBlank()) {
+                                merged.copy(ogTitle = manga.title, userTitle = null)
+                            } else {
+                                merged
+                            }
+                        }
                         // SY -->
                         .combineMetadata(metadata)
                         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), manga to metadata)

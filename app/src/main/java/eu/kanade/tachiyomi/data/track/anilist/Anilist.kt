@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
+import tachiyomi.core.common.util.system.RustWave5
 
 @Inject
 @SingleIn(AppScope::class)
@@ -106,6 +107,9 @@ class Anilist(
     }
 
     override fun indexToScore(index: Int): Double {
+        // SY -->
+        RustWave5.anilistIndexToScore(scorePreference.get(), index)?.let { return it }
+        // SY <--
         return when (scorePreference.get()) {
             // 10 point
             POINT_10 -> index * 10.0
@@ -129,6 +133,9 @@ class Anilist(
 
     override fun displayScore(track: DomainTrack): String {
         val score = track.score
+        // SY -->
+        RustWave5.anilistDisplayScoreSpecial(scorePreference.get(), score)?.value?.let { return it }
+        // SY <--
 
         return when (scorePreference.get()) {
             POINT_5 -> when (score) {

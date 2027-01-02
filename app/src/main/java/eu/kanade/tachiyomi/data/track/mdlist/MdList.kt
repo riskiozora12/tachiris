@@ -27,6 +27,7 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.domain.track.model.Track as DomainTrack
+import tachiyomi.core.common.util.system.RustWave5
 
 /**
  * SY-specific file
@@ -73,7 +74,10 @@ class MdList(
 
     override fun getScoreList() = SCORE_LIST
 
-    override fun displayScore(track: DomainTrack) = track.score.toInt().toString()
+    override fun displayScore(track: DomainTrack) =
+        // SY -->
+        RustWave5.scoreIntDisplay(track.score) ?: track.score.toInt().toString()
+        // SY <--
 
     override suspend fun update(track: Track, didReadChapter: Boolean): Track {
         return withContext(Dispatchers.IO) {

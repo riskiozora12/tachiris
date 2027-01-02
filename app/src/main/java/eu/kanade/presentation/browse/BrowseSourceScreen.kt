@@ -148,7 +148,21 @@ fun BrowseSourceContent(
     }
     // SY <--
 
-    when (displayMode) {
+    // SY -->
+    // Gallery titles are long and the cover-only/compact overlay left this
+    // source showing covers with no readable title, so its grid always uses
+    // the title-below-cover layout. Other sources keep the chosen mode.
+    val effectiveDisplayMode = if (
+        source?.isEhBasedSource() == true &&
+        displayMode != LibraryDisplayMode.List
+    ) {
+        LibraryDisplayMode.ComfortableGrid
+    } else {
+        displayMode
+    }
+    // SY <--
+
+    when (effectiveDisplayMode) {
         LibraryDisplayMode.ComfortableGrid -> {
             BrowseSourceComfortableGrid(
                 mangaList = mangaList,

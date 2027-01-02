@@ -3,6 +3,7 @@ package exh.util
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import tachiyomi.core.common.util.system.RustWave2
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.core.common.util.system.RustWave5
 
 /**
  * SY-specific file
@@ -38,6 +39,9 @@ fun Manga.mangaType(sourceName: String?): MangaType {
  * read types
  */
 fun Manga.defaultReaderType(type: MangaType): Int? {
+    // SY -->
+    RustWave5.defaultReaderTypeFlag(type.name)?.let { return it.value }
+    // SY <--
     return if (type == MangaType.TYPE_MANHWA || type == MangaType.TYPE_WEBTOON) {
         ReadingMode.WEBTOON.flagValue
     } else {

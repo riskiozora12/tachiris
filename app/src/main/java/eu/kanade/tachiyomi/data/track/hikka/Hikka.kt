@@ -17,6 +17,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
+import tachiyomi.core.common.util.system.RustWave5
 
 @Inject
 @SingleIn(AppScope::class)
@@ -79,6 +80,9 @@ class Hikka(
     override fun getScoreList(): ImmutableList<String> = SCORE_LIST
 
     override fun displayScore(track: DomainTrack): String {
+        // SY -->
+        RustWave5.scoreIntDisplay(track.score)?.let { return it }
+        // SY <--
         return track.score.toInt().toString()
     }
 

@@ -1,6 +1,7 @@
 package tachiyomi.domain.chapter.model
 
 import kotlin.time.Instant
+import tachiyomi.core.common.util.system.RustWave5
 
 sealed interface ContentAccess {
     data object Open : ContentAccess
@@ -9,7 +10,16 @@ sealed interface ContentAccess {
     data class Scheduled(val unlockAt: Instant) : ContentAccess
 
     val code: Int
-        get() = when (this) {
+        // SY -->
+        get() = RustWave5.contentAccessCode(
+            when (this) {
+                Open -> "Open"
+                Unlocked -> "Unlocked"
+                Locked -> "Locked"
+                is Scheduled -> "Scheduled"
+            },
+        ) ?: when (this) {
+        // SY <--
             Open -> 0
             Unlocked -> 1
             Locked -> 2
@@ -18,7 +28,17 @@ sealed interface ContentAccess {
 
     companion object {
         /** The access stored as [code], [Locked] for anything that can't be read back, so it's never shown as open. */
-        fun of(code: Int, unlockAt: Instant?): ContentAccess = when (code) {
+        fun of(code: Int, unlockAt: Instant?): ContentAccess =
+            // SY -->
+            RustWave5.contentAccessOf(code, unlockAt != null)?.let { name ->
+                return when (name) {
+                    "Open" -> Open
+                    "Unlocked" -> Unlocked
+                    "Scheduled" -> unlockAt?.let(::Scheduled) ?: Locked
+                    else -> Locked
+                }
+            } ?: when (code) {
+            // SY <--
             0 -> Open
             1 -> Unlocked
             3 -> unlockAt?.let(::Scheduled) ?: Locked

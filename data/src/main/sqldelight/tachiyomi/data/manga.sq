@@ -493,8 +493,17 @@ insertNetworkManga {
         -- SY <--
     )
     ON CONFLICT(source_id, remote_url) DO UPDATE SET
-        remote_title = CASE WHEN :updateTitle THEN excluded.remote_title ELSE remote_title END,
-        remote_cover = CASE WHEN :updateCover THEN excluded.remote_cover ELSE remote_cover END,
+        -- SY -->
+        -- A blank stored title is repaired from the fresh source title even
+        -- for library entries; a blank user title is cleared so it cannot
+        -- hide the source title on browse cards.
+        remote_title = CASE
+            WHEN :updateTitle AND (user_favorite_at IS NULL OR trim(remote_title) = '')
+            THEN excluded.remote_title ELSE remote_title END,
+        user_title = CASE WHEN trim(coalesce(user_title, '')) = '' THEN NULL ELSE user_title END,
+        -- SY <--
+        remote_cover = CASE
+            WHEN :updateCover AND user_favorite_at IS NULL THEN excluded.remote_cover ELSE remote_cover END,
         remote_author = CASE WHEN :updateDetails THEN excluded.remote_author ELSE remote_author END,
         remote_artist = CASE WHEN :updateDetails THEN excluded.remote_artist ELSE remote_artist END,
         remote_description = CASE WHEN :updateDetails THEN excluded.remote_description ELSE remote_description END,
@@ -506,7 +515,9 @@ insertNetworkManga {
         END,
         -- P19-403: never wipe an existing memo with an empty browse memo
         remote_memo = CASE
-            WHEN :updateDetails OR CAST(excluded.remote_memo AS TEXT) <> '{}' THEN excluded.remote_memo
+            WHEN user_favorite_at IS NULL
+                AND (:updateDetails OR CAST(excluded.remote_memo AS TEXT) <> '{}')
+            THEN excluded.remote_memo
             ELSE remote_memo
         END,
         remote_alt_titles = CASE WHEN :updateDetails THEN excluded.remote_alt_titles ELSE remote_alt_titles END,
@@ -532,8 +543,14 @@ insertNetworkManga {
         END,
         remote_trackers = CASE WHEN :updateDetails THEN excluded.remote_trackers ELSE remote_trackers END,
         remote_stats = CASE WHEN :updateDetails THEN excluded.remote_stats ELSE remote_stats END,
-        state_initialized = :updateDetails
-    WHERE user_favorite_at IS NULL
+        state_initialized = CASE WHEN user_favorite_at IS NULL THEN :updateDetails ELSE state_initialized END
+    WHERE (
+        user_favorite_at IS NULL
+        -- SY -->
+        OR (trim(remote_title) = '' AND trim(excluded.remote_title) <> '')
+        OR trim(coalesce(user_title, '')) = '' AND user_title IS NOT NULL
+        -- SY <--
+    )
     AND (
         remote_title IS NOT excluded.remote_title
         OR remote_cover IS NOT excluded.remote_cover

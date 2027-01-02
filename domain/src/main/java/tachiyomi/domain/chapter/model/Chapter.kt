@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonObject
 import mihon.core.common.extensions.EMPTY
 import tachiyomi.domain.chapter.service.ChapterRecognition
 import kotlin.time.Instant
+import tachiyomi.core.common.util.system.RustWave5
 
 data class Chapter(
     val id: Long,
@@ -92,7 +93,13 @@ data class Chapter(
 }
 
 fun String?.toChapterNumber(): Double {
+    // SY -->
+    RustWave5.toChapterNumber(this)?.let { return it }
+    // SY <--
     return this?.takeIf(Chapter.numberPattern::matches)?.let(ChapterRecognition::toDouble) ?: -1.0
 }
 
-fun List<String>.toScanlator(): String? = joinToString().ifEmpty { null }
+fun List<String>.toScanlator(): String? =
+    // SY -->
+    RustWave5.toScanlatorJoined(joinToString(","))?.value ?: joinToString().ifEmpty { null }
+    // SY <--

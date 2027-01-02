@@ -16,6 +16,7 @@ import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
 import kotlin.time.Clock
 import tachiyomi.domain.track.model.Track as DomainTrack
+import tachiyomi.core.common.util.system.RustWave5
 
 @Inject
 @SingleIn(AppScope::class)
@@ -51,7 +52,10 @@ class Comick(
 
     override fun getScoreList(): List<String> = IntRange(0, 10).map(Int::toString).toList()
 
-    override fun displayScore(track: DomainTrack): String = track.score.toInt().toString()
+    override fun displayScore(track: DomainTrack): String =
+        // SY -->
+        RustWave5.scoreIntDisplay(track.score) ?: track.score.toInt().toString()
+        // SY <--
 
     override suspend fun update(
         track: Track,

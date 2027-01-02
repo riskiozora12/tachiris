@@ -72,7 +72,9 @@ data class Manga(
 
     // SY -->
     val title: String
-        get() = userTitle ?: ogTitle
+        // A blank user title is no title at all: it must not hide the
+        // source title, or browse cards render a cover with no title.
+        get() = userTitle?.takeIf { it.isNotBlank() } ?: ogTitle
 
     val author: String?
         get() = userAuthor ?: ogAuthor

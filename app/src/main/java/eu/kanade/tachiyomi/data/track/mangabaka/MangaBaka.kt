@@ -18,6 +18,7 @@ import kotlinx.serialization.json.Json
 import tachiyomi.core.common.util.system.RustWave4
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
+import tachiyomi.core.common.util.system.RustWave5
 
 @Inject
 @SingleIn(AppScope::class)
@@ -64,9 +65,16 @@ class MangaBaka(
     // score preference only dictates step size, scores are always 0-100
     override fun get10PointScore(track: DomainTrack): Double = track.score / 10.0
 
-    override fun indexToScore(index: Int): Double = getScoreRange().toList()[index].toDouble()
+    override fun indexToScore(index: Int): Double =
+        // SY -->
+        RustWave5.mangabakaIndexToScore(scorePreference.get(), index)
+            ?: getScoreRange().toList()[index].toDouble()
+        // SY <--
 
-    override fun displayScore(track: DomainTrack): String = track.score.toInt().toString()
+    override fun displayScore(track: DomainTrack): String =
+        // SY -->
+        RustWave5.scoreIntDisplay(track.score) ?: track.score.toInt().toString()
+        // SY <--
 
     override suspend fun update(
         track: Track,
