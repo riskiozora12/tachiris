@@ -4,7 +4,9 @@ import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.ui.browse.extension.visibleUntrustedPkgNames
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import eu.kanade.tachiyomi.ui.browse.extension.ExtensionUiModel
 import mihon.domain.extension.model.ContentWarning
+import mihon.domain.extension.model.ExtensionStore
 import org.junit.jupiter.api.Test
 
 /**
@@ -69,6 +71,61 @@ class ExtensionApkValidatorTest {
             apkContentWarning = ContentWarning.SAFE,
         ) shouldNotBe null
         rejection(apkContentWarning = null) shouldNotBe null
+    }
+
+    @Test
+    fun `available rows keep the real package name and unique ui keys`() {
+        // Regression: splitting a listing per source used to mutate pkgName
+        // to "<pkg>-<sourceId>", and the installer validator then rejected
+        // the real APK for not matching the mutated listing.
+        val store = ExtensionStore(
+            indexUrl = "https://example.org/index.json",
+            name = "Store",
+            badgeLabel = "Store",
+            signingKey = "store-key",
+            contact = ExtensionStore.Contact(website = "https://example.org", discord = null),
+            isLegacy = false,
+            extensionListUrl = null,
+            iconUrl = null,
+        )
+        fun available(sourceId: Long) = Extension.Available(
+            name = "MangaDex",
+            pkgName = "eu.kanade.tachiyomi.extension.all.mangadextr",
+            versionName = "1.6.2",
+            versionCode = 2,
+            libVersion = 1.6,
+            lang = "all",
+            contentWarning = ContentWarning.MIXED,
+            sources = listOf(
+                Extension.Available.Source(
+                    id = sourceId,
+                    lang = "all",
+                    name = "MangaDex",
+                    baseUrl = "https://mangadex.org",
+                ),
+            ),
+            apkUrl = "https://example.org/mangadex.apk",
+            iconUrl = "https://example.org/icon.png",
+            store = store,
+        )
+        val first = available(3316094045957296703)
+        val second = available(42)
+        first.pkgName shouldBe "eu.kanade.tachiyomi.extension.all.mangadextr"
+        rejection(
+            listingPkgName = first.pkgName,
+            listingVersionCode = 2,
+            listingContentWarning = ContentWarning.MIXED,
+            apkPkgName = "eu.kanade.tachiyomi.extension.all.mangadextr",
+            apkVersionCode = 2,
+            apkContentWarning = ContentWarning.MIXED,
+        ) shouldBe null
+        // A genuinely different package is still rejected.
+        rejection(
+            listingPkgName = first.pkgName,
+            apkPkgName = "eu.kanade.tachiyomi.extension.all.other",
+        ) shouldNotBe null
+        ExtensionUiModel.Item(first, eu.kanade.tachiyomi.extension.model.InstallStep.Idle).key shouldNotBe
+            ExtensionUiModel.Item(second, eu.kanade.tachiyomi.extension.model.InstallStep.Idle).key
     }
 
     private fun notLoaded(pkgName: String, untrusted: Boolean) = Extension.NotLoaded(

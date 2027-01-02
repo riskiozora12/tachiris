@@ -177,7 +177,9 @@ fun SourcesScreen(
                         when (model) {
                             is SourceUiModel.Header -> {
                                 SourceHeader(
-                                    modifier = Modifier.animateItem(),
+                                    // SY --> no animateItem: placement animation on
+                                    // every row is scroll jank on low-end phones
+                                    modifier = Modifier,
                                     language = model.language,
                                     // SY -->
                                     isCategory = model.isCategory,
@@ -187,7 +189,7 @@ fun SourcesScreen(
                                 )
                             }
                             is SourceUiModel.Item -> SourceItem(
-                                modifier = Modifier.animateItem(),
+                                modifier = Modifier,
                                 source = model.source,
                                 // SY -->
                                 showLatest = state.showLatest,

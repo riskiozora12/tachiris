@@ -19,11 +19,11 @@ import exh.metadata.metadata.toMemo
 import exh.util.capitalize
 import exh.util.floor
 import exh.util.nullIfEmpty
+import java.util.Locale
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.jsoup.parser.Parser
-import java.util.Locale
 import tachiyomi.core.common.util.system.RustWave4
 
 /**

@@ -816,7 +816,13 @@ When this option is disabled, the gestures still work the same way, but those in
     <string name="ocr_model_consent_metered">You are on a metered connection, so this download will use mobile data.</string>
     <string name="ocr_model_download">Download</string>
     <string name="ocr_model_declined">Translation model not downloaded, so only the recognized text is shown.</string>
-    <string name="restore_merge_warning">Restore merges into your current library: it adds and updates, it does not remove anything. A snapshot of your current library is saved to automatic backups first, but restoring that snapshot later is also a merge — titles or progress added by this restore will stay. Only clearing the app data returns to an exact earlier state.</string>
+    <string name="restore_merge_warning">Restore merges into your current library: it adds and updates, it does not remove anything. A snapshot is saved first, but restoring it later is also a merge.</string>
+    <string name="restore_validating">Checking the selected backup…</string>
+    <string name="restore_selected_file">Selected backup</string>
+    <string name="restore_automatic_backups">Automatic backups</string>
+    <string name="restore_no_automatic_backups">No automatic backups found. Create a backup first, pick a storage folder in settings, or choose a backup file manually.</string>
+    <string name="restore_pick_file">Choose backup file</string>
+    <string name="restore_pick_first">Pick a backup above first; the Restore button turns on after it checks out.</string>
     <string name="duplicate_merge">Merge library duplicates</string>
     <string name="duplicate_merge_summary">Find the same title from different sources and merge them into one entry</string>
     <string name="duplicate_merge_empty">No duplicate titles found in your library</string>

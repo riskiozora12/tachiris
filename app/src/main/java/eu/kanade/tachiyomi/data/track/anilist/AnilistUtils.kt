@@ -16,8 +16,8 @@ import mihon.graphql.anilist.AniListSearchMangaQuery
 import mihon.graphql.anilist.fragment.MangaFragment
 import mihon.graphql.anilist.type.MediaListStatus
 import mihon.graphql.anilist.type.ScoreFormat
-import tachiyomi.domain.track.model.Track as DomainTrack
 import tachiyomi.core.common.util.system.RustWave4
+import tachiyomi.domain.track.model.Track as DomainTrack
 
 internal fun AniListGetCurrentUserQuery.Viewer.toALUser(): ALUser {
     return ALUser(

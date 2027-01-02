@@ -17,6 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
@@ -64,6 +66,10 @@ internal object ExtensionLoader {
     private const val PRIVATE_EXTENSION_EXTENSION = "ext"
 
     private const val EXTENSION_LOAD_TIMEOUT_MS = 30_000L
+
+    // SY -->
+    private const val EXTENSION_LOAD_CONCURRENCY = 8
+    // SY <--
 
     private fun getPrivateExtensionDir(context: Context) = File(context.filesDir, "exts")
 
@@ -156,16 +162,49 @@ internal object ExtensionLoader {
 
         val pkgManager = context.packageManager
 
-        val installedPkgs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pkgManager.getInstalledPackages(PackageManager.PackageInfoFlags.of(PACKAGE_FLAGS.toLong()))
+        // SY -->
+        // Two passes: asking PackageManager for signatures and metadata of
+        // every installed package is the expensive part of startup, and
+        // almost none of them are extensions. The light pass only needs the
+        // feature list to find extensions; the full flags are then fetched
+        // per extension, in parallel. A package that vanishes between the
+        // passes keeps its light info and surfaces as NotLoaded (unsigned)
+        // instead of silently disappearing.
+        val lightPkgs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pkgManager.getInstalledPackages(
+                PackageManager.PackageInfoFlags.of(PackageManager.GET_CONFIGURATIONS.toLong()),
+            )
         } else {
-            pkgManager.getInstalledPackages(PACKAGE_FLAGS)
+            @Suppress("DEPRECATION")
+            pkgManager.getInstalledPackages(PackageManager.GET_CONFIGURATIONS)
         }
-
-        val sharedExtPkgs = installedPkgs
-            .asSequence()
-            .filter { isPackageAnExtension(it) }
-            .map { ExtensionInfo(packageInfo = it, isShared = true) }
+        val sharedExtPkgs = withContext(Dispatchers.IO) {
+            val semaphore = Semaphore(EXTENSION_LOAD_CONCURRENCY)
+            lightPkgs
+                .filter { isPackageAnExtension(it) }
+                .map { light ->
+                    async {
+                        semaphore.withPermit {
+                            val full = try {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    pkgManager.getPackageInfo(
+                                        light.packageName,
+                                        PackageManager.PackageInfoFlags.of(PACKAGE_FLAGS.toLong()),
+                                    )
+                                } else {
+                                    @Suppress("DEPRECATION")
+                                    pkgManager.getPackageInfo(light.packageName, PACKAGE_FLAGS)
+                                }
+                            } catch (e: PackageManager.NameNotFoundException) {
+                                light
+                            }
+                            ExtensionInfo(packageInfo = full, isShared = true)
+                        }
+                    }
+                }
+                .awaitAll()
+        }.asSequence()
+        // SY <--
 
         val privateExtPkgs = getPrivateExtensionDir(context)
             .listFiles()
@@ -204,9 +243,16 @@ internal object ExtensionLoader {
         // every source: it is abandoned (its thread may stay blocked) and
         // reported as failed to load.
         return withContext(Dispatchers.IO) {
+            // SY -->
+            // Bounded: hundreds of extensions constructing sources at once
+            // thrashes a low-end phone; a small pool keeps the same total
+            // work without the thread and memory spike.
+            val semaphore = Semaphore(EXTENSION_LOAD_CONCURRENCY)
+            // SY <--
             extPkgs
                 .map { info ->
                     async {
+                        semaphore.withPermit {
                         withTimeoutOrNull(EXTENSION_LOAD_TIMEOUT_MS) {
                             loadExtensionCatching(
                                 context = context,
@@ -237,6 +283,7 @@ internal object ExtensionLoader {
                                     "Extension constructor did not finish within ${EXTENSION_LOAD_TIMEOUT_MS / 1000} seconds",
                                 ),
                             )
+                        }
                         }
                     }
                 }

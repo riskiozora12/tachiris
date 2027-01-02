@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.coil
 
 import android.content.Context
+import android.content.pm.PackageInfo
 import android.graphics.drawable.Drawable
 import androidx.core.graphics.drawable.toBitmap
 import coil3.ImageLoader
@@ -13,6 +14,7 @@ import coil3.key.Keyer
 import coil3.request.Options
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The icon of an installed extension, drawn at [density].
@@ -37,8 +39,15 @@ class ExtensionIconFetcher(
 
     override suspend fun fetch(): FetchResult {
         val pkgName = getPkgName() ?: error("No installed extension")
-        val appInfo = ExtensionLoader.getExtensionPackageInfoFromPkgName(context, pkgName)?.applicationInfo
+        // SY -->
+        // Every row scrolling into view used to re-query PackageManager
+        // (binder IPC + archive parse for private extensions) just to draw
+        // a 40dp icon. Cache per package; the generation bump that already
+        // invalidates source-icon cache keys clears this too, so an updated
+        // extension never serves a stale icon.
+        val appInfo = cachedPackageInfo(context, pkgName)?.applicationInfo
             ?: error("Extension $pkgName isn't installed")
+        // SY <--
         val drawable: Drawable = if (density == null) {
             appInfo.loadIcon(context.packageManager)
         } else {
@@ -53,6 +62,24 @@ class ExtensionIconFetcher(
             dataSource = DataSource.DISK,
         )
     }
+
+    // SY -->
+    companion object {
+        private val packageInfoCache = ConcurrentHashMap<String, PackageInfo>()
+        @Volatile private var cacheGeneration: Long = -1L
+
+        private fun cachedPackageInfo(context: Context, pkgName: String): PackageInfo? {
+            val generation = SourceIconGeneration.value
+            if (generation != cacheGeneration) {
+                packageInfoCache.clear()
+                cacheGeneration = generation
+            }
+            return packageInfoCache[pkgName]
+                ?: ExtensionLoader.getExtensionPackageInfoFromPkgName(context, pkgName)
+                    ?.also { packageInfoCache[pkgName] = it }
+        }
+    }
+    // SY <--
 
     class ExtensionFactory(private val context: Context) : Fetcher.Factory<InstalledExtensionIcon> {
         override fun create(data: InstalledExtensionIcon, options: Options, imageLoader: ImageLoader): Fetcher {

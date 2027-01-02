@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.data.sync.settingsCoverage
 import eu.kanade.tachiyomi.data.sync.withoutDeletedSourceCategories
 import eu.kanade.tachiyomi.util.system.isPreviewBuildType
 import exh.syDebugVersion
+import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,12 +28,11 @@ import logcat.LogPriority
 import logcat.logcat
 import org.apache.http.HttpStatus
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.util.system.RustWave4
 import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.i18n.MR
-import kotlin.time.Clock
-import tachiyomi.core.common.util.system.RustWave4
 
 /**
  * SY-specific file

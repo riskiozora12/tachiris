@@ -678,6 +678,13 @@ Saat opsi ini dinonaktifkan, gerakan tetap bekerja dengan cara yang sama, tetapi
 
     <!-- Backup terenkripsi -->
     <string name="backup_encrypt_with_password">Enkripsi dengan kata sandi</string>
+    <string name="restore_merge_warning">Pulihkan itu menggabung ke pustaka sekarang: menambah dan memperbarui, tidak menghapus apa pun. Snapshot disimpan dulu, tapi memulihkannya nanti juga menggabung.</string>
+    <string name="restore_validating">Memeriksa cadangan yang dipilih…</string>
+    <string name="restore_selected_file">Cadangan terpilih</string>
+    <string name="restore_automatic_backups">Cadangan otomatis</string>
+    <string name="restore_no_automatic_backups">Tidak ada cadangan otomatis. Buat cadangan dulu, pilih folder penyimpanan di pengaturan, atau pilih file cadangan manual.</string>
+    <string name="restore_pick_file">Pilih file cadangan</string>
+    <string name="restore_pick_first">Pilih cadangan di atas dulu; tombol Pulihkan menyala sesudah pemeriksaannya lolos.</string>
     <string name="backup_encrypt_summary">Opsional. Tanpa kata sandi, cadangan ini tidak bisa dipulihkan, bahkan oleh aplikasi. Simpan kata sandi di tempat aman.</string>
     <string name="backup_password">Kata sandi cadangan</string>
     <string name="backup_password_confirm">Ulangi kata sandi</string>

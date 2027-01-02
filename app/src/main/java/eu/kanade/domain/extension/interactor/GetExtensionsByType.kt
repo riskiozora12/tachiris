@@ -40,10 +40,15 @@ class GetExtensionsByType(
                 .flatMap { ext ->
                     ext.sources.filter { it.lang in enabledLanguages }
                         .map {
+                            // SY -->
+                            // pkgName stays the real package: this listing is
+                            // handed to the installer, whose validator compares
+                            // it with the APK. Row uniqueness lives in the UI
+                            // item key, not in a mutated package name.
+                            // SY <--
                             ext.copy(
                                 name = it.name,
                                 lang = it.lang,
-                                pkgName = "${ext.pkgName}-${it.id}",
                                 sources = listOf(it),
                             )
                         }
