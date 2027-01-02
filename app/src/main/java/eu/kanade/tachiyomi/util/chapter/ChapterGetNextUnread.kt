@@ -23,7 +23,7 @@ fun List<Chapter>.getNextUnread(
             chapters.joinToString("") { if (it.read) "1" else "0" },
             manga.sortDescending(),
             manga.isEhBasedManga(),
-        )?.let { index -> return@let chapters.getOrNull(index) }
+        )?.let { index -> return@let chapters.toList().getOrNull(index) }
         // SY <--
         // SY -->
         if (manga.isEhBasedManga()) {
@@ -52,7 +52,7 @@ fun List<ChapterList.Item>.getNextUnread(manga: Manga, downloadedOnly: Boolean):
             chapters.joinToString("") { if (it.chapter.read) "1" else "0" },
             manga.sortDescending(),
             manga.isEhBasedManga(),
-        )?.let { index -> return@let chapters.getOrNull(index) }
+        )?.let { index -> return@let chapters.toList().getOrNull(index) }
         // SY <--
         // SY -->
         if (manga.isEhBasedManga()) {
