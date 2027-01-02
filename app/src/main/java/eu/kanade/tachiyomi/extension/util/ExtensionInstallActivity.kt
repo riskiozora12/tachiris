@@ -11,7 +11,6 @@ import eu.kanade.tachiyomi.util.system.toast
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.util.system.logcat
-import tachiyomi.i18n.MR
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -49,7 +48,16 @@ class ExtensionInstallActivity : Activity() {
             // with the download manager. Nothing we can workaround.
             // IDN-02: localized toast, raw detail only in the log.
             logcat(LogPriority.ERROR, error)
-            toast(MR.strings.unknown_error)
+            // SY -->
+            // Report the failure instead of leaving the step stuck on
+            // Installing with only a generic toast.
+            toast("Gagal membuka installer sistem: ${error.message ?: "unknown"}")
+            runCatching {
+                val downloadId = intent.extras!!.getLong(ExtensionInstaller.EXTRA_DOWNLOAD_ID)
+                extensionManager.updateInstallStep(downloadId, InstallStep.Error)
+            }
+            finish()
+            // SY <--
         }
     }
 
@@ -84,6 +92,9 @@ class ExtensionInstallActivity : Activity() {
             RESULT_CANCELED -> InstallStep.Idle
             else -> {
                 logcat(LogPriority.INFO) { "The installer reported a failure ($resultCode)" }
+                // SY -->
+                toast("Installer sistem gagal memasang ekstensi ($resultCode)")
+                // SY <--
                 InstallStep.Error
             }
         }

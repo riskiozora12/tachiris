@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.tachiyomi.extension.installer.InstallFallbackGate
 import eu.kanade.tachiyomi.extension.installer.Installer
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
@@ -17,6 +18,8 @@ import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.hasMiuiPackageInstaller
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import eu.kanade.tachiyomi.util.system.isShizukuInstalled
+import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
+import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -201,6 +204,11 @@ class ExtensionInstaller(
                     logcat(LogPriority.INFO, e)
                 }
                 // SY <--
+                // SY -->
+                // Never fail silently: the retry icon alone told the user
+                // nothing about why the in-app install failed.
+                e.message?.let { context.toast(it) }
+                // SY <--
                 step.value = InstallStep.Error
             }
         }
@@ -258,6 +266,24 @@ class ExtensionInstaller(
             }
         } else {
             chosen
+        }
+        // SY <--
+        // SY -->
+        // Without the "install unknown apps" grant the system installer
+        // paths fail (the same APK installs from a file manager that
+        // already holds the grant). Ask for the grant up front and say
+        // why, instead of downloading and then failing silently.
+        if (InstallFallbackGate.beforeInstall(
+                requiresSystemPermission = installer.requiresSystemPermission,
+                canRequestPackageInstalls = context.packageManager.canRequestPackageInstalls(),
+            ) == InstallFallbackGate.Action.REQUEST_INSTALL_PERMISSION
+        ) {
+            context.toast(
+                "Izin memasang aplikasi belum diberikan. Aktifkan untuk TachiRust, " +
+                    "lalu ketuk pasang lagi.",
+            )
+            context.launchRequestPackageInstallsPermission()
+            throw IllegalStateException()
         }
         // SY <--
         when (installer) {

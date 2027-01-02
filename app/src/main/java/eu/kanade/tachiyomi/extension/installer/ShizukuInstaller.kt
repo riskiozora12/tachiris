@@ -78,10 +78,21 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
             val packageName = intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME)
 
             if (status == PackageInstaller.STATUS_SUCCESS) {
+                // SY -->
+                getActiveEntry()?.let { runCatching { service.contentResolver.delete(it.uri, null, null) } }
+                // SY <--
                 continueQueue(InstallStep.Installed)
+            } else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
+                getActiveEntry()?.let { runCatching { service.contentResolver.delete(it.uri, null, null) } }
+                continueQueue(InstallStep.Idle)
             } else {
                 logcat(LogPriority.INFO) { "Shizuku failed to install $packageName ($status): $message" }
-                continueQueue(InstallStep.Error)
+                // SY -->
+                // Fall back to the system installer prompt with the APK
+                // still present instead of a silent generic error.
+                service.toast("Shizuku gagal memasang, memakai installer sistem")
+                fallbackToSystemInstaller()
+                // SY <--
             }
         }
     }
@@ -162,6 +173,10 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
                 service.startActivity(intent)
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "System installer fallback failed" }
+                // SY -->
+                service.toast("Gagal memasang ekstensi: ${e.message ?: "unknown"}")
+                runCatching { service.contentResolver.delete(entry.uri, null, null) }
+                // SY <--
             }
         }
         notifyQueueEmpty()
@@ -191,11 +206,16 @@ class ShizukuInstaller(private val service: Service) : Installer(service) {
                     checkNotNull(shell).install(it, statusIntent.intentSender)
                     // SY <--
                 }
-                // Only reached when the install was actually handed over
-                service.contentResolver.delete(entry.uri, null, null)
+                // SY -->
+                // Keep the APK until the result arrives so a Shizuku
+                // failure can still fall back to the system installer.
+                // SY <--
             } catch (e: Exception) {
                 logcat(LogPriority.INFO, e) { "Failed to install extension ${entry.downloadId} ${entry.uri}" }
-                continueQueue(InstallStep.Error)
+                // SY -->
+                service.toast("Shizuku gagal memasang, memakai installer sistem")
+                fallbackToSystemInstaller()
+                // SY <--
             }
         }
     }

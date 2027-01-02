@@ -13,6 +13,9 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentSanitizer
 import eu.kanade.tachiyomi.extension.model.InstallStep
+import eu.kanade.tachiyomi.extension.util.ExtensionInstallActivity
+import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
+import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.lang.use
 import eu.kanade.tachiyomi.util.system.getParcelableExtraCompat
 import eu.kanade.tachiyomi.util.system.getUriSize
@@ -80,7 +83,7 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                             "The system installer asked for an action it didn't provide: $intent"
                         }
                         runCatching { packageInstaller.abandonSession(active.sessionId) }
-                        completeResult(active, InstallStep.Error)
+                        fallbackOrFail(active, "installer prompt unavailable")
                         return
                     }
                     userAction.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -99,20 +102,29 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                         // Some devices have the system installer's confirmation screen disabled or removed
                         logcat(LogPriority.WARN, e) { "Nothing can confirm the install" }
                         runCatching { packageInstaller.abandonSession(active.sessionId) }
-                        completeResult(active, InstallStep.Error)
+                        fallbackOrFail(active, e.message)
                     }
                 }
                 PackageInstaller.STATUS_FAILURE_ABORTED -> {
+                    // SY -->
+                    deleteApk(active.entry)
+                    // SY <--
                     completeResult(active, InstallStep.Idle)
                 }
-                PackageInstaller.STATUS_SUCCESS -> completeResult(active, InstallStep.Installed)
+                PackageInstaller.STATUS_SUCCESS -> {
+                    // SY -->
+                    deleteApk(active.entry)
+                    // SY <--
+                    completeResult(active, InstallStep.Installed)
+                }
                 else -> {
+                    val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                     logcat(LogPriority.INFO) {
-                        "The system installer failed ($status): ${intent.getStringExtra(
-                            PackageInstaller.EXTRA_STATUS_MESSAGE,
-                        )}"
+                        "The system installer failed ($status): $message"
                     }
-                    completeResult(active, InstallStep.Error)
+                    // SY -->
+                    fallbackOrFail(active, message)
+                    // SY <--
                 }
             }
         }
@@ -164,8 +176,10 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                             inputStream.copyTo(outputStream)
                             session.fsync(outputStream)
                         }
-                        deleteApk(entry)
-
+                        // SY -->
+                        // Keep the APK until the terminal result: deleting
+                        // it here made any session failure unrecoverable.
+                        // SY <--
                         // A cancel that landed during the copy wins here:
                         // abandon instead of committing a cancelled install.
                         if (!gate.tryCommit(token)) {
@@ -195,11 +209,14 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                         // Already abandoned when the entry was cancelled mid-copy
                         runCatching { packageInstaller.abandonSession(it.sessionId) }
                     }
-                    finish(
-                        entry,
-                        token,
-                        if (gate.isCancelled(token)) InstallStep.Idle else InstallStep.Error,
-                    )
+                    if (gate.isCancelled(token)) {
+                        deleteApk(entry)
+                        finish(entry, token, InstallStep.Idle)
+                    } else {
+                        // SY -->
+                        finish(entry, token, fallbackOrFail(ActiveSession(entry, -1, token), e.message))
+                        // SY <--
+                    }
                 }
             }
         }
@@ -234,6 +251,45 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
         scope.cancel()
         super.onDestroy()
     }
+
+    // SY -->
+
+    /**
+     * A failed session must not end as a silent generic error: hand the
+     * still-present APK to the legacy system-installer prompt once, or
+     * surface the failure reason when that already happened.
+     */
+    private fun fallbackOrFail(active: ActiveSession, reason: String?): InstallStep {
+        when (InstallFallbackGate.afterFailure(alreadyFellBack = false, userAborted = false)) {
+            InstallFallbackGate.Action.FALLBACK_TO_LEGACY -> {
+                logcat(LogPriority.WARN) { "Falling back to legacy installer: $reason" }
+                val intent = Intent(service, ExtensionInstallActivity::class.java)
+                    .setDataAndType(active.entry.uri, ExtensionInstaller.APK_MIME)
+                    .putExtra(ExtensionInstaller.EXTRA_DOWNLOAD_ID, active.entry.downloadId)
+                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                try {
+                    service.startActivity(intent)
+                    // The activity reports the real outcome; keep showing
+                    // Installing until it does.
+                    completeResult(active, InstallStep.Installing)
+                    return InstallStep.Installing
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Legacy installer fallback failed" }
+                    service.toast("Gagal memasang ekstensi: ${e.message ?: reason ?: "unknown"}")
+                    deleteApk(active.entry)
+                    completeResult(active, InstallStep.Error)
+                    return InstallStep.Error
+                }
+            }
+            else -> {
+                service.toast("Gagal memasang ekstensi: ${reason ?: "unknown"}")
+                deleteApk(active.entry)
+                completeResult(active, InstallStep.Error)
+                return InstallStep.Error
+            }
+        }
+    }
+    // SY <--
 
     /** Hands the system's outcome to the coroutine waiting on it. */
     private fun completeResult(active: ActiveSession, step: InstallStep) {
