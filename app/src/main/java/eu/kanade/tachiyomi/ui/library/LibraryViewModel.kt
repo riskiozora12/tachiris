@@ -124,6 +124,7 @@ import tachiyomi.source.local.LocalSource
 import tachiyomi.source.local.isLocal
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import tachiyomi.core.common.util.system.RustWave4
 
 @Inject
 @ViewModelKey
@@ -1577,14 +1578,19 @@ class LibraryViewModel(
 }
 
 /** CATLIB-01: every status gets its own group order; sharing one made groups overwrite each other. */
-internal fun libraryStatusGroupOrder(status: MangaStatus): Long = when (status) {
-    MangaStatus.Ongoing -> 1
-    MangaStatus.Licensed -> 2
-    MangaStatus.Cancelled -> 3
-    MangaStatus.OnHiatus -> 4
-    MangaStatus.PublishingFinished -> 5
-    MangaStatus.Completed -> 6
-    MangaStatus.Upcoming -> 7
-    MangaStatus.Dropped -> 8
-    MangaStatus.Unknown -> 9
+internal fun libraryStatusGroupOrder(status: MangaStatus): Long {
+    // SY -->
+    RustWave4.libraryStatusGroupOrder(status.name)?.let { return it }
+    // SY <--
+    return when (status) {
+        MangaStatus.Ongoing -> 1
+        MangaStatus.Licensed -> 2
+        MangaStatus.Cancelled -> 3
+        MangaStatus.OnHiatus -> 4
+        MangaStatus.PublishingFinished -> 5
+        MangaStatus.Completed -> 6
+        MangaStatus.Upcoming -> 7
+        MangaStatus.Dropped -> 8
+        MangaStatus.Unknown -> 9
+    }
 }

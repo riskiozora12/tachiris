@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.track.bangumi.dto
 import eu.kanade.tachiyomi.data.track.bangumi.Bangumi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import tachiyomi.core.common.util.system.RustWave4
 
 @Serializable
 // Incomplete DTO with only our needed attributes
@@ -16,13 +17,19 @@ data class BGMCollectionResponse(
     val private: Boolean = false,
     val subject: BGMSlimSubject? = null,
 ) {
-    fun getStatus(): Long = when (type) {
-        1 -> Bangumi.PLAN_TO_READ
-        2 -> Bangumi.COMPLETED
-        3 -> Bangumi.READING
-        4 -> Bangumi.ON_HOLD
-        5 -> Bangumi.DROPPED
-        else -> throw NotImplementedError("Unknown status: $type")
+    fun getStatus(): Long {
+        // SY -->
+        type?.let { RustWave4.bangumiFromApiStatus(it) }?.let { return it }
+        // SY <--
+        return when (type) {
+            1 -> Bangumi.PLAN_TO_READ
+            2 -> Bangumi.COMPLETED
+            3 -> Bangumi.READING
+            4 -> Bangumi.ON_HOLD
+            5 -> Bangumi.DROPPED
+            else -> throw NotImplementedError("Unknown status: $type")
+
+        }
     }
 }
 

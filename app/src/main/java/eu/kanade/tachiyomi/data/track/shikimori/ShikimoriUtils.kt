@@ -11,6 +11,7 @@ import mihon.graphql.shikimori.fragment.MangaFragment
 import mihon.graphql.shikimori.type.MangaKindEnum
 import mihon.graphql.shikimori.type.MangaStatusEnum
 import mihon.graphql.shikimori.type.UserRateStatusEnum
+import tachiyomi.core.common.util.system.RustWave4
 
 internal fun ShikimoriGetLibMangaQuery.Manga.toTrack(trackId: Long): Track {
     val sManga = this
@@ -78,26 +79,36 @@ private fun MangaStatusEnum?.toLocalString() = when (this) {
     else -> ""
 }
 
-private fun UserRateStatusEnum.toLocalStatus() = when (this) {
-    UserRateStatusEnum.planned -> Shikimori.PLAN_TO_READ
-    UserRateStatusEnum.watching -> Shikimori.READING
-    UserRateStatusEnum.rewatching -> Shikimori.REREADING
-    UserRateStatusEnum.completed -> Shikimori.COMPLETED
-    UserRateStatusEnum.on_hold -> Shikimori.ON_HOLD
-    UserRateStatusEnum.dropped -> Shikimori.DROPPED
-    else -> throw NotImplementedError("Unknown status: $this")
+private fun UserRateStatusEnum.toLocalStatus(): Long {
+    // SY -->
+    RustWave4.shikimoriFromApiStatus(this.rawValue)?.let { return it }
+    // SY <--
+    return when (this) {
+        UserRateStatusEnum.planned -> Shikimori.PLAN_TO_READ
+        UserRateStatusEnum.watching -> Shikimori.READING
+        UserRateStatusEnum.rewatching -> Shikimori.REREADING
+        UserRateStatusEnum.completed -> Shikimori.COMPLETED
+        UserRateStatusEnum.on_hold -> Shikimori.ON_HOLD
+        UserRateStatusEnum.dropped -> Shikimori.DROPPED
+        else -> throw NotImplementedError("Unknown status: $this")
+    }
 }
 
-internal fun Track.toShikimoriStatus() = when (status) {
-    // rawValues because Shikimori doesn't have GraphQL mutations and this goes through the v2 API
-    // if/when Shikimori adds GraphQL mutations, this should return UserRateStatusEnum members
-    Shikimori.READING -> UserRateStatusEnum.watching.rawValue
-    Shikimori.COMPLETED -> UserRateStatusEnum.completed.rawValue
-    Shikimori.ON_HOLD -> UserRateStatusEnum.on_hold.rawValue
-    Shikimori.DROPPED -> UserRateStatusEnum.dropped.rawValue
-    Shikimori.PLAN_TO_READ -> UserRateStatusEnum.planned.rawValue
-    Shikimori.REREADING -> UserRateStatusEnum.rewatching.rawValue
-    else -> throw NotImplementedError("Unknown status: $status")
+internal fun Track.toShikimoriStatus(): String {
+    // SY -->
+    RustWave4.shikimoriToApiStatus(status)?.let { return it }
+    // SY <--
+    return when (status) {
+        // rawValues because Shikimori doesn't have GraphQL mutations and this goes through the v2 API
+        // if/when Shikimori adds GraphQL mutations, this should return UserRateStatusEnum members
+        Shikimori.READING -> UserRateStatusEnum.watching.rawValue
+        Shikimori.COMPLETED -> UserRateStatusEnum.completed.rawValue
+        Shikimori.ON_HOLD -> UserRateStatusEnum.on_hold.rawValue
+        Shikimori.DROPPED -> UserRateStatusEnum.dropped.rawValue
+        Shikimori.PLAN_TO_READ -> UserRateStatusEnum.planned.rawValue
+        Shikimori.REREADING -> UserRateStatusEnum.rewatching.rawValue
+        else -> throw NotImplementedError("Unknown status: $status")
+    }
 }
 
 // SY -->

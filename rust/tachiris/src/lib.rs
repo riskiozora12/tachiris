@@ -22,6 +22,7 @@ pub mod strips;
 pub mod wave1;
 pub mod wave2;
 pub mod wave3;
+pub mod wave4;
 
 use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -713,6 +714,70 @@ pub extern "system" fn Java_rustanything_TachirisRsNative_n_1wave3<'local>(
             23 => wave3::parse_galleries_encoded(a, b),
             24 => wave3::boolean_to_long(num != 0).map(|v| v.to_string()),
             _ => Err(format!("unknown wave3 op {op}")),
+        }
+    });
+    match result {
+        Ok(text) => out_string(&mut env, &text),
+        Err(message) => {
+            report(&mut env, &slot, &message);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// Wave-4 dispatch, same encoding as n_wave1; op codes in RustWave4.kt.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_rustanything_TachirisRsNative_n_1wave4<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    op: jint,
+    a: JString<'local>,
+    b: JString<'local>,
+    num: jlong,
+    dbl: jni::sys::jdouble,
+    slot: JObjectArray<'local>,
+) -> jstring {
+    let result = run(|| {
+        let a: String = env
+            .get_string(&a)
+            .map_err(|e| format!("bad argument: {e}"))?
+            .into();
+        let b: String = env
+            .get_string(&b)
+            .map_err(|e| format!("bad argument: {e}"))?
+            .into();
+        let nullable = |v: Option<String>| match v {
+            Some(text) => format!("\u{1}{text}"),
+            None => "\u{0}".to_string(),
+        };
+        let boolean = |v: bool| if v { "1" } else { "0" }.to_string();
+        let number = |v: i64| v.to_string();
+        match op {
+            0 => wave4::bangumi_to_api_status(num).map(number),
+            1 => wave4::bangumi_from_api_status(num).map(number),
+            2 => wave4::mangabaka_to_api_status(num),
+            3 => wave4::mangabaka_from_api_status(a).map(number),
+            4 => wave4::mangabaka_default_status(a).map(number),
+            5 => wave4::mangabaka_store_default_status(a),
+            6 => wave4::mal_to_api_status(num).map(nullable),
+            7 => wave4::mal_from_api_status(a).map(number),
+            8 => wave4::hikka_to_api_status(num),
+            9 => wave4::hikka_from_api_status(a).map(number),
+            10 => wave4::kitsu_to_api_status(num),
+            11 => wave4::kitsu_from_api_status(a).map(number),
+            12 => wave4::shikimori_to_api_status(num),
+            13 => wave4::shikimori_from_api_status(a).map(number),
+            14 => wave4::anilist_to_api_status(num),
+            15 => wave4::anilist_from_api_status(a).map(number),
+            16 => wave4::anilist_api_score(a, dbl),
+            17 => wave4::md_parse_status(a).map(number),
+            18 => wave4::sync_event_message(a),
+            19 => wave4::library_status_group_order(a).map(number),
+            20 => wave4::encryption_strength(a).map(number),
+            21 => wave4::is_encryption_downgrade(a, b).map(boolean),
+            22 => wave4::floor_to_int(dbl).map(number),
+            23 => wave4::null_if_zero_long(num).map(|v| nullable(v.map(|n| n.to_string()))),
+            _ => Err(format!("unknown wave4 op {op}")),
         }
     });
     match result {

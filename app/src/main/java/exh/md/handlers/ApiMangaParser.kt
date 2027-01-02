@@ -24,6 +24,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.jsoup.parser.Parser
 import java.util.Locale
+import tachiyomi.core.common.util.system.RustWave4
 
 /**
  * SY-specific file
@@ -235,12 +236,18 @@ class ApiMangaParser(
             ((chapter.chapter.isNullOrEmpty() || chapter.chapter == "0") && MdUtil.validOneShotFinalChapters.contains(finalChapterNumber))
     }*/
 
-    private fun parseStatus(status: String?) = when (status) {
-        "ongoing" -> SManga.ONGOING
-        "completed" -> SManga.PUBLISHING_FINISHED
-        "cancelled" -> SManga.CANCELLED
-        "hiatus" -> SManga.ON_HIATUS
-        else -> SManga.UNKNOWN
+    private fun parseStatus(status: String?): Int {
+        // SY -->
+        RustWave4.mdParseStatus(status)?.let { return it }
+        // SY <--
+        return when (status) {
+            "ongoing" -> SManga.ONGOING
+            "completed" -> SManga.PUBLISHING_FINISHED
+            "cancelled" -> SManga.CANCELLED
+            "hiatus" -> SManga.ON_HIATUS
+            else -> SManga.UNKNOWN
+
+        }
     }
 
     fun chapterListParse(

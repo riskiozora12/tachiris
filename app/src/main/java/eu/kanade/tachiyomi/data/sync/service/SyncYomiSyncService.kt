@@ -32,6 +32,7 @@ import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.i18n.MR
 import kotlin.time.Clock
+import tachiyomi.core.common.util.system.RustWave4
 
 /**
  * SY-specific file
@@ -324,8 +325,13 @@ class SyncYomiSyncService(
 }
 
 /** Only fixed labels reach the server; anything else becomes its kind. */
-internal fun syncEventMessage(message: String): String = when {
-    message == "Failed to push sync data" || message == "OutOfMemoryError" -> message
-    message.startsWith("Server answered ") -> message.take(24)
-    else -> "Sync failed"
+internal fun syncEventMessage(message: String): String {
+    // SY -->
+    RustWave4.syncEventMessage(message)?.let { return it }
+    // SY <--
+    return when {
+        message == "Failed to push sync data" || message == "OutOfMemoryError" -> message
+        message.startsWith("Server answered ") -> message.take(24)
+        else -> "Sync failed"
+    }
 }

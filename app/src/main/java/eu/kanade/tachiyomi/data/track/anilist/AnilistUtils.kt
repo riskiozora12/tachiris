@@ -17,6 +17,7 @@ import mihon.graphql.anilist.fragment.MangaFragment
 import mihon.graphql.anilist.type.MediaListStatus
 import mihon.graphql.anilist.type.ScoreFormat
 import tachiyomi.domain.track.model.Track as DomainTrack
+import tachiyomi.core.common.util.system.RustWave4
 
 internal fun AniListGetCurrentUserQuery.Viewer.toALUser(): ALUser {
     return ALUser(
@@ -34,7 +35,9 @@ internal fun AniListGetLibMangaQuery.MediaList.toTrack(trackId: Long): Track {
         .toTrackSearch(trackId)
         .apply {
             library_id = mediaList.id.toLong()
-            status = when (mediaList.status) {
+            // SY -->
+            status = mediaList.status?.name?.let { RustWave4.anilistFromApiStatus(it) } ?: when (mediaList.status) {
+            // SY <--
                 MediaListStatus.CURRENT -> Anilist.READING
                 MediaListStatus.COMPLETED -> Anilist.COMPLETED
                 MediaListStatus.PAUSED -> Anilist.ON_HOLD
@@ -120,40 +123,50 @@ private fun MangaFragment.toTrackSearch(trackId: Long): TrackSearch {
     }
 }
 
-internal fun Track.toApiStatus(): MediaListStatus = when (status) {
-    Anilist.READING -> MediaListStatus.CURRENT
-    Anilist.COMPLETED -> MediaListStatus.COMPLETED
-    Anilist.ON_HOLD -> MediaListStatus.PAUSED
-    Anilist.DROPPED -> MediaListStatus.DROPPED
-    Anilist.PLAN_TO_READ -> MediaListStatus.PLANNING
-    Anilist.REREADING -> MediaListStatus.REPEATING
-    else -> throw NotImplementedError("Unknown status: $status")
+internal fun Track.toApiStatus(): MediaListStatus {
+    // SY -->
+    RustWave4.anilistToApiStatus(status)?.let { name -> MediaListStatus.entries.firstOrNull { it.name == name }?.let { return it } }
+    // SY <--
+    return when (status) {
+        Anilist.READING -> MediaListStatus.CURRENT
+        Anilist.COMPLETED -> MediaListStatus.COMPLETED
+        Anilist.ON_HOLD -> MediaListStatus.PAUSED
+        Anilist.DROPPED -> MediaListStatus.DROPPED
+        Anilist.PLAN_TO_READ -> MediaListStatus.PLANNING
+        Anilist.REREADING -> MediaListStatus.REPEATING
+        else -> throw NotImplementedError("Unknown status: $status")
+    }
 }
 
-internal fun DomainTrack.toApiScore(preferences: TrackPreferences): String = when (preferences.anilistScoreType.get()) {
-    // 10 point
-    "POINT_10" -> (score.toInt() / 10).toString()
-    // 100 point
-    "POINT_100" -> score.toInt().toString()
-    // 5 stars
-    "POINT_5" -> when {
-        score == 0.0 -> "0"
-        score < 30 -> "1"
-        score < 50 -> "2"
-        score < 70 -> "3"
-        score < 90 -> "4"
-        else -> "5"
+internal fun DomainTrack.toApiScore(preferences: TrackPreferences): String {
+    // SY -->
+    RustWave4.anilistApiScore(preferences.anilistScoreType.get(), score)?.let { return it }
+    // SY <--
+    return when (preferences.anilistScoreType.get()) {
+        // 10 point
+        "POINT_10" -> (score.toInt() / 10).toString()
+        // 100 point
+        "POINT_100" -> score.toInt().toString()
+        // 5 stars
+        "POINT_5" -> when {
+            score == 0.0 -> "0"
+            score < 30 -> "1"
+            score < 50 -> "2"
+            score < 70 -> "3"
+            score < 90 -> "4"
+            else -> "5"
+        }
+        // Smiley
+        "POINT_3" -> when {
+            score == 0.0 -> "0"
+            score <= 35 -> ":("
+            score <= 60 -> ":|"
+            else -> ":)"
+        }
+        // 10 point decimal
+        "POINT_10_DECIMAL" -> (score / 10).toString()
+        else -> throw NotImplementedError("Unknown score type")
     }
-    // Smiley
-    "POINT_3" -> when {
-        score == 0.0 -> "0"
-        score <= 35 -> ":("
-        score <= 60 -> ":|"
-        else -> ":)"
-    }
-    // 10 point decimal
-    "POINT_10_DECIMAL" -> (score / 10).toString()
-    else -> throw NotImplementedError("Unknown score type")
 }
 
 // SY -->

@@ -17,6 +17,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
+import tachiyomi.core.common.util.system.RustWave4
 
 @Inject
 @SingleIn(AppScope::class)
@@ -203,16 +204,30 @@ class MangaBaka(
         api.deleteLibManga(track)
     }
 
-    private fun getDefaultStatus(): Long = when (defaultStatusPreference.get()) {
-        PREF_CONSIDERING -> CONSIDERING
-        PREF_PTR -> PLAN_TO_READ
-        else -> PLAN_TO_READ
+    private fun getDefaultStatus(): Long {
+        // SY -->
+        RustWave4.mangabakaDefaultStatus(defaultStatusPreference.get())?.let { return it }
+        // SY <--
+        return when (defaultStatusPreference.get()) {
+            PREF_CONSIDERING -> CONSIDERING
+            PREF_PTR -> PLAN_TO_READ
+            else -> PLAN_TO_READ
+
+        }
     }
 
-    private fun storeDefaultStatus(defaultStatus: String?) = when (defaultStatus?.lowercase()) {
-        PREF_PTR -> defaultStatusPreference.set(PREF_PTR)
-        PREF_CONSIDERING -> defaultStatusPreference.set(PREF_CONSIDERING)
-        else -> defaultStatusPreference.set(PREF_PTR)
+    private fun storeDefaultStatus(defaultStatus: String?) {
+        // SY -->
+        defaultStatus?.let { RustWave4.mangabakaStoreDefaultStatus(it) }?.let {
+            defaultStatusPreference.set(it)
+            return
+        }
+        // SY <--
+        when (defaultStatus?.lowercase()) {
+            PREF_PTR -> defaultStatusPreference.set(PREF_PTR)
+            PREF_CONSIDERING -> defaultStatusPreference.set(PREF_CONSIDERING)
+            else -> defaultStatusPreference.set(PREF_PTR)
+        }
     }
 
     private fun getScoreRange(): IntProgression = when (scorePreference.get()) {

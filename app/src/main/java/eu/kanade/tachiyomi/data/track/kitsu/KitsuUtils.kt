@@ -15,23 +15,34 @@ import mihon.graphql.kitsu.fragment.MangaFragment
 import mihon.graphql.kitsu.type.LibraryEntryStatusEnum
 import mihon.graphql.kitsu.type.MangaSubtypeEnum
 import mihon.graphql.kitsu.type.ReleaseStatusEnum
+import tachiyomi.core.common.util.system.RustWave4
 
-internal fun Track.toKitsuStatus() = when (this.status) {
-    Kitsu.READING -> LibraryEntryStatusEnum.CURRENT
-    Kitsu.PLAN_TO_READ -> LibraryEntryStatusEnum.PLANNED
-    Kitsu.COMPLETED -> LibraryEntryStatusEnum.COMPLETED
-    Kitsu.ON_HOLD -> LibraryEntryStatusEnum.ON_HOLD
-    Kitsu.DROPPED -> LibraryEntryStatusEnum.DROPPED
-    else -> throw Exception("Unknown status: ${this.status}")
+internal fun Track.toKitsuStatus(): LibraryEntryStatusEnum {
+    // SY -->
+    RustWave4.kitsuToApiStatus(this.status)?.let { name -> LibraryEntryStatusEnum.entries.firstOrNull { it.name == name }?.let { return it } }
+    // SY <--
+    return when (this.status) {
+        Kitsu.READING -> LibraryEntryStatusEnum.CURRENT
+        Kitsu.PLAN_TO_READ -> LibraryEntryStatusEnum.PLANNED
+        Kitsu.COMPLETED -> LibraryEntryStatusEnum.COMPLETED
+        Kitsu.ON_HOLD -> LibraryEntryStatusEnum.ON_HOLD
+        Kitsu.DROPPED -> LibraryEntryStatusEnum.DROPPED
+        else -> throw Exception("Unknown status: ${this.status}")
+    }
 }
 
-internal fun LibraryEntryStatusEnum.toLocalStatus(): Long = when (this) {
-    LibraryEntryStatusEnum.CURRENT -> Kitsu.READING
-    LibraryEntryStatusEnum.PLANNED -> Kitsu.PLAN_TO_READ
-    LibraryEntryStatusEnum.COMPLETED -> Kitsu.COMPLETED
-    LibraryEntryStatusEnum.ON_HOLD -> Kitsu.ON_HOLD
-    LibraryEntryStatusEnum.DROPPED -> Kitsu.DROPPED
-    else -> throw Exception("Unknown status: $this")
+internal fun LibraryEntryStatusEnum.toLocalStatus(): Long {
+    // SY -->
+    RustWave4.kitsuFromApiStatus(this.name)?.let { return it }
+    // SY <--
+    return when (this) {
+        LibraryEntryStatusEnum.CURRENT -> Kitsu.READING
+        LibraryEntryStatusEnum.PLANNED -> Kitsu.PLAN_TO_READ
+        LibraryEntryStatusEnum.COMPLETED -> Kitsu.COMPLETED
+        LibraryEntryStatusEnum.ON_HOLD -> Kitsu.ON_HOLD
+        LibraryEntryStatusEnum.DROPPED -> Kitsu.DROPPED
+        else -> throw Exception("Unknown status: $this")
+    }
 }
 
 internal fun KitsuGetCurrentAccountQuery.CurrentAccount.toKitsuUser(): KitsuUser {

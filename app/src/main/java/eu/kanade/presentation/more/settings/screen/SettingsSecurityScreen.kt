@@ -59,6 +59,7 @@ import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.core.common.util.system.RustWave4
 
 @Serializable
 data object SettingsSecurityScreen : SearchableSettings {
@@ -436,14 +437,24 @@ private val LockAfterValues = listOf(
 )
 
 // SY -->
-internal fun encryptionStrength(type: SecurityPreferences.EncryptionType): Int = when (type) {
-    SecurityPreferences.EncryptionType.AES_256 -> 3
-    SecurityPreferences.EncryptionType.AES_128 -> 2
-    SecurityPreferences.EncryptionType.ZIP_STANDARD -> 1
+internal fun encryptionStrength(type: SecurityPreferences.EncryptionType): Int {
+    // SY -->
+    RustWave4.encryptionStrength(type.name)?.let { return it }
+    // SY <--
+    return when (type) {
+        SecurityPreferences.EncryptionType.AES_256 -> 3
+        SecurityPreferences.EncryptionType.AES_128 -> 2
+        SecurityPreferences.EncryptionType.ZIP_STANDARD -> 1
+    }
 }
 
 internal fun isEncryptionDowngrade(
     current: SecurityPreferences.EncryptionType,
     new: SecurityPreferences.EncryptionType,
-): Boolean = encryptionStrength(new) < encryptionStrength(current)
+): Boolean {
+    // SY -->
+    RustWave4.isEncryptionDowngrade(current.name, new.name)?.let { return it }
+    // SY <--
+    return encryptionStrength(new) < encryptionStrength(current)
+}
 // SY <--
