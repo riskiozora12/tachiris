@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.network
 
 import okhttp3.Response
+import tachiyomi.core.common.util.system.RustWave3
 
 /**
  * Exception that handles HTTP codes considered not successful by OkHttp.
@@ -24,6 +25,7 @@ class HttpException(
  * huge values are capped instead of overflowing into a tiny delay.
  */
 fun parseRetryAfterSeconds(value: String?): Long? {
+    RustWave3.parseRetryAfterSeconds(value)?.let { return it.value }
     val seconds = value?.trim()?.toLongOrNull() ?: return null
     if (seconds < 0) return null
     return minOf(seconds, MAX_RETRY_AFTER_SECONDS)

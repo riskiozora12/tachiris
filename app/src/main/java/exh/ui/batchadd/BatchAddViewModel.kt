@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.util.system.RustWave3
 import tachiyomi.i18n.sy.SYMR
 
 /**
@@ -161,6 +162,9 @@ class BatchAddViewModel(
         val ehVisitedRegex = """\b[0-9]{1,12}\.[a-z0-9]{1,64}:""".toRegex()
 
         internal fun parseGalleries(galleries: String, baseUrl: String): List<String> {
+            RustWave3.parseGalleriesEncoded(galleries, baseUrl)?.let { encoded ->
+                return if (encoded.isEmpty()) emptyList() else encoded.split("\n")
+            }
             return if (ehVisitedRegex.containsMatchIn(galleries)) {
                 ehVisitedRegex.findAll(galleries).map { galleryKeys ->
                     val linkParts = galleryKeys.value.split(".")

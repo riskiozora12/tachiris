@@ -80,6 +80,23 @@ public final class TachirisRsNative {
     /** The index of the best library match for a title, or -1 when nothing clears the threshold. */
     public static native int n_smartLibrarySearch(String title, String[] ogTitles, double threshold, String[] slot);
 
+    /** A filesystem-safe filename (DiskUtil.buildValidFilename), or null on failure. */
+    public static native String n_buildValidFilename(
+        String name, int maxBytes, boolean disallowNonAscii, String[] slot);
+
+    /**
+     * Wave-1 pure units behind one dispatch entry; see RustWave1.kt for the
+     * op codes and result encoding. Null with the slot set means the caller
+     * runs its Kotlin fallback.
+     */
+    public static native String n_wave1(int op, String a, String b, long num, double dbl, String[] slot);
+
+    /** Wave-2 pure units behind one dispatch entry; see RustWave2.kt. */
+    public static native String n_wave2(int op, String a, String b, long num, double dbl, String[] slot);
+
+    /** Wave-3 pure units behind one dispatch entry; see RustWave3.kt. */
+    public static native String n_wave3(int op, String a, String b, long num, double dbl, String[] slot);
+
     /** This thread's error slot. */
     public static String[] slot() {
         return SLOTS.get();

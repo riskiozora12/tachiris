@@ -1,5 +1,7 @@
 package tachiyomi.domain.chapter.service
 
+import tachiyomi.core.common.util.system.RustWave1
+import tachiyomi.core.common.util.system.RustWave2
 import tachiyomi.domain.chapter.model.Chapter
 import java.math.RoundingMode
 import kotlin.math.floor
@@ -80,7 +82,8 @@ object ChapterRecognition {
      */
     // D20-3: DecimalFormat is not thread-safe; BigDecimal formatting is
     private fun formatNumber(value: Double): String =
-        value.toBigDecimal().setScale(3, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
+        RustWave2.formatNumber(value)
+            ?: value.toBigDecimal().setScale(3, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
 
     /**
      * The volume and chapter number recognized for a chapter, e.g. "10.5" or "19a", `null` when there is none.
@@ -105,8 +108,7 @@ object ChapterRecognition {
         if (chapters.isNotEmpty() && chapters.all { it.chapterNumber.isKnown() && it.number != null && it.volume?.let(Chapter.numberPattern::matches) == true }) {
             return chapters.map { ChapterNumbering(it.volume, it.number) }
         }
-        val lowerTitle = mangaTitle.lowercase()
-        val names = chapters.map { it.name.lowercase().replace(lowerTitle, "") }
+        val names = chapters.map { cleanName(mangaTitle, it.name) }
         // Taken out before reading the names, so a number like the 2 in "Group 2 Chapter 386" can't be picked
         val sharedNumbers = findSharedNumbers(names, chapters)
         val chapterNumbers = Array(chapters.size) { index ->
@@ -116,7 +118,8 @@ object ChapterRecognition {
         val sourceVolumes = chapters.map { chapter -> chapter.volume?.takeIf(Chapter.numberPattern::matches) }
         // Only from the name: newer chapters may not be in a volume yet, so neighbours don't tell
         val volumes = Array(chapters.size) {
-            sourceVolumes[it]?.let(::toDouble) ?: volume.find(names[it])?.groupValues?.get(1)?.toDouble()
+            sourceVolumes[it]?.let(::toDouble) ?: RustWave2.volumeFromName(names[it])?.value
+                ?: volume.find(names[it])?.groupValues?.get(1)?.toDouble()
         }
 
         fillChapterNumbers(names, chapterNumbers, volumes)
@@ -133,6 +136,9 @@ object ChapterRecognition {
      * for a up to .9 for i, e.g. 19a -R> 19.1 and 1.5a -R> 1.5.
      */
     fun toDouble(number: String): Double {
+        // SY -->
+        RustWave1.chapterToDouble(number)?.let { return it }
+        // SY <--
         val letter = number.last().takeIf { it.isLetter() }
         val value = number.removeSuffix(letter?.toString() ?: "").toDouble()
         val tenths = letter?.let { it - 'a' + 1 }
@@ -146,6 +152,9 @@ object ChapterRecognition {
 
     /** Reverse of [toDouble] save for letters, `null` for an unknown number. */
     fun fromDouble(chapterNumber: Double): String? {
+        // SY -->
+        RustWave1.chapterFromDouble(chapterNumber)?.let { return it.value }
+        // SY <--
         if (!chapterNumber.isFinite() || !chapterNumber.isKnown()) return null
         // BigDecimal over the shared formatter, which isn't thread-safe, rounded alike to drop float noise
         return chapterNumber.toBigDecimal().setScale(6, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
@@ -162,7 +171,8 @@ object ChapterRecognition {
     private fun Double.isKnown(): Boolean = this == -2.0 || this > -1.0
 
     private fun cleanName(mangaTitle: String, chapterName: String): String {
-        return chapterName.lowercase().replace(mangaTitle.lowercase(), "")
+        return RustWave2.cleanChapterName(mangaTitle, chapterName)
+            ?: chapterName.lowercase().replace(mangaTitle.lowercase(), "")
     }
 
     /**
@@ -222,7 +232,7 @@ object ChapterRecognition {
             val newer = chapterNumbers.getOrNull(run.first - 1)?.takeIf { it.value >= 0 }
             val older = chapterNumbers.getOrNull(run.last + 1)?.takeIf { it.value >= 0 }
             val olderVolume = volumes.getOrNull(run.last + 1)
-            val bonuses = run.count { bonus.containsMatchIn(names[it]) }
+            val bonuses = run.count { RustWave2.isBonusName(names[it]) ?: bonus.containsMatchIn(names[it]) }
             when {
                 newer != null && older != null -> {
                     val isSameVolume = volumes[run.first - 1] == olderVolume && volumes.isWithinVolume(run, olderVolume)
@@ -244,7 +254,7 @@ object ChapterRecognition {
                 }
                 // When the first chapter is already 0, that's the prologue
                 newer != null && newer.value > 0 -> {
-                    run.filter { prologue.containsMatchIn(names[it]) }.forEach {
+                    run.filter { RustWave2.isPrologueName(names[it]) ?: prologue.containsMatchIn(names[it]) }.forEach {
                         chapterNumbers[it] = RecognizedNumber(0.0)
                         if (volumes[it] == null && volumes[run.first - 1] != null) volumes[it] = 0.0
                     }
@@ -301,6 +311,13 @@ object ChapterRecognition {
      * part after the chapter number becomes its letter, e.g. Chapter 1.5 Part I -R> 1.5a.
      */
     private fun parseName(name: String): RecognizedNumber? {
+        RustWave2.parseChapterName(name)?.let { box ->
+            val encoded = box.value ?: return null
+            val bits = encoded.substringBefore(':').toLongOrNull()
+            if (bits != null) {
+                return RecognizedNumber(Double.fromBits(bits), encoded.substringAfter(':', "").singleOrNull())
+            }
+        }
         // The volume can't also be the chapter number
         val withoutVolume = volume.replace(name, " ")
         val partMatch = part.find(withoutVolume)
@@ -315,7 +332,8 @@ object ChapterRecognition {
         return parseNumber(withoutVolume)
     }
 
-    private fun parsePart(part: String): Int = part.toIntOrNull() ?: (romanNumerals.indexOf(part) + 1)
+    private fun parsePart(part: String): Int =
+        RustWave2.parsePart(part) ?: part.toIntOrNull() ?: (romanNumerals.indexOf(part) + 1)
 
     /**
      * Returns the number after "ch." or else the first one, leaving out version tags when there are several.

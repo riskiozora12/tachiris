@@ -1,9 +1,13 @@
 package eu.kanade.tachiyomi.data.track.comick
 
+import tachiyomi.core.common.util.system.RustWave1
 import java.util.Base64
 
 // Deterministic en/decoding HID <-> Long for our internal storage
 internal fun String.asHidToLong(): Long {
+    // SY -->
+    RustWave1.hidToLong(this)?.let { return it }
+    // SY <--
     require(this.length == 8) { "HID must be 8 characters for decoding, got ${this.length}: $this" }
     return Base64.getUrlDecoder()
         .decode(this)
@@ -13,6 +17,9 @@ internal fun String.asHidToLong(): Long {
 }
 
 internal fun Long.toHid(): String {
+    // SY -->
+    RustWave1.longToHid(this)?.let { return it }
+    // SY <--
     require(this in 0 until (1L shl 48)) { "Long not in 48-bit range for HID conversion: $this" }
     return Base64.getUrlEncoder()
         .encodeToString(

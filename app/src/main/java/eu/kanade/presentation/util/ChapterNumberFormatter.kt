@@ -1,5 +1,6 @@
 package eu.kanade.presentation.util
 
+import tachiyomi.core.common.util.system.RustWave2
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 
@@ -9,5 +10,5 @@ private val formatter = DecimalFormat(
 )
 
 fun formatChapterNumber(chapterNumber: Double): String {
-    return formatter.format(chapterNumber)
+    return RustWave2.formatChapterNumberDisplay(chapterNumber) ?: formatter.format(chapterNumber)
 }

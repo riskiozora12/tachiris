@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.network
 import okhttp3.Headers
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import tachiyomi.core.common.util.system.RustWave1
 
 /**
  * SY-specific file
@@ -16,6 +17,9 @@ private fun String.normalizedHost(): String = trim().lowercase().removeSuffix(".
 
 /** True when this host is [domain] or a subdomain of it, never for a look-alike suffix. */
 fun String.isHostInDomain(domain: String): Boolean {
+    // SY -->
+    RustWave1.isHostInDomain(this, domain)?.let { return it }
+    // SY <--
     val host = normalizedHost()
     val parent = domain.normalizedHost()
     return host.isNotEmpty() && parent.isNotEmpty() && (host == parent || host.endsWith(".$parent"))
@@ -28,7 +32,10 @@ fun String.isHostInDomains(domains: Collection<String>): Boolean = domains.any {
  * the other (a source on `www.example.com` serving covers from `cdn.example.com`, or the reverse).
  */
 fun String.isSameSiteAs(otherHost: String): Boolean =
-    isHostInDomain(otherHost) || otherHost.isHostInDomain(this)
+    // SY -->
+    RustWave1.isSameSiteAs(this, otherHost)
+        ?: (isHostInDomain(otherHost) || otherHost.isHostInDomain(this))
+// SY <--
 
 /**
  * These headers with `Cookie` and `Authorization` removed unless [url]'s host is allowed.

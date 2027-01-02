@@ -63,10 +63,12 @@ jobs:
             while read -r f; do echo "== $f"; cat "$f"; done | head -n 200
 
       - name: Build app
-        run: ./gradlew spotlessCheck assembleDebug
+        run: ./gradlew spotlessCheck assembleDebug assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: TachiyomiSY-${{ github.sha }}.apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: tachirust-hybrid-${{ github.sha }}
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk

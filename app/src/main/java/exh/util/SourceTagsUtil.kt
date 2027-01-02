@@ -9,6 +9,7 @@ import exh.source.lanraragiSourceIds
 import exh.source.mangaDexSourceIds
 import exh.source.nHentaiSourceIds
 import exh.source.pururinSourceIds
+import tachiyomi.core.common.util.system.RustWave1
 import java.util.Locale
 
 /**
@@ -51,29 +52,34 @@ object SourceTagsUtil {
         }
     }
 
-    private fun wrapTag(namespace: String, tag: String) = if (tag.contains(spaceRegex)) {
-        "$namespace:\"$tag$\""
-    } else {
-        "$namespace:$tag$"
-    }
-
-    private fun wrapTagHitomi(namespace: String, tag: String) = if (tag.contains(spaceRegex)) {
-        "$namespace:$tag".replace(spaceRegex, "_")
-    } else {
-        "$namespace:$tag"
-    }
-
-    private fun wrapTagNHentai(namespace: String, tag: String) = if (tag.contains(spaceRegex)) {
-        if (namespace == "tag") {
-            """"$tag""""
+    private fun wrapTag(namespace: String, tag: String) =
+        RustWave1.wrapTag(namespace, tag) ?: if (tag.contains(spaceRegex)) {
+            "$namespace:\"$tag$\""
         } else {
-            """$namespace:"$tag""""
+            "$namespace:$tag$"
         }
-    } else {
-        "$namespace:$tag"
-    }
 
-    fun parseTag(tag: String) = RaisedTag(
+    private fun wrapTagHitomi(namespace: String, tag: String) =
+        RustWave1.wrapTagHitomi(namespace, tag) ?: if (tag.contains(spaceRegex)) {
+            "$namespace:$tag".replace(spaceRegex, "_")
+        } else {
+            "$namespace:$tag"
+        }
+
+    private fun wrapTagNHentai(namespace: String, tag: String) =
+        RustWave1.wrapTagNHentai(namespace, tag) ?: if (tag.contains(spaceRegex)) {
+            if (namespace == "tag") {
+                """"$tag""""
+            } else {
+                """"$namespace:"$tag""""
+            }
+        } else {
+            "$namespace:$tag"
+        }
+
+    fun parseTag(tag: String) = RustWave1.parseTag(tag)?.let { (namespace, name, type) ->
+        RaisedTag(namespace, name, type)
+    } ?: RaisedTag(
         if (tag.startsWith("-")) {
             tag.substringAfter("-")
         } else {

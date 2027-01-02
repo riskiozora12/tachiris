@@ -1,5 +1,7 @@
 package tachiyomi.domain.manga.model
 
+import tachiyomi.core.common.util.system.RustWave2
+
 enum class MangaStatus(val code: Int) {
     Unknown(0),
     Ongoing(1),
@@ -13,6 +15,8 @@ enum class MangaStatus(val code: Int) {
     ;
 
     companion object {
-        fun fromCode(code: Int): MangaStatus = entries.find { it.code == code } ?: Unknown
+        fun fromCode(code: Int): MangaStatus =
+            RustWave2.mangaStatusFromCode(code)?.let { name -> entries.firstOrNull { it.name == name } }
+                ?: entries.find { it.code == code } ?: Unknown
     }
 }

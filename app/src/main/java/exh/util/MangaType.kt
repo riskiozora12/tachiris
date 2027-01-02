@@ -1,6 +1,7 @@
 package exh.util
 
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import tachiyomi.core.common.util.system.RustWave2
 import tachiyomi.domain.manga.model.Manga
 
 /**
@@ -45,26 +46,31 @@ fun Manga.defaultReaderType(type: MangaType): Int? {
 }
 
 private fun isMangaTag(tag: String): Boolean {
+    RustWave2.isMangaTag(tag)?.let { return it }
     return tag.contains("manga", true) ||
         tag.contains("манга", true)
 }
 
 private fun isManhuaTag(tag: String): Boolean {
+    RustWave2.isManhuaTag(tag)?.let { return it }
     return tag.contains("manhua", true) ||
         tag.contains("маньхуа", true)
 }
 
 private fun isManhwaTag(tag: String): Boolean {
+    RustWave2.isManhwaTag(tag)?.let { return it }
     return tag.contains("manhwa", true) ||
         tag.contains("манхва", true)
 }
 
 private fun isComicTag(tag: String): Boolean {
+    RustWave2.isComicTag(tag)?.let { return it }
     return tag.contains("comic", true) ||
         tag.contains("комикс", true)
 }
 
 private fun isWebtoonTag(tag: String): Boolean {
+    RustWave2.isWebtoonTag(tag)?.let { return it }
     return tag.contains("long strip", true) ||
         tag.contains("webtoon", true)
 }

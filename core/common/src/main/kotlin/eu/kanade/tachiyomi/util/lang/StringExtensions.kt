@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.util.lang
 
 import androidx.core.text.parseAsHtml
 import net.greypanther.natsort.CaseInsensitiveSimpleNaturalComparator
+import tachiyomi.core.common.util.system.RustWave1
 import java.nio.charset.StandardCharsets
 import kotlin.math.floor
 
@@ -43,6 +44,9 @@ fun String.compareToCaseInsensitiveNaturalOrder(other: String): Int {
  * Returns the size of the string as the number of bytes.
  */
 fun String.byteSize(): Int {
+    // SY -->
+    RustWave1.byteSize(this)?.let { return it }
+    // SY <--
     return toByteArray(StandardCharsets.UTF_8).size
 }
 
@@ -51,6 +55,9 @@ fun String.byteSize(): Int {
  * string is shorter.
  */
 fun String.takeBytes(n: Int): String {
+    // SY -->
+    RustWave1.takeBytes(this, n)?.let { return it }
+    // SY <--
     val bytes = toByteArray(StandardCharsets.UTF_8)
     return if (bytes.size <= n) {
         this

@@ -1,5 +1,7 @@
 package mihon.domain.library.model.search
 
+import tachiyomi.core.common.util.system.RustWave3
+
 object LibrarySearchLexer {
 
     private val regex = Regex(
@@ -41,6 +43,41 @@ object LibrarySearchLexer {
     }
 
     fun tokenize(input: String): List<Token> {
+        // SY -->
+        RustWave3.tokenizeSearchEncoded(input)?.let { encoded ->
+            if (encoded.isEmpty()) return emptyList()
+            fun unesc(s: String): String {
+                val out = StringBuilder()
+                var i = 0
+                while (i < s.length) {
+                    if (s[i] == '\\' && i + 1 < s.length) {
+                        when {
+                            s[i + 1] == 'n' -> { out.append('\n'); i += 2 }
+                            s[i + 1] == '\\' -> { out.append('\\'); i += 2 }
+                            s.startsWith("\\u0001", i) -> { out.append('\u0001'); i += 6 }
+                            else -> { out.append(s[i]); i++ }
+                        }
+                    } else {
+                        out.append(s[i]); i++
+                    }
+                }
+                return out.toString()
+            }
+            return encoded.split("\n").map { line ->
+                val parts = line.split("\u0001").map(::unesc)
+                when (parts[0]) {
+                    "LParen" -> Token.LParen
+                    "RParen" -> Token.RParen
+                    "And" -> Token.And
+                    "Or" -> Token.Or
+                    "Not" -> Token.Not
+                    "CompField" -> Token.CompField(parts[1], parts[2], parts.getOrElse(3) { "" })
+                    "Field" -> Token.Field(parts[1], parts.getOrElse(2) { "" })
+                    else -> Token.General(parts.getOrElse(1) { "" })
+                }
+            }
+        }
+        // SY <--
         val tokens = mutableListOf<Token>()
         val matches = regex.findAll(normalize(input))
 
@@ -96,6 +133,9 @@ object LibrarySearchLexer {
     }
 
     private fun unescape(value: String): String =
+        // SY -->
+        RustWave3.unescapeSearchValue(value) ?:
+        // SY <--
         value.replace("\\\"", "\"").replace("\\'", "'").replace("\\,", ",").replace("\\\\", "\\")
 
     /**
@@ -103,6 +143,9 @@ object LibrarySearchLexer {
      * `foo||bar`, `action OR drama`, `- action`, `genre: action`, `unread>= 5`.
      */
     private fun normalize(input: String): String {
+        // SY -->
+        RustWave3.normalizeSearchQuery(input)?.let { return it }
+        // SY <--
         val out = StringBuilder()
         var quote: Char? = null
         var i = 0
@@ -185,6 +228,9 @@ object LibrarySearchLexer {
     }
 
     private fun isWordAt(input: String, i: Int, word: String): Boolean {
+        // SY -->
+        RustWave3.isWordAtSearch(input, i, word)?.let { return it }
+        // SY <--
         if (!input.startsWith(word, i)) return false
         val before = if (i == 0) ' ' else input[i - 1]
         val after = input.getOrNull(i + word.length) ?: ' '

@@ -3,6 +3,7 @@ package tachiyomi.core.common.preference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import tachiyomi.core.common.util.system.RustWave3
 
 interface Preference<T> {
 
@@ -27,10 +28,10 @@ interface Preference<T> {
          * A preference that should not be exposed in places like backups without user consent.
          */
         fun isPrivate(key: String): Boolean {
-            return key.startsWith(PRIVATE_PREFIX)
+            return RustWave3.isPrivateKey(key) ?: key.startsWith(PRIVATE_PREFIX)
         }
         fun privateKey(key: String): String {
-            return "$PRIVATE_PREFIX$key"
+            return RustWave3.privateKeyOf(key) ?: "$PRIVATE_PREFIX$key"
         }
 
         /**
@@ -38,10 +39,10 @@ interface Preference<T> {
          * and therefore should not be in places like backups.
          */
         fun isAppState(key: String): Boolean {
-            return key.startsWith(APP_STATE_PREFIX)
+            return RustWave3.isAppStateKey(key) ?: key.startsWith(APP_STATE_PREFIX)
         }
         fun appStateKey(key: String): String {
-            return "$APP_STATE_PREFIX$key"
+            return RustWave3.appStateKeyOf(key) ?: "$APP_STATE_PREFIX$key"
         }
 
         private const val APP_STATE_PREFIX = "__APP_STATE_"

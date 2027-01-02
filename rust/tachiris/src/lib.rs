@@ -14,10 +14,14 @@
 
 #![forbid(unsafe_op_in_unsafe_fn)]
 
+pub mod filename;
 pub mod frame;
 mod fuzzy;
 pub mod imageops;
 pub mod strips;
+pub mod wave1;
+pub mod wave2;
+pub mod wave3;
 
 use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -52,11 +56,15 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
 /// throws it, which is far cheaper than an exception raised from native code.
 /// Adapted from `rust/metadatautil/src/lib.rs` (rust-anything generated).
 fn report(env: &mut JNIEnv, slot: &JObjectArray, message: &str) {
-    let (kind, text) = message.split_once(": ").filter(|(k, _)| {
-        !k.is_empty()
-            && k.starts_with(|c: char| c.is_ascii_alphabetic())
-            && k.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '$'))
-    }).unwrap_or(("", message));
+    let (kind, text) = message
+        .split_once(": ")
+        .filter(|(k, _)| {
+            !k.is_empty()
+                && k.starts_with(|c: char| c.is_ascii_alphabetic())
+                && k.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '$'))
+        })
+        .unwrap_or(("", message));
     let kind = match env.new_string(kind) {
         Ok(s) => s,
         Err(_) => return,
@@ -72,7 +80,8 @@ fn report(env: &mut JNIEnv, slot: &JObjectArray, message: &str) {
 }
 
 fn read_bytes(env: &mut JNIEnv, bytes: &JByteArray) -> Result<Vec<u8>, String> {
-    env.convert_byte_array(bytes).map_err(|e| format!("bad byte[] argument: {e}"))
+    env.convert_byte_array(bytes)
+        .map_err(|e| format!("bad byte[] argument: {e}"))
 }
 
 fn out_bytes(env: &mut JNIEnv, bytes: Vec<u8>) -> jbyteArray {
@@ -483,5 +492,234 @@ mod tests {
         // The cdylib entry points are exercised on device; the pure logic
         // behind them carries the coverage (frame, imageops, strips, fuzzy).
         assert_eq!(env!("CARGO_PKG_NAME"), "tachiris-rs");
+    }
+}
+
+/// `TachirisRsNative.n_buildValidFilename(String name, int maxBytes,
+/// boolean disallowNonAscii, String[] slot)` -> the safe filename, or null
+/// with the slot set (the Kotlin fallback then runs).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_rustanything_TachirisRsNative_n_1buildValidFilename<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    name: JString<'local>,
+    max_bytes: jint,
+    disallow_non_ascii: jni::sys::jboolean,
+    slot: JObjectArray<'local>,
+) -> jstring {
+    let result = run(|| {
+        let name: String = env
+            .get_string(&name)
+            .map_err(|e| format!("bad name argument: {e}"))?
+            .into();
+        filename::build_valid_filename(name, max_bytes, disallow_non_ascii != 0)
+    });
+    match result {
+        Ok(text) => out_string(&mut env, &text),
+        Err(message) => {
+            report(&mut env, &slot, &message);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// `TachirisRsNative.n_wave1(int op, String a, String b, long num, double dbl,
+/// String[] slot)` -> encoded result, or null with the slot set (the Kotlin
+/// fallback then runs). One dispatch entry for the wave-1 pure units keeps
+/// the JNI surface (and R8 keep rules) to a single native method; results
+/// are encoded as strings: nullable strings get a \u{1} prefix, a lone
+/// \u{0} is a legitimate null, booleans are "1"/"0", numbers decimal, and
+/// chapterToDouble returns the f64 bit pattern so NaN stays unambiguous.
+/// Op codes are defined in RustWave1.kt and must stay in sync.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_rustanything_TachirisRsNative_n_1wave1<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    op: jint,
+    a: JString<'local>,
+    b: JString<'local>,
+    num: jlong,
+    dbl: jni::sys::jdouble,
+    slot: JObjectArray<'local>,
+) -> jstring {
+    let result = run(|| {
+        let a: String = env
+            .get_string(&a)
+            .map_err(|e| format!("bad argument: {e}"))?
+            .into();
+        let b: String = env
+            .get_string(&b)
+            .map_err(|e| format!("bad argument: {e}"))?
+            .into();
+        let nullable = |v: Option<String>| match v {
+            Some(text) => format!("\u{1}{text}"),
+            None => "\u{0}".to_string(),
+        };
+        match op {
+            0 => wave1::byte_size(a).map(|v| v.to_string()),
+            1 => wave1::take_bytes(a, num),
+            2 => wave1::null_if_blank(a).map(nullable),
+            3 => wave1::trim_or_null(a).map(nullable),
+            4 => wave1::chapter_to_double(a).map(|v| v.to_bits().to_string()),
+            5 => wave1::chapter_from_double(dbl).map(nullable),
+            6 => wave1::legacy_lang_of(a),
+            7 => wave1::language_of(a),
+            8 => wave1::is_host_in_domain(a, b).map(|v| if v { "1" } else { "0" }.to_string()),
+            9 => wave1::is_same_site_as(a, b).map(|v| if v { "1" } else { "0" }.to_string()),
+            10 => wave1::manga_id_from_url(a),
+            11 => wave1::chapter_id_from_url(a),
+            12 => wave1::hid_to_long(a).map(|v| v.to_string()),
+            13 => wave1::long_to_hid(num),
+            14 => {
+                let (namespace, name, kind) = wave1::parse_tag_parts(&a);
+                let namespace = namespace.unwrap_or_default();
+                Ok(format!(
+                    "{}:{}:{}:{kind}",
+                    namespace.encode_utf16().count(),
+                    namespace,
+                    name
+                ))
+            }
+            15 => wave1::wrap_tag(a, b),
+            16 => wave1::wrap_tag_hitomi(a, b),
+            17 => wave1::wrap_tag_n_hentai(a, b),
+            _ => Err(format!("unknown wave1 op {op}")),
+        }
+    });
+    match result {
+        Ok(text) => out_string(&mut env, &text),
+        Err(message) => {
+            report(&mut env, &slot, &message);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// Wave-2 dispatch, same encoding as n_wave1; op codes in RustWave2.kt.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_rustanything_TachirisRsNative_n_1wave2<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    op: jint,
+    a: JString<'local>,
+    b: JString<'local>,
+    num: jlong,
+    dbl: jni::sys::jdouble,
+    slot: JObjectArray<'local>,
+) -> jstring {
+    let result = run(|| {
+        let a: String = env
+            .get_string(&a)
+            .map_err(|e| format!("bad argument: {e}"))?
+            .into();
+        let b: String = env
+            .get_string(&b)
+            .map_err(|e| format!("bad argument: {e}"))?
+            .into();
+        let nullable = |v: Option<String>| match v {
+            Some(text) => format!("\u{1}{text}"),
+            None => "\u{0}".to_string(),
+        };
+        let boolean = |v: bool| if v { "1" } else { "0" }.to_string();
+        match op {
+            0 => wave2::format_number(dbl),
+            1 => wave2::parse_part(a).map(|v| v.to_string()),
+            2 => wave2::parse_chapter_name(a).map(nullable),
+            3 => wave2::volume_from_name(a).map(nullable),
+            4 => wave2::is_bonus_name(a).map(boolean),
+            5 => wave2::is_prologue_name(a).map(boolean),
+            6 => wave2::clean_chapter_name(a, b),
+            7 => wave2::truncate_to_length(a, num),
+            8 => wave2::build_valid_filename_legacy_hex(a, num),
+            9 => wave2::md_lang_from_iso(a).map(nullable),
+            10 => wave2::md_lang_from_ext(a).map(nullable),
+            11 => wave2::is_non_hentai_tag(a).map(boolean),
+            12 => wave2::is_hentai_tag(a).map(boolean),
+            13 => wave2::is_hentai_source(a).map(boolean),
+            14 => wave2::is_manga_tag(a).map(boolean),
+            15 => wave2::is_manhua_tag(a).map(boolean),
+            16 => wave2::is_manhwa_tag(a).map(boolean),
+            17 => wave2::is_comic_tag(a).map(boolean),
+            18 => wave2::is_webtoon_tag(a).map(boolean),
+            19 => wave2::format_chapter_number_display(dbl),
+            20 => wave2::manga_status_from_code(num),
+            21 => wave2::content_rating_from_code(num).map(nullable),
+            22 => wave2::preferred_reading_mode_from_code(num).map(nullable),
+            23 => wave2::sha256_hex(a),
+            24 => wave2::md5_hex(a),
+            25 => wave2::hash_key_for_disk(a),
+            _ => Err(format!("unknown wave2 op {op}")),
+        }
+    });
+    match result {
+        Ok(text) => out_string(&mut env, &text),
+        Err(message) => {
+            report(&mut env, &slot, &message);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// Wave-3 dispatch, same encoding as n_wave1; op codes in RustWave3.kt.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_rustanything_TachirisRsNative_n_1wave3<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    op: jint,
+    a: JString<'local>,
+    b: JString<'local>,
+    num: jlong,
+    _dbl: jni::sys::jdouble,
+    slot: JObjectArray<'local>,
+) -> jstring {
+    let result = run(|| {
+        let a: String = env
+            .get_string(&a)
+            .map_err(|e| format!("bad argument: {e}"))?
+            .into();
+        let b: String = env
+            .get_string(&b)
+            .map_err(|e| format!("bad argument: {e}"))?
+            .into();
+        let nullable = |v: Option<String>| match v {
+            Some(text) => format!("\u{1}{text}"),
+            None => "\u{0}".to_string(),
+        };
+        let boolean = |v: bool| if v { "1" } else { "0" }.to_string();
+        match op {
+            0 => wave3::unescape_search_value(a),
+            1 => wave3::is_word_at_search(a, num, b).map(boolean),
+            2 => wave3::normalize_search_query(a),
+            3 => wave3::tokenize_search_encoded(a),
+            4 => wave3::is_request_header_safe(a, b).map(boolean),
+            5 => wave3::user_agent_for_chrome_version(num),
+            6 => wave3::sanitized_default_user_agent(a, num),
+            7 => wave3::is_desktop_user_agent(a).map(boolean),
+            8 => wave3::web_view_user_agent(a, b),
+            9 => wave3::client_hint_profile_encoded(a),
+            10 => wave3::chrome_brand_versions_encoded(num, a),
+            11 => wave3::parse_retry_after_seconds(a).map(nullable),
+            12 => wave3::is_private_key(a).map(boolean),
+            13 => wave3::private_key_of(a),
+            14 => wave3::is_app_state_key(a).map(boolean),
+            15 => wave3::app_state_key_of(a),
+            16 => wave3::follow_status_to_dex(a),
+            17 => wave3::follow_status_from_dex(a),
+            18 => wave3::follow_status_from_long(num),
+            19 => wave3::is_image_name(a).map(boolean),
+            20 => wave3::extension_from_mime_type(a).map(nullable),
+            21 => wave3::image_extension_of(a),
+            22 => wave3::encode_url_form(a),
+            23 => wave3::parse_galleries_encoded(a, b),
+            24 => wave3::boolean_to_long(num != 0).map(|v| v.to_string()),
+            _ => Err(format!("unknown wave3 op {op}")),
+        }
+    });
+    match result {
+        Ok(text) => out_string(&mut env, &text),
+        Err(message) => {
+            report(&mut env, &slot, &message);
+            std::ptr::null_mut()
+        }
     }
 }

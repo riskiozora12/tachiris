@@ -22,6 +22,7 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.jsoup.parser.Parser
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.util.system.RustWave1
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.sy.SYMR
 import java.text.SimpleDateFormat
@@ -67,9 +68,10 @@ class MdUtil {
         }
 
         // Get the ID from the manga url
-        fun getMangaId(url: String): String = url.trimEnd('/').substringAfterLast("/")
+        fun getMangaId(url: String): String =
+            RustWave1.mangaIdFromUrl(url) ?: url.trimEnd('/').substringAfterLast("/")
 
-        fun getChapterId(url: String) = url.substringAfterLast("/")
+        fun getChapterId(url: String) = RustWave1.chapterIdFromUrl(url) ?: url.substringAfterLast("/")
 
         fun cleanDescription(string: String): String {
             return Parser.unescapeEntities(string, false)

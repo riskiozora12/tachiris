@@ -1,5 +1,7 @@
 package exh.md.utils
 
+import tachiyomi.core.common.util.system.RustWave2
+
 /**
  * SY-specific file
  */
@@ -54,13 +56,15 @@ enum class MdLang(val lang: String, val extLang: String = lang) {
 
     companion object {
         fun fromIsoCode(isoCode: String): MdLang? =
-            entries.firstOrNull {
-                it.lang == isoCode
-            }
+            RustWave2.mdLangFromIso(isoCode)?.let { box -> box.value?.let { name -> entries.firstOrNull { it.name == name } } }
+                ?: entries.firstOrNull {
+                    it.lang == isoCode
+                }
 
         fun fromExt(extLang: String): MdLang? =
-            entries.firstOrNull {
-                it.extLang == extLang
-            }
+            RustWave2.mdLangFromExt(extLang)?.let { box -> box.value?.let { name -> entries.firstOrNull { it.name == name } } }
+                ?: entries.firstOrNull {
+                    it.extLang == extLang
+                }
     }
 }

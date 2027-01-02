@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.util.lang
 
+import tachiyomi.core.common.util.system.RustWave2
 import java.security.MessageDigest
 
 object Hash {
@@ -18,7 +19,7 @@ object Hash {
     }
 
     fun sha256(string: String): String {
-        return sha256(string.toByteArray())
+        return RustWave2.sha256Hex(string) ?: sha256(string.toByteArray())
     }
 
     fun md5(bytes: ByteArray): String {
@@ -26,7 +27,7 @@ object Hash {
     }
 
     fun md5(string: String): String {
-        return md5(string.toByteArray())
+        return RustWave2.md5Hex(string) ?: md5(string.toByteArray())
     }
 
     private fun encodeHex(data: ByteArray): String {

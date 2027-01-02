@@ -8,6 +8,9 @@ import android.os.StatFs
 import androidx.core.content.ContextCompat
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.util.lang.Hash
+import rustanything.TachirisRsNative
+import tachiyomi.core.common.util.system.RustNative
+import tachiyomi.core.common.util.system.RustWave2
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.CharBuffer
@@ -33,7 +36,7 @@ object DiskUtil {
     }
 
     fun hashKeyForDisk(key: String): String {
-        return Hash.md5(key)
+        return RustWave2.hashKeyForDisk(key) ?: Hash.md5(key)
     }
 
     fun getDirectorySize(f: File): Long {
@@ -168,6 +171,18 @@ object DiskUtil {
         maxBytes: Int = MAX_FILE_NAME_BYTES,
         disallowNonAscii: Boolean = false,
     ): String {
+        // Rust port verified with rust-anything (578/578 recorded cases,
+        // gate PASS); the Kotlin body below is the fallback.
+        return RustNative.bridge { slot ->
+            TachirisRsNative.n_buildValidFilename(origName, maxBytes, disallowNonAscii, slot)
+        } ?: buildValidFilenameKotlin(origName, maxBytes, disallowNonAscii)
+    }
+
+    private fun buildValidFilenameKotlin(
+        origName: String,
+        maxBytes: Int = MAX_FILE_NAME_BYTES,
+        disallowNonAscii: Boolean = false,
+    ): String {
         val name = origName.trim('.', ' ')
         if (name.isEmpty()) {
             return "(invalid)"
@@ -203,6 +218,7 @@ object DiskUtil {
      * older versions when disallowNonAscii was on.
      */
     fun buildValidFilenameLegacyHex(origName: String, maxBytes: Int = MAX_FILE_NAME_BYTES): String {
+        RustWave2.buildValidFilenameLegacyHex(origName, maxBytes)?.let { return it }
         val name = origName.trim('.', ' ')
         if (name.isEmpty()) return "(invalid)"
         val sb = StringBuilder(name.length)
@@ -226,6 +242,7 @@ object DiskUtil {
      * Truncate a string to a maximum length, while maintaining valid Unicode encoding.
      */
     fun truncateToLength(s: String, maxBytes: Int): String {
+        RustWave2.truncateToLength(s, maxBytes)?.let { return it }
         val charset = Charsets.UTF_8
         val decoder = charset.newDecoder()
         val sba = s.toByteArray(charset)

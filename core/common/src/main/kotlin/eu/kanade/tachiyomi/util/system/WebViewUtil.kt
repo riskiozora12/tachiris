@@ -15,6 +15,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import okhttp3.Headers
+import tachiyomi.core.common.util.system.RustWave3
 import tachiyomi.core.common.util.system.logcat
 import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
@@ -395,6 +396,9 @@ fun Headers.toWebViewHeaders(): Map<String, String> {
 // Based on [IsRequestHeaderSafe] in
 // https://source.chromium.org/chromium/chromium/src/+/main:services/network/public/cpp/header_util.cc
 private fun isRequestHeaderSafe(_name: String, _value: String): Boolean {
+    // SY -->
+    RustWave3.isRequestHeaderSafe(_name, _value)?.let { return it }
+    // SY <--
     val name = _name.lowercase(Locale.ENGLISH)
     val value = _value.lowercase(Locale.ENGLISH)
     if (name in unsafeHeaderNames || name.startsWith("proxy-") || name.startsWith("sec-")) return false
@@ -419,6 +423,9 @@ private val unsafeHeaderNames = listOf(
  * its challenge on phones whose WebView is older than the claim.
  */
 internal fun userAgentForChromeVersion(chromeVersion: Int?): String {
+    // SY -->
+    RustWave3.userAgentForChromeVersion(chromeVersion)?.let { return it }
+    // SY <--
     val version = chromeVersion?.takeIf { it > 0 } ?: WebViewUtil.MINIMUM_WEBVIEW_VERSION
     return "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) " +
         "Chrome/$version.0.0.0 Mobile Safari/537.36"
@@ -434,6 +441,9 @@ private val GENERATED_USER_AGENT_REGEX =
  * survive the update. Anything the user wrote themselves is kept as-is.
  */
 internal fun sanitizedDefaultUserAgent(stored: String, engineChromeVersion: Int?): String {
+    // SY -->
+    RustWave3.sanitizedDefaultUserAgent(stored, engineChromeVersion)?.let { return it }
+    // SY <--
     val trimmed = stored.trim()
     if (trimmed.isEmpty()) return userAgentForChromeVersion(engineChromeVersion)
     val generatedVersion = GENERATED_USER_AGENT_REGEX.matchEntire(trimmed)?.groupValues?.get(1)?.toIntOrNull()
@@ -446,6 +456,9 @@ internal fun sanitizedDefaultUserAgent(stored: String, engineChromeVersion: Int?
 
 /** Whether [userAgent] claims a desktop browser rather than a phone. */
 fun isDesktopUserAgent(userAgent: String?): Boolean {
+    // SY -->
+    RustWave3.isDesktopUserAgent(userAgent)?.let { return it }
+    // SY <--
     if (userAgent.isNullOrBlank()) return false
     val ua = userAgent.lowercase(Locale.ENGLISH) // D20-WV-4 case-insensitive
     if ("mobile" in ua || "iphone" in ua || "ipod" in ua) return false
@@ -463,6 +476,9 @@ fun isDesktopUserAgent(userAgent: String?): Boolean {
  * mobile user agent for WebView and OkHttp keeps the clearance valid.
  */
 fun webViewUserAgent(sourceUserAgent: String?, defaultUserAgent: String): String {
+    // SY -->
+    RustWave3.webViewUserAgent(sourceUserAgent, defaultUserAgent)?.let { return it }
+    // SY <--
     // P26-301: a desktop default must not leak into the WebView either; keep its Chrome major.
     val effectiveDefault = if (isDesktopUserAgent(defaultUserAgent)) {
         val chromeMajor = CHROME_VERSION_REGEX.find(defaultUserAgent)?.groupValues?.get(1)?.toIntOrNull()
@@ -494,6 +510,14 @@ internal data class ClientHintProfile(
 )
 
 internal fun clientHintProfile(userAgent: String): ClientHintProfile {
+    // SY -->
+    RustWave3.clientHintProfileEncoded(userAgent)?.let { encoded ->
+        val parts = encoded.split("\u0001")
+        if (parts.size == 4) {
+            return ClientHintProfile(parts[0], parts[1], parts[2], parts[3] == "1")
+        }
+    }
+    // SY <--
     return if ("iPhone" in userAgent || "iPad" in userAgent) {
         ClientHintProfile(platform = "iOS", platformVersion = "", model = "iPhone", mobile = true)
     } else if (!isDesktopUserAgent(userAgent) && ("Android" in userAgent || "Mobile" in userAgent)) {
@@ -520,6 +544,15 @@ internal fun clientHintProfile(userAgent: String): ClientHintProfile {
  * components/embedder_support/user_agent_utils.cc), so they can't be the engine's.
  */
 internal fun chromeBrandVersions(major: Int, fullVersion: String): List<Triple<String, String, String>> {
+    // SY -->
+    RustWave3.chromeBrandVersionsEncoded(major, fullVersion)?.let { encoded ->
+        val brands = encoded.split("\n").map { line ->
+            val parts = line.split("\u0001")
+            Triple(parts.getOrElse(0) { "" }, parts.getOrElse(1) { "" }, parts.getOrElse(2) { "" })
+        }
+        if (brands.size == 3) return brands
+    }
+    // SY <--
     val greaseVersion = GREASED_VERSIONS[major % GREASED_VERSIONS.size]
     val first = GREASEY_CHARS[major % GREASEY_CHARS.size]
     val second = GREASEY_CHARS[(major + 1) % GREASEY_CHARS.size]

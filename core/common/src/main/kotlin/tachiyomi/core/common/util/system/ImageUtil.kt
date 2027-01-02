@@ -48,6 +48,9 @@ object ImageUtil {
     fun isImage(name: String?, openStream: (() -> InputStream)? = null): Boolean {
         if (name == null) return false
         // SY -->
+        if (RustWave3.isImageName(name) == true) return true
+        // SY <--
+        // SY -->
         if (File(name).extension.equals("cbi", ignoreCase = true)) return true
         // SY <--
 
@@ -80,6 +83,9 @@ object ImageUtil {
     }
 
     fun getExtensionFromMimeType(mime: String?, openStream: () -> InputStream): String {
+        // SY -->
+        mime?.let { RustWave3.extensionFromMimeType(it)?.value?.let { ext -> return ext } }
+        // SY <--
         val type = mime?.let { ImageType.entries.find { it.mime == mime } } ?: findImageType(openStream)
         return type?.extension ?: "jpg"
     }

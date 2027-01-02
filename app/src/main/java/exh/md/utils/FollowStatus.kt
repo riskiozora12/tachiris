@@ -1,5 +1,6 @@
 package exh.md.utils
 
+import tachiyomi.core.common.util.system.RustWave3
 import java.util.Locale
 
 /**
@@ -15,12 +16,16 @@ enum class FollowStatus(val long: Long) {
     RE_READING(6L),
     ;
 
-    fun toDex(): String = this.name.lowercase(Locale.US)
+    fun toDex(): String = RustWave3.followStatusToDex(this.name) ?: this.name.lowercase(Locale.US)
 
     companion object {
         fun fromDex(
             value: String?,
-        ): FollowStatus = entries.firstOrNull { it.name.lowercase(Locale.US) == value } ?: UNFOLLOWED
-        fun fromLong(value: Long): FollowStatus = entries.firstOrNull { it.long == value } ?: UNFOLLOWED
+        ): FollowStatus = RustWave3.followStatusFromDex(value)
+            ?.let { name -> entries.firstOrNull { it.name == name } }
+            ?: entries.firstOrNull { it.name.lowercase(Locale.US) == value } ?: UNFOLLOWED
+        fun fromLong(value: Long): FollowStatus = RustWave3.followStatusFromLong(value)
+            ?.let { name -> entries.firstOrNull { it.name == name } }
+            ?: entries.firstOrNull { it.long == value } ?: UNFOLLOWED
     }
 }

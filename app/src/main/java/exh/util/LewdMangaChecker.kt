@@ -2,6 +2,7 @@ package exh.util
 
 import exh.source.isEhBasedManga
 import exh.source.nHentaiSourceIds
+import tachiyomi.core.common.util.system.RustWave2
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 
@@ -21,10 +22,11 @@ suspend fun Manga.isLewd(sourceManager: SourceManager): Boolean {
 }
 
 private fun isNonHentaiTag(tag: String): Boolean {
-    return tag.contains("non-h", true)
+    return RustWave2.isNonHentaiTag(tag) ?: tag.contains("non-h", true)
 }
 
 private fun isHentaiTag(tag: String): Boolean {
+    RustWave2.isHentaiTag(tag)?.let { return it }
     val normalized = tag.trim().lowercase()
     return tag.contains("hentai", true) ||
         // "Young Adult" is a demographic, not an adult-content tag.
@@ -42,6 +44,7 @@ private fun isHentaiTag(tag: String): Boolean {
 }
 
 private fun isHentaiSource(source: String): Boolean {
+    RustWave2.isHentaiSource(source)?.let { return it }
     return source.contains("allporncomic", true) ||
         source.contains("hentai cafe", true) ||
         source.contains("hentai2read", true) ||
