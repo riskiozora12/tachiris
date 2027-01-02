@@ -168,11 +168,17 @@ class EHentai(
                     favElement?.attr("style")?.substring(14, 17),
                 ),
                 manga = SManga.create().apply {
-                    // Get title
-                    title = thumbnailElement.attr("title")
+                    // SY -->
+                    // Get title: the thumbnail's title attribute is absent in
+                    // some site display modes, which left grid cards with a
+                    // cover and no title at all. Fall back through the
+                    // visible title element and alt text, then a clear
+                    // placeholder instead of an empty card.
+                    title = galleryTitle(body, thumbnailElement, linkElement)
+                    // SY <--
                     url = EHentaiSearchMetadata.normalizeUrl(linkElement.attr("href"))
                     // Get image
-                    thumbnail_url = thumbnailElement.attr("src")
+                    thumbnail_url = thumbnailElement.attr("src").ifBlank { thumbnailElement.attr("data-src") }
 
                     if (infoElements != null) {
                         linkElement.select("div div").getOrNull(1)?.select("tr")?.forEach { row ->
@@ -1425,6 +1431,20 @@ class EHentai(
             "508",
             "e8e",
         )
+
+        // SY -->
+        internal fun galleryTitle(
+            body: org.jsoup.nodes.Element,
+            thumbnailElement: org.jsoup.nodes.Element,
+            linkElement: org.jsoup.nodes.Element,
+        ): String {
+            return body.selectFirst(".glink")?.text()?.trimOrNull()
+                ?: thumbnailElement.attr("title").trimOrNull()
+                ?: thumbnailElement.attr("alt").trimOrNull()
+                ?: linkElement.text().trimOrNull()
+                ?: "Untitled gallery"
+        }
+        // SY <--
 
         fun buildCookies(cookies: Map<String, String>) = cookies.entries.joinToString(separator = "; ") {
             "${URLEncoder.encode(it.key, "UTF-8")}=${URLEncoder.encode(it.value, "UTF-8")}"
