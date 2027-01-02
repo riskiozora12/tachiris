@@ -505,7 +505,9 @@ insertNetworkManga {
         user_title = CASE WHEN trim(coalesce(user_title, '')) = '' THEN NULL ELSE user_title END,
         -- SY <--
         remote_cover = CASE
-            WHEN :updateCover AND user_favorite_at IS NULL THEN excluded.remote_cover ELSE remote_cover END,
+            WHEN :updateCover THEN CASE
+                WHEN user_favorite_at IS NULL THEN excluded.remote_cover ELSE remote_cover END
+            ELSE remote_cover END,
         remote_author = CASE WHEN :updateDetails THEN excluded.remote_author ELSE remote_author END,
         remote_artist = CASE WHEN :updateDetails THEN excluded.remote_artist ELSE remote_artist END,
         remote_description = CASE WHEN :updateDetails THEN excluded.remote_description ELSE remote_description END,
