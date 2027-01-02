@@ -2,8 +2,8 @@ package exh.util
 
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import tachiyomi.core.common.util.system.RustWave2
-import tachiyomi.domain.manga.model.Manga
 import tachiyomi.core.common.util.system.RustWave5
+import tachiyomi.domain.manga.model.Manga
 
 /**
  * SY-specific file

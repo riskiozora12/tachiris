@@ -15,9 +15,9 @@ import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.Json
+import tachiyomi.core.common.util.system.RustWave5
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
-import tachiyomi.core.common.util.system.RustWave5
 
 @Inject
 @SingleIn(AppScope::class)

@@ -13,10 +13,10 @@ import eu.kanade.tachiyomi.data.track.comick.dto.ComickOAuth
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.serialization.json.Json
+import tachiyomi.core.common.util.system.RustWave5
 import tachiyomi.i18n.MR
 import kotlin.time.Clock
 import tachiyomi.domain.track.model.Track as DomainTrack
-import tachiyomi.core.common.util.system.RustWave5
 
 @Inject
 @SingleIn(AppScope::class)
@@ -55,7 +55,7 @@ class Comick(
     override fun displayScore(track: DomainTrack): String =
         // SY -->
         RustWave5.scoreIntDisplay(track.score) ?: track.score.toInt().toString()
-        // SY <--
+    // SY <--
 
     override suspend fun update(
         track: Track,

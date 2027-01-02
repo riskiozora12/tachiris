@@ -12,9 +12,9 @@ import eu.kanade.tachiyomi.data.track.bangumi.dto.BGMOAuth
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.serialization.json.Json
+import tachiyomi.core.common.util.system.RustWave5
 import tachiyomi.i18n.MR
 import tachiyomi.domain.track.model.Track as DomainTrack
-import tachiyomi.core.common.util.system.RustWave5
 
 @Inject
 @SingleIn(AppScope::class)

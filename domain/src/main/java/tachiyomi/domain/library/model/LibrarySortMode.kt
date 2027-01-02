@@ -1,7 +1,7 @@
 package tachiyomi.domain.library.model
 
-import tachiyomi.domain.category.model.Category
 import tachiyomi.core.common.util.system.RustWave5
+import tachiyomi.domain.category.model.Category
 
 data class LibrarySort(
     val type: Type,

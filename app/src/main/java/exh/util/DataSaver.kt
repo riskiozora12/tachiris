@@ -12,9 +12,9 @@ import kotlinx.coroutines.CancellationException
 import okhttp3.Response
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.util.system.RustWave3
+import tachiyomi.core.common.util.system.RustWave5
 import java.net.URI
 import java.net.URLEncoder
-import tachiyomi.core.common.util.system.RustWave5
 
 /**
  * SY-specific file

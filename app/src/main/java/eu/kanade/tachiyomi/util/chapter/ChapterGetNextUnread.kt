@@ -4,9 +4,9 @@ import eu.kanade.domain.chapter.model.applyFilters
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import exh.source.isEhBasedManga
+import tachiyomi.core.common.util.system.RustWave5
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
-import tachiyomi.core.common.util.system.RustWave5
 
 /**
  * Gets next unread chapter with filters and sorting applied

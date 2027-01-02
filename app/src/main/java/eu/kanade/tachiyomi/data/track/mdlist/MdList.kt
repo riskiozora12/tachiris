@@ -22,12 +22,12 @@ import exh.md.utils.MdUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tachiyomi.core.common.util.lang.awaitSingle
+import tachiyomi.core.common.util.system.RustWave5
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.domain.track.model.Track as DomainTrack
-import tachiyomi.core.common.util.system.RustWave5
 
 /**
  * SY-specific file
@@ -77,7 +77,7 @@ class MdList(
     override fun displayScore(track: DomainTrack) =
         // SY -->
         RustWave5.scoreIntDisplay(track.score) ?: track.score.toInt().toString()
-        // SY <--
+    // SY <--
 
     override suspend fun update(track: Track, didReadChapter: Boolean): Track {
         return withContext(Dispatchers.IO) {

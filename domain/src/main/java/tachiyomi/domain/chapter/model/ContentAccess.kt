@@ -1,7 +1,7 @@
 package tachiyomi.domain.chapter.model
 
-import kotlin.time.Instant
 import tachiyomi.core.common.util.system.RustWave5
+import kotlin.time.Instant
 
 sealed interface ContentAccess {
     data object Open : ContentAccess
@@ -19,7 +19,7 @@ sealed interface ContentAccess {
                 is Scheduled -> "Scheduled"
             },
         ) ?: when (this) {
-        // SY <--
+            // SY <--
             Open -> 0
             Unlocked -> 1
             Locked -> 2
@@ -38,11 +38,11 @@ sealed interface ContentAccess {
                     else -> Locked
                 }
             } ?: when (code) {
-            // SY <--
-            0 -> Open
-            1 -> Unlocked
-            3 -> unlockAt?.let(::Scheduled) ?: Locked
-            else -> Locked
-        }
+                // SY <--
+                0 -> Open
+                1 -> Unlocked
+                3 -> unlockAt?.let(::Scheduled) ?: Locked
+                else -> Locked
+            }
     }
 }

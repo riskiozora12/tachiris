@@ -22,6 +22,6 @@ enum class MangaTracker(val key: String) {
             RustWave5.mangaTrackerNameFromKey(key)?.value
                 ?.let { name -> entries.firstOrNull { it.name == name } }
                 ?: entries.find { it.key == key }
-            // SY <--
+        // SY <--
     }
 }
