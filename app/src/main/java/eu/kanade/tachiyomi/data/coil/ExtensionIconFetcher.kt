@@ -66,6 +66,7 @@ class ExtensionIconFetcher(
     // SY -->
     companion object {
         private val packageInfoCache = ConcurrentHashMap<String, PackageInfo>()
+
         @Volatile private var cacheGeneration: Long = -1L
 
         private fun cachedPackageInfo(context: Context, pkgName: String): PackageInfo? {

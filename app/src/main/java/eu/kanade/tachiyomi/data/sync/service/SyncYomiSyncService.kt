@@ -13,7 +13,6 @@ import eu.kanade.tachiyomi.data.sync.settingsCoverage
 import eu.kanade.tachiyomi.data.sync.withoutDeletedSourceCategories
 import eu.kanade.tachiyomi.util.system.isPreviewBuildType
 import exh.syDebugVersion
-import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +32,7 @@ import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.i18n.MR
+import kotlin.time.Clock
 
 /**
  * SY-specific file

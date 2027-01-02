@@ -36,7 +36,6 @@ data class MangaBakaListEntry(
             "reading" -> MangaBaka.READING
             "rereading" -> MangaBaka.REREADING
             else -> throw NotImplementedError("Unknown status: $state")
-
         }
     }
 }

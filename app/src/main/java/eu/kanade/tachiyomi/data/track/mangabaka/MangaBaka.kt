@@ -16,8 +16,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.Json
 import tachiyomi.core.common.util.system.RustWave4
-import tachiyomi.domain.track.model.Track as DomainTrack
 import tachiyomi.i18n.MR
+import tachiyomi.domain.track.model.Track as DomainTrack
 
 @Inject
 @SingleIn(AppScope::class)
@@ -212,7 +212,6 @@ class MangaBaka(
             PREF_CONSIDERING -> CONSIDERING
             PREF_PTR -> PLAN_TO_READ
             else -> PLAN_TO_READ
-
         }
     }
 

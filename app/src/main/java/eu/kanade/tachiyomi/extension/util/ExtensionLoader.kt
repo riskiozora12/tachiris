@@ -253,37 +253,37 @@ internal object ExtensionLoader {
                 .map { info ->
                     async {
                         semaphore.withPermit {
-                        withTimeoutOrNull(EXTENSION_LOAD_TIMEOUT_MS) {
-                            loadExtensionCatching(
-                                context = context,
-                                extensionInfo = info,
-                                trustExtension = trustExtension,
-                                stores = stores,
-                                enabledContentWarnings = enabledContentWarnings,
-                                applyContentWarningsToInstalled = applyContentWarningsToInstalled,
-                                alreadyLoaded = alreadyLoaded[info.packageInfo.packageName],
-                            )
-                        } ?: run {
-                            val pkgInfo = info.packageInfo
-                            logcat(LogPriority.ERROR) {
-                                "Extension load timed out: ${pkgInfo.packageName}"
+                            withTimeoutOrNull(EXTENSION_LOAD_TIMEOUT_MS) {
+                                loadExtensionCatching(
+                                    context = context,
+                                    extensionInfo = info,
+                                    trustExtension = trustExtension,
+                                    stores = stores,
+                                    enabledContentWarnings = enabledContentWarnings,
+                                    applyContentWarningsToInstalled = applyContentWarningsToInstalled,
+                                    alreadyLoaded = alreadyLoaded[info.packageInfo.packageName],
+                                )
+                            } ?: run {
+                                val pkgInfo = info.packageInfo
+                                logcat(LogPriority.ERROR) {
+                                    "Extension load timed out: ${pkgInfo.packageName}"
+                                }
+                                val signatures = getSignatures(pkgInfo).orEmpty()
+                                Extension.NotLoaded(
+                                    name = pkgInfo.packageName,
+                                    pkgName = pkgInfo.packageName,
+                                    versionName = pkgInfo.versionName.orEmpty(),
+                                    versionCode = PackageInfoCompat.getLongVersionCode(pkgInfo),
+                                    isShared = info.isShared,
+                                    contentWarning = ContentWarning.SAFE,
+                                    signatures = signatures,
+                                    store = stores.firstOrNull { it.signingKey in signatures },
+                                    reason = Extension.NotLoaded.Reason.Failed(
+                                        "Loading timed out",
+                                        "Extension constructor did not finish within ${EXTENSION_LOAD_TIMEOUT_MS / 1000} seconds",
+                                    ),
+                                )
                             }
-                            val signatures = getSignatures(pkgInfo).orEmpty()
-                            Extension.NotLoaded(
-                                name = pkgInfo.packageName,
-                                pkgName = pkgInfo.packageName,
-                                versionName = pkgInfo.versionName.orEmpty(),
-                                versionCode = PackageInfoCompat.getLongVersionCode(pkgInfo),
-                                isShared = info.isShared,
-                                contentWarning = ContentWarning.SAFE,
-                                signatures = signatures,
-                                store = stores.firstOrNull { it.signingKey in signatures },
-                                reason = Extension.NotLoaded.Reason.Failed(
-                                    "Loading timed out",
-                                    "Extension constructor did not finish within ${EXTENSION_LOAD_TIMEOUT_MS / 1000} seconds",
-                                ),
-                            )
-                        }
                         }
                     }
                 }

@@ -1,10 +1,10 @@
 package eu.kanade.tachiyomi.extension.util
 
 import eu.kanade.tachiyomi.extension.model.Extension
+import eu.kanade.tachiyomi.ui.browse.extension.ExtensionUiModel
 import eu.kanade.tachiyomi.ui.browse.extension.visibleUntrustedPkgNames
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import eu.kanade.tachiyomi.ui.browse.extension.ExtensionUiModel
 import mihon.domain.extension.model.ContentWarning
 import mihon.domain.extension.model.ExtensionStore
 import org.junit.jupiter.api.Test

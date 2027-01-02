@@ -37,7 +37,7 @@ internal fun AniListGetLibMangaQuery.MediaList.toTrack(trackId: Long): Track {
             library_id = mediaList.id.toLong()
             // SY -->
             status = mediaList.status?.name?.let { RustWave4.anilistFromApiStatus(it) } ?: when (mediaList.status) {
-            // SY <--
+                // SY <--
                 MediaListStatus.CURRENT -> Anilist.READING
                 MediaListStatus.COMPLETED -> Anilist.COMPLETED
                 MediaListStatus.PAUSED -> Anilist.ON_HOLD

@@ -28,7 +28,6 @@ data class BGMCollectionResponse(
             4 -> Bangumi.ON_HOLD
             5 -> Bangumi.DROPPED
             else -> throw NotImplementedError("Unknown status: $type")
-
         }
     }
 }
