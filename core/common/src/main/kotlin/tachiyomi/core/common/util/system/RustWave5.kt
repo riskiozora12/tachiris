@@ -84,6 +84,6 @@ object RustWave5 {
         call(
             20,
             readFlags,
-            num = (if (sortDescending) 2 else 0) + (if (ehBased) 1 else 0),
+            num = ((if (sortDescending) 2 else 0) + (if (ehBased) 1 else 0)).toLong(),
         )?.toIntOrNull()
 }
