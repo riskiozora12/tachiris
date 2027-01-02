@@ -19,9 +19,9 @@ import java.net.URLEncoder
  * SY-specific file
  */
 internal fun imageExtension(url: String): String =
-    RustWave3.imageExtensionOf(url) ?:
-    url.substringBefore('?').substringBefore('#').substringAfterLast('/')
-        .substringAfterLast('.', "").lowercase()
+    RustWave3.imageExtensionOf(url)
+        ?: url.substringBefore('?').substringBefore('#').substringAfterLast('/')
+            .substringAfterLast('.', "").lowercase()
 
 interface DataSaver {
 
@@ -209,8 +209,8 @@ private class ImagorDataSaver(preferences: SourcePreferences) : ProxyDataSaver(p
 // separators of its own. Form encoding also turns spaces into '+', which some servers keep
 // literal, so they are percent-encoded instead.
 private fun encodeUrl(imageUrl: String): String =
-    RustWave3.encodeUrlForm(imageUrl) ?:
-    URLEncoder.encode(imageUrl, "UTF-8").replace("+", "%20")
+    RustWave3.encodeUrlForm(imageUrl)
+        ?: URLEncoder.encode(imageUrl, "UTF-8").replace("+", "%20")
 
 /** RC18-09: trim pasted whitespace; a server without http(s) scheme or with
  * spaces/query is invalid and compress() falls back to the original URL. */

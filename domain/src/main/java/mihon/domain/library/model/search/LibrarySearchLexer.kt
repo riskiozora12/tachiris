@@ -52,13 +52,26 @@ object LibrarySearchLexer {
                 while (i < s.length) {
                     if (s[i] == '\\' && i + 1 < s.length) {
                         when {
-                            s[i + 1] == 'n' -> { out.append('\n'); i += 2 }
-                            s[i + 1] == '\\' -> { out.append('\\'); i += 2 }
-                            s.startsWith("\\u0001", i) -> { out.append('\u0001'); i += 6 }
-                            else -> { out.append(s[i]); i++ }
+                            s[i + 1] == 'n' -> {
+                                out.append('\n')
+                                i += 2
+                            }
+                            s[i + 1] == '\\' -> {
+                                out.append('\\')
+                                i += 2
+                            }
+                            s.startsWith("\\u0001", i) -> {
+                                out.append('\u0001')
+                                i += 6
+                            }
+                            else -> {
+                                out.append(s[i])
+                                i++
+                            }
                         }
                     } else {
-                        out.append(s[i]); i++
+                        out.append(s[i])
+                        i++
                     }
                 }
                 return out.toString()
@@ -134,9 +147,9 @@ object LibrarySearchLexer {
 
     private fun unescape(value: String): String =
         // SY -->
-        RustWave3.unescapeSearchValue(value) ?:
-        // SY <--
-        value.replace("\\\"", "\"").replace("\\'", "'").replace("\\,", ",").replace("\\\\", "\\")
+        RustWave3.unescapeSearchValue(value)
+            ?: // SY <--
+            value.replace("\\\"", "\"").replace("\\'", "'").replace("\\,", ",").replace("\\\\", "\\")
 
     /**
      * Quote-aware spacing normalization so operators work glued or spaced:
