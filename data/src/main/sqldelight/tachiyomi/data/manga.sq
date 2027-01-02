@@ -498,12 +498,12 @@ insertNetworkManga {
         -- for library entries; a blank user title is cleared so it cannot
         -- hide the source title on browse cards.
         remote_title = CASE
-            WHEN :updateTitle AND (user_favorite_at IS NULL OR trim(remote_title) = '')
+            WHEN :updateTitle = 1 AND (user_favorite_at IS NULL OR trim(remote_title) = '')
             THEN excluded.remote_title ELSE remote_title END,
         user_title = CASE WHEN trim(coalesce(user_title, '')) = '' THEN NULL ELSE user_title END,
         -- SY <--
         remote_cover = CASE
-            WHEN :updateCover AND user_favorite_at IS NULL THEN excluded.remote_cover ELSE remote_cover END,
+            WHEN :updateCover = 1 AND user_favorite_at IS NULL THEN excluded.remote_cover ELSE remote_cover END,
         remote_author = CASE WHEN :updateDetails THEN excluded.remote_author ELSE remote_author END,
         remote_artist = CASE WHEN :updateDetails THEN excluded.remote_artist ELSE remote_artist END,
         remote_description = CASE WHEN :updateDetails THEN excluded.remote_description ELSE remote_description END,
